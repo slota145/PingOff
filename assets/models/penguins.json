@@ -169,17 +169,17 @@
  },
  "astronaut": {
   "body": [
-   0.43,
-   0.49,
-   0.2
+   0.375,
+   0.36,
+   0.12
   ],
-  "full": 0.8,
-  "head": 0.4,
+  "full": 0.6,
+  "head": 0.345,
   "head_full": 0.92,
-  "head_z": 1.2,
-  "back": "#f0ede6",
-  "belly": "#f8eedb",
-  "top": 1.6
+  "head_z": 1.125,
+  "back": "#efe5d2",
+  "belly": "#efe5d2",
+  "top": 1.78
  },
  "king": {
   "body": [
@@ -191,8 +191,8 @@
   "head": 0.45,
   "head_full": 0.92,
   "head_z": 1.36,
-  "back": "#343052",
-  "belly": "#f8eedb",
-  "top": 1.81
+  "back": "#38345a",
+  "belly": "#f3e6cd",
+  "top": 2.08
  }
 }
