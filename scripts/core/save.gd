@@ -43,6 +43,15 @@ var powers: Dictionary[String, int] = {}
 var finds: Array[String] = []
 ## Today: {day, tasks: [{kind, goal, done, taken}], bonus (taken), treasure (dug out)}.
 var daily: Dictionary = {}
+## The ice house: rooms, furniture ({room, x, z, turn}; room "" = in the box), patterns ("wall_ice"), what each room looks like ({wall, floor}).
+var rooms: Array[String] = ["living"]
+var furniture: Dictionary[String, Dictionary] = {}
+var patterns: Array[String] = []
+var looks: Dictionary[String, Dictionary] = {}
+## The room the player has been in, "" = never inside.
+var room_now := ""
+## What the player has seen already (for the red dots): album = how many penguins and things there were, games = those that could be played.
+var seen: Dictionary = {"album": Catalog.STARTERS.size(), "games": ["slide"]}
 
 
 func _ready() -> void:
@@ -256,7 +265,8 @@ func save_game() -> void:
 		push_warning("Cannot write the save")
 		return
 	file.store_string(JSON.stringify({"version": VERSION, "coins": coins, "love": love,
-		"penguins": penguins, "out": out, "again": again, "things": things, "away_things": away_things, "dress": dress, "plain": plain, "eggs": eggs, "dry": dry, "records": records, "bay": bay, "toys": toys, "powers": powers, "finds": finds, "daily": daily, "ride": ride, "sorry": sorry}))
+		"penguins": penguins, "out": out, "again": again, "things": things, "away_things": away_things, "dress": dress, "plain": plain, "eggs": eggs, "dry": dry, "records": records, "bay": bay, "toys": toys, "powers": powers, "finds": finds, "daily": daily, "ride": ride, "sorry": sorry, "seen": seen,
+		"house": {"rooms": rooms, "furniture": furniture, "patterns": patterns, "looks": looks, "now": room_now}}))
 	file.close()
 	if FileAccess.file_exists(path) and not _read(path).is_empty():
 		DirAccess.copy_absolute(path, path + ".copy")
@@ -324,9 +334,11 @@ func load_game() -> void:
 			if thing is String and thing in Catalog.FINDS and not thing in finds:
 				finds.append(thing)
 	daily = _known_day(data.get("daily", {}))
+	_load_house(data.get("house"))
 	penguins = _known(data.get("penguins", []), Catalog.STARTERS)
 	out = _known(data.get("out", Catalog.STARTERS), [Catalog.STARTERS[0]])
 	out = out.filter(func(species: String) -> bool: return species in penguins).slice(0, room())
+	_load_seen(data.get("seen"))
 	eggs = maxi(0, int(data.get("eggs", 0)))
 	plain = maxi(0, int(data.get("plain", 0)))
 	var counts: Variant = data.get("dry", [])
@@ -438,3 +450,159 @@ static func _read(file: String) -> Dictionary:
 	if parser.parse(FileAccess.get_file_as_string(file)) != OK or not parser.data is Dictionary:
 		return {}
 	return parser.data if (parser.data as Dictionary).has("version") else {}
+
+
+# --- something new: the red dots on the buttons ---
+
+func _album_size() -> int:
+	return penguins.size() + things.size() + finds.size()
+
+
+func album_news() -> bool:
+	return _album_size() > int(seen.album)
+
+
+func see_album() -> void:
+	if int(seen.album) != _album_size():
+		seen.album = _album_size()
+		save_game()
+
+
+## Nobody has been in the ice house yet.
+func house_news() -> bool:
+	return room_now == ""
+
+
+func games_news() -> bool:
+	return Catalog.GAMES.keys().any(func(id: String) -> bool: return Catalog.game_open(id) and not id in seen.games)
+
+
+func see_games() -> void:
+	if games_news():
+		seen.games = Catalog.GAMES.keys().filter(func(id: String) -> bool: return Catalog.game_open(id) or id in seen.games)
+		save_game()
+
+
+## The number under the picture of a game: metres of the slide, cups of the battle.
+func game_score(id: String) -> int:
+	if id == "battle":
+		var battle: Variant = get("battle")
+		return int((battle as Dictionary).get("cups", 0)) if battle is Dictionary else 0
+	return int(records.get(id, 0))
+
+
+## A save from before the dots: everything the player has is known already. Read after the penguins and things.
+func _load_seen(saved: Variant) -> void:
+	var data: Dictionary = saved if saved is Dictionary else {}
+	var album: Variant = data.get("album")
+	seen = {"album": clampi(int(album), 0, _album_size()) if album is float or album is int else _album_size(), "games": ["slide"]}
+	var games: Variant = data.get("games")
+	if games is Array:
+		for id: Variant in games:
+			if id is String and Catalog.GAMES.has(id) and not id in seen.games:
+				seen.games.append(id)
+
+
+# --- the ice house ---
+
+## What a room looks like: {wall, floor}.
+func look_of(room_id: String) -> Dictionary:
+	return looks.get(room_id, {"wall": Catalog.ROOMS[room_id].wall, "floor": Catalog.ROOMS[room_id].floor})
+
+
+## Pieces standing in a room; "" = in the box.
+func pieces_in(room_id: String) -> Array[String]:
+	var out_: Array[String] = []
+	out_.assign(furniture.keys().filter(func(id: String) -> bool: return furniture[id].room == room_id))
+	return out_
+
+
+## A room comes with the floor it is shown with.
+func buy_room(room_id: String) -> bool:
+	if room_id in rooms or coins < int(Catalog.ROOMS[room_id].price):
+		return false
+	rooms.append(room_id)
+	for pattern: String in ["wall_" + str(Catalog.ROOMS[room_id].wall), "floor_" + str(Catalog.ROOMS[room_id].floor)]:
+		if not pattern in patterns:
+			patterns.append(pattern)
+	add_coins(-int(Catalog.ROOMS[room_id].price))
+	save_game()
+	return true
+
+
+## place = {room, x, z, turn}.
+func buy_furniture(id: String, place: Dictionary) -> bool:
+	if furniture.has(id) or coins < int(Catalog.FURNITURE[id].price):
+		return false
+	furniture[id] = place.duplicate()
+	add_coins(-int(Catalog.FURNITURE[id].price))
+	save_game()
+	return true
+
+
+func place_furniture(id: String, place: Dictionary) -> void:
+	if furniture.has(id):
+		furniture[id] = place.duplicate()
+		save_game()
+
+
+func buy_pattern(pattern: String) -> bool:
+	if pattern in patterns or coins < Catalog.PATTERN_PRICE:
+		return false
+	patterns.append(pattern)
+	add_coins(-Catalog.PATTERN_PRICE)
+	save_game()
+	return true
+
+
+## Puts a pattern the player has on the walls or the floor of a room ("wall_fish").
+func use_pattern(room_id: String, pattern: String) -> void:
+	if pattern in patterns:
+		var look := look_of(room_id).duplicate()
+		look[pattern.get_slice("_", 0)] = pattern.get_slice("_", 1)
+		looks[room_id] = look
+		save_game()
+
+
+## Whatever is wrong in the save is left out, nothing the player has is lost: a piece without a good place goes to the box.
+func _load_house(saved: Variant) -> void:
+	var data: Dictionary = saved if saved is Dictionary else {}
+	rooms.assign(["living"])
+	var bought: Variant = data.get("rooms")
+	if bought is Array:
+		for id: Variant in bought:
+			if id is String and Catalog.ROOMS.has(id) and not id in rooms:
+				rooms.append(id)
+	furniture.clear()
+	var have: Variant = data.get("furniture")
+	if have is Dictionary:
+		for id: Variant in have:
+			if not id is String or not Catalog.FURNITURE.has(id):
+				continue
+			var at: Dictionary = have[id] if have[id] is Dictionary else {}
+			var numbers := ["x", "z", "turn"].all(func(key: String) -> bool: return at.get(key) is float or at.get(key) is int)
+			var where: Variant = at.get("room", "")
+			var known: bool = numbers and where is String and where in rooms
+			furniture[id] = {"room": where if known else "", "x": float(at.x) if numbers else 0.0, "z": float(at.z) if numbers else 0.0, "turn": posmod(int(at.turn), 8) if numbers else 0}
+	for id: String in Catalog.FIRST_FURNITURE:
+		if not furniture.has(id):
+			furniture[id] = Catalog.FIRST_FURNITURE[id].duplicate()
+	patterns.assign(["wall_" + Catalog.WALLS[0], "floor_" + Catalog.FLOORS[0]])
+	var papers: Variant = data.get("patterns")
+	if papers is Array:
+		for pattern: Variant in papers:
+			if pattern is String and _is_pattern(pattern) and not pattern in patterns:
+				patterns.append(pattern)
+	looks.clear()
+	var chosen: Variant = data.get("looks")
+	if chosen is Dictionary:
+		for id: String in rooms:
+			var look: Variant = (chosen as Dictionary).get(id)
+			if look is Dictionary and look.get("wall") in Catalog.WALLS and look.get("floor") in Catalog.FLOORS:
+				looks[id] = {"wall": look.wall, "floor": look.floor}
+	var now: Variant = data.get("now", "")
+	room_now = now if now is String and now in rooms else ""
+
+
+static func _is_pattern(pattern: String) -> bool:
+	return pattern.begins_with("wall_") and pattern.trim_prefix("wall_") in Catalog.WALLS or pattern.begins_with("floor_") and pattern.trim_prefix("floor_") in Catalog.FLOORS

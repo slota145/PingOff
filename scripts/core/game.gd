@@ -6,6 +6,7 @@ signal quality_changed
 const MAIN_MENU := "res://scenes/main_menu.tscn"
 const ENCLOSURE := "res://scenes/enclosure.tscn"
 const SLIDE := "res://scenes/slide.tscn"
+const HOUSE := "res://scenes/house.tscn"
 const OPTIONS := "res://scenes/options.tscn"
 const INFO := "res://scenes/info_screen.tscn"
 
@@ -23,6 +24,18 @@ const QUALITY := {
 
 var settings_path := "user://settings.cfg"
 var settings := ConfigFile.new()
+var _going := false
+
+
+## To another scene, after everything of this moment is done: the back button of the phone comes while the tree is busy, and then it cannot be
+## changed. A second wish in the same moment is ignored.
+func go(scene: String) -> void:
+	if _going:
+		return
+	_going = true
+	(func() -> void:
+		_going = false
+		get_tree().change_scene_to_file(scene)).call_deferred()
 
 
 func _ready() -> void:
@@ -30,6 +43,7 @@ func _ready() -> void:
 		reload_translations()
 		# the engine has taken the theme of the installed build
 		get_tree().root.theme = ResourceLoader.load("res://ui/theme.tres", "", ResourceLoader.CACHE_MODE_REPLACE_DEEP) as Theme
+	Ice.dress(get_tree().root.theme if get_tree().root.theme else ThemeDB.get_project_theme())
 	load_settings()
 	get_tree().node_added.connect(_on_node_added)
 

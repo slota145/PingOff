@@ -71,6 +71,7 @@ VERSION_BUILD,Wersja %s (%d),Version %s (%d)
 BACK,Wróć,Back
 INFO_MISSING,Pingwin zjadł tę kartkę.,A penguin ate this page.
 OPTIONS_LANGUAGE,Język,Language
+OPTIONS_MENU,Menu,Menu
 OPTIONS_QUALITY,Grafika,Graphics
 OPTIONS_VOLUME,Głośność,Volume
 OPTIONS_UPDATES,Aktualizacje,Updates
@@ -236,3 +237,7 @@ THING_TOTEM,Totem,Totem
 THING_BALLOONPAL,Balon-pingwin,Penguin balloon
 THING_DISCO,Dyskoteka,Disco
 THING_BALLOON,Balon,Balloon
+ROOM_LIVING,Pokój,Living room
+ROOM_KITCHEN,Kuchnia,Kitchen
+ROOM_BATHROOM,Łazienka,Bathroom
+ROOM_PLAYROOM,Bawialnia,Playroom

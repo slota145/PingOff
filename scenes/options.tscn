@@ -1,9 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/options.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/ui/safe_area.gd" id="2"]
-[ext_resource type="Texture2D" path="res://assets/icons/back.svg" id="3"]
-[ext_resource type="FontFile" path="res://ui/fonts/baloo2_800.ttf" id="4"]
+[ext_resource type="Texture2D" path="res://assets/icons/home.svg" id="2"]
 
 [node name="Options" type="Control"]
 layout_mode = 3
@@ -12,79 +10,45 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1")
 
-[node name="Dim" type="ColorRect" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-color = Color(0.1, 0.25, 0.45, 0.45)
-
-[node name="Safe" type="MarginContainer" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-script = ExtResource("2")
-
-[node name="Panel" type="PanelContainer" parent="Safe"]
-custom_minimum_size = Vector2(860, 0)
-layout_mode = 2
-size_flags_horizontal = 4
-
-[node name="Box" type="VBoxContainer" parent="Safe/Panel"]
-layout_mode = 2
-theme_override_constants/separation = 18
-
-[node name="Top" type="HBoxContainer" parent="Safe/Panel/Box"]
-layout_mode = 2
-theme_override_constants/separation = 24
-
-[node name="Back" type="Button" parent="Safe/Panel/Box/Top"]
+[node name="Box" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
-layout_mode = 2
-text = "BACK"
-icon = ExtResource("3")
+custom_minimum_size = Vector2(800, 0)
+layout_mode = 0
+theme_override_constants/separation = 12
 
-[node name="Title" type="Label" parent="Safe/Panel/Box/Top"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_fonts/font = ExtResource("4")
-theme_override_font_sizes/font_size = 46
-text = "MENU_OPTIONS"
-
-[node name="Grid" type="GridContainer" parent="Safe/Panel/Box"]
+[node name="Grid" type="GridContainer" parent="Box"]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/h_separation = 32
-theme_override_constants/v_separation = 18
+theme_override_constants/v_separation = 14
 columns = 2
 
-[node name="LanguageLabel" type="Label" parent="Safe/Panel/Box/Grid"]
+[node name="LanguageLabel" type="Label" parent="Box/Grid"]
 layout_mode = 2
 text = "OPTIONS_LANGUAGE"
 
-[node name="Language" type="OptionButton" parent="Safe/Panel/Box/Grid"]
+[node name="Language" type="OptionButton" parent="Box/Grid"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(420, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 auto_translate_mode = 2
 
-[node name="QualityLabel" type="Label" parent="Safe/Panel/Box/Grid"]
+[node name="QualityLabel" type="Label" parent="Box/Grid"]
 layout_mode = 2
 text = "OPTIONS_QUALITY"
 
-[node name="Quality" type="OptionButton" parent="Safe/Panel/Box/Grid"]
+[node name="Quality" type="OptionButton" parent="Box/Grid"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(420, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="VolumeLabel" type="Label" parent="Safe/Panel/Box/Grid"]
+[node name="VolumeLabel" type="Label" parent="Box/Grid"]
 layout_mode = 2
 text = "OPTIONS_VOLUME"
 
-[node name="Volume" type="HSlider" parent="Safe/Panel/Box/Grid"]
+[node name="Volume" type="HSlider" parent="Box/Grid"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(420, 0)
 layout_mode = 2
@@ -93,26 +57,41 @@ size_flags_vertical = 4
 max_value = 1.0
 step = 0.05
 
-[node name="CheckUpdatesLabel" type="Label" parent="Safe/Panel/Box/Grid"]
+[node name="CheckUpdatesLabel" type="Label" parent="Box/Grid"]
 layout_mode = 2
 text = "OPTIONS_UPDATES"
 
-[node name="CheckUpdates" type="Button" parent="Safe/Panel/Box/Grid"]
+[node name="CheckUpdates" type="Button" parent="Box/Grid"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(420, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "UPDATE_CHECK"
 
-[node name="UpdateNote" type="Label" parent="Safe/Panel/Box"]
+[node name="UpdateNote" type="Label" parent="Box"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 46)
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 horizontal_alignment = 1
 
-[node name="Version" type="Label" parent="Safe/Panel/Box"]
+[node name="Bottom" type="HBoxContainer" parent="Box"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Menu" type="Button" parent="Box/Bottom"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(330, 94)
+layout_mode = 2
+theme_type_variation = &"OrangeButton"
+theme_override_constants/icon_max_width = 56
+text = "OPTIONS_MENU"
+icon = ExtResource("2")
+
+[node name="Version" type="Label" parent="Box/Bottom"]
 unique_name_in_owner = true
 modulate = Color(1, 1, 1, 0.6)
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 22
 horizontal_alignment = 1

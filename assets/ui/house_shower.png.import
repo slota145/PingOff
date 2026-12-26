@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dlejmyfmvhppi"
-path="res://.godot/imported/button_slide.png-f61ced4223e677579883ab4e8a64f943.ctex"
+uid="uid://b7wencx4h7umo"
+path="res://.godot/imported/house_shower.png-9a0d25fe1a7439b3d1f86d82ac84d238.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/button_slide.png"
-dest_files=["res://.godot/imported/button_slide.png-f61ced4223e677579883ab4e8a64f943.ctex"]
+source_file="res://assets/ui/house_shower.png"
+dest_files=["res://.godot/imported/house_shower.png-9a0d25fe1a7439b3d1f86d82ac84d238.ctex"]
 
 [params]
 
