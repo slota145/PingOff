@@ -7,6 +7,7 @@ var _finger := Vector2.ZERO
 func run() -> void:
 	_tables()
 	_rules()
+	_heaven()
 	_saving()
 	await _scene()
 	await _all_stars()
@@ -73,6 +74,44 @@ func _rules() -> void:
 	me.fish = 10
 	battle.step(1.0 / 30.0)
 	check(battle.over and battle.winner == 0, "ten fish win")
+	battle.close()
+
+
+## The winged hearts, the chilis and the shield.
+func _heaven() -> void:
+	var battle: Object = load("res://scripts/world/battle/battle_round.gd").new(load("res://scripts/world/battle/battle_arena.gd").new(1), ["angel", "devil", "knight"], ["kaniek", "chef", "ice"], 0.0, 0.0, true, 1)
+	battle.bots.clear()
+	var all: Array = battle.fighters
+	for i in 6:
+		all[i].at = Vector2(-6 + i * 0.9, -4)
+	all[0].at = Vector2(-3.5, 3)
+	all[2].at = Vector2(0.5, 3)
+	all[2].health = 4.0
+	battle.throw(all[0], Vector2(1, 0), 4.0)
+	for i in 20:
+		battle.step(1.0 / 30.0)
+	check(all[2].health > 5.0 and all[2].health < all[2].most, "a winged heart mends a friend")
+	all[0].at = Vector2(-6, -4)
+	all[1].at = Vector2(-3.5, 3)
+	all[3].at = Vector2(-1, 3)
+	battle.throw(all[1], Vector2(1, 0))
+	var hot := false
+	for i in 15:
+		battle.step(1.0 / 30.0)
+		hot = hot or all[3].hot > 0.0 and all[3].velocity.length() > 1.0
+	check(hot and all[3].health < all[3].most, "a chili makes a hot beak that runs in circles")
+	for i in 60:
+		battle.step(1.0 / 30.0)
+	check(all[3].hot == 0.0, "and it cools down")
+	all[1].at = Vector2(-6, -4)
+	all[2].at = Vector2(-3.5, 3)
+	all[3].at = Vector2(-0.5, 3)
+	var before := [all[2].health, all[3].health]
+	battle.throw(all[3], Vector2(-1, 0))
+	battle.throw(all[2], Vector2(1, 0))
+	for i in 8:
+		battle.step(1.0 / 30.0)
+	check(all[2].health >= before[0] and all[3].health < before[1], "the shield sends the snowball back")
 	battle.close()
 
 
@@ -242,6 +281,8 @@ func _scene() -> void:
 func _all_stars() -> void:
 	var scene := current_scene
 	var all: Array = load("res://scripts/core/catalog.gd").THROWS.keys()
+	while all.size() % 6 > 0:  # full teams, however many penguins there are
+		all.append(all[all.size() % 6])
 	var arenas: Array = load("res://scripts/world/battle/battle_arena.gd").numbers()
 	var used := 0
 	for i in all.size() / 6:
