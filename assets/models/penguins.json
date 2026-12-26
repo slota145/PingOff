@@ -544,5 +544,47 @@
   "back": "#b8a0cb",
   "belly": "#f8e8d6",
   "top": 1.86
+ },
+ "angel": {
+  "body": [
+   0.392,
+   0.545,
+   0.2
+  ],
+  "full": 0.84,
+  "head": 0.372,
+  "head_full": 0.92,
+  "head_z": 1.265,
+  "back": "#b9c7d3",
+  "belly": "#ffffff",
+  "top": 1.78
+ },
+ "devil": {
+  "body": [
+   0.405,
+   0.43,
+   0.22
+  ],
+  "full": 0.8,
+  "head": 0.378,
+  "head_full": 0.92,
+  "head_z": 1.045,
+  "back": "#8c2736",
+  "belly": "#fbeacb",
+  "top": 1.5
+ },
+ "knight": {
+  "body": [
+   0.42,
+   0.54,
+   0.16
+  ],
+  "full": 0.76,
+  "head": 0.335,
+  "head_full": 0.92,
+  "head_z": 1.29,
+  "back": "#39435a",
+  "belly": "#fbfaf6",
+  "top": 1.86
  }
 }

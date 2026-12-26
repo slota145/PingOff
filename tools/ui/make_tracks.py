@@ -239,6 +239,33 @@ def comet(d, c):
         line(d, [(0.36 - 0.13 * i, 0.10 + 0.13 * i), (-0.52 - 0.10 * i, -0.78 + 0.10 * i)], k, 0.17)
     poly(d, [(0.30 + x * 0.72, 0.30 + y * 0.72) for x, y in ray(5, 0.98, 0.45)], c)
 
+def halo_heart(d, ring, c):
+    """A heart with little wings."""
+    for s in (-1, 1):
+        for i, (x, y, r) in enumerate(((0.50, 0.22, 0.26), (0.70, 0.36, 0.22), (0.84, 0.54, 0.16))):
+            ball(d, s * x, y - 0.1, r + 0.05, "#b8c6e6")
+        for x, y, r in ((0.50, 0.22, 0.26), (0.70, 0.36, 0.22), (0.84, 0.54, 0.16)):
+            ball(d, s * x, y - 0.1, r, c)
+    poly(d, [(0.030 * 16 * math.sin(t) ** 3, 0.034 * (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)) - 0.08) for t in [math.radians(k) for k in range(0, 360, 10)]], ring)
+
+
+def fish_shield(d, dark, light, gold):
+    ball(d, 0, 0, 0.84, dark, 0.98)
+    ball(d, 0, 0, 0.68, light, 0.82)
+    ball(d, -0.10, 0, 0.40, gold, 0.25)
+    poly(d, [(0.2, 0), (0.58, 0.28), (0.50, 0), (0.58, -0.28)], gold)
+    ball(d, -0.32, 0.05, 0.06, "#5a3a10")
+
+
+def pepper(d, c, green):
+    """A chili pepper."""
+    line = [(-0.52 + 1.25 * t, 0.42 - 1.15 * t ** 1.7, 0.27 * (1 - t) ** 0.7 + 0.03) for t in [k / 14 for k in range(15)]]
+    for x, y, r in line:
+        ball(d, x, y, r, c)
+    ball(d, -0.56, 0.52, 0.22, green)
+    poly(d, [(-0.62, 0.6), (-0.50, 0.6), (-0.60, 0.95), (-0.76, 0.92)], green)
+    ball(d, -0.36, 0.38, 0.07, "#ffffffc0")
+
 
 TRACKS = {
     "kaniek": (heart, "#ef4456"), "emperor": (gem, "#3d64c8", "#86a6f2"), "rockhopper": (bolt, "#ffb81f"), "chick": (feather, "#a9a3a0"),
@@ -252,11 +279,12 @@ TRACKS = {
     "ice": (flake, "#55cdf0"), "rainbow": (rainbow,), "gold": (star, "#e0a020"), "lava": (flame, "#ee5a24", "#ffd03b"), "robot": (gear, "#8795a8"),
     "olek": (balloon, "#f0554f"), "king": (crown, "#f0b429", "#d63a55"), "dragon": (flame, "#3f9f5c", "#c9f06a"), "ola": (butterfly, "#b57be8", "#ffe08a"),
     "daniel": (antlers, "#9a6438", "#5fa53f"), "krzychu": (ivy, "#4f9a4a", "#2f6b42"), "unicorn": (comet, "#ffc93c"),
+    "angel": (halo_heart, "#f3b53a", "#ffffff"), "devil": (pepper, "#e33428", "#4f9a3f"), "knight": (fish_shield, "#7d8aa0", "#c3ccda", "#f2bd3c"),
 }
 
 if __name__ == "__main__":
     with open(os.path.join(ROOT, "scripts/core/catalog.gd")) as f:
-        order = re.findall(r'"(\w+)": (?:COMMON|RARE|EPIC|LEGENDARY|COSMIC)', f.read().split("const PITCH")[0])
+        order = re.findall(r'"(\w+)": (?:COMMON|RARE|EPIC|LEGENDARY|COSMIC)', f.read().split("const STARTERS")[0])
     rows = math.ceil(len(order) / COLUMNS)
     sheet = Image.new("RGBA", (CELL * COLUMNS, CELL * rows))
     for i, species in enumerate(order):

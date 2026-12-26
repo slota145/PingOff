@@ -52,6 +52,11 @@ var leap := 0.0
 var leap_long := 1.0
 var leap_from := Vector2.ZERO
 var leap_to := Vector2.ZERO
+## Ate a chili: runs in circles; not again before cool is over.
+var hot := 0.0
+var cool := 0.0
+## The shield is in front (towards sweep_way).
+var guard := 0.0
 ## Seen in the bush because it has just thrown or been hit.
 var seen := 0.0
 var pause := 0.0

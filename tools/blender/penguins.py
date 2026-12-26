@@ -11,7 +11,7 @@ from shapes import OUT  # noqa: E402
 
 SPECIES = {}
 for family in ("kaniek", "classic", "colorful", "dressed", "special", "king",
-               "faces", "heroes", "wild", "matter", "friends", "forest"):
+               "faces", "heroes", "wild", "matter", "friends", "forest", "heaven"):
     SPECIES.update(importlib.import_module("species." + family).SPECIES)
 
 for name in sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else SPECIES:

@@ -28,6 +28,11 @@ var _aimed := 0.0
 var _turning := 0.0
 var _drawn := false
 var _wobble := 0.0
+## The hobby horse and the ice cream lance of the knight.
+var _horse: Node3D
+## The shield in front while it stops the snow.
+var _guard: Node3D
+var _steam: CPUParticles3D
 
 
 func setup(who: BattleFighter, clothes: Array, stars: int, player: bool) -> void:
@@ -68,6 +73,15 @@ func setup(who: BattleFighter, clothes: Array, stars: int, player: bool) -> void
 	_ice.position.y = 0.78
 	_ice.hide()
 	add_child(_ice)
+	if BattleStyles.STARS[who.species].blocks[0].has("ride"):
+		_horse = BattleModel.make("hobbyhorse")
+		_horse.hide()
+		add_child(_horse)
+	if who.style == "bash":
+		_guard = BattleModel.make("bigshield")
+		_guard.hide()
+		add_child(_guard)
+	_steam = _hot_beak()
 	_last = who.at
 	_yaw = atan2(who.facing.x, who.facing.y)
 	position = Vector3(who.at.x, 0, who.at.y)
@@ -113,6 +127,44 @@ func _bubble(color: Color, wide: float) -> MeshInstance3D:
 	return node
 
 
+## White clouds out of a beak that has met a chili.
+func _hot_beak() -> CPUParticles3D:
+	var drops := CPUParticles3D.new()
+	var ball := Puff.ball(Color.WHITE, 0.1)
+	(ball.material as StandardMaterial3D).vertex_color_use_as_albedo = true
+	drops.mesh = ball
+	drops.amount = 14
+	drops.lifetime = 0.6
+	drops.emitting = false
+	drops.color = Color("#fff1ea")
+	drops.direction = Vector3(0, 0.5, 1)
+	drops.spread = 22.0
+	drops.initial_velocity_min = 1.2
+	drops.initial_velocity_max = 2.6
+	drops.gravity = Vector3(0, 2.2, 0)
+	drops.scale_amount_min = 0.7
+	drops.scale_amount_max = 1.9
+	drops.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	drops.position = Vector3(0, TALL * 0.78, 0.45)
+	penguin.add_child(drops)
+	return drops
+
+
+## Hop, hop: the horse and the rider jump together.
+func _ride(delta: float) -> void:
+	var on := fighter.dash > 0.0 and fighter.dash_star
+	if on:
+		_horse.show()
+	var size := move_toward(_horse.scale.x if _horse.visible else 0.05, 1.0 if on else 0.05, delta * (7.0 if on else 4.0))
+	_horse.scale = Vector3.ONE * size * 1.12
+	_horse.visible = on or size > 0.06
+	if _horse.visible:
+		var hop := absf(sin(_time * 12.0)) * float(on)
+		penguin.position.y = 0.20 * hop
+		_horse.position = Vector3(sin(_yaw) * 0.30, 0.26 * hop, cos(_yaw) * 0.30)
+		_horse.rotation = Vector3(0.14 * cos(_time * 24.0) * float(on), _yaw, 0)
+
+
 ## moved = false: the round stands still (before the whistle, after the end).
 func move(delta: float, moving: bool) -> void:
 	_time += delta
@@ -135,12 +187,23 @@ func move(delta: float, moving: bool) -> void:
 	if not moving:
 		penguin.waddle = move_toward(penguin.waddle, 0.0, delta * 6.0)
 		return
-	var sliding := fighter.dash > 0.0 and not fighter.dash_block.has("clean") and not fighter.dash_block.has("charge")
+	var sliding := fighter.dash > 0.0 and not fighter.dash_block.has("clean") and not fighter.dash_block.has("charge") and not fighter.dash_block.has("upright")
 	var stance := "belly" if sliding else "stand"
 	if penguin.stance != stance:
 		penguin.stance = stance
 	penguin.position.y = 0.0
 	_forest(delta)
+	_steam.emitting = fighter.hot > 0.0
+	if fighter.hot > 0.0:
+		penguin.position.y = 0.14 * absf(sin(_time * 19.0))
+	if _horse:
+		_ride(delta)
+	if _guard:
+		var up := clampf((_guard.scale.x if _guard.visible else 0.05) + (9.0 if fighter.guard > 0.0 else -7.0) * delta, 0.05, 1.0)
+		_guard.visible = up > 0.06
+		_guard.scale = Vector3.ONE * up
+		_guard.position = Vector3(sin(_yaw) * 0.72, 0.72, cos(_yaw) * 0.72)
+		_guard.rotation = Vector3(-0.12, _yaw, 0)
 	penguin.walked += went / _size
 	var speed := went / maxf(delta, 0.001)
 	penguin.waddle = move_toward(penguin.waddle, 1.0 if speed > 0.5 and not sliding else 0.0, delta * 9.0)
@@ -201,6 +264,8 @@ func star() -> void:
 	_squash_speed = 6.0
 	if BattleMoves.STAR.has(fighter.species) and fighter.show_star and fighter.show >= 0.0:
 		BattleMoves.play(penguin, BattleMoves.STAR[fighter.species])
+	elif _horse:
+		BattleMoves.play(penguin, "ride")
 	else:
 		penguin.trick("signature")
 
@@ -209,6 +274,11 @@ func become_snowman() -> void:
 	_snow_age = 0.0
 	_ice.hide()
 	_shield.hide()
+	_steam.emitting = false
+	if _horse:
+		_horse.hide()
+	if _guard:
+		_guard.hide()
 	penguin.calm()
 	penguin.hide()
 	penguin.stance = "stand"

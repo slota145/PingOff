@@ -130,6 +130,9 @@ var _sways: Array[PenguinSway] = []
 var _spins: Array[Node3D] = []
 var _flames: Array[Node3D] = []
 var _holds: Array[Node3D] = []
+# hinges (wings on a back, a visor) and how they rest
+var _flaps: Array[Node3D] = []
+var _flap_rest: Array[Basis] = []
 var _hold_rest: Array[Basis] = []
 ## Things that come and go in tricks (Channel.PROP): node, in which states it is seen.
 var _props: Array[Node3D] = []
@@ -188,6 +191,9 @@ func _ready() -> void:
 			_props.append(node)
 			_prop_states.append(states)
 			node.scale = Vector3.ONE  # tiny in the bare model
+	for node: Node3D in model.find_children("Flap*", "Node3D", true, false):
+		_flaps.append(node)
+		_flap_rest.append(node.basis)
 	for node: Node3D in model.find_children("Hold*", "Node3D", true, false):
 		_holds.append(node)
 		_hold_rest.append(node.basis)
@@ -558,6 +564,12 @@ func _apply(delta: float) -> void:
 		var flicker := 0.09 * sin(_time * 11.0) + 0.06 * sin(_time * 17.3)
 		var high := maxf(0.2, 1.0 + flicker + _c[PenguinMove.Channel.FLAME])
 		node.basis = Basis.from_scale(Vector3(1.0 + 0.25 * (high - 1.0) - flicker * 0.5, high, 1.0 + 0.25 * (high - 1.0) - flicker * 0.5))
+	for i in _flaps.size():
+		var hinge := _c[PenguinMove.Channel.FLAME]
+		if _flaps[i].name.begins_with("FlapWing"):  # beats a little all the time, quicker on the way, wide open when the penguin lifts its wings
+			hinge += 0.07 * sin(_time * 2.1) + 0.16 * (_waddle + _swim + _belly) * sin(_time * 12.0) + 0.16 * (_c[PenguinMove.Channel.LIFT_L] + _c[PenguinMove.Channel.LIFT_R])
+			hinge = clampf(hinge, -0.75, 0.95)
+		_flaps[i].basis = _flap_rest[i] * Basis(Vector3.UP, hinge)
 	for i in _holds.size():
 		_holds[i].visible = _belly + _swim + _float + _lie < 0.35
 		var wing := 0 if _holds[i].get_parent() == _wing[0] else 1

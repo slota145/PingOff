@@ -42,6 +42,11 @@ var turn := 0.0
 var gain := 0.0
 var slow := 0.0
 var freeze := 0.0
+## Radians in a second it turns by while gliding in an arc, and how long.
+var bend := 0.0
+var bend_for := 0.0
+var hop := 0.0
+var mend := 0.0
 var pierce := false
 var heavy := false
 var soft := false
@@ -71,6 +76,9 @@ func take(what: Dictionary) -> void:
 	gain = what.get("gain", 0.0)
 	slow = what.get("slow", 0.0)
 	freeze = what.get("freeze", 0.0)
+	bend = 0.0
+	hop = what.get("hop", 0.0)
+	mend = what.get("mend", 0.0)
 	pierce = what.has("pierce")
 	heavy = what.has("heavy")
 	soft = what.has("soft")

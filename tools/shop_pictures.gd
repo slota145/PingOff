@@ -213,6 +213,13 @@ func _battle() -> void:
 	turn.queue_free()
 	_view.remove_child(turn)
 	await _battle_forest()
+	for one: Array in [["heartwing", "winged", 1.02, 0.0, 0.25], ["chili", "pepper", 0.78, 0.0, 0.3], ["bigshield", "bash", 1.42, 0.0, 0.35]]:
+		var thing: Node3D = model.make(one[0])
+		thing.rotation = Vector3(0, one[4], 0.12)
+		_view.add_child(thing)
+		await _take(Vector3(0, one[3], 0), one[2], 0.1, "res://assets/ui/throw_%s.png" % one[1], true)
+		thing.queue_free()
+		_view.remove_child(thing)
 	for i in range(1, 10):
 		if not ResourceLoader.exists("res://assets/models/battle/arena_%d.glb" % i):
 			break
