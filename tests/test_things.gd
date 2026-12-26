@@ -31,7 +31,7 @@ func _luck(catalog: GDScript) -> void:
 		var have: Array[String] = []
 		var plain := 0
 		var eggs := 0
-		while have.size() < catalog.THINGS.size() and eggs < 400:
+		while have.size() < catalog.THINGS.size() and eggs < 900:
 			var id: String = catalog.roll_thing(have, plain, eggs, random)
 			eggs += 1
 			if id == "":
@@ -46,7 +46,8 @@ func _luck(catalog: GDScript) -> void:
 		counts.append(eggs)
 	counts.sort()
 	check(not double and worst < 6, "every thing once, one at the latest in the sixth egg (%d without)" % worst)
-	check(counts[100] > 80 and counts[199] < 180, "all of them after about %d eggs" % counts[100])
+	var all: int = catalog.THINGS.size()
+	check(counts[100] > all * 2.4 and counts[199] < all * 5.5, "all of them after about %d eggs" % counts[100])
 	check(good > 180, "something nicer among the first five (%d of 200)" % good)
 	check(catalog.roll_thing(catalog.things("wear"), 9, 0, random) == "", "the first egg has a penguin")
 
