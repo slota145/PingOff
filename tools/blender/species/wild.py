@@ -432,7 +432,7 @@ def snout(p):
 
 
 def ears(p):
-    grey, pink, snow = material("back", FUR), material("ear", "#e9c3b8", 0.9), material("snout", SNOW)
+    grey, pink, snow = material("back", FUR), material("ear", "#e9c3b8", 0.9), material("ear_hair", SNOW)  # goes away under hats
     for side in (-1, 1):
         base = np.array((side * 0.235, 0.015, 0.235))
         up = unit((side * 0.16, 0.05, 1.0))
