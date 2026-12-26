@@ -898,7 +898,7 @@ func _on_wear(id: String) -> void:
 	Save.toggle_wear(who.species, id)
 	redress(who.species)
 	var on := id in Save.worn(who.species)
-	Sounds.play(self, "power" if on else "click", -8.0, 1.2)
+	Sounds.play(self, "dress" if on else "click", -6.0, randf_range(0.95, 1.1))
 	if on:
 		drops(who.position + Vector3(0, who.tall() * 0.7, 0.3), 16, 80.0, 2.4, Color("#ffe58a"))
 		who.trick(["admire", "spin", "hop", "wave"].pick_random())

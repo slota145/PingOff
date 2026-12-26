@@ -13,7 +13,6 @@ var tall := 0.6
 var unseen := false
 ## Lives in the water: the land rules (making room for the egg and the care) are not for it.
 var swimmer := false
-## Voice height for quacks and other sounds.
 var time := randf() * 10.0
 var _way := PackedVector3Array()
 var _index := 0
@@ -76,6 +75,8 @@ func play() -> void:
 
 func poke() -> void:
 	hearts(3)
+	if ResourceLoader.exists("res://assets/sounds/pet_%s.ogg" % id):  # its voice (the turtle is a silent type)
+		Sounds.play(self, "pet_" + id, -7.0, randf_range(0.94, 1.08))
 	play()
 
 
