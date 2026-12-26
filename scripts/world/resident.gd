@@ -6,6 +6,7 @@ extends Penguin
 ##   wait: seconds, stance, eyes
 ##   jump: a place to land, high, time
 ##   trick: name
+##   face: angle to turn to on the spot
 ##   call: Callable
 ## An empty list makes the penguin ask for a new plan (signal bored).
 
@@ -64,6 +65,7 @@ func stop() -> void:
 	if is_instance_valid(carried):
 		carried.queue_free()
 	steps.clear()
+	calm()
 	_started = false
 	away = false
 	waddle = 0.0
@@ -109,6 +111,16 @@ func _do(step: Dictionary, delta: float) -> bool:
 			stance = "stand"
 			trick(step.trick)
 		return not busy
+	if step.has("face"):
+		if first:
+			calm()
+			lean = Vector2.ZERO
+			stance = "stand"
+		var left := angle_difference(rotation.y, float(step.face))
+		var turn := signf(left) * minf(absf(left), 3.6 * delta)
+		rotation.y += turn
+		waddle = 1.0 if absf(left - turn) > 0.02 else 0.0
+		return waddle == 0.0
 	if step.has("call"):
 		(step.call as Callable).call()
 	return true
@@ -117,6 +129,7 @@ func _do(step: Dictionary, delta: float) -> bool:
 func _follow(step: Dictionary, delta: float, first: bool) -> bool:
 	var way: PackedVector3Array = step.way
 	if first:
+		calm()
 		_index = 0
 		stance = step.get("stance", "stand")
 		eyes = step.get("eyes", "open")
@@ -151,6 +164,7 @@ func _leap(step: Dictionary, delta: float, first: bool) -> bool:
 	var to: Vector3 = step.jump
 	var time: float = step.get("time", 0.55)
 	if first:
+		calm()
 		_left = time
 		_jump_from = position
 		waddle = 0.0

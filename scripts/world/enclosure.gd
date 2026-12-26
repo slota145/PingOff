@@ -4,6 +4,9 @@ extends Node3D
 
 const WISHES: Array[String] = ["hand", "sponge", "brush", "fish"]
 const FISH := preload("res://assets/ui/tool_fish.png")
+## Tricks for the player, and what a penguin does for itself.
+const SHOWS: Array[String] = ["signature", "signature", "signature", "wave", "dance", "hop", "spin", "flap", "flop"]
+const ALONE: Array[String] = ["preen", "scratch", "admire", "sneeze", "slip", "wobble", "stretch"]
 ## Penguins taken care of come here, close to the camera.
 const CARE_SPOT := Vector3(-2.3, 0, 1.0)
 
@@ -132,15 +135,24 @@ func plan(who: Resident) -> void:
 		_walk_to(who, _free_place(land), "belly", 2.6)
 		who.steps.append({"wait": 0.5})
 	elif roll < 0.60:
-		who.steps.append({"trick": ["hop", "flap", "spin", "wobble", "flop", "dance", "dance"].pick_random()})
-		who.steps.append({"wait": randf_range(0.5, 1.5)})
+		_show_off(who)
 	elif roll < 0.70:
 		who.steps.append({"wait": randf_range(6.0, 11.0), "stance": "nap", "eyes": "sleep"})
+		who.steps.append({"trick": "stretch"})
 	elif roll < 0.84 and land == 1 and _slide_user == null:
 		_slide_down(who)
 	else:
 		_walk_to(who, map.banks[land][0], "stand", 1.1)
 		_swim(who, land, randi() % 2)
+
+
+## Shows the player something, mostly turned to him; or minds its own feathers.
+func _show_off(who: Resident) -> void:
+	var what: String = SHOWS.pick_random() if randf() < 0.65 else ALONE.pick_random()
+	if what in SHOWS:
+		who.steps.append({"face": randf_range(-0.25, 0.25)})
+	who.steps.append({"trick": what})
+	who.steps.append({"wait": randf_range(0.5, 1.5)})
 
 
 func _walk_to(who: Resident, to: Vector3, stance: String, speed: float) -> void:
