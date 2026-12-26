@@ -112,7 +112,7 @@ func go_back() -> void:
 	if hud.close_window():
 		return
 	_bank()
-	get_tree().change_scene_to_file(Game.ENCLOSURE)
+	Game.go(Game.ENCLOSURE)
 
 
 # --- choosing ---
