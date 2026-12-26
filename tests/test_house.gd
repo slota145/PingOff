@@ -174,10 +174,15 @@ func _shopping() -> void:
 	for id: String in catalog.furniture():
 		if save.furniture.has(id):
 			continue
+		save.coins = 300
 		await _pick(house, id, catalog.FURNITURE[id].room)
 		house.furnish.buy()
 		await wait_frames(2)
 		check(house.pieces.has(id) and house.plan.fits(id, house.plan.places[id]), "%s is bought and has its place" % id)
+		if house.pieces.size() > 10:  # all of them would not fit in one room
+			save.furniture.erase(id)
+			house._fill_room()
+	save.coins = 300
 	await _pick(house, "wall_fish", "wall")
 	check(house._paper.wall.albedo_texture.resource_path.ends_with("wall_fish.jpg") and save.look_of("living").wall == "ice", "a pattern can be tried")
 	house.go_back()

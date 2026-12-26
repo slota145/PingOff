@@ -106,6 +106,9 @@ func _house() -> void:
 			hidden.hide()
 		for mesh: MeshInstance3D in model.find_children("Water*", "MeshInstance3D"):
 			mesh.hide()
+		for other: String in ["Art1", "Art2"]:  # the easel shows one picture
+			if model.find_child(other, true, false):
+				(model.find_child(other, true, false) as Node3D).hide()
 		_view.add_child(model)
 		model.rotation.y = 0.55
 		var box := AABB()

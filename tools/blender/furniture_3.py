@@ -492,7 +492,7 @@ def train():
     drive.append(stick((0, -0.12, 0), (0, 0.12, 0), 0.02, METAL, around=6))
     for o in drive:
         soft(o, much=0.1)
-    axle = made("Drive", drive, (0, 0, 0))  # its own X looks along the axle of the wheels
+    axle = made("Drive", drive, (0, 0, 0))  # driving forward turns it round its own Y (in Godot: +Z)
     axle.location = Matrix.Rotation(here - PI / 2, 4, "Z") @ Vector((0.215, 0, z0 + 0.115)) + Vector((far * math.cos(here), far * math.sin(here), 0))
     axle.rotation_euler = (0, 0, here - PI / 2)
     bpy.context.view_layer.update()
