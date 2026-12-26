@@ -56,7 +56,7 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   `assets/models/penguins.json`, który zapisuje `penguins.py`.
 - Jajka: `scripts/core/catalog.gd` (rzadkości, szanse, ceny), `scripts/world/egg_show.gd` (widowisko), `tools/blender/eggs.py`.
   Wynik losuje i zapisuje `Save.buy_egg()` jeszcze przed widowiskiem. Album: `scripts/ui/album.gd`.
-- Zjazd: `scenes/slide.tscn`, `scripts/world/slide.gd` (jazda), `slide_track.gd` (losowa trasa: s = metry w dół, u = w bok), `scripts/ui/slide_hud.gd`,
+- Zjazd: `scenes/slide.tscn`, `scripts/world/slide.gd` (jazda), `slide_track.gd` (trasa bez końca, rośnie w `follow(s)`: s = metry w dół, u = w bok, poziomy w `KINDS`), `scripts/ui/slide_hud.gd`,
   rekwizyty `tools/blender/slide.py`.
 - Nowy pingwin: `SPECIES` w `tools/blender/species/`, `Catalog.RARITY` i `PITCH`, `NAME_*` w tłumaczeniach, potem `tools/portraits.gd`.
 - Ekran gry: `scripts/ui/hud.gd`. Postęp: `scripts/core/save.gd` (przy zmianie znaczenia danych podbij `VERSION`).

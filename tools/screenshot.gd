@@ -171,34 +171,40 @@ func _slide(out: String, game: Node, species: String) -> void:
 	await _shot(out, "10_slide_start", 30)
 	root.disable_3d = true  # not drawing at all would choke on the snow particles
 	ride.start()
-	var number := 0
-	var wanted := {}
-	for item: Dictionary in ride.track.items:
-		if item.kind != "coin" and not wanted.has(item.kind):
-			wanted[item.kind] = item
-	var crashed := false
-	while ride.state != "card":
-		var next: Dictionary = {}
+	# things to meet on the way, then the gates of the next levels
+	var wanted := {"ramp": -9.0, "boost": -1.0, "snowman": 6.0}
+	while not wanted.is_empty():
 		for item: Dictionary in ride.track.items:
-			if item.s > ride.s + 0.5 and (item.kind == "coin" or (item.kind == "snowman" and not crashed and item.s < ride.s + 8.0)):
-				next = item
-				if item.kind == "snowman" or not crashed:
-					break
+			if item.s > ride.s + 0.5 and (item.kind in ["coin", "ramp", "boost"] or item.kind == "snowman" and item.s < ride.s + 8.0):
+				ride.goal = item.u
 				break
-		if not next.is_empty():
-			ride.goal = next.u
 		await process_frame
-		for kind: String in wanted.keys():
-			var close: float = {"ramp": -9.0, "boost": -1.0, "snowman": 6.0}[kind]
-			if ride.s > wanted[kind].s - close:
-				wanted.erase(kind)
-				number += 1
-				await _ride_shot(out, "10_slide_%d_%s" % [number, kind], 0)
-				if kind == "snowman":
-					ride.goal = 0.0
-		if ride.s > ride.track.finish - 9.0 and not crashed:
-			crashed = true
-			await _ride_shot(out, "10_slide_finish", 0)
+		for item: Dictionary in ride.track.items:
+			if wanted.has(item.kind) and absf(item.u - ride.u) < 1.3 and ride.s > item.s - wanted[item.kind] and ride.s < item.s - wanted[item.kind] + 2.0:
+				wanted.erase(item.kind)
+				await _ride_shot(out, "10_slide_" + item.kind, 0)
+	for level in [1, 2, 3]:
+		if ride.s > ride.track.gate(level) - 40.0:
+			continue  # there is no track behind the penguin
+		ride.level = level - 1
+		ride.s = ride.track.gate(level) - 40.0
+		ride.goal = 0.0
+		ride._safe = 9.0
+		while ride.s < ride.track.gate(level) - 9.0:
+			await process_frame
+		await _ride_shot(out, "10_slide_gate_%d" % level, 0)
+		while ride.s < ride.track.gate(level) + 60.0:
+			ride._safe = 9.0
+			await process_frame
+		await _ride_shot(out, "10_slide_level_%d" % (level + 1), 0)
+	ride.hearts = 1
+	ride._safe = 0.0
+	while ride.state != "card":
+		for item: Dictionary in ride.track.items:
+			if item.s > ride.s + 0.5 and item.kind == "snowman":
+				ride.goal = item.u
+				break
+		await process_frame
 	await _ride_shot(out, "10_slide_card", 50)
 
 

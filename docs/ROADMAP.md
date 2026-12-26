@@ -36,6 +36,7 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
 ## M4 – Pierwsza minigierka
 
 - [x] Zjazd na brzuchu (wersja 0.4.0, według `docs/references/slide.jpg`)
+- [x] Zjazd bez końca, sterowany przeciąganiem, z rosnącą trudnością (wersja 0.5.0)
 - [x] Modele pingwinów według arkuszy autora (0.4.0, arkusze w `docs/references/`)
 
 ## Później

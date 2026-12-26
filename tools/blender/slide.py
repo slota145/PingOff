@@ -69,6 +69,13 @@ def coin():
     finish("Coin", parts)
 
 
+def heart():
+    red = material("heart", "#ff4767", 0.3)
+    parts = [blob("half", (0.17, 0.11, 0.27), (0.092 * side, 0, 0.02), red, rot=(0, -0.68 * side, 0), around=18, rings=12) for side in (-1, 1)]
+    parts.append(blob("shine", (0.035, 0.02, 0.055), (-0.15, -0.105, 0.13), material("white", "#ffffff"), rot=(0, 0.5, 0), around=8, rings=6))
+    finish("Heart", parts)
+
+
 def snowman():
     parts = [blob("low", (0.62, 0.60, 0.56), (0, 0, 0.46), SNOW, around=24, rings=14), blob("head", (0.43, 0.42, 0.41), (0, 0, 1.24), SNOW, around=24, rings=14)]
     for i in range(7):
@@ -192,7 +199,7 @@ def iceberg():
     finish("Iceberg", parts)
 
 
-for thing in (coin, snowman, ramp, boost, pine, post, arch, iceberg):
+for thing in (coin, heart, snowman, ramp, boost, pine, post, arch, iceberg):
     thing()
 export("slide")
 for o in bpy.data.objects:

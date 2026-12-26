@@ -1,6 +1,6 @@
 class_name SlideHud
 extends CanvasLayer
-## The screen of the belly slide: who slides, coins, how far to the finish, and the card at the end.
+## The screen of the belly slide: who slides, coins, hearts, metres, and the card at the end.
 
 signal back_pressed
 signal go_pressed
@@ -13,8 +13,9 @@ var _bar: CoinBar
 var _choose: Control
 var _name: Label
 var _arrows: Array[TextureButton] = []
-var _way: ProgressBar
-var _face: TextureRect
+var _way: Label
+var _row: HBoxContainer
+var _hearts: Array[TextureRect] = []
 var _hint: TextureRect
 var _coins := 0
 var _time := 0.0
@@ -65,20 +66,24 @@ func _ready() -> void:
 	go.pressed.connect(go_pressed.emit)
 	_choose.add_child(go)
 
-	_way = ProgressBar.new()
-	_way.max_value = 1.0
-	_way.step = 0.0
-	_way.show_percentage = false
-	_way.custom_minimum_size = Vector2(430, 26)
-	_way.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_way.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_way.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_way.offset_top = 30
-	_way.hide()
-	_area.add_child(_way)
-	_face = Hud.picture_of(null, 84)
-	_face.size = Vector2(84, 84)
-	_way.add_child(_face)
+	_row = HBoxContainer.new()
+	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_row.add_theme_constant_override("separation", 10)
+	_row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_row.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_row.hide()
+	_area.add_child(_row)
+	for i in 3:
+		var heart := Hud.picture_of(load("res://assets/icons/heart.svg"), 68)
+		heart.pivot_offset = Vector2(34, 34)
+		_row.add_child(heart)
+		_hearts.append(heart)
+	_way = Label.new()
+	Hud.outlined(_way, 56)
+	_way.add_theme_constant_override("outline_size", 18)
+	_way.custom_minimum_size.x = 210
+	_way.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_row.add_child(_way)
 	_hint = Hud.picture_of(load(Hud.ART % "tool_hand"), 130)
 	_hint.size = Vector2(130, 130)
 	_hint.hide()
@@ -105,15 +110,16 @@ func _process(delta: float) -> void:
 
 func show_runner(species: String, others: bool) -> void:
 	_name.text = "NAME_" + species.to_upper()
-	_face.texture = load(Hud.ART % ("penguin_" + species))
 	for arrow in _arrows:
 		arrow.visible = others
 
 
 ## The plate counts the coins of this ride from now on.
-func set_running(_treasure: int) -> void:
+func set_running(hearts: int) -> void:
 	_choose.hide()
-	_way.show()
+	_row.show()
+	set_hearts(hearts)
+	set_metres(0)
 	_bar.amount = 0
 
 
@@ -123,10 +129,19 @@ func set_coins(count: int) -> void:
 	_bar.pop()
 
 
-## How far down the track: the head of the penguin runs along the bar.
-func set_progress(share: float) -> void:
-	_way.value = share
-	_face.position = Vector2(clampf(share, 0.0, 1.0) * _way.size.x - 42.0, -32.0)
+func set_metres(metres: int) -> void:
+	_way.text = "%d m" % metres
+
+
+func set_hearts(count: int) -> void:
+	for i in _hearts.size():
+		var full := i < count
+		var color := Color.WHITE if full else Color(0.25, 0.38, 0.55, 0.45)
+		if _hearts[i].modulate == color:
+			continue
+		_hearts[i].modulate = color
+		_hearts[i].scale = Vector2.ONE * 1.7
+		create_tween().tween_property(_hearts[i], "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## A hand shows how to steer until the player tries.
@@ -163,8 +178,8 @@ func shout(text: String, color: Color, big := false) -> void:
 	pop.tween_callback(word.queue_free)
 
 
-func show_card(coins: int, stars: int, from: Vector2) -> void:
-	_way.hide()
+func show_card(coins: int, stars: int, metres: int, record: bool, from: Vector2) -> void:
+	_row.hide()
 	var top := VBoxContainer.new()
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_theme_constant_override("separation", -10)
@@ -191,12 +206,29 @@ func show_card(coins: int, stars: int, from: Vector2) -> void:
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	line.add_theme_constant_override("separation", 14)
 	top.add_child(line)
+	var far := Label.new()
+	far.text = "%d m" % metres
+	Hud.outlined(far, 88)
+	far.add_theme_constant_override("outline_size", 24)
+	line.add_child(far)
+	var gap := Control.new()
+	gap.custom_minimum_size.x = 24
+	line.add_child(gap)
 	line.add_child(Hud.picture_of(CoinBar.COIN, 84))
 	var number := Label.new()
 	number.text = "+%d" % coins
 	Hud.outlined(number, 88)
 	number.add_theme_constant_override("outline_size", 24)
 	line.add_child(number)
+	if record:
+		var sticker := Label.new()
+		sticker.text = "SLIDE_RECORD"
+		Hud.outlined(sticker, 64)
+		sticker.add_theme_color_override("font_color", Color("#ffe14d"))
+		sticker.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		sticker.position += Vector2(190, -70)
+		sticker.rotation = 0.16
+		_area.add_child(sticker)
 	var again := _big_button("SLIDE_AGAIN", "res://assets/icons/play.svg")
 	again.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	again.grow_horizontal = Control.GROW_DIRECTION_BOTH

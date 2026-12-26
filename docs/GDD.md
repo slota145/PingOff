@@ -95,9 +95,11 @@ Liczby są w `scripts/core/catalog.gd` i łatwo je zmienić.
 
 ## Minigierki
 
-1. **Zjazd na brzuchu:** **gotowy (0.4.0).** Pingwin jedzie sam, a palec prowadzi go w lewo i w prawo.
-   Bałwan nie kończy zjazdu: robi śmieszne BUM i wytrąca najwyżej 5 monet (ustalone z autorem). Trasa jest za każdym razem inna.
-   Zjazd trwa około pół minuty i ma na trasie 60–100 monet, czyli zwykle wystarcza na jajko. Gwiazdki: 1 za sam zjazd, 2 od 40% monet, 3 od 75%.
+1. **Zjazd na brzuchu:** **gotowy (0.4.0), bez końca od 0.5.0.** Ustalone z autorem: pingwin jedzie sam, steruje się przeciąganiem palca
+   (pingwin przesuwa się tyle, ile palec), trasa nie ma końca i z czasem robi się trudniejsza. Jeden bałwan nie kończy jazdy, robi śmieszne BUM.
+   Propozycje do sprawdzenia z młodym: 3 serduszka (bałwan zabiera jedno i 3 monety, za każdą bramą leży nowe), co 324 m lodowa brama z nowym
+   poziomem i porą dnia, od 3. poziomu bałwany jeżdżące na boki, prędkość od 10 do 21 m/s, turbo rozbija bałwany, zapisany rekord w metrach.
+   Monet jest około 150 na minutę dobrej jazdy. Gwiazdki: 1 za jazdę, 2 za pierwszą bramę, 3 za drugą.
 2. **Wędkowanie:** łapiesz ryby, omijasz stary but.
 3. **Wieża pingwinów:** układasz je jeden na drugim, aż wszystko runie.
 4. **Kręgle:** pingwin jest kulą. Kręgle też są pingwinami.

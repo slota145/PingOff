@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.5.0 – Zjazd bez końca!
+
+- **Zjazd nie ma końca!** Jedziesz coraz szybciej. Jak daleko dasz radę? Gra pamięta twój rekord.
+- **Przesuwaj palcem,** a pingwin przesunie się razem z nim.
+- Masz **trzy serduszka.** Bałwan zabiera jedno, ale na trasie znajdziesz nowe.
+- Za lodową bramą czeka nowy poziom: zachód słońca, a potem noc! Niektóre bałwany jeżdżą na boki.
+- W turbo rozbijasz bałwany i dostajesz monety.
+
 ## 0.4.0 – Zjazd na brzuchu!
 
 - **Zjazd na brzuchu!** Prowadź pingwina palcem, zbieraj monety, skacz i włączaj turbo. Uwaga na bałwany. BUM!

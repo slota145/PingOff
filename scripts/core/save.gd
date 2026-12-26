@@ -21,6 +21,8 @@ var out: Array[String] = Catalog.STARTERS.duplicate()
 ## Eggs opened, and how many since the last rare, epic and legendary (or better) one.
 var eggs := 0
 var dry: Array[int] = [0, 0, 0]
+## Best results of the minigames ("slide": metres).
+var records: Dictionary[String, int] = {}
 
 
 func _ready() -> void:
@@ -89,7 +91,7 @@ func save_game() -> void:
 		push_warning("Cannot write the save")
 		return
 	file.store_string(JSON.stringify({"version": VERSION, "coins": coins, "love": love,
-		"penguins": penguins, "out": out, "eggs": eggs, "dry": dry}))
+		"penguins": penguins, "out": out, "eggs": eggs, "dry": dry, "records": records}))
 	file.close()
 	if FileAccess.file_exists(path) and not _read(path).is_empty():
 		DirAccess.copy_absolute(path, path + ".copy")
@@ -106,6 +108,11 @@ func load_game() -> void:
 	if saved is Dictionary:
 		for species: String in saved:
 			love[species] = int(saved[species])
+	records.clear()
+	var best: Variant = data.get("records", {})
+	if best is Dictionary:
+		for what: String in best:
+			records[what] = int(best[what])
 	penguins = _known(data.get("penguins", []), Catalog.STARTERS)
 	out = _known(data.get("out", Catalog.STARTERS), [Catalog.STARTERS[0]])
 	out = out.filter(func(species: String) -> bool: return species in penguins).slice(0, ROOM)

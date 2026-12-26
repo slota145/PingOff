@@ -1,50 +1,85 @@
 extends "res://tests/test_base.gd"
-## The belly slide: whole rides steered by the computer, well, badly and not at all.
+## The belly slide: endless rides steered by the computer, well, badly and not at all, and by a dragged finger.
 
 
 func run() -> void:
+	seed(7)  # the same rides every time
 	_tracks()
 	save.coins = 100
-	var careful := await _ride(true, false)
-	check(careful.share >= 0.75 and careful.stars == 3, "a careful player gets most of the coins (%d of %d) and three stars" % [careful.coins, careful.treasure])
-	check(careful.jumps >= 2, "the ramps throw into the air (%d times)" % careful.jumps)
-	check(save.coins == 100 + careful.coins, "the coins are in the money box")
-	var card := current_scene
-	check(card.get_node("%Hud")._bar.amount == -1, "the plate counts all coins again")
-	var lazy := await _ride(false, false)
-	check(lazy.stars >= 1 and lazy.coins > 0, "without touching the screen there is a star too (%d coins)" % lazy.coins)
-	save.coins = 0
-	var clumsy := await _ride(false, true)
-	check(clumsy.crashes >= 2 and clumsy.coins >= 0 and clumsy.time < 75.0, "snowmen stop nobody: %d crashes, %.0f s" % [clumsy.crashes, clumsy.time])
+	save.records.clear()
+	var careful := await _ride("careful", 1500.0)
+	check(careful.metres >= 1500 and careful.crashes <= 6, "a careful player rides far: %d m in %.0f s, %d crashes before that" % [careful.metres, careful.time, careful.crashes])
+	check(careful.stars == 3 and careful.jumps >= 3, "three stars and %d jumps" % careful.jumps)
+	check(save.coins == 100 + careful.coins and careful.coins > 100, "the coins are in the money box (%d)" % careful.coins)
+	check(careful.nodes < 700, "what is behind disappears (at most %d nodes)" % careful.nodes)
+	check(save.records.slide == careful.metres and careful.record, "a record")
+	check(current_scene.get_node("%Hud")._bar.amount == -1, "the plate counts all coins again")
+	var lazy := await _ride("lazy", 0.0)
+	check(lazy.stars >= 1 and lazy.metres > 60 and lazy.metres < 700, "without touching the screen: %d m, %d coins, %.0f s" % [lazy.metres, lazy.coins, lazy.time])
+	check(save.records.slide == maxi(careful.metres, lazy.metres), "a shorter ride does not spoil the record")
+	save.save_game()
+	save.records.clear()
+	save.load_game()
+	check(save.records.get("slide", 0) >= careful.metres, "the record is in the saved game")
+	var clumsy := await _ride("crash", 0.0)
+	check(clumsy.crashes >= 3 and clumsy.time > 12.0, "one snowman does not end the ride: %d crashes, %.0f s" % [clumsy.crashes, clumsy.time])
+	await _dragging()
 	await _leaving()
 
 
 func _tracks() -> void:
 	var ok := true
-	var fewest := 999
-	var most := 0
-	for i in 12:
+	var free := true
+	for i in 6:
 		var track: Node3D = load("res://scripts/world/slide_track.gd").new()
 		root.add_child(track)
 		track.build(i)
-		fewest = mini(fewest, track.treasure)
-		most = maxi(most, track.treasure)
-		var before := -1.0
-		for item: Dictionary in track.items:
-			ok = ok and item.s >= before and item.s < track.finish and absf(item.u) <= 2.3
-			before = item.s
-		# there is always a way round the snowmen
-		for item: Dictionary in track.items:
-			if item.kind == "snowman":
-				var near: Array = track.items.filter(func(other: Dictionary) -> bool: return other.kind == "snowman" and absf(other.s - item.s) < 4.0)
-				ok = ok and near.size() <= 2
+		for s in range(0, 2600, 100):
+			track.follow(s)
+			var before := -1.0
+			for item: Dictionary in track.items:
+				ok = ok and item.s >= before and absf(item.u) <= 2.3
+				before = item.s
+			# there is always a way round the snowmen that stand still
+			var still: Array = track.items.filter(func(item: Dictionary) -> bool: return item.kind == "snowman" and not item.has("skate"))
+			for item: Dictionary in still:
+				var gap := false
+				for u: float in [-2.2, -1.5, -0.8, 0.0, 0.8, 1.5, 2.2]:
+					gap = gap or still.all(func(other: Dictionary) -> bool: return absf(other.s - item.s) > 3.0 or absf(other.u - u) > 0.95)
+				free = free and gap
+		ok = ok and track.items.size() < 120
+		root.remove_child(track)  # waits for its threads
 		track.free()
-	check(ok, "twelve tracks: everything lies on the ice, in order")
-	check(fewest >= 60 and most <= 100, "a ride is worth %d-%d coins" % [fewest, most])
+	check(ok, "six long tracks: everything lies on the ice, in order, and nothing piles up")
+	check(free, "there is always a way round the snowmen")
+	var track := load("res://scripts/world/slide_track.gd")
+	check(track.speed_at(0.0) < track.speed_at(500.0) and track.speed_at(500.0) < track.speed_at(1500.0) and track.speed_at(9000.0) <= 21.0, "faster and faster, up to a limit")
 
 
-## Rides to the card at the end.
-func _ride(collect: bool, crash: bool) -> Dictionary:
+## Where a sensible player would go: to the coins, but round the snowmen.
+func _way(ride: Node) -> float:
+	var wanted: float = ride.goal
+	for item: Dictionary in ride.track.items:
+		if item.s > ride.s + 0.3 and not item.has("met") and item.kind in ["coin", "heart"]:
+			wanted = item.u
+			break
+	var best := wanted
+	var cost := INF
+	for i in 24:
+		var u := -2.3 + i * 0.2
+		var bad := absf(u - wanted) + 0.2 * absf(u - ride.u)
+		for item: Dictionary in ride.track.items:
+			var ahead: float = item.s - ride.s
+			if item.kind == "snowman" and not item.has("met") and ahead > -1.0 and ahead < ride.speed * 0.8:
+				bad += 30.0 * maxf(0.0, 1.3 - absf(item.u - u))
+		if bad < cost:
+			cost = bad
+			best = u
+	return best
+
+
+## Rides to the card at the end. After far metres the careful player stops caring.
+func _ride(how: String, far: float) -> Dictionary:
 	change_scene_to_file(game.SLIDE)
 	await wait_frames(5)
 	var ride := current_scene
@@ -54,24 +89,63 @@ func _ride(collect: bool, crash: bool) -> Dictionary:
 	var flying := true
 	var time := 0.0
 	var speed := 0.0
-	while ride.state != "card" and time < 100.0:
-		if collect or crash:
+	var nodes := 0
+	while ride.state != "card" and time < 400.0:
+		var careful: bool = how == "careful" and ride.s < far + 10.0
+		if careful:
+			ride.goal = _way(ride)
+		elif how != "lazy":
 			for item: Dictionary in ride.track.items:
-				if item.s > ride.s + 0.3 and not item.has("met") and item.kind == ("snowman" if crash else "coin"):
-					ride.goal = item.u
+				if item.s > ride.s + 0.3 and not item.has("met") and item.kind == "snowman":
+					ride.goal = clampf(item.u, -2.2, 2.2)
 					break
 		await process_frame
 		time += 1.0 / 30.0
 		if ride._flying and not flying:
 			jumps += 1
 		flying = ride._flying
-		if ride.speed < speed - 2.0 and ride.state == "run":
+		if ride.speed < speed - 2.0 and (careful or how != "careful"):
 			crashes += 1
 		speed = ride.speed
+		if int(time * 30.0) % 60 == 0:
+			nodes = maxi(nodes, get_node_count())
 	await wait_frames(90)
 	check(ride.state == "card" and not is_nan(ride.camera.position.x), "the ride ends with the card")
-	return {"coins": ride.coins, "treasure": ride.track.treasure, "share": float(ride.coins) / ride.track.treasure,
-		"stars": ride.stars(), "jumps": jumps, "crashes": crashes, "time": time}
+	return {"coins": ride.coins, "metres": ride.metres(), "stars": ride.stars(), "jumps": jumps, "crashes": crashes, "time": time,
+		"nodes": nodes, "record": ride.new_record}
+
+
+## The penguin moves as far as the finger, and touching somewhere else does not throw it there.
+func _dragging() -> void:
+	change_scene_to_file(game.SLIDE)
+	await wait_frames(5)
+	var ride := current_scene
+	ride.start()
+	await wait_frames(40)
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = Vector2(200, 400)
+	root.push_input(press)
+	await wait_frames(5)
+	check(is_zero_approx(ride.goal), "a touch alone does not move the penguin")
+	var view := root.get_visible_rect().size.x
+	_drag(view * 0.1)
+	check(absf(ride.goal - 1.3) < 0.05, "dragging moves it as far as the finger (%.2f m)" % ride.goal)
+	_drag(view * 0.6)
+	var edge: float = ride.goal
+	_drag(-view * 0.1)
+	check(absf(edge - ride.goal - 1.3) < 0.05, "it turns back at once, also from the edge")
+	await wait_frames(12)
+	check(absf(ride.u - ride.goal) < 0.1, "and it follows quickly")
+
+
+func _drag(by: float) -> void:
+	var drag := InputEventMouseMotion.new()
+	drag.button_mask = MOUSE_BUTTON_MASK_LEFT
+	drag.position = Vector2(400, 400)
+	drag.relative = Vector2(by, 0)
+	root.push_input(drag, true)
 
 
 func _leaving() -> void:
