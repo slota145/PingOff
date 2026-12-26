@@ -1,0 +1,129 @@
+class_name BattleFighter
+extends RefCounted
+## One penguin of the snowball battle as the rules see it (battle_round.gd moves it, battle_actor.gd shows it).
+
+const RADIUS := 0.42
+## Seconds as a snowman, and seconds nobody can hit it after coming back.
+const SNOWMAN := 3.0
+const SAFE := 1.8
+
+var index: int
+var team: int
+var species: String
+var style: String
+## The numbers of the style (BattleStyles.ALL).
+var numbers: Dictionary
+var speed: float
+var reach: float
+## How fast its snow flies, for aiming at somebody running.
+var fly := 12.0
+var need: float
+## The star is good only near the penguin.
+var star_reach := 7.5
+
+var at: Vector2
+var velocity := Vector2.ZERO
+## Where it wants to go (length 0..1) and where it looks.
+var want := Vector2.ZERO
+var facing := Vector2.RIGHT
+## Snow it can still take, out of most: three hearts, whatever the number.
+var most := 6.0
+var health := 6.0
+var ammo := 3.0
+## 0..1, one = the star button shines.
+var star := 0.0
+var fish := 0
+
+## Seconds left of everything that passes.
+var snowman := 0.0
+var safe := 0.0
+var slow := 0.0
+var fast := 0.0
+var hidden := 0.0
+var frozen := 0.0
+## Seen in the bush because it has just thrown or been hit.
+var seen := 0.0
+var pause := 0.0
+## Since the last hit.
+var rest := 99.0
+## Lying on the belly (or waltzing with the mop): the block it does.
+var dash := 0.0
+var dash_way := Vector2.ZERO
+var dash_block: Dictionary
+var dash_star := false
+## Sweeping snowballs back: seconds left and how wide.
+var sweep := 0.0
+var sweep_way := Vector2.RIGHT
+var sweep_radius := 0.0
+var sweep_angle := 0.0
+## The blocks being done: seconds since they began, how many times each has been done, where they are aimed.
+var show := -1.0
+var show_blocks: Array
+var show_done := PackedInt32Array()
+var show_long := 0.0
+var show_star := false
+var show_way := Vector2.RIGHT
+var show_far := 0.0
+## Pushed by something big.
+var push := Vector2.ZERO
+## Whom the current breath or dash has hit already (bits).
+var marks := 0
+var bush := -1
+## Can the other team see it?
+var visible := true
+## For the ending and the tests.
+var hits := 0.0
+var taken := 0
+var falls := 0
+var stars := 0
+## Bought (Catalog.BATTLE_UPGRADES): seconds for a snowball, hearts shown, how much bigger the star is.
+var level := 1
+var load_time := 1.5
+var hearts := 3
+var star_more := 1.0
+
+
+func _init(index_: int, team_: int, species_: String, level_ := 1) -> void:
+	level = level_
+	index = index_
+	team = team_
+	species = species_
+	style = Catalog.THROWS[species]
+	numbers = BattleStyles.ALL[style]
+	most = numbers.snow
+	load_time = float(numbers.load) * (0.8 if level >= 2 else 1.0)
+	if level >= 3:
+		most *= 4.0 / 3.0
+		hearts = 4
+	star_more = 1.25 if level >= 4 else 1.0
+	health = most
+	speed = numbers.speed
+	reach = numbers.range
+	need = BattleStyles.STARS[species].need
+	show_done.resize(4)
+	for block: Dictionary in numbers.throw:
+		fly = float(block.shot.fly) if block.has("shot") else float(block.get("fly", 40.0))
+		if block.has("shot"):
+			fly += float(block.shot.get("gain", 0.0)) * 0.4
+		break
+	for block: Dictionary in BattleStyles.STARS[species].blocks:
+		if block.has("radius") and block.do == "boom":
+			star_reach = float(block.radius) - 0.4
+		elif block.do in ["orbit"]:
+			star_reach = float(block.wide) + 1.5
+		elif block.do == "shots" and (block.shot as Dictionary).has("far"):
+			star_reach = minf(8.0, float(block.shot.far))
+		elif block.has("ring"):
+			star_reach = 4.5
+
+
+func playing() -> bool:
+	return snowman <= 0.0
+
+
+func can_throw() -> bool:
+	return playing() and frozen <= 0.0 and pause <= 0.0 and dash <= 0.0 and not (show >= 0.0 and show_star) and ammo >= 1.0
+
+
+func can_star() -> bool:
+	return playing() and frozen <= 0.0 and dash <= 0.0 and not (show >= 0.0 and show_star) and star >= 1.0

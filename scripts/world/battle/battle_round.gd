@@ -1,0 +1,827 @@
+class_name BattleRound
+extends RefCounted
+## The rules of one round of the snowball battle, without any picture: battle.gd shows it, tools/battle_balance.gd plays thousands of them.
+## Fish jump out of the ice hole; the team that holds enough of them wins. Whoever loses all hearts is a snowman for a moment.
+## Throws and star shows are lists of blocks (BattleStyles).
+
+signal thrown(who: BattleFighter)
+signal star_used(who: BattleFighter)
+## A block of a throw or of a star show begins (again).
+signal block_done(who: BattleFighter, block: Dictionary, at: Vector2)
+signal hit(who: BattleFighter, damage: float, by: BattleFighter)
+## Snow falls apart: against a wall, on the ground (big = how much).
+signal splat(shot: BattleShot, big: float)
+signal bounced(at: Vector2)
+signal turned_back(shot: BattleShot)
+signal became_snowman(who: BattleFighter, by: BattleFighter)
+signal woke(who: BattleFighter)
+signal fish_out(one: Fish)
+signal fish_taken(one: Fish, who: BattleFighter)
+signal healed(who: BattleFighter)
+signal overtime_began
+signal finished(winner: int)
+
+const TIME := 90.0
+const GOAL := 10
+## Seconds between fish.
+const FISH_EVERY := 3.0
+const SHOTS := 64
+const FISHES := 32
+const ZONES := 12
+## An enemy in a bush is seen from so near.
+const NEAR := 2.4
+const HEAL_AFTER := 3.8
+const HEAL := 1.1  # snow in a second
+
+## What a watermelon falls into.
+const SEED := {"look": "seed", "fly": 9.0, "size": 0.16, "damage": 0.75}
+
+class Fish:
+	var number: int
+	var alive := false
+	var from: Vector2
+	var at: Vector2
+	## Seconds since it jumped, and how long the jump takes.
+	var age := 0.0
+	var fly := 0.9
+	var high := 2.2
+
+	func lying() -> bool:
+		return alive and age >= fly
+
+## A puddle of something on the snow.
+class Zone:
+	var alive := false
+	var at: Vector2
+	var radius := 1.0
+	var team := 0
+	var owner: BattleFighter
+	var left := 0.0
+	var long := 1.0
+	var damage := 0.0  # in a second
+	var heal := 0.0
+	var look := ""
+
+var zones: Array[Zone] = []
+var arena: BattleArena
+var fighters: Array[BattleFighter] = []
+var bots: Array[BattleBot] = []
+var shots: Array[BattleShot] = []
+var fishes: Array[Fish] = []
+var time := 0.0
+var overtime := false
+var over := false
+var winner := -1
+var random := RandomNumberGenerator.new()
+var _next_fish := 1.0
+var _mirror := Vector2.INF
+var _born := 0
+
+
+## blue and orange: three species each. The first blue one is the player's (no bot) unless all are steered by the computer.
+func _init(arena_: BattleArena, blue: Array, orange: Array, skill := 0.5, friends := 0.5, with_player := true, seed_ := randi(), levels: Array[int] = []) -> void:
+	arena = arena_
+	random.seed = seed_
+	for i in 6:
+		var team := 0 if i < 3 else 1
+		var who := BattleFighter.new(i, team, blue[i] if team == 0 else orange[i - 3], levels[i] if i < levels.size() else 1)
+		who.at = arena.spawns[team][i % 3]
+		who.facing = Vector2.RIGHT if team == 0 else Vector2.LEFT
+		fighters.append(who)
+		if i > 0 or not with_player:
+			bots.append(BattleBot.new(self, who, friends if team == 0 else skill))
+	for i in SHOTS:
+		shots.append(BattleShot.new())
+		shots[i].number = i
+	for i in ZONES:
+		zones.append(Zone.new())
+	for i in FISHES:
+		var fish := Fish.new()
+		fish.number = i
+		fishes.append(fish)
+
+
+## Lets everybody go (they know each other, so nothing would be freed by itself).
+func close() -> void:
+	over = true
+	bots.clear()
+	fighters.clear()
+	shots.clear()
+	zones.clear()
+
+
+func team_fish(team: int) -> int:
+	var sum := 0
+	for who in fighters:
+		if who.team == team:
+			sum += who.fish
+	return sum
+
+
+func left() -> float:
+	return maxf(0.0, TIME - time)
+
+
+func step(delta: float) -> void:
+	if over:
+		return
+	time += delta
+	for bot in bots:
+		bot.step(delta)
+	for who in fighters:
+		_live(who, delta)
+	_part()
+	for shot in shots:
+		if shot.alive:
+			_fly(shot, delta)
+	for zone in zones:
+		if zone.alive:
+			_puddle(zone, delta)
+	_see()
+	_fish(delta)
+	_judge()
+
+
+# --- penguins ---
+
+func _live(who: BattleFighter, delta: float) -> void:
+	who.pause = maxf(0.0, who.pause - delta)
+	who.safe = maxf(0.0, who.safe - delta)
+	who.slow = maxf(0.0, who.slow - delta)
+	who.seen = maxf(0.0, who.seen - delta)
+	who.fast = maxf(0.0, who.fast - delta)
+	who.hidden = maxf(0.0, who.hidden - delta)
+	who.sweep = maxf(0.0, who.sweep - delta)
+	who.rest += delta
+	if who.snowman > 0.0:
+		who.snowman -= delta
+		if who.snowman <= 0.0:
+			_wake(who)
+		return
+	who.ammo = minf(3.0, who.ammo + delta / who.load_time)
+	if who.rest > HEAL_AFTER and who.health < who.most:
+		var before := ceili(who.health / who.most * who.hearts)
+		who.health = minf(who.most, who.health + HEAL * delta)
+		if ceili(who.health / who.most * who.hearts) > before or who.health == who.most:
+			healed.emit(who)
+	if who.show >= 0.0:
+		_go_on(who, delta)
+	if who.sweep > 0.0 or who.dash > 0.0 and who.dash_block.has("clean"):
+		_sweep_back(who)
+	if who.frozen > 0.0:
+		who.frozen -= delta
+		who.velocity = Vector2.ZERO
+	elif who.dash > 0.0:
+		_dash(who, delta)
+	else:
+		var speed := who.speed * (BattleStyles.SLOWER if who.slow > 0.0 else 1.0) * (1.4 if who.fast > 0.0 or who.hidden > 0.0 else 1.0)
+		var goal := who.want.limit_length() * speed
+		var grip := 2.2 if arena.slippery(who.at) else 15.0  # puddles
+		who.velocity = who.velocity.lerp(goal, 1.0 - exp(-grip * delta))
+		if who.want != Vector2.ZERO and who.pause <= 0.05 and who.show < 0.0:
+			who.facing = who.want.normalized()
+	var before := who.at
+	who.at += (who.velocity + who.push) * delta
+	who.push = who.push * exp(-7.0 * delta)
+	var kept := arena.keep(who.at, BattleFighter.RADIUS)
+	if kept != who.at and who.dash > 0.0 and who.dash_star:
+		var out := (kept - who.at).normalized()  # bounces off the walls
+		if who.dash_way.dot(out) < 0.0:
+			who.dash_way = who.dash_way.bounce(out)
+			bounced.emit(who.at)
+	who.at = kept
+	if (who.at - before).length_squared() > 1.0:
+		who.at = before.lerp(who.at, 0.5)  # never jumps
+	who.bush = arena.bush_at(who.at)
+
+
+## Nobody stands in anybody else.
+func _part() -> void:
+	for i in 6:
+		for k in range(i + 1, 6):
+			var a := fighters[i]
+			var b := fighters[k]
+			var between := b.at - a.at
+			var far := between.length_squared()
+			if far > 0.5 or not a.playing() or not b.playing():
+				continue
+			far = sqrt(far)
+			var way := between / far if far > 0.001 else Vector2.RIGHT
+			var by := (0.7072 - far) * 0.5
+			a.at = arena.keep(a.at - way * by, BattleFighter.RADIUS)
+			b.at = arena.keep(b.at + way * by, BattleFighter.RADIUS)
+
+
+func _see() -> void:
+	for who in fighters:
+		who.visible = who.hidden <= 0.0 and (who.bush < 0 or who.seen > 0.0 or who.dash > 0.0) or not who.playing()
+		if who.visible:
+			continue
+		for other in fighters:
+			if other.team != who.team and other.playing() and other.at.distance_squared_to(who.at) < NEAR * NEAR:
+				who.visible = true
+				break
+
+
+## Throws towards way; far matters only for throws over the walls (metres). True = the snowball has left.
+func throw(who: BattleFighter, way: Vector2, far := 99.0) -> bool:
+	if over or not who.can_throw() or way == Vector2.ZERO:
+		return false
+	who.ammo -= 1.0
+	who.pause = who.numbers.pause
+	who.seen = 1.2
+	_begin(who, who.numbers.throw, way.normalized(), clampf(far, 1.2, who.reach), false)
+	who.show_long = 0.0
+	thrown.emit(who)
+	_go_on(who, 0.0)
+	for bot in bots:
+		if bot.who.team != who.team:
+			bot.warn(who)
+	return true
+
+
+## The star button.
+func use_star(who: BattleFighter, way: Vector2, far := 99.0) -> bool:
+	if over or not who.can_star() or way == Vector2.ZERO:
+		return false
+	who.star = 0.0
+	who.stars += 1
+	_begin(who, BattleStyles.STARS[who.species].blocks, way.normalized(), clampf(far, 2.0, 8.5), true)
+	who.show_long = BattleStyles.seconds(who.species)
+	who.seen = who.show_long + 0.8
+	star_used.emit(who)
+	_go_on(who, 0.0)
+	return true
+
+
+func _begin(who: BattleFighter, blocks: Array, way: Vector2, far: float, star: bool) -> void:
+	who.show = 0.0
+	who.show_blocks = blocks
+	who.show_done.fill(0)
+	who.show_star = star
+	who.show_way = way
+	who.show_far = far
+	who.facing = way
+	who.marks = 0
+
+
+## Does the blocks whose time has come.
+func _go_on(who: BattleFighter, delta: float) -> void:
+	who.show += delta
+	if who.frozen > 0.0 and who.show_star:
+		who.show = -1.0
+		return
+	var left := false
+	for i in who.show_blocks.size():
+		var block: Dictionary = who.show_blocks[i]
+		var times: int = block.get("times", 1)
+		var from: float = block.get("at", 0.0)
+		while who.show_done[i] < times and who.show >= from + who.show_done[i] * float(block.get("every", 0.0)):
+			who.show_done[i] += 1
+			_do(who, block, who.show_done[i] - 1)
+			if over or who.show < 0.0:
+				return
+		left = left or who.show_done[i] < times
+	if not left and who.show >= who.show_long:
+		who.show = -1.0
+
+
+func _do(who: BattleFighter, block: Dictionary, turn: int) -> void:
+	var way := who.show_way
+	var there := who.at
+	var more := who.star_more if who.show_star else 1.0
+	match block.do:
+		"shots":
+			_shots(who, block, turn)
+		"rain":
+			var times: int = block.times
+			var area: float = block.area
+			var spot := Vector2.from_angle(random.randf() * TAU) * sqrt(random.randf()) * area
+			if block.has("grid"):  # like falling blocks of a game: column after column
+				spot = Vector2((turn * 3 % 4 - 1.5) * area * 0.55, (turn / 4 % 4 - 1.5) * area * 0.55)
+			elif block.has("ring"):
+				spot = Vector2.from_angle((turn + random.randf() * 0.4) * TAU / times * 2.0) * lerpf(1.8, area, float(turn) / times)
+			there = who.at + spot if block.has("here") else who.at + way * who.show_far + spot
+			_lob(who, arena.keep_in(there, 0.3), block.shot)
+		"boom":
+			for other in fighters:
+				if other.team != who.team and other.playing() and other.at.distance_to(who.at) < float(block.radius) * more:
+					_touch_with(other, block)
+					_strike(other, block.damage, other.at - who.at, block.push, who, false)
+		"orbit":
+			for i: int in block.count:
+				var shot := _shoot(who, block.shot, who.at, Vector2.ZERO, block.seconds)
+				shot.way = BattleShot.ORBIT
+				shot.angle = i * TAU / int(block.count)
+				shot.wide = block.wide
+				shot.speed = block.get("speed", 5.2)
+		"dash":
+			who.dash_way = way
+			who.dash_block = block
+			who.dash = float(block.get("seconds", who.reach / float(block.fly))) * more
+			who.dash_star = who.show_star
+			who.marks = 0
+		"sweep":
+			who.sweep = 0.26
+			who.sweep_way = way
+			who.sweep_radius = block.radius
+			who.sweep_angle = block.angle
+			for other in fighters:
+				var to := other.at - who.at
+				if other.team != who.team and other.playing() and to.length() < who.sweep_radius and absf(way.angle_to(to)) < who.sweep_angle:
+					who.marks |= 1 << other.index
+					_strike(other, block.damage, to, block.push, who, not who.show_star)
+		"heal":
+			for other in fighters:
+				if other.team == who.team and other.playing() and other.at.distance_to(who.at) < float(block.radius) * more and other.health < other.most:
+					other.health = minf(other.most, other.health + float(block.snow))
+					healed.emit(other)
+		"shield":
+			for other in fighters:
+				if other.team == who.team and other.playing() and other.at.distance_to(who.at) < float(block.radius) * more:
+					other.safe = maxf(other.safe, block.seconds)
+		"fast":
+			for other in fighters:
+				if other.team == who.team and other.playing() and other.at.distance_to(who.at) < float(block.radius) * more:
+					other.fast = block.seconds
+		"hide":
+			who.hidden = block.seconds
+			who.seen = 0.0
+		"magnet":
+			for one in fishes:
+				if one.lying() and one.at.distance_to(who.at) < float(block.radius) * more:
+					one.from = one.at
+					one.at = arena.keep(who.at + (one.at - who.at).limit_length(0.5), 0.5)
+					one.age = 0.0
+					one.fly = 0.5
+					one.high = 1.0
+					fish_out.emit(one)
+		"zone":
+			if not block.has("here"):
+				there = arena.keep_in(who.at + way * who.show_far, 0.5)
+			_pour(who, there, block, "flowers" if block.has("flowers") else "slush")
+	block_done.emit(who, block, there)
+
+
+func _shots(who: BattleFighter, block: Dictionary, turn: int) -> void:
+	var what: Dictionary = block.shot
+	var count: int = block.get("count", 1)
+	var way := who.show_way
+	if block.has("wobble"):
+		way = way.rotated(random.randf_range(-1.0, 1.0) * float(block.wobble))
+	if what.get("way", "") == "lob":
+		_lob(who, who.at + way * who.show_far, what)
+		return
+	var far: float = what.get("far", who.reach)
+	var fly: float = what.fly
+	var life := far / fly
+	if what.has("gain"):  # the time to fly so far while getting faster
+		life = (sqrt(fly * fly + 2.0 * float(what.gain) * far) - fly) / float(what.gain)
+	var spread: float = block.get("spread", 0.0)
+	for i in count:
+		var side := (float(i) / (count - 1) - 0.5) if count > 1 else 0.0
+		var out := way.rotated(side * spread)
+		if block.has("ring"):
+			out = Vector2.from_angle((i + 0.5 * (turn % 2)) * TAU / count)
+		var hand := who.at + out * float(what.get("from", 0.4))
+		if block.has("beside"):
+			hand += way.orthogonal() * side * float(block.beside)
+			if arena.touched(hand, 0.1) != -1:
+				continue
+		var shot := _shoot(who, what, hand, out * fly, life)
+		shot.once = block.has("once")
+		if what.get("way", "") == "boomerang":
+			shot.way = BattleShot.BOOMERANG
+			shot.to = who.at + out * far
+			shot.life = 3.0
+
+
+## The enemy to throw at: the nearest one that can be seen, better without a wall in between.
+func target(who: BattleFighter, reach: float) -> BattleFighter:
+	var best: BattleFighter = null
+	var least := INF
+	for other in fighters:
+		if other.team == who.team or not other.playing() or not other.visible:
+			continue
+		var far := other.at.distance_to(who.at)
+		if far > reach:
+			continue
+		if other.safe > 0.3:
+			far += 4.0
+		if who.numbers.aim != "spot" and far < least and not arena.clear(who.at, other.at):
+			far += 5.0
+		if far < least:
+			least = far
+			best = other
+	return best
+
+
+## Where the enemy will be when the snow gets there; part = how much of that is known, 0..1.
+func lead(who: BattleFighter, enemy: BattleFighter, part := 1.0) -> Vector2:
+	var time_ := who.at.distance_to(enemy.at) / who.fly
+	return enemy.at + enemy.velocity * time_ * part
+
+
+func _dash(who: BattleFighter, delta: float) -> void:
+	who.dash -= delta
+	var fly: float = who.dash_block.fly
+	if who.dash_star and who.want != Vector2.ZERO:
+		who.dash_way = Vector2.from_angle(rotate_toward(who.dash_way.angle(), who.want.angle(), 5.0 * delta))
+	who.facing = who.dash_way
+	who.velocity = who.dash_way * fly
+	if who.dash_star and fmod(who.dash, 0.8) + delta >= 0.8:
+		who.marks = 0  # the same one may be bumped again
+	var wide: float = who.dash_block.get("wide", 1.0)
+	for other in fighters:
+		if other.team == who.team or not other.playing() or who.marks & (1 << other.index):
+			continue
+		if other.at.distance_squared_to(who.at) < wide * wide:
+			who.marks |= 1 << other.index
+			_strike(other, who.dash_block.damage, who.dash_way + (other.at - who.at).normalized(), who.dash_block.push, who, not who.dash_star)
+	if who.dash <= 0.0:
+		who.velocity *= 0.4
+
+
+## The mop turns the snowballs of the others back.
+func _sweep_back(who: BattleFighter) -> void:
+	var around := who.sweep <= 0.0
+	var far := 1.7 if around else who.sweep_radius
+	for shot in shots:
+		if not shot.alive or shot.team == who.team or shot.heavy or shot.soft or shot.way == BattleShot.ORBIT:
+			continue
+		var to := shot.at - who.at
+		if to.length_squared() > far * far or not around and absf(who.sweep_way.angle_to(to)) > who.sweep_angle or shot.height > 1.6:
+			continue
+		var home := (shot.owner.at - shot.at).normalized() if shot.owner.playing() else to.normalized()
+		shot.way = BattleShot.STRAIGHT
+		shot.velocity = home * maxf(9.0, shot.velocity.length())
+		shot.owner = who
+		shot.team = who.team
+		shot.marks = 0
+		shot.age = 0.0
+		shot.life = 0.8
+		shot.wave = 0.0
+		shot.height = 0.62
+		turned_back.emit(shot)
+
+
+# --- flying things ---
+
+func _shoot(who: BattleFighter, what: Dictionary, at: Vector2, velocity: Vector2, life: float) -> BattleShot:
+	var shot := shots[0]
+	for one in shots:
+		if not one.alive:
+			shot = one
+			break
+	shot.take(what)
+	_born += 1
+	shot.born = _born
+	shot.alive = true
+	shot.way = BattleShot.STRAIGHT
+	shot.owner = who
+	shot.team = who.team
+	shot.from_star = who.show_star and who.show >= 0.0
+	if shot.from_star and who.star_more > 1.0:
+		shot.radius *= who.star_more
+		shot.small = shot.radius
+		shot.big *= who.star_more
+		shot.splash *= who.star_more
+		shot.damage *= who.star_more
+	shot.at = at
+	shot.from = at
+	shot.velocity = velocity
+	shot.life = life
+	shot.once = false
+	return shot
+
+
+func _lob(who: BattleFighter, to: Vector2, what: Dictionary) -> void:
+	var from := who.at + (to - who.at).normalized() * 0.4
+	var time_ := clampf(from.distance_to(to) / float(what.fly), 0.42, 0.9)
+	if what.has("fall"):  # straight from the sky
+		from = to
+		time_ = 0.6
+	var shot := _shoot(who, what, from, (to - from) / time_, time_)
+	shot.way = BattleShot.LOB
+	shot.to = to
+
+
+func _fly(shot: BattleShot, delta: float) -> void:
+	shot.age += delta
+	shot.at += shot.velocity * delta
+	var t := shot.age / shot.life
+	match shot.way:
+		BattleShot.LOB:
+			shot.height = 7.0 * (1.0 - t * t) if shot.fall else 0.7 * (1.0 - t) + sin(minf(t, 1.0) * PI) * 2.6
+			if t >= 1.0:
+				_burst(shot)
+			return
+		BattleShot.ORBIT:
+			if not shot.owner.playing() or t >= 1.0:
+				_end(shot)
+				return
+			shot.angle += shot.speed * delta
+			shot.at = shot.owner.at + Vector2.from_angle(shot.angle) * lerpf(0.9, shot.wide, sin(minf(t, 1.0) * PI * 0.62))
+			if fmod(shot.age, 0.6) < delta:
+				shot.marks = 0
+			_touch(shot)
+			return
+		BattleShot.BOOMERANG:
+			shot.angle += 16.0 * delta
+			var speed: float = shot.spec.fly
+			if shot.back:
+				var home := shot.owner.at - shot.at
+				shot.velocity = shot.velocity.lerp(home.normalized() * speed * 1.05, 1.0 - exp(-9.0 * delta))
+				if home.length_squared() < 0.6 or shot.age > shot.life or not shot.owner.playing():
+					_end(shot)
+					return
+			elif shot.at.distance_squared_to(shot.from) >= (shot.to - shot.from).length_squared() * 0.86 or arena.touched(shot.at, shot.radius * 0.6) != -1:
+				shot.back = true
+				shot.marks = 0
+			else:
+				shot.velocity = (shot.to - shot.from).normalized() * speed * lerpf(1.0, 0.55, minf(1.0, shot.at.distance_to(shot.from) / maxf(0.1, shot.to.distance_to(shot.from))))
+			_touch(shot)
+			return
+	if shot.big > 0.0:
+		shot.radius = lerpf(shot.small, shot.big, minf(1.0, t * (2.0 if shot.heavy else 1.0)))
+	if shot.gain > 0.0:
+		shot.velocity += shot.velocity.normalized() * shot.gain * delta
+	if shot.turn > 0.0:
+		_follow(shot, delta)
+	if shot.wave > 0.0:  # like a fish: from side to side
+		shot.at += shot.velocity.normalized().orthogonal() * cos(shot.age * 11.0) * 11.0 * shot.wave * delta
+	if shot.soft:
+		shot.velocity *= exp(-1.2 * delta)
+	if shot.roll:
+		shot.height = shot.radius
+	elif not shot.soft and t > 0.75:
+		shot.height = lerpf(0.62, 0.25, (t - 0.75) * 4.0)
+	if shot.heavy:
+		for who in fighters:  # takes everybody along
+			if shot.marks & (1 << who.index) and who.playing() and who.at.distance_squared_to(shot.at) < pow(shot.radius + 0.6, 2):
+				who.push = shot.velocity * 0.95
+		if arena.outside(shot.at + shot.velocity.normalized() * 0.5):
+			t = 1.0
+	if t >= 1.0:
+		_burst(shot)
+		return
+	if not shot.heavy:
+		var wall := arena.touched(shot.at, minf(shot.radius, 0.3) * 0.8)
+		if wall != -1:
+			if shot.bounce > 0:
+				_bounce(shot, wall, delta)
+			else:
+				_burst(shot)
+				return
+	_touch(shot)
+
+
+## Turns gently towards the nearest enemy in front of it.
+func _follow(shot: BattleShot, delta: float) -> void:
+	var best := Vector2.ZERO
+	var least := 7.5 * 7.5
+	for who in fighters:
+		if who.team == shot.team or not who.playing() or not who.visible or shot.marks & (1 << who.index):
+			continue
+		var to := who.at - shot.at
+		if to.length_squared() < least and (shot.velocity.dot(to) > 0.0 or shot.from_star):
+			least = to.length_squared()
+			best = to
+	if best != Vector2.ZERO:
+		shot.velocity = shot.velocity.rotated(clampf(shot.velocity.angle_to(best), -shot.turn * delta, shot.turn * delta))
+
+
+func _bounce(shot: BattleShot, wall: int, delta: float) -> void:
+	var small := minf(shot.radius, 0.3) * 0.8
+	var out := (arena.walls[wall].push(shot.at, small) if wall >= 0 else arena.keep_in(shot.at, small)) - shot.at
+	shot.at += out
+	out = out.normalized()
+	if shot.velocity.dot(out) < 0.0:
+		shot.velocity = shot.velocity.bounce(out)
+		shot.bounce -= 1
+		shot.marks = 0
+		bounced.emit(shot.at)
+	shot.at += shot.velocity * delta * 0.5
+
+
+## Does it meet somebody of the other team?
+func _touch(shot: BattleShot) -> void:
+	for who in fighters:
+		if who.team == shot.team or not who.playing() or shot.marks & (1 << who.index):
+			continue
+		var near := shot.radius + BattleFighter.RADIUS
+		if who.at.distance_squared_to(shot.at) > near * near:
+			continue
+		if shot.once:
+			if shot.owner.marks & (1 << who.index):
+				continue
+			shot.owner.marks |= 1 << who.index
+		shot.marks |= 1 << who.index
+		if shot.splash > 0.0:
+			_burst(shot)
+			return
+		_touch_with(who, shot.spec)
+		var damage := shot.damage
+		if shot.roll and not shot.heavy:
+			damage *= lerpf(0.75, 1.5, minf(1.0, shot.age / shot.life))
+		_strike(who, damage, shot.velocity if shot.way != BattleShot.ORBIT else who.at - shot.owner.at, shot.push, shot.owner, not shot.from_star)
+		if shot.chain > 0:  # leaps to somebody else
+			shot.chain -= 1
+			_leap(shot, who)
+			return
+		if shot.way == BattleShot.STRAIGHT and not shot.pierce and not shot.heavy:
+			_burst(shot)
+			return
+
+
+func _leap(shot: BattleShot, from: BattleFighter) -> void:
+	var next: BattleFighter = null
+	var least := 5.5
+	for who in fighters:
+		if who.team != shot.team and who != from and who.playing() and who.visible and who.at.distance_to(from.at) < least:
+			least = who.at.distance_to(from.at)
+			next = who
+	if next == null:
+		_burst(shot)
+		return
+	shot.marks = 1 << from.index
+	shot.velocity = (next.at - shot.at).normalized() * shot.velocity.length()
+	shot.age = 0.0
+	shot.life = 0.7
+
+
+## Slow or frozen.
+func _touch_with(who: BattleFighter, what: Dictionary) -> void:
+	if who.safe > 0.0:
+		return
+	who.slow = maxf(who.slow, what.get("slow", 0.0))
+	who.frozen = maxf(who.frozen, what.get("freeze", 0.0))
+
+
+## The end of a flight: a splash, a puddle, pieces.
+func _burst(shot: BattleShot) -> void:
+	shot.alive = false
+	if not shot.soft:
+		splat.emit(shot, maxf(shot.radius, shot.splash))
+	if shot.splash > 0.0:
+		for who in fighters:
+			if who.team != shot.team and who.playing() and who.at.distance_squared_to(shot.at) < shot.splash * shot.splash:
+				_touch_with(who, shot.spec)
+				_strike(who, shot.damage, who.at - shot.at, shot.push, shot.owner, not shot.from_star)
+	if shot.spec.has("leave"):
+		_pour(shot.owner, shot.at, shot.spec.leave, "potion")
+	if shot.split > 0:
+		var marks := shot.marks
+		var owner := shot.owner
+		var from := shot.at
+		var ahead := shot.velocity.angle()
+		var star := shot.from_star
+		var count := shot.split
+		for i in count:
+			var out := Vector2.from_angle(ahead + (float(i) / (count - 1) - 0.5) * 2.6)
+			var piece := _shoot(owner, SEED, from, out * SEED.fly, 0.3)
+			piece.marks = marks
+			piece.from_star = star
+
+
+func _end(shot: BattleShot) -> void:
+	shot.alive = false
+
+
+func _pour(who: BattleFighter, at: Vector2, what: Dictionary, look: String) -> void:
+	for zone in zones:
+		if zone.alive:
+			continue
+		zone.alive = true
+		zone.at = at
+		zone.radius = what.radius
+		zone.team = who.team
+		zone.owner = who
+		zone.left = what.seconds
+		zone.long = what.seconds
+		zone.damage = what.get("damage", 0.0)
+		zone.heal = what.get("heal", 0.0)
+		zone.look = look
+		return
+
+
+func _puddle(zone: Zone, delta: float) -> void:
+	zone.left -= delta
+	if zone.left <= 0.0:
+		zone.alive = false
+		return
+	for who in fighters:
+		if not who.playing() or who.at.distance_squared_to(zone.at) > zone.radius * zone.radius:
+			continue
+		if who.team != zone.team:
+			if who.safe <= 0.0:
+				who.slow = maxf(who.slow, 0.3)
+				who.health -= zone.damage * delta
+				who.rest = 0.0
+				if who.health <= 0.01:
+					_cover(who, zone.owner)
+		elif zone.heal > 0.0:
+			who.health = minf(who.most, who.health + zone.heal * delta)
+
+
+func _strike(who: BattleFighter, damage: float, way: Vector2, strong: float, by: BattleFighter, charges: bool) -> void:
+	if not who.playing() or who.safe > 0.0:
+		return
+	who.health -= damage
+	who.rest = 0.0
+	who.seen = 1.0
+	who.push += way.normalized() * strong
+	by.hits += damage
+	if charges:
+		by.star = minf(1.0, by.star + damage / by.need)
+	hit.emit(who, damage, by)
+	if who.health <= 0.01:
+		_cover(who, by)
+
+
+## All hearts gone: a snowman, and half of the fish jump out.
+func _cover(who: BattleFighter, by: BattleFighter) -> void:
+	who.falls += 1
+	who.health = 0.0
+	who.snowman = BattleFighter.SNOWMAN
+	who.velocity = Vector2.ZERO
+	who.push = Vector2.ZERO
+	who.show = -1.0
+	who.dash = 0.0
+	who.frozen = 0.0
+	who.fast = 0.0
+	who.hidden = 0.0
+	who.safe = 0.0
+	who.slow = 0.0
+	var count := ceili(who.fish / 2.0)  # the other half stays: nobody loses everything
+	who.fish -= count
+	for i in count:
+		var way := Vector2.from_angle((i + random.randf() * 0.6) * TAU / count)
+		_jump_out(who.at, arena.keep(who.at + way * random.randf_range(1.0, 1.9), 0.5), 0.55, 1.3)
+	became_snowman.emit(who, by)
+
+
+func _wake(who: BattleFighter) -> void:
+	who.snowman = 0.0
+	woke.emit(who)  # the old place is still there
+	who.at = arena.spawns[who.team][who.index % 3]
+	who.velocity = Vector2.ZERO
+	who.facing = Vector2.RIGHT if who.team == 0 else Vector2.LEFT
+	who.health = who.most
+	who.ammo = 3.0
+	who.safe = BattleFighter.SAFE
+	who.rest = 99.0
+
+
+# --- fish ---
+
+func _jump_out(from: Vector2, to: Vector2, fly: float, high: float) -> void:
+	for one in fishes:
+		if one.alive:
+			continue
+		one.alive = true
+		one.from = from
+		one.at = to
+		one.age = 0.0
+		one.fly = fly
+		one.high = high
+		fish_out.emit(one)
+		return
+
+
+func _fish(delta: float) -> void:
+	_next_fish -= delta
+	if _next_fish <= 0.0:
+		_next_fish = FISH_EVERY * random.randf_range(0.85, 1.15)
+		var to := -_mirror  # every second one lands opposite the last: nobody is luckier
+		if _mirror == Vector2.INF:
+			to = arena.hole + Vector2.from_angle(random.randf() * TAU) * (arena.hole_radius + random.randf_range(0.9, 3.4))
+			_mirror = to
+		else:
+			_mirror = Vector2.INF
+		_jump_out(arena.hole, arena.keep(to, 0.5), 0.9, 2.4)
+	for one in fishes:
+		if not one.alive:
+			continue
+		one.age += delta
+		if one.age < one.fly:
+			continue
+		for who in fighters:
+			if who.playing() and who.frozen <= 0.0 and who.at.distance_squared_to(one.at) < 0.72:
+				one.alive = false
+				who.fish += 1
+				who.taken += 1
+				fish_taken.emit(one, who)
+				break
+
+
+func _judge() -> void:
+	var blue := team_fish(0)
+	var orange := team_fish(1)
+	if blue >= GOAL or orange >= GOAL or time >= TIME and blue != orange:
+		over = true
+		winner = 0 if blue > orange else 1
+		finished.emit(winner)
+	elif time >= TIME and not overtime:
+		overtime = true
+		overtime_began.emit()

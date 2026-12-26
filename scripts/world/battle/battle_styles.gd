@@ -1,0 +1,120 @@
+class_name BattleStyles
+extends RefCounted
+## All ways of throwing and all star shows of the snowball battle, as numbers. The rules (battle_round.gd) and the pictures (battle_flying.gd,
+## battle_effects.gd) know only the building blocks below, so a new idea is a new line here. Strengths are set by tools/battle_balance.gd.
+##
+## A style: snow = what the penguin can take (always shown as three hearts), speed in m/s, load = seconds for a new snowball, pause = seconds
+## between throws, range in metres, aim = what the aiming finger draws (line, fan, spot, cone, dash), throw = blocks.
+## A block "shots": count snowballs in a fan of spread (radians), beside = in a row so wide, ring = all around, wobble = not exact.
+## A snowball: way = straight, lob, boomerang; look (battle_flying.gd), fly = m/s, size = radius, damage (two = a heart), push, and extras:
+##   grow (radius at the end), bounce (times), splash (radius where it ends), leave (a puddle: radius, seconds), split (into how many),
+##   chain (leaps to so many others), wave (metres from side to side), turn (follows, radians in a second), pierce (flies on through penguins),
+##   heavy (through walls, takes penguins along), gain (gets faster), slow and freeze (seconds)
+
+const ALL: Dictionary[String, Dictionary] = {
+	"ball": {"snow": 8.0, "speed": 4.1, "load": 1.5, "pause": 0.32, "range": 8.8, "aim": "line",
+		"throw": [{"do": "shots", "shot": {"look": "snow", "fly": 13.5, "size": 0.25, "damage": 2.0}}]},
+	"triple": {"snow": 8.0, "speed": 4.2, "load": 1.6, "pause": 0.38, "range": 6.6, "aim": "fan",
+		"throw": [{"do": "shots", "count": 3, "spread": 0.42, "shot": {"look": "snow", "fly": 12.0, "size": 0.2, "damage": 1.0}}]},
+	"roller": {"snow": 9.0, "speed": 3.8, "load": 1.8, "pause": 0.45, "range": 8.0, "aim": "line",
+		"throw": [{"do": "shots", "shot": {"look": "snow", "fly": 7.0, "size": 0.34, "grow": 0.85, "damage": 2.0, "push": 6.0, "roll": true}}]},
+	"lob": {"snow": 8.0, "speed": 4.0, "load": 1.7, "pause": 0.42, "range": 8.4, "aim": "spot",
+		"throw": [{"do": "shots", "shot": {"way": "lob", "look": "snow", "fly": 9.5, "size": 0.32, "damage": 2.0, "splash": 1.35, "push": 3.0}}]},
+	"frost": {"snow": 9.0, "speed": 4.3, "load": 1.3, "pause": 0.42, "range": 4.4, "aim": "cone",
+		"throw": [{"do": "shots", "count": 5, "spread": 0.8, "once": true, "shot": {"look": "frost", "fly": 9.0, "size": 0.3, "grow": 0.75, "damage": 2.0, "push": 0.5, "slow": 1.5, "pierce": true, "soft": true}}]},
+	"bouncer": {"snow": 8.0, "speed": 4.2, "load": 1.5, "pause": 0.34, "range": 11.0, "aim": "line",
+		"throw": [{"do": "shots", "shot": {"look": "rubber", "fly": 10.5, "size": 0.26, "damage": 2.0, "bounce": 4}}]},
+	"boomerang": {"snow": 8.0, "speed": 4.2, "load": 1.7, "pause": 0.40, "range": 6.8, "aim": "line",
+		"throw": [{"do": "shots", "shot": {"way": "boomerang", "look": "boomerang", "fly": 12.0, "size": 0.36, "damage": 1.5}}]},
+	"slider": {"snow": 9.0, "speed": 4.4, "load": 1.7, "pause": 0.15, "range": 4.8, "aim": "dash",
+		"throw": [{"do": "dash", "fly": 12.0, "damage": 2.0, "push": 7.0}]},
+	"cannon": {"snow": 9.0, "speed": 3.8, "load": 2.0, "pause": 0.55, "range": 9.6, "aim": "line",
+		"throw": [{"do": "shots", "shot": {"look": "cannonball", "fly": 11.5, "size": 0.36, "damage": 2.0, "push": 7.0, "splash": 1.2}}]},
+	"potion": {"snow": 8.0, "speed": 4.0, "load": 1.9, "pause": 0.45, "range": 7.8, "aim": "spot",
+		"throw": [{"do": "shots", "shot": {"way": "lob", "look": "bottle", "fly": 9.5, "size": 0.32, "damage": 1.5, "splash": 1.2, "slow": 1.0, "leave": {"radius": 1.5, "seconds": 2.6, "damage": 0.6}}}]},
+	"rocket": {"snow": 8.0, "speed": 4.1, "load": 1.8, "pause": 0.45, "range": 9.8, "aim": "line",
+		"throw": [{"do": "shots", "shot": {"look": "rocket", "fly": 6.5, "gain": 15.0, "size": 0.28, "damage": 2.0, "splash": 1.1, "push": 3.0}}]},
+	"rainbow": {"snow": 8.0, "speed": 4.2, "load": 1.6, "pause": 0.36, "range": 8.0, "aim": "line",
+		"throw": [{"do": "shots", "shot": {"look": "rainbow", "fly": 12.0, "size": 0.27, "damage": 1.75, "chain": 2}}]},
+	"fish": {"snow": 8.0, "speed": 4.3, "load": 1.6, "pause": 0.38, "range": 8.2, "aim": "line",
+		"throw": [{"do": "shots", "shot": {"look": "icefish", "fly": 10.0, "size": 0.34, "damage": 1.75, "wave": 0.55, "pierce": true}}]},
+	"melon": {"snow": 9.0, "speed": 3.9, "load": 1.8, "pause": 0.45, "range": 6.4, "aim": "line",
+		"throw": [{"do": "shots", "shot": {"look": "melon", "fly": 10.5, "size": 0.34, "damage": 1.5, "split": 5, "pieces": "seed"}}]},
+	"gold": {"snow": 8.0, "speed": 4.0, "load": 1.7, "pause": 0.36, "range": 8.4, "aim": "line",
+		"throw": [{"do": "shots", "times": 2, "every": 0.13, "shot": {"look": "gold", "fly": 13.0, "size": 0.23, "damage": 1.25}}]},
+	"drone": {"snow": 8.0, "speed": 4.4, "load": 1.6, "pause": 0.36, "range": 8.6, "aim": "line",
+		"throw": [{"do": "shots", "shot": {"look": "cursor", "fly": 8.6, "size": 0.28, "damage": 2.0, "turn": 3.0}}]},
+	"mop": {"snow": 9.0, "speed": 4.4, "load": 1.4, "pause": 0.40, "range": 4.6, "aim": "cone",
+		"throw": [{"do": "sweep", "radius": 2.5, "angle": 1.15, "damage": 2.0, "push": 5.0},
+			{"do": "shots", "count": 3, "spread": 0.7, "shot": {"look": "suds", "fly": 10.0, "size": 0.24, "damage": 1.0, "from": 1.2}}]},
+}
+
+## The star shows. need = snow to hit before the star shines. Blocks as above and:
+##   times and every = again and again, at = begins after so many seconds,
+##   rain: snowballs fall into a circle (area) around the aimed place (here = around the penguin; grid = in neat columns),
+##   boom: everybody within radius (damage, push, slow, freeze), orbit: circle around the penguin (count, seconds, wide),
+##   dash: slides, steered (seconds, fly; clean = heals friends, turns snowballs back), sweep: the mop,
+##   heal, shield, fast: friends within radius (snow or seconds), hide: nobody sees it (seconds), magnet: the fish come (radius), zone: a puddle
+const STARS: Dictionary[String, Dictionary] = {
+	"olek": {"need": 9.0, "blocks": [{"do": "rain", "at": 0.35, "times": 16, "every": 0.1, "area": 2.2, "grid": true, "shot": {"look": "pixel", "fly": 9.5, "size": 0.36, "damage": 1.0, "splash": 0.95, "fall": true}}]},
+	"ola": {"need": 9.0, "blocks": [{"do": "dash", "seconds": 2.6, "fly": 6.6, "damage": 2.0, "push": 8.0, "wide": 1.5, "clean": true}, {"do": "heal", "radius": 2.2, "snow": 0.8, "times": 5, "every": 0.5}]},
+
+	"kaniek": {"need": 9.0, "blocks": [{"do": "shots", "times": 11, "every": 0.115, "wobble": 0.13, "shot": {"look": "heart", "fly": 14.5, "size": 0.26, "damage": 1.0}}, {"do": "heal", "radius": 4.0, "snow": 2.0}]},
+	"gentoo": {"need": 9.0, "blocks": [{"do": "shots", "times": 3, "every": 0.32, "count": 6, "beside": 3.4, "shot": {"look": "snow", "fly": 9.5, "size": 0.26, "damage": 1.5}}]},
+	"rockhopper": {"need": 9.0, "blocks": [{"do": "shots", "times": 3, "every": 0.3, "count": 9, "ring": true, "shot": {"look": "note", "fly": 10.0, "size": 0.26, "damage": 1.5}}]},
+	"ninja": {"need": 9.0, "blocks": [{"do": "hide", "seconds": 3.0}, {"do": "shots", "count": 8, "ring": true, "shot": {"look": "flake", "fly": 12.0, "size": 0.25, "damage": 1.5}},
+		{"do": "shots", "at": 1.0, "times": 3, "every": 0.5, "count": 3, "spread": 0.5, "shot": {"look": "flake", "fly": 13.0, "size": 0.25, "damage": 1.5, "turn": 3.0}}]},
+	"emperor": {"need": 9.0, "blocks": [{"do": "shots", "shot": {"look": "snow", "fly": 7.2, "size": 0.8, "grow": 1.5, "damage": 3.0, "heavy": true, "roll": true, "far": 18.0}}]},
+	"chubby": {"need": 9.0, "blocks": [{"do": "boom", "times": 3, "every": 0.4, "radius": 4.0, "damage": 1.5, "push": 6.0, "slow": 1.0}]},
+	"husky": {"need": 9.0, "blocks": [{"do": "shots", "times": 5, "every": 0.22, "wobble": 0.5, "shot": {"look": "bone", "fly": 8.5, "size": 0.3, "damage": 1.75, "turn": 4.0, "far": 15.0}}]},
+	"chef": {"need": 9.0, "blocks": [{"do": "rain", "times": 7, "every": 0.14, "area": 1.9, "shot": {"look": "pancake", "fly": 9.5, "size": 0.4, "damage": 1.75, "splash": 1.2, "slow": 0.6}}, {"do": "heal", "radius": 5.0, "snow": 2.0}]},
+	"lava": {"need": 9.0, "blocks": [{"do": "boom", "radius": 2.6, "damage": 1.5, "push": 7.0}, {"do": "rain", "here": true, "times": 12, "every": 0.08, "area": 4.4, "ring": true, "shot": {"look": "fire", "fly": 9.0, "size": 0.32, "damage": 1.75, "splash": 1.2}}]},
+	"sleepy": {"need": 9.0, "blocks": [{"do": "rain", "times": 5, "every": 0.2, "area": 1.8, "shot": {"look": "pillow", "fly": 8.5, "size": 0.42, "damage": 1.0, "splash": 1.4, "freeze": 1.0}}, {"do": "zone", "radius": 2.6, "seconds": 3.0, "damage": 0.4}]},
+	"beanie": {"need": 9.0, "blocks": [{"do": "shots", "times": 4, "every": 0.3, "count": 9, "ring": true, "once": true, "shot": {"look": "frost", "fly": 8.0, "size": 0.35, "grow": 0.8, "damage": 1.25, "slow": 2.0, "pierce": true, "soft": true, "far": 4.2}}]},
+	"ice": {"need": 9.0, "blocks": [{"do": "boom", "radius": 4.6, "damage": 2.0, "push": 0.0, "freeze": 1.6}]},
+	"dragon": {"need": 9.0, "blocks": [{"do": "shots", "times": 10, "every": 0.13, "wobble": 0.28, "shot": {"look": "fire", "fly": 9.5, "size": 0.4, "grow": 0.95, "damage": 0.9, "pierce": true, "soft": true, "far": 6.4}}]},
+	"firefighter": {"need": 9.0, "blocks": [{"do": "shots", "times": 16, "every": 0.09, "wobble": 0.08, "shot": {"look": "water", "fly": 13.0, "size": 0.27, "damage": 0.6, "push": 4.0, "far": 8.5}}, {"do": "heal", "radius": 3.0, "snow": 1.5}]},
+	"blue": {"need": 9.0, "blocks": [{"do": "shots", "count": 6, "spread": 1.2, "shot": {"look": "rubber", "fly": 10.5, "size": 0.27, "damage": 1.5, "bounce": 9, "far": 25.0}}]},
+	"goofy": {"need": 9.0, "blocks": [{"do": "shots", "times": 9, "every": 0.12, "wobble": 3.1, "shot": {"look": "party", "fly": 8.5, "size": 0.34, "damage": 1.5, "bounce": 6, "far": 22.0}}]},
+	"robot": {"need": 9.0, "blocks": [{"do": "shield", "radius": 0.5, "seconds": 3.4}, {"do": "orbit", "count": 4, "seconds": 3.4, "wide": 2.2, "shot": {"look": "gear", "size": 0.42, "damage": 1.5}}]},
+	"bottle": {"need": 9.0, "blocks": [{"do": "shots", "times": 4, "every": 0.24, "count": 4, "beside": 2.4, "shot": {"look": "bubble", "fly": 7.5, "size": 0.36, "damage": 1.0, "push": 5.0, "slow": 0.8, "far": 9.0}}]},
+	"hawaii": {"need": 9.0, "blocks": [{"do": "zone", "here": true, "radius": 2.8, "seconds": 4.0, "damage": 0.4, "heal": 0.9, "flowers": true}, {"do": "orbit", "count": 5, "seconds": 3.4, "wide": 2.4, "shot": {"look": "flower", "size": 0.4, "damage": 1.25}}]},
+	"propeller": {"need": 9.0, "blocks": [{"do": "fast", "radius": 0.5, "seconds": 3.6}, {"do": "orbit", "count": 3, "seconds": 3.6, "wide": 1.5, "speed": 9.0, "shot": {"look": "boomerang", "size": 0.5, "damage": 1.5}}]},
+	"chick": {"need": 9.0, "blocks": [{"do": "shots", "times": 6, "every": 0.16, "wobble": 0.9, "shot": {"look": "chick", "fly": 7.0, "size": 0.3, "damage": 1.5, "turn": 5.0, "far": 16.0}}]},
+	"dino": {"need": 9.0, "blocks": [{"do": "boom", "radius": 4.2, "damage": 2.0, "push": 9.0, "slow": 2.0}, {"do": "dash", "at": 0.45, "seconds": 1.3, "fly": 9.5, "damage": 2.0, "push": 8.0, "wide": 1.1}]},
+	"pirate": {"need": 9.0, "blocks": [{"do": "shots", "times": 3, "every": 0.38, "count": 3, "spread": 0.5, "shot": {"look": "cannonball", "fly": 11.0, "size": 0.38, "damage": 1.75, "push": 7.0, "splash": 1.2, "far": 9.5}}, {"do": "magnet", "radius": 5.0}]},
+	"alchemist": {"need": 9.0, "blocks": [{"do": "rain", "times": 4, "every": 0.22, "area": 1.7, "shot": {"look": "bottle", "fly": 9.5, "size": 0.36, "damage": 1.5, "splash": 1.3, "slow": 1.0, "leave": {"radius": 1.7, "seconds": 4.0, "damage": 0.7}}}]},
+	"wizard": {"need": 9.0, "blocks": [{"do": "shots", "times": 7, "every": 0.16, "wobble": 1.4, "shot": {"look": "star", "fly": 8.5, "size": 0.3, "damage": 1.5, "turn": 4.5, "far": 16.0}}]},
+	"hero": {"need": 9.0, "blocks": [{"do": "shield", "radius": 0.5, "seconds": 2.2}, {"do": "dash", "seconds": 2.0, "fly": 10.5, "damage": 2.0, "push": 9.0, "wide": 1.15}, {"do": "boom", "at": 2.0, "radius": 2.6, "damage": 1.5, "push": 7.0}]},
+	"astronaut": {"need": 9.0, "blocks": [{"do": "rain", "times": 5, "every": 0.24, "area": 2.4, "shot": {"look": "moon", "fly": 8.0, "size": 0.5, "damage": 2.0, "splash": 1.5, "push": 6.0, "fall": true}}]},
+	"rainbow": {"need": 9.0, "blocks": [{"do": "shots", "times": 2, "every": 0.5, "count": 7, "beside": 4.2, "shot": {"look": "arc", "fly": 8.5, "size": 0.34, "damage": 1.75, "pierce": true, "far": 11.0}}]},
+	"diver": {"need": 9.0, "blocks": [{"do": "shots", "times": 9, "every": 0.12, "wobble": 0.45, "shot": {"look": "icefish", "fly": 9.5, "size": 0.34, "damage": 1.25, "wave": 0.7, "pierce": true, "far": 10.0}}]},
+	"adelie": {"need": 9.0, "blocks": [{"do": "fast", "radius": 30.0, "seconds": 4.0}, {"do": "shots", "times": 4, "every": 0.2, "count": 2, "spread": 0.3, "shot": {"look": "icefish", "fly": 10.5, "size": 0.32, "damage": 1.5, "wave": 0.5, "pierce": true, "far": 9.0}}]},
+	"watermelon": {"need": 9.0, "blocks": [{"do": "shots", "count": 3, "spread": 0.7, "shot": {"look": "melon", "fly": 9.0, "size": 0.55, "damage": 2.0, "split": 7, "pieces": "seed", "push": 5.0, "far": 5.2}}]},
+	"gold": {"need": 9.0, "blocks": [{"do": "shots", "shot": {"look": "gold", "fly": 8.0, "size": 0.7, "grow": 1.25, "damage": 2.5, "heavy": true, "roll": true, "far": 18.0}}, {"do": "shield", "radius": 3.0, "seconds": 1.5}]},
+	"rich": {"need": 9.0, "blocks": [{"do": "rain", "times": 14, "every": 0.09, "area": 2.4, "shot": {"look": "coin", "fly": 9.5, "size": 0.32, "damage": 1.0, "splash": 1.0, "fall": true}}, {"do": "magnet", "radius": 6.0}]},
+	"king": {"need": 9.0, "blocks": [{"do": "shield", "radius": 5.0, "seconds": 2.6}, {"do": "heal", "radius": 5.0, "snow": 3.0}, {"do": "shots", "times": 2, "every": 0.4, "count": 10, "ring": true, "shot": {"look": "star", "fly": 10.0, "size": 0.27, "damage": 1.5, "far": 7.0}}]},
+}
+## Slow seconds and damage per second in a puddle of snow slush; how much slower.
+const SLOWER := 0.55
+
+
+## How long a star show lasts: the penguin cannot throw until it ends.
+static func seconds(species: String) -> float:
+	var out := 0.35
+	for block: Dictionary in STARS[species].blocks:
+		out = maxf(out, float(block.get("at", 0.0)) + maxf(float(block.get("every", 0.0)) * (int(block.get("times", 1)) - 1), float(block.get("seconds", 0.0)) if block.do in ["dash"] else 0.0) + 0.15)
+	return out
+
+
+## What the finger draws for the star of this species, and how far it reaches.
+static func star_aim(species: String) -> String:
+	for block: Dictionary in STARS[species].blocks:
+		if block.do == "rain" and not block.has("here"):
+			return "spot"
+	for block: Dictionary in STARS[species].blocks:
+		if block.do == "dash":
+			return "dash"
+		if block.do == "shots" and not block.has("ring"):
+			return "fan" if float(block.get("spread", 0.0)) + float(block.get("beside", 0.0)) > 0.0 else "line"
+	return "around"

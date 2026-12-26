@@ -2,6 +2,7 @@
 and makes the app icon from docs/references/icon.jpg. Needs Pillow, numpy, opencv-python-headless.
 Usage: python3 tools/ui/make_ui.py"""
 import os
+import sys
 
 import cv2
 import numpy as np
@@ -116,6 +117,27 @@ def wish(icon):
     return out.astype(np.uint8)
 
 
+def battle_pictures():
+    """The snowball battle: buttons and signs from battle_icons.jpg, ways of throwing from battle_throws.jpg."""
+    global SRC, K
+    before = SRC, K
+    SRC, K = cv2.imread(os.path.join(ROOT, "docs/references/battle_icons.jpg")), 1.0
+    for name, (x, y) in {"throw": (0, 0), "star": (1, 0), "go": (1, 2)}.items():
+        save("button_battle" if name == "go" else "battle_button_" + name, cut((140 + x * 451, 112 + y * 447, 508 + x * 451, 484 + y * 447), 300, 0.42))
+    signs = {"star": (672, 208, 878, 408), "heart": (1120, 222, 1330, 404), "snowman": (1592, 192, 1764, 426), "fish": (200, 662, 446, 852),
+        "flag_blue": (678, 650, 884, 870), "flag_orange": (1130, 650, 1336, 870), "cup": (1558, 644, 1794, 876), "cup_silver": (208, 1092, 442, 1322),
+        "crown": (1102, 1100, 1348, 1300), "watch": (1576, 1084, 1776, 1322)}
+    for name, box in signs.items():
+        save("battle_" + name, cut(box, 160, 0.03 if "flag" in name else 0.20, 5))
+    SRC = cv2.imread(os.path.join(ROOT, "docs/references/battle_throws.jpg"))
+    throws = {"ball": (122, 112, 354, 350), "triple": (480, 92, 762, 358), "roller": (838, 86, 1142, 364), "cannon": (1238, 106, 1534, 360), "frost": (1580, 108, 1906, 342),
+        "bouncer": (124, 464, 352, 692), "boomerang": (510, 452, 754, 710), "melon": (876, 456, 1140, 694), "glow": (1262, 460, 1504, 694), "potion": (1660, 436, 1878, 716),
+        "gold": (120, 798, 354, 1030), "rocket": (454, 798, 766, 1034), "rainbow": (884, 798, 1116, 1030), "fish": (1230, 800, 1536, 1032), "shield": (1626, 784, 1896, 1046)}
+    for name, box in throws.items():
+        save("throw_" + name, cut(box, 200, 0.03 if name == "boomerang" else 0.24, 8))
+    SRC, K = before
+
+
 def app_icon():
     art = cv2.imread(os.path.join(ROOT, "docs/references/icon.jpg"))
     assets = os.path.join(ROOT, "assets")
@@ -134,6 +156,10 @@ def app_icon():
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["battle"]:  # only the pictures of the snowball battle
+        battle_pictures()
+        sys.exit()
+    battle_pictures()
     TOOLS = {"hand": (527, 850, 738, 1075), "sponge": (772, 850, 984, 1075), "brush": (1017, 850, 1229, 1075), "fish": (1261, 850, 1473, 1075)}
     for tool, box in TOOLS.items():
         save("button_" + tool, cut(box, 220))

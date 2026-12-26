@@ -1,0 +1,175 @@
+class_name BattleBot
+extends RefCounted
+## The computer's thoughts for one penguin: runs for fish, throws at whoever is near, hides when it is weak. skill 0..1: a beginner thinks
+## slowly, misses and stands still for a while; a good one leads the target and jumps aside.
+
+var round_: BattleRound
+var who: BattleFighter
+var skill: float
+## Everybody is a little different.
+var brave: float
+var _think := 0.0
+var _goal: Vector2
+var _way := PackedVector2Array()
+var _step := 0
+var _throw_in := 1.0
+var _star_in := 1.0
+var _aside := 0.0
+var _aside_way := Vector2.ZERO
+var _idle := 0.0
+var _stuck := 0.0
+var _last := Vector2.ZERO
+
+
+func _init(battle: BattleRound, fighter: BattleFighter, skill_: float) -> void:
+	round_ = battle
+	who = fighter
+	skill = clampf(skill_, 0.0, 1.0)
+	brave = battle.random.randf_range(0.3, 1.0)
+	_goal = who.at
+	_think = battle.random.randf() * 0.4
+	_throw_in = battle.random.randf_range(0.6, 1.6)
+
+
+func step(delta: float) -> void:
+	if not who.playing():
+		who.want = Vector2.ZERO
+		_way.clear()
+		return
+	_think -= delta
+	if _think <= 0.0:
+		_think = lerpf(0.55, 0.25, skill) * round_.random.randf_range(0.8, 1.2)
+		_decide()
+	_idle -= delta
+	_aside -= delta
+	if _aside > 0.0:
+		who.want = _aside_way
+	elif _idle > 0.0:
+		who.want = Vector2.ZERO
+	else:
+		_walk(delta)
+	_throw_in -= delta
+	if _throw_in <= 0.0:
+		_attack()
+	if who.star >= 1.0:
+		_star_in -= delta
+		if _star_in <= 0.0:
+			_star()
+
+
+func _decide() -> void:
+	var enemy := nearest(12.0)
+	var scared := who.health < who.most * 0.4 and brave < 0.85
+	if scared and enemy and enemy.at.distance_to(who.at) < 7.0:
+		_go(_hiding(enemy))
+		return
+	var fish := _best_fish()
+	if fish:
+		_go(fish.at)
+		return
+	if skill < 0.6 and round_.random.randf() < 0.10 * (1.0 - skill):  # looks around, flaps, forgets the world
+		_idle = round_.random.randf_range(0.4, 1.1)
+		return
+	if who.fish >= 4 and round_.team_fish(who.team) >= 7:  # the treasure stays at home
+		_go(round_.arena.spawns[who.team][who.index % 3] + Vector2(round_.random.randf_range(-0.8, 0.8), round_.random.randf_range(-1, 1)))
+		return
+	if enemy:
+		var reach := who.reach
+		var keep := reach * (0.62 if reach > 5.0 else 0.45)
+		var away := (who.at - enemy.at).normalized().rotated(round_.random.randf_range(-0.7, 0.7))
+		_go(round_.arena.keep(enemy.at + away * keep, 0.5))
+	else:  # somebody will come to the ice hole
+		_go(round_.arena.keep(round_.arena.hole + Vector2.from_angle(round_.random.randf() * TAU) * 3.4, 0.5))
+
+
+## The nearest fish that no friend is much closer to.
+func _best_fish() -> BattleRound.Fish:
+	var best: BattleRound.Fish = null
+	var least := 13.0 if skill > 0.3 else 9.0
+	for one in round_.fishes:
+		if not one.alive or one.age < one.fly * lerpf(1.6, 0.4, skill):
+			continue
+		var far := one.at.distance_to(who.at)
+		for friend in round_.fighters:
+			if friend != who and friend.team == who.team and friend.playing() and friend.at.distance_to(one.at) < far:
+				far += 5.0
+		if far < least:
+			least = far
+			best = one
+	return best
+
+
+func _hiding(enemy: BattleFighter) -> Vector2:
+	var best := round_.arena.spawns[who.team][who.index % 3]
+	var most := -INF
+	for bush in round_.arena.bushes:
+		var at := Vector2(bush.x, bush.y)
+		var good := at.distance_to(enemy.at) - at.distance_to(who.at) * 1.2
+		if good > most:
+			most = good
+			best = at
+	return best if most > 0.0 else round_.arena.spawns[who.team][who.index % 3]
+
+
+func _go(to: Vector2) -> void:
+	if to.distance_squared_to(_goal) < 0.2 and _step < _way.size():
+		return
+	_goal = to
+	_way = round_.arena.way(who.at, to)
+	_step = 1 if _way.size() > 1 else 0
+
+
+func _walk(delta: float) -> void:
+	while _step < _way.size() and who.at.distance_squared_to(_way[_step]) < 0.16:
+		_step += 1
+	var to := _goal if _step >= _way.size() else _way[_step]
+	var way := to - who.at
+	who.want = way.normalized() if way.length_squared() > 0.06 else Vector2.ZERO
+	_stuck = _stuck + delta if who.want != Vector2.ZERO and who.at.distance_squared_to(_last) < 0.0004 else 0.0
+	_last = who.at
+	if _stuck > 0.5:
+		_stuck = 0.0
+		_way.clear()
+		_aside = 0.35
+		_aside_way = Vector2.from_angle(round_.random.randf() * TAU)
+
+
+## The nearest enemy that can be seen.
+func nearest(reach: float) -> BattleFighter:
+	return round_.target(who, reach)
+
+
+func _attack() -> void:
+	var reach := who.reach
+	var enemy := nearest(reach * lerpf(1.1, 0.95, skill))
+	if enemy == null or not who.can_throw():
+		_throw_in = 0.15
+		return
+	if not who.numbers.aim == "spot" and skill > 0.35 and not round_.arena.clear(who.at, enemy.at):
+		_throw_in = 0.25
+		return
+	var aim := round_.lead(who, enemy, skill)
+	var way := (aim - who.at).rotated(round_.random.randfn(0.0, lerpf(0.30, 0.05, skill)))
+	round_.throw(who, way, who.at.distance_to(aim))
+	_throw_in = lerpf(2.6, 0.75, skill) * round_.random.randf_range(0.7, 1.35)
+
+
+func _star() -> void:
+	var enemy := nearest(who.star_reach)
+	if enemy == null:
+		_star_in = 0.3
+		return
+	var aim := round_.lead(who, enemy, skill)
+	if round_.use_star(who, aim - who.at, who.at.distance_to(aim)):
+		_star_in = lerpf(3.0, 0.5, skill)
+
+
+## Something flies at it: a good one steps aside (called by the round when something is thrown).
+func warn(from: BattleFighter) -> void:
+	if _aside > 0.0 or round_.random.randf() > skill * 0.55 or from.at.distance_to(who.at) > 9.0:
+		return
+	var way := who.at - from.at
+	if absf(from.facing.angle_to(way)) > 0.3:
+		return
+	_aside = 0.32
+	_aside_way = way.normalized().orthogonal() * (1.0 if round_.random.randf() < 0.5 else -1.0)

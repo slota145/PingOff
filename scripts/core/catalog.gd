@@ -266,3 +266,30 @@ static func place_middle(id: String) -> Vector3:
 ## What the shop calls the step to a bay of this size: bay_1, bay_2, then the names of the places.
 static func step_name(bay: int) -> String:
 	return "bay_%d" % bay if bay <= 2 else str(PLACES.keys()[bay - 3])
+
+
+# --- the snowball battle (battle.gd) ---
+
+## How each penguin throws (BattleStyles).
+const THROWS: Dictionary[String, String] = {
+	"olek": "drone", "ola": "mop",
+	"kaniek": "ball", "gentoo": "ball", "rockhopper": "triple", "ninja": "triple", "emperor": "roller", "chubby": "roller", "husky": "roller",
+	"chef": "lob", "lava": "lob", "sleepy": "lob", "beanie": "frost", "ice": "frost", "dragon": "frost", "firefighter": "frost",
+	"blue": "bouncer", "goofy": "bouncer", "robot": "bouncer", "bottle": "bouncer", "hawaii": "boomerang", "propeller": "boomerang",
+	"chick": "slider", "dino": "slider", "pirate": "cannon", "alchemist": "potion", "wizard": "potion", "hero": "rocket", "astronaut": "rocket",
+	"rainbow": "rainbow", "diver": "fish", "adelie": "fish", "watermelon": "melon", "gold": "gold", "rich": "gold", "king": "gold",
+}
+## They come first in the choice, and visit the player's team as guests before they are hatched.
+const BATTLE_STARS: Array[String] = ["olek", "ola"]
+## Coins for a round won and lost, and for every fish the player has caught (up to so many).
+const BATTLE_COINS: Array[int] = [25, 12]
+const BATTLE_FISH := 10
+## Opponents get better after a won round and easier after a lost one: levels 0..BATTLE_LEVELS.
+const BATTLE_LEVELS := 12.0
+## How well the friends play.
+const BATTLE_FRIENDS := 0.4
+
+
+## How well opponents play at a level, 0..1.
+static func battle_skill(level: float) -> float:
+	return lerpf(0.05, 0.85, clampf(level / BATTLE_LEVELS, 0.0, 1.0))

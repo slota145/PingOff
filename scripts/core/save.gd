@@ -39,6 +39,8 @@ var toys: Array[String] = []
 var powers: Dictionary[String, int] = {}
 ## Things from the daily treasures.
 var finds: Array[String] = []
+## The snowball battle: cups (won rounds), rounds played, how good the opponents are, and has the hand shown how to play?
+var battle: Dictionary = {"cups": 0, "rounds": 0, "level": 0.0, "seen": false}
 ## Today: {day, tasks: [{kind, goal, done, taken}], bonus (taken), treasure (dug out)}.
 var daily: Dictionary = {}
 
@@ -206,7 +208,7 @@ func save_game() -> void:
 	if file == null:
 		push_warning("Cannot write the save")
 		return
-	file.store_string(JSON.stringify({"version": VERSION, "coins": coins, "love": love,
+	file.store_string(JSON.stringify({"version": VERSION, "battle": battle, "coins": coins, "love": love,
 		"penguins": penguins, "out": out, "again": again, "things": things, "dress": dress, "plain": plain, "eggs": eggs, "dry": dry, "records": records, "bay": bay, "toys": toys, "powers": powers, "finds": finds, "daily": daily, "ride": ride, "sorry": sorry}))
 	file.close()
 	if FileAccess.file_exists(path) and not _read(path).is_empty():
@@ -277,7 +279,27 @@ func load_game() -> void:
 	var counts: Variant = data.get("dry", [])
 	for i in dry.size():
 		dry[i] = int(counts[i]) if counts is Array and i < (counts as Array).size() else 0
+	battle = _known_battle(data.get("battle"))
 	coins_changed.emit(coins)
+
+
+# --- the snowball battle ---
+
+## A round is over: a cup, and opponents a bit better or easier next time.
+func battle_over(won: bool) -> void:
+	battle.rounds += 1
+	battle.cups += int(won)
+	battle.level = next_level(battle.level, won)
+
+
+static func next_level(level: float, won: bool) -> float:
+	return clampf(level + (0.6 if won else -1.2), 0.0, Catalog.BATTLE_LEVELS)
+
+
+static func _known_battle(saved: Variant) -> Dictionary:
+	var data: Dictionary = saved if saved is Dictionary else {}
+	return {"cups": maxi(0, int(data.get("cups", 0))), "rounds": maxi(0, int(data.get("rounds", 0))),
+		"level": clampf(float(data.get("level", 0.0)), 0.0, Catalog.BATTLE_LEVELS), "seen": data.get("seen", false) == true}
 
 
 # --- every day something new ---
