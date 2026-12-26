@@ -1,7 +1,7 @@
 extends SceneTree
 ## Measures the bodies of all penguins for clothes on necks and backs (scripts/world/wear_body.gd) -> assets/models/wear/body_fit.json.
 ## Again after a change of a penguin's body or of WearBody.OWN: godot --headless --path . -s res://tools/wear_fit.gd
-## For every species: "neck" = millimetres r, y for AROUND angles: the line in the fold under the head; "neck_skin" and "back_skin" =
+## For every species: "neck" = millimetres r, y for AROUND angles: the line in the fold under the head; "neck_skin", "back_skin" and "cape_skin" =
 ## how far the skin is from the axis (AROUND x ROWS, between the heights "low" and "high"), without what the penguin takes off for it.
 
 var _wear: GDScript = load("res://scripts/world/wear_body.gd")
@@ -21,11 +21,13 @@ func _initialize() -> void:
 		var tall := float(shapes[species].body[1])
 		var skull := _solid(head.mesh if species in _wear.HOODS else _wear.skin_only(head.mesh), to_head)
 		var data := {"low": -0.80 * tall}
-		for slot: String in ["neck", "back"]:
+		for slot: String in ["neck", "back", "cape"]:
+			if slot == "cape" and _wear.own(species, slot).is_empty():
+				continue
 			var own: Dictionary = _wear.own(species, slot)
 			var skin := _solid(_wear.without(body.mesh, own.get("cloth", []) + (_wear.own(species, "neck").get("cloth", []) if own.get("behind", 0.0) == 0.0 else []) + _wear.LOOSE.get(species, []), own.get("behind", 0.0)), Vector3.ZERO,
 				own.get("still", []).map(func(what: String) -> Node: return body.find_child(what, true, false)))
-			if slot == "neck":
+			if slot != "back":
 				var line := PackedFloat32Array()
 				var plain := _solid(_wear.skin_only(body.mesh), Vector3.ZERO)
 				for i in around:  # where the head comes out of the body
@@ -41,7 +43,7 @@ func _initialize() -> void:
 					var y := lerpf(line[i], side, 0.55 * maxf(0.0, cos(i * TAU / around)))
 					ring.append_array([maxf(_reach(skin, i, y), _reach(skull, i, y)), y])
 				data["high"] = to_head.y - hr * 0.1
-				data["neck"] = ring.map(func(x: float) -> int: return roundi(x * 1000.0))
+				data[slot] = ring.map(func(x: float) -> int: return roundi(x * 1000.0))
 			var bytes := PackedByteArray()
 			for row in rows:
 				var y := lerpf(data.low, data.high, row / (rows - 1.0))
