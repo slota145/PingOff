@@ -257,6 +257,7 @@ func start(seed_ := randi(), arena := 0) -> void:
 	_shows = BattleShows.new()
 	_field.add_child(_shows)
 	_shows.ready_for(battle.fighters)
+	_shows.phone_won.connect(_on_phone_won)
 	_aim = BattleAim.new()
 	_field.add_child(_aim)
 	_banked = false
@@ -269,6 +270,10 @@ func start(seed_ := randi(), arena := 0) -> void:
 	state = "ready"
 	hud.show_round(battle, actors, camera)
 	_move_camera(1.0)
+	for actor in actors:
+		if actor.fighter.level >= 5:  # an entrance of its own
+			actor.star()
+			_effects.puff(actor.position + Vector3(0, 1.0, 0), BattleFlying.tail_color(actor.fighter), 0.1, 5.0, 0.9, true, 90.0)
 	Sounds.play(self, "whistle", -10.0, 1.1)
 
 
@@ -291,6 +296,8 @@ func _process(delta: float) -> void:
 		"ready":
 			if _age > 1.5:
 				state = "play"
+				for actor in actors:
+					actor.penguin.calm()
 				hud.shout("BATTLE_START", Color("#ffe14d"))
 				_effects.sound("whistle", -6.0, 1.3)
 		"play":
@@ -407,6 +414,15 @@ func _on_star(who: BattleFighter) -> void:
 		_shake = maxf(_shake, 0.5)
 
 
+## The gamer throws up his wings: win!
+func _on_phone_won() -> void:
+	for actor in actors:
+		if actor.fighter.species == "olek" and actor.fighter.playing():
+			actor.penguin.trick("flap")
+			_effects.puff(actor.position + Vector3(0, 1.4, 0), Color("#ffe14d"), 0.08, 5.0, 0.8, true, 60.0)
+			_effects.sound("success", -8.0 + _near(actor.fighter.at), 1.2)
+
+
 func _on_block(who: BattleFighter, block: Dictionary, at: Vector2) -> void:
 	var color := _color(who)
 	match block.do:
@@ -491,7 +507,7 @@ func _on_snowman(who: BattleFighter, by: BattleFighter) -> void:
 	_effects.ring(who.at, 2.0, Color.WHITE, 0.4)
 	_effects.sound("snow_boom", -4.0 + _near(who.at), 1.0)
 	if by.index == 0:
-		hud.shout("BATTLE_SNOWMAN", Color("#8fd8ff"))
+		hud.shout("BATTLE_SNOWMAN", Color("#8fd8ff"), false, camera.unproject_position(Vector3(who.at.x, 2.3, who.at.y)))
 		_effects.sound("success", -10.0)
 	if who.index == 0 or by.index == 0:
 		_shake = maxf(_shake, 0.8)

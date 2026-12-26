@@ -11,7 +11,9 @@ const PROPS: Dictionary[String, Array] = {
 	"gold": ["iglooshield", 1.6, 0.9, 1.0],
 }
 
-var effects: BattleEffects
+## The game on the big phone is won.
+signal phone_won
+
 var _props: Dictionary[String, Node3D] = {}
 var _age: Dictionary[String, float] = {}
 var _screens: Dictionary[String, ShaderMaterial] = {}
@@ -108,6 +110,8 @@ func begin(who: BattleFighter) -> void:
 func move(delta: float, fighters: Array[BattleFighter]) -> void:
 	for species in _props:
 		var age := _age[species] + delta
+		if species == "olek" and age >= 1.7 and _age[species] < 1.7:
+			phone_won.emit()
 		_age[species] = age
 		var long: float = PROPS[species][1]
 		var prop := _props[species]

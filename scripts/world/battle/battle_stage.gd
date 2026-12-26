@@ -55,7 +55,15 @@ func see_through(number: int) -> void:
 	_thin = number
 	for i in _bushes.size():
 		for part: MeshInstance3D in _bushes[i].find_children("*", "MeshInstance3D", true, false):
-			part.transparency = 0.62 if _places[i] == number else 0.0
+			for k in part.mesh.get_surface_count():
+				var look := part.mesh.surface_get_material(k) as StandardMaterial3D
+				if look and _places[i] == number:
+					look = look.duplicate()
+					look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					look.albedo_color.a = 0.38
+					part.set_surface_override_material(k, look)
+				else:
+					part.set_surface_override_material(k, null)
 
 
 ## Somebody goes in or out.

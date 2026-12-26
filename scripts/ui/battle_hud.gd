@@ -338,18 +338,18 @@ func fish_flies(from: Vector2, team: int) -> void:
 	fly.tween_callback(fish.queue_free)
 
 
-## A comic word.
-func shout(text: String, color: Color, big := false) -> void:
+## A comic word in the middle, or a small one at a point.
+func shout(text: String, color: Color, big := false, at := Vector2.INF) -> void:
 	var word := Label.new()
 	word.text = text
 	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	Hud.outlined(word, 120 if big else 84)
-	word.add_theme_constant_override("outline_size", 30 if big else 24)
+	Hud.outlined(word, 120 if big else 84 if at == Vector2.INF else 52)
+	word.add_theme_constant_override("outline_size", 30 if big else 24 if at == Vector2.INF else 16)
 	word.add_theme_color_override("font_color", color)
 	word.size = Vector2(1000, 200)
 	word.pivot_offset = word.size / 2.0
-	word.position = _root.size * Vector2(0.5, 0.30) - word.size / 2.0
+	word.position = (_root.size * Vector2(0.5, 0.30) if at == Vector2.INF else at) - word.size / 2.0
 	word.rotation = randf_range(-0.08, 0.08)
 	word.scale = Vector2.ONE * 0.2
 	word.mouse_filter = Control.MOUSE_FILTER_IGNORE
