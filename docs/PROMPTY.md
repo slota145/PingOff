@@ -298,3 +298,59 @@ Cute 3D mobile game about penguins, inside of an ice igloo house. Same style, sa
 ```text
 Reference sheet for a cute 3D mobile game about penguins. Same soft, cheerful style as the attached picture. 16 square pattern samples in a clean 4 x 4 grid on a plain light blue background, flat front view, evenly lit, simple repeating patterns that can be tiled, nothing overlapping. Upper two rows, wall patterns: ice blocks, wooden planks, small fish, snowflakes, colorful stripes, night sky with stars, underwater waves with bubbles, rainbow clouds. Lower two rows, floor patterns: wooden boards, checkered tiles, blue and white tiles, soft puzzle pieces, green carpet, fluffy white carpet, smooth ice, sand with shells. Big simple shapes, few details, bright clean colors, no text, no logos, no watermark.
 ```
+
+## 19a. Śnieżna bitwa: arena
+
+Wszystkie gotowe: `docs/references/battle_*.jpg` (areny 1–3, rzuty, ikony, wybór drużyny).
+
+## 19b. Śnieżki i popisy
+
+```text
+Reference sheet for a cute 3D mobile game about a snowball fight between penguins. Same soft, rounded, toy-like 3D style as the attached picture. 15 things to throw in a clean 5 x 3 grid on a plain light blue background, each alone, 3/4 view, nothing overlapping: plain snowball, three small snowballs flying in a fan, giant rolling snowball, wooden toy cannon with a snowball, cloud of frosty breath with ice crystals, bouncy rubber snowball with a star, boomerang made of ice, snowball with a slice of watermelon, glowing magic snowball with sparkles, potion bottle with blue frost, golden snowball, snowball with a small rocket flame, rainbow snowball, fish-shaped ice projectile, small igloo shield. Chunky simple shapes, few details, bright clean colors, smooth matte material, original design, no text, no logos, no watermark.
+```
+
+## 19c. Przyciski i nagrody
+
+```text
+Game interface icon sheet for a cute 3D mobile game about a snowball fight between penguins. Same colors as the attached picture. 12 glossy rounded icons in a clean 4 x 3 grid on a plain light blue background, each alone, icy blue frame with snow on top and a thin orange rim, nothing overlapping: penguin wing throwing a snowball, glowing yellow star for the special move, small heart, funny snowman, fish, blue flag, orange flag, golden cup with a fish on it, silver cup, two crossed snowball slingshots as the battle button, crown, stopwatch. Big simple shapes, bright clean colors, original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+## 19d. Wybór drużyny
+
+```text
+Cute 3D mobile game screen background: three chubby cartoon penguins with blue scarves standing proudly on three round ice podiums before a snowball fight, snow fort with blue flags behind them, piles of snowballs, falling snow, warm evening light with string lights, empty space at the top and at the bottom for buttons. Same style as the attached picture. Soft rounded toy-like shapes, bright cheerful colors, original design, no text, no UI, no watermark, 16:9.
+```
+
+## 19e. Arena 2: piracka zatoka
+
+```text
+Cute 3D mobile game, snowball fight arena for cartoon penguins. Same style, same camera from above at an angle, same oval symmetrical map with a blue base on the left and an orange base on the right as the attached picture, but a different place: a snowy pirate cove with two small wooden shipwrecks as bases, barrels, crates, coils of rope, small wooden bridges over icy water, palm trees covered with snow, treasure chest full of fish in the middle. Six chubby penguins playing. Soft rounded toy-like shapes, bright cheerful colors, clean simple forms easy to model in 3D, original design, no text, no UI, no watermark, 16:9.
+```
+
+## 19f. Arena 3: cukierkowa kraina
+
+```text
+Cute 3D mobile game, snowball fight arena for cartoon penguins. Same style, same camera from above at an angle, same oval symmetrical map with a blue base on the left and an orange base on the right as the attached picture, but a different place: a snowy candy land with two gingerbread castles as bases, giant lollipops, candy canes, walls of wafer and marshmallow, puddles of hot chocolate, a cotton candy bush to hide in, a big cake with fish on it in the middle. Six chubby penguins playing. Soft rounded toy-like shapes, bright cheerful colors, clean simple forms easy to model in 3D, original design, no text, no UI, no watermark, 16:9.
+```
+
+## 20. Odświeżenie przycisków i okienek
+
+Gotowe: `docs/references/ui_games.jpg`, `ui_buttons.jpg`, `ui_windows.jpg`.
+
+### 20a. Ekran wyboru minigier
+
+```text
+Mobile game menu screen for a cute penguin game for small children, titled area left empty. Same button style and colors as the attached picture (icy blue rounded frames with snow on top and a thin orange rim). Four big tall picture cards in one row on a soft blurred snowy bay background: 1) a happy penguin sliding on its belly down an ice slide with golden coins, 2) penguins in blue and orange scarves throwing snowballs in front of a snow fort, 3) a card covered with frost and a padlock, dark shape of a penguin playing ice hockey behind the frost, 4) a card covered with frost and a padlock, dark shape of a penguin fishing at an ice hole behind the frost. A small empty icy plate under each card, a round back arrow button in the top left corner. Glossy, soft, bright cheerful colors, original design, no text, no letters, no numbers, no logos, no watermark, 16:9.
+```
+
+### 20b. Nowe przyciski
+
+```text
+Game interface icon sheet for a cute penguin game for small children, exactly the same button style as the attached picture: glossy rounded icy blue buttons with a snow cap on top and an orange rim. 12 buttons in a clean 4 x 3 grid on a plain light blue background, each alone, nothing overlapping: joystick with a snowflake (mini games), igloo with a warm glowing window (home), penguin photo album book, checklist with a golden star, treasure map with a red cross, market stall with a striped roof, photo camera, wardrobe hanger with a red scarf, padlock covered with ice, golden coin with a fish, red round badge with an exclamation mark, crossed snowballs. Big simple shapes, bright clean colors, original design, no text, no letters, no logos, no watermark.
+```
+
+### 20c. Okienka i paski
+
+```text
+User interface kit sheet for a cute penguin game for small children, same style as the attached picture. Plain light blue background, clearly separated pieces, nothing overlapping: one large empty window panel with an icy blue frame, snow and small icicles on the top edge and a creamy white inside, one medium empty window panel, one wide empty ribbon banner in blue, one orange wide button and one blue wide button without text, one empty round close button with a cross, three square cards (normal, chosen with an orange glow, locked with frost), one long empty progress bar and one filled with golden light, two tabs. Straight front view, symmetrical, clean edges easy to cut out, glossy and soft, original design, no text, no letters, no numbers, no logos, no watermark.
+```

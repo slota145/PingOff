@@ -34,7 +34,7 @@ func _run() -> void:
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_view.add_child(_camera)
 	if "things" in only:
-		await _things()
+		await _things(only)
 		quit()
 		return
 	if "house" in only:
@@ -76,10 +76,13 @@ func _run() -> void:
 
 
 ## Clothes, animals and decorations from eggs: assets/ui/thing_<id>.png (then tools/ui/make_ui.py for the button of the wardrobe).
-func _things() -> void:
+## only = "things" and the ids of some of them, or alone: all.
+func _things(only: PackedStringArray) -> void:
 	var egg: GDScript = load("res://scripts/world/egg_show.gd")
 	var things: Dictionary = load("res://scripts/core/catalog.gd").THINGS
 	for id: String in things:
+		if only.size() > 1 and not id in only:
+			continue
 		var model: Node3D = egg.thing_model(id)
 		var box: AABB = egg.box_of(model)
 		var turn := Node3D.new()

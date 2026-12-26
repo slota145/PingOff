@@ -54,13 +54,19 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
 - [ ] Próba na telefonie: czy tempo zbierania jest dobre, płynność z wieloma maluchami
 - [x] **0.11.0 Niespodzianki w jajkach:** 15 ubranek, 8 zwierzaków i 10 ozdób (prompty 16a–16c)
 - [ ] Próba na telefonie: płynność z ośmioma zwierzakami i ubranymi pingwinami
-- [ ] **0.12.0 Druga paczka do jajek:** 30 ubranek, 16 zwierzaków i 20 ozdób (prompty 17a–17f, obrazki są)
+- [x] **0.12.0 Druga paczka do jajek:** 30 ubranek, 16 zwierzaków i 20 ozdób (prompty 17a–17f, obrazki są)
 - [ ] **0.13.0 Lodowy domek:** do igloo się wchodzi (`docs/references/igloo_house.jpg`, `house_*.jpg`); pokoje, tapety i meble za
   monety, gracz sam je ustawia, a pingwiny ich używają
-- [ ] **0.14.0 Album zdjęć:** aparat i śmieszne scenki do złapania
+- [ ] **Lista minigier** (pomysł autora): duży przycisk w lewym dolnym rogu otwiera karty ze zjazdem i bitwą, a potem z kolejnymi grami.
+  Propozycje do kompletu: ikona domku prowadzi do lodowego domku (menu główne przechodzi do ustawień), znaczek „coś nowego” na przyciskach,
+  jedna lodowa ramka dla wszystkich okienek
+- [ ] **Śnieżna bitwa** (robiona równolegle z domkiem): 3 na 3 na lodowej arenie, `docs/references/battle_arena.jpg`; tryb „Zbieraj rybki”,
+  8 stylów rzucania, przeciwnikami steruje komputer. Później: nowe areny, hokej, „ostatni na krze”
+- [ ] **Album zdjęć:** aparat i śmieszne scenki do złapania
 
 Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, które rośnie dzięki opiece.
 
 ## Później
 
+- [ ] Pomysł autora: „ostatni pingwin na krze”, duża wyspa, która się kurczy (decyzja autora: zdecydowanie później)
 - [ ] Kolejne minigierki, zagrody, czapki, dorastanie piskląt

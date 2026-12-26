@@ -150,6 +150,8 @@ const THINGS: Dictionary[String, Dictionary] = {
 	"balloon": {"kind": "decor", "rarity": LEGENDARY},
 }
 const KINDS: Array[String] = ["wear", "pet", "decor"]
+## How many animals and decorations may be out at once in a bay of each size; the player chooses them in the album.
+const THING_ROOM: Dictionary[String, Array] = {"pet": [8, 11, 14], "decor": [10, 14, 20]}
 ## Chance in percent that there is a thing in the egg and not a penguin, and at the latest how many eggs in a row have none.
 const THING_ODDS := 25
 const THING_PATIENCE := 6

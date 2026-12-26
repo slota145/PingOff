@@ -24,6 +24,7 @@ var island: Island
 var tracks: Tracks
 var minis: Array[Mini] = []
 var pets: Array[Pet] = []
+var _pets_away: Dictionary[String, Pet] = {}
 var decor: Decor
 ## Penguins in the igloo that have been in the bay today.
 var _asleep: Dictionary[String, Resident] = {}
@@ -193,13 +194,44 @@ func refresh_snow() -> void:
 
 ## Every animal friend of the player lives here; the fresh one jumps out of the place of the egg.
 func refresh_pets(fresh := "") -> void:
+	var here := Save.out_things("pet")
+	for pet: Pet in pets.duplicate():
+		if not pet.id in here:
+			_pet_away(pet)
 	for id in Save.owned("pet"):
-		if not pets.any(func(pet: Pet) -> bool: return pet.id == id):
+		if not id in here:
+			continue
+		if _pets_away.has(id):  # back from its rest
+			var pet := _pets_away[id]
+			_pets_away.erase(id)
+			pets.append(pet)
+			pet.process_mode = Node.PROCESS_MODE_INHERIT
+			pet.show()
+			if not pet.swimmer:
+				pet.position = map.free_near(pet.position)
+			drops(pet.position + Vector3(0, 0.4, 0), 40)
+		elif not pets.any(func(pet: Pet) -> bool: return pet.id == id):
 			var pet := Pet.make(id, self)
 			pets.append(pet)
 			add_child(pet)
 			if id == fresh:
 				pet.arrive(EggShow.SPOT)
+
+
+## The player has put an animal away: like the penguins it is only out of sight, never deleted.
+func _pet_away(pet: Pet) -> void:
+	pets.erase(pet)
+	drops(pet.position + Vector3(0, 0.4, 0), 40)
+	var buddy := pet as Buddy
+	if buddy:
+		buddy.begin("idle", 1.0)
+	for who in toys.users(pet.id):
+		who.stop()
+		if not who.held:
+			who.steps.append({"jump": map.free_near(who.position), "high": 0.6})
+	pet.hide()
+	pet.process_mode = Node.PROCESS_MODE_DISABLED
+	_pets_away[pet.id] = pet
 
 
 ## Changed in the wardrobe.
@@ -265,6 +297,10 @@ func refresh_herd() -> void:
 			drops(who.position + Vector3(0, 0.6, 0), 40)
 			who.steps.append({"trick": "hop"})
 	refresh_snow()
+	refresh_pets()
+	var things := Save.out_things("decor")
+	if things.size() != decor.pieces.size() or things.any(func(id: String) -> bool: return not decor.pieces.has(id)):
+		decor.choose()
 
 
 func _process(delta: float) -> void:
