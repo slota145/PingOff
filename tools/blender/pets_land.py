@@ -294,8 +294,9 @@ def moved(o, at):
     return o
 
 
-def eyes(skin, head, x, z, w, h, dark, light, white=None, lash=False, deep=0.35, lean=0.75, shut="#2c2630", start=-0.5):
-    """Two big shiny eyes sitting on the head (EyeL, EyeR) and the closed ones (ShutL, ShutR). white = how much of it shows outside."""
+def eyes(skin, head, x, z, w, h, dark, light, white=None, lash=False, deep=0.35, lean=0.75, shut="#2c2630", start=-0.5, rim=(("#ffffff", 1.13),)):
+    """Two big shiny eyes sitting on the head (EyeL, EyeR) and the closed ones (ShutL, ShutR). white = how much of it shows outside;
+    rim = colours and sizes of the rings behind the iris."""
     black, blue = color(dark), color(light)
 
     def iris(px, pz):
@@ -310,8 +311,9 @@ def eyes(skin, head, x, z, w, h, dark, light, white=None, lash=False, deep=0.35,
         frame = np.stack([right, -n, up], axis=1)
         parts = []
         d = w * deep
-        if white:
-            parts.append(lens(w * 1.13, h * 1.07, d, (s * w * white, 0.004, 0), lambda a, b: color("#ffffff"), SHINE, around=15, rings=2))
+        for k, (ring, wide) in enumerate(rim if white is not None else ()):
+            usual = wide == 1.13
+            parts.append(lens(w * wide, h * (1.07 if usual else wide), d if usual else d * (0.55 - 0.2 * k), (s * w * white, 0.004 if usual else 0.0015 * k, 0), lambda a, b, ring=ring: color(ring), SHINE, around=15 if usual else 22, rings=2))
         parts.append(lens(w, h, d * 1.12, (0, -0.0015, 0), iris, SHINE, around=15, rings=4))
         glint = lambda a, b: color("#ffffff")  # noqa: E731
         parts.append(lens(w * 0.30, h * 0.27, 0.004, (-w * 0.30, -d * 0.98, h * 0.42), glint, SHINE, around=10, rings=2))

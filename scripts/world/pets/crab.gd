@@ -60,6 +60,10 @@ func whim() -> void:
 		rest_somewhere("look", 3.0)
 
 
+func doze() -> void:
+	go_and(nook(enclosure.map.land_at(position)), gait, "dig", randf_range(18.0, 30.0))
+
+
 func trick() -> void:
 	_tricks += 1
 	if _tricks % 2 == 1:

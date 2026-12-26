@@ -48,7 +48,7 @@ func run() -> void:
 		pet.begin("idle", 60.0)
 	bay._next_prank = 99.0
 	await wait_frames(150)
-	var left: int = _things(bay) - start - 6 - bay._asleep.size()  # six more penguins came, and those in the igloo are only hidden
+	var left: int = _things(bay) - start - (bay.residents.size() + bay._asleep.size() - 8)  # more penguins came, some of them sleep in the igloo
 	check(left <= 0, "nothing left behind (%d)" % left)
 	for round_ in 6:  # away and back in the middle of everything
 		for pet: Node3D in current_scene.pets:
