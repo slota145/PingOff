@@ -24,31 +24,10 @@ static func picture_of(step: Dictionary) -> Texture2D:
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var dim := ColorRect.new()
-	dim.color = Color(0.1, 0.25, 0.45, 0.45)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
-	var safe := SafeArea.new()
-	safe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(safe)
-	var panel := PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	safe.add_child(panel)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 20)
-	panel.add_child(box)
+	var box := make_window("", 14)
 	var top := HBoxContainer.new()
+	top.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(top)
-	var back := Button.new()
-	back.text = "BACK"
-	back.icon = load("res://assets/icons/back.svg")
-	back.pressed.connect(go_back)
-	top.add_child(back)
-	var gap := Control.new()
-	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(gap)
 	top.add_child(Hud.picture_of(load("res://assets/ui/battle_cup.png"), 76))
 	var count := Label.new()
 	count.text = str(int(Save.battle.cups))
@@ -90,13 +69,7 @@ func _card(number: int, step: Dictionary) -> Button:
 	card.mouse_filter = Control.MOUSE_FILTER_PASS
 	card.pivot_offset = CARD / 2.0
 	var worn: bool = step.get("look", "") == Save.battle.look and got and step.has("look")
-	var look := StyleBoxFlat.new()
-	look.bg_color = Color("#ffe9a8") if ready_ else Color("#cdf2d2") if got else Color("#d9f1fc")
-	look.set_corner_radius_all(26)
-	look.set_border_width_all(7)
-	look.border_color = Color("#ff9a2e") if ready_ or worn else Color("#6fcf7c") if got else Color("#ffffff") if number == road else Color("#b8d4ea")
-	for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
-		card.add_theme_stylebox_override(state, look)
+	Ice.card(card, Color("#ffe9a8") if ready_ else Color("#d5f5d0") if got else Ice.PAPER, Color("#ff9a2e") if ready_ or worn else Ice.GREEN if got else Color.TRANSPARENT, ready_)
 	var picture := Hud.picture_of(picture_of(step), 112)
 	picture.size = Vector2(112, 112)
 	picture.position = Vector2(23, 24)

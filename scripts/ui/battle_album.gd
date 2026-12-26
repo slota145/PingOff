@@ -10,31 +10,10 @@ const CARD := Vector2(132, 150)
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var dim := ColorRect.new()
-	dim.color = Color(0.1, 0.25, 0.45, 0.45)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
-	var safe := SafeArea.new()
-	safe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(safe)
-	var panel := PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	safe.add_child(panel)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 12)
-	panel.add_child(box)
+	var box := make_window("", 10)
 	var top := HBoxContainer.new()
+	top.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(top)
-	var back := Button.new()
-	back.text = "BACK"
-	back.icon = load("res://assets/icons/back.svg")
-	back.pressed.connect(go_back)
-	top.add_child(back)
-	var gap := Control.new()
-	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(gap)
 	top.add_child(Hud.picture_of(load("res://assets/ui/throw_ball.png"), 64))
 	var count := Label.new()
 	count.text = "%d / %d" % [Save.battle_tried(), Catalog.THROWS.size()]
@@ -48,7 +27,7 @@ func _ready() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	scroll.custom_minimum_size = Vector2(COLUMNS * (CARD.x + 10) - 10, 530)
+	scroll.custom_minimum_size = Vector2(COLUMNS * (CARD.x + 10) - 10, 446)
 	scroll.scroll_deadzone = 16
 	scroll.add_child(grid)
 	box.add_child(scroll)
@@ -67,13 +46,7 @@ func _card(species: String) -> Button:
 	card.custom_minimum_size = CARD
 	card.mouse_filter = Control.MOUSE_FILTER_PASS
 	card.disabled = not owned
-	var look := StyleBoxFlat.new()
-	look.bg_color = Color("#d9f1fc") if owned else Color("#c9d6e2")
-	look.set_corner_radius_all(22)
-	look.set_border_width_all(5)
-	look.border_color = Catalog.COLORS[Catalog.RARITY[species]] if owned else Color("#b4c4d4")
-	for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
-		card.add_theme_stylebox_override(state, look)
+	Ice.card(card, Ice.PAPER if owned else Color("#c9d6e2"), Catalog.COLORS[Catalog.RARITY[species]] if owned else Color.TRANSPARENT)
 	var picture := Hud.picture_of(load(Hud.ART % ("penguin_" + species)), 90)
 	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	picture.offset_left = 8
