@@ -22,13 +22,20 @@ const SEATS: Dictionary[String, Vector3] = {
 	# wear_head_2.py: made round the middle of the head
 	"cowboy": Vector3(0.0, 0.05, -0.12), "sunhat": Vector3(0.0, -0.04, -0.14), "sailor": Vector3(0.0, 0.07, -0.08),
 	"viking": Vector3.ZERO, "knight": Vector3.ZERO, "hardhat": Vector3(0.0, 0.0, -0.06),
+	# wear_head_3.py: too
+	"bunny": Vector3.ZERO, "cat": Vector3.ZERO, "antlers": Vector3.ZERO, "unicorn": Vector3.ZERO, "bee": Vector3.ZERO, "earmuffs": Vector3.ZERO,
+	"frog": Vector3.ZERO, "bobble": Vector3(0.0, -0.05, -0.04), "icecream": Vector3.ZERO, "umbrella": Vector3(0.0, 0.0, -0.10),
 }
-## Hats that cover the whole top of a head and what grows there, on every penguin, and more on some of them.
+## Hats that cover the whole top of a head and what grows there, on every penguin, and more on some of them (COVERED, if even the tuft goes).
 const COVERS: Dictionary[String, Array] = {
 	"cowboy": ["tuft", "crest", "horn", "groove"], "sunhat": ["tuft", "crest", "horn", "groove"], "sailor": ["tuft", "crest", "horn", "groove"],
 	"viking": ["tuft", "crest", "horn", "groove"], "knight": ["tuft", "crest", "horn", "groove"], "hardhat": ["tuft", "crest", "horn", "groove"],
+	"frog": ["tuft", "crest", "horn", "groove"], "bobble": ["tuft", "crest", "horn", "groove"], "icecream": ["tuft", "crest", "horn", "groove"],
+	# headbands and a ring: only what stands up in their place
+	"bunny": ["crest", "horn", "groove", "ear", "ear_hair"], "cat": ["crest", "horn", "groove", "ear", "ear_hair"], "antlers": ["crest", "horn", "groove", "ear", "ear_hair"],
+	"unicorn": ["crest", "horn", "groove", "ear", "ear_hair"], "bee": ["crest", "horn", "groove"], "earmuffs": ["crest", "horn", "groove"], "umbrella": ["crest", "horn", "groove", "ear", "ear_hair"],
 }
-const COVERED: Dictionary[String, Array] = {"rockhopper": ["brow", "brow_shade"], "chick": ["cap"], "dino": ["eye", "shine"], "bottle": ["back"], "olek": ["back"], "husky": ["back", "ear"]}
+const COVERED: Dictionary[String, Array] = {"rockhopper": ["brow", "brow_shade"], "chick": ["cap"], "dino": ["eye", "shine"], "bottle": ["back"], "olek": ["back"], "husky": ["back", "ear", "ear_hair"]}
 ## How far down the beak (0 the root .. 1 the tip), how high over its ridge and how far out.
 const BEAK: Dictionary[String, Vector3] = {"clownnose": Vector3(0.22, 0.018, 0.0), "moustache": Vector3(0.55, -0.012, 0.0)}
 ## The bow lies on the skin: angle from the front, height, turn.
@@ -53,6 +60,7 @@ const OWN: Dictionary[String, Dictionary] = {
 	"hero": {"face": ["mask", "opening", "SwayMaskL", "SwayMaskR"]},
 	"dino": {"head": ["spikes"]},
 	"diver": {"face": ["rubber", "glass", "glint", "strap", "snorkel", "hole", "stripe"], "head": ["rubber", "glass", "glint", "strap", "snorkel", "hole", "stripe"]},
+	"husky": {"bunny": ["back"], "cat": ["back"], "antlers": ["back"], "unicorn": ["back"], "umbrella": ["back"]},
 	"dragon": {"tophat": ["horn", "groove"], "headphones": ["horn", "groove"]},
 	"gold": {"head": ["stem", "laurel"]},
 	"lava": {"head": ["Flame"]},
@@ -71,11 +79,12 @@ const FIT: Dictionary[String, Dictionary] = {
 	"ninja": {"r": 0.385, "skin": 0.030},
 	"olek": {"r": 0.365, "skin": 0.040},
 	"husky": {"knight": {"up": 0.035}, "hardhat": {"size": 1.07}, "tophat": {"size": 0.80, "up": 0.025}, "clownnose": {"along": 0.5, "up": -0.05}, "moustache": {"up": -0.09, "size": 1.2, "along": 0.0}},
-	"goofy": {"out": 0.02, "starglasses": {"out": 0.035}},
+	"goofy": {"out": 0.02, "starglasses": {"out": 0.035}, "frog": {"nod": -0.13, "up": 0.012}, "bobble": {"nod": -0.13, "up": 0.012}},
 	"firefighter": {"starglasses": {"size": 0.84, "lift": -0.015}, "heartglasses": {"size": 0.86, "lift": -0.015}, "goggles": {"size": 0.92, "lift": -0.006}},
 	"wizard": {"starglasses": {"size": 0.88, "lift": -0.008}, "heartglasses": {"size": 0.92, "lift": -0.006}},
 	"watermelon": {"knight": {"up": 0.06}},
-	"bottle": {"partyhat": {"up": 0.13}, "tophat": {"up": 0.13}, "headphones": {"tall": 1.13}},
+	"bottle": {"partyhat": {"up": 0.13}, "tophat": {"up": 0.13}, "headphones": {"tall": 1.13},
+		"bunny": {"tall": 1.24}, "cat": {"tall": 1.24}, "antlers": {"tall": 1.24}, "unicorn": {"tall": 1.24}, "bee": {"tall": 1.24}, "earmuffs": {"tall": 1.20}, "umbrella": {"up": 0.13}},
 }
 
 ## Meshes already bent, and heads without their hats.
@@ -111,7 +120,7 @@ static func settle(who: Penguin, more := "") -> void:
 	var hidden: Array[String] = []
 	for id: String in who.clothes.keys() + ([more] if more else []):
 		if COVERS.has(id):
-			hidden.append_array(COVERS[id] + COVERED.get(who.species, []))
+			hidden.append_array(COVERS[id] + (COVERED.get(who.species, []) if "tuft" in COVERS[id] else []))
 		hidden.append_array(own.get(id, []))
 		if not BEAK.has(id):
 			hidden.append_array(own.get(Catalog.THINGS[id].slot, []))
