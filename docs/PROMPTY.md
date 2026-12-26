@@ -16,16 +16,44 @@ Mobile game app icon, square 1:1, 1024x1024. A single adorable chubby baby pengu
 Concept art for a cozy, funny 3D mobile game about raising penguins, landscape 16:9, looks like an actual in-game screenshot without any interface. A snowy penguin enclosure on a small ice bay seen from a raised three-quarter camera: low wooden fence, turquoise water pool, ice slide, small igloo, fishing hole, colorful ball. About ten chubby penguins with big heads and expressive eyes, each doing something different and funny: one belly-sliding, one stealing a fish while another chases it, two napping while leaning on each other, one pushing its friend into the water, one proudly offering a pebble, one dancing. Stylized low-detail 3D, toy-like rounded shapes, soft matte materials, warm sunlight, bluish snow shadows, bright cheerful colors, clean readable composition. Realistic to build for a mobile game. No text, no interface, no watermark.
 ```
 
-## 3. Kaniek do zrobienia w Blenderze
+## 3. Docelowe modele pingwinów
+
+Najpierw **3a (Kaniek)** z dołączonym konceptem zagrody. Wybranego Kańka dołącz potem do 3b–3f, żeby wszyscy byli z jednej rodziny.
+
+## 3a. Kaniek
 
 ```text
-Character model sheet for 3D modeling, landscape 16:9. The same cute, very round, chubby cartoon penguin with a red scarf shown in four orthographic views side by side: front, three-quarter, side, back. Neutral standing pose, wings held slightly away from the body, feet flat, beak closed. Big round head about half of the body height, large expressive eyes, short orange beak, big orange feet, dark navy back, white belly, tiny tail. Simple smooth rounded shapes, flat clean colors, no fur detail, no other accessories. All views the same scale, aligned on the same ground line, no perspective distortion, even neutral lighting, plain light grey background. No text, no labels, no watermark.
+Character turnaround sheet for 3D modeling, landscape 16:9. The same cute, very round, chubby cartoon penguin with a short red scarf shown in four views side by side: front, three-quarter, side, back. Match the art style of the attached image exactly. Big round head about half of the body height, small tuft of three feathers on top, large expressive dark eyes with white highlights, soft pink cheeks, white heart-shaped face, short orange beak, big orange feet, charcoal navy back, creamy white belly, tiny tail. Simple smooth rounded toy-like shapes, flat clean colors, no fur detail, no other accessories. Neutral standing pose, wings held slightly away from the body, feet flat, beak closed. Orthographic views without perspective distortion, all the same scale on the same ground line, even neutral lighting, plain light grey background. No text, no labels, no watermark.
 ```
 
-## 3b. Kumple Kańka
+## 3b. Cesarski, Czubek, Pisklak
 
 ```text
-Character model sheet for 3D modeling, landscape 16:9. Four different cute cartoon penguins from the same mobile game, each shown twice: front view and side view. 1) a tall proud emperor penguin with golden cheeks, 2) a small slim rockhopper penguin with wild yellow eyebrows and black head spikes, 3) a tiny fluffy grey penguin chick, 4) a wide stocky penguin with a big belly and tiny wings. Clearly different body shapes and heights, one shared art style: simple smooth rounded toy-like shapes, large expressive eyes, flat clean colors. Neutral standing pose, wings slightly away from the body, same ground line, no perspective distortion, even neutral lighting, plain light grey background. No text, no labels, no watermark.
+Character turnaround sheet for 3D modeling, square 1:1, a clean 3x3 grid. Three different cute cartoon penguins from the same mobile game, one per row; every row shows the same penguin in front view, side view and back view. Row 1: a tall, proud, slender emperor penguin with golden cheeks and a golden glow under the chin. Row 2: a small slim rockhopper penguin with wild yellow eyebrows flying off sideways and black spikes on the head. Row 3: a tiny round fluffy grey penguin chick with a dark cap and a white face. Match the character style, proportions of the eyes and rendering of the attached image exactly. Big heads, large expressive eyes, short beaks, big orange feet, simple smooth rounded toy-like shapes, flat clean colors, no fur detail. Clearly different body shapes and heights. Neutral standing pose, wings held slightly away from the body, feet flat, beak closed. Orthographic views without perspective distortion, all feet on the same ground line in each row, no overlapping, even neutral lighting, plain light grey background. No text, no labels, no numbers, no watermark.
+```
+
+## 3c. Kropek, Smyk, Pulpet
+
+```text
+Character turnaround sheet for 3D modeling, square 1:1, a clean 3x3 grid. Three different cute cartoon penguins from the same mobile game, one per row; every row shows the same penguin in front view, side view and back view. Row 1: a very small little blue penguin, bright blue back, white belly, tiny feather tuft. Row 2: a slim medium-tall gentoo penguin with a white band running over the top of the head from eye to eye and a longer orange beak. Row 3: a very wide, heavy, pear-shaped penguin with a huge cream belly, tiny wings and a plum-brown back. Match the character style, proportions of the eyes and rendering of the attached image exactly. Big heads, large expressive eyes, short beaks, big orange feet, simple smooth rounded toy-like shapes, flat clean colors, no fur detail. Clearly different body shapes and heights. Neutral standing pose, wings held slightly away from the body, feet flat, beak closed. Orthographic views without perspective distortion, all feet on the same ground line in each row, no overlapping, even neutral lighting, plain light grey background. No text, no labels, no numbers, no watermark.
+```
+
+## 3d. Pompon, Aloha, Pirat
+
+```text
+Character turnaround sheet for 3D modeling, square 1:1, a clean 3x3 grid. Three different cute cartoon penguins from the same mobile game, one per row; every row shows the same penguin in front view, side view and back view. Row 1: a round teal penguin wearing a big red knitted winter hat with a white pompom. Row 2: a cheerful penguin on holiday with a colorful flower garland around the neck, pink sunglasses pushed up on the head and a yellow flower at the side of the head. Row 3: a stocky pirate penguin with a dark red pirate hat with gold trim and a small friendly skull, a black eye patch and a brown belt with a gold buckle. Match the character style, proportions of the eyes and rendering of the attached image exactly. Big heads, large expressive eyes, short beaks, big orange feet, simple smooth rounded toy-like shapes, flat clean colors, no fur detail. Clearly different body shapes and heights. Neutral standing pose, wings held slightly away from the body, feet flat, beak closed. Orthographic views without perspective distortion, all feet on the same ground line in each row, no overlapping, even neutral lighting, plain light grey background. No text, no labels, no numbers, no watermark.
+```
+
+## 3e. Kosmo, Lodek, Tęczuś
+
+```text
+Character turnaround sheet for 3D modeling, square 1:1, a clean 3x3 grid. Three different cute cartoon penguins from the same mobile game, one per row; every row shows the same penguin in front view, side view and back view. Row 1: an astronaut penguin in a rounded white space suit with orange rings, a transparent round glass helmet with a small antenna, a chest panel with three colorful buttons and a small backpack with two air bottles. Row 2: a legendary ice penguin, light icy blue, with a crown of sharp clear ice crystals growing from the head and small crystals along the back. Row 3: a legendary rainbow penguin with soft rainbow stripes on the back, head and wings, a white belly and a rainbow mohawk. Match the character style, proportions of the eyes and rendering of the attached image exactly. Big heads, large expressive eyes, short beaks, big orange feet, simple smooth rounded toy-like shapes, flat clean colors, no fur detail. Clearly different body shapes and heights. Neutral standing pose, wings held slightly away from the body, feet flat, beak closed. Orthographic views without perspective distortion, all feet on the same ground line in each row, no overlapping, even neutral lighting, plain light grey background. No text, no labels, no numbers, no watermark.
+```
+
+## 3f. Król Pingwin
+
+```text
+Character turnaround sheet for 3D modeling, landscape 16:9. One majestic but funny cartoon penguin king, the rarest character of a mobile game, shown in four views side by side: front, three-quarter, side, back. Match the character style of the attached image exactly. Large, round and proud, deep violet-navy back, white face, a glowing spiral galaxy with stars on the belly, a chunky golden crown with colorful gems, a flowing red royal cape with a fluffy white collar and a golden clasp. The cape must be clearly visible from the side and the back. Simple smooth rounded toy-like shapes, clean colors, no tiny details. Neutral standing pose, wings held slightly away from the body, feet flat, beak closed. Orthographic views without perspective distortion, all the same scale on the same ground line, even neutral lighting, plain light grey background. No text, no labels, no watermark.
 ```
 
 ## 4. Miny Kańka
@@ -74,4 +102,10 @@ Game UI kit sheet, landscape 16:9, perfectly flat front view, all elements separ
 
 ```text
 Game logo with the exact text "WYPINGWINIAJ!" in one line, landscape 16:9. Big chunky bouncy 3D letters, white and ice blue with snow lying on top of them and dark navy outlines. A chubby penguin slides on its belly across the last letters and knocks the exclamation mark over. Playful, child-friendly, very readable. Plain solid magenta #FF00FF background, no magenta in the logo, no other text, no watermark.
+```
+
+## 12. Minigierka: zjazd na brzuchu
+
+```text
+Concept art for a belly-sliding minigame in a cheerful 3D penguin mobile game, landscape 16:9, looks like an actual in-game screenshot. Match the art style and the penguin design of the attached image exactly. Camera low behind a chubby penguin with a red scarf sliding on its belly down a wide smooth winding ice track, wings spread, snow spraying from the sides, scarf flapping. The track is a shallow half-pipe with soft snowy edges, clearly readable far ahead. On the track: rows and arcs of big golden coins with a fish symbol, a friendly snowman to dodge, a snow ramp for jumping with coins floating above it, a glowing blue speed-up strip. Beside the track: snowy pine trees, wooden rope fences, small penguins cheering and waving. In the distance a finish gate made of ice with colorful flags, beyond it a turquoise sea with icebergs. Stylized low-detail 3D, toy-like rounded shapes, soft matte materials, warm sunlight, bluish snow shadows, strong feeling of speed but a clear uncluttered path. Child-friendly, realistic to build for a mobile game. No text, no interface, no watermark.
 ```
