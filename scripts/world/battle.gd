@@ -3,6 +3,9 @@ extends Node3D
 ## The snowball battle, three penguins against three: this scene shows what the rules (battle_round.gd) decide and passes on the thumbs.
 ## First the team is chosen (battle_lobby.gd), then comes a round, then coins, cups and "again".
 
+## Loudness of the song in a round and while choosing.
+const LOUD := -17.0
+const QUIET := -25.0
 ## The camera looks down at this angle, from so far.
 const PITCH := deg_to_rad(53.0)
 const FAR := 18.5
@@ -47,6 +50,7 @@ var _banked := true
 var _bushes := PackedInt32Array()
 var _beep := 0
 var _busy := false
+var _song: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -60,6 +64,8 @@ func _ready() -> void:
 	hud.change_pressed.connect(func() -> void: hud.curtain(open_lobby))
 	hud.upgrade_pressed.connect(upgrade)
 	hud.pad.released.connect(func(star: bool, way: Vector2) -> void: _wanted = {"star": star, "way": way, "left": PATIENCE})
+	_song = Sounds.loop(self, "battle_song", QUIET)
+	_song.play()
 	open_lobby()
 
 
@@ -288,6 +294,7 @@ func _clear_field() -> void:
 
 
 func _process(delta: float) -> void:
+	_song.volume_db = move_toward(_song.volume_db, LOUD if state in ["ready", "play"] else QUIET, delta * 14.0)
 	if state == "choose" or battle == null:
 		return
 	_age += delta
@@ -400,7 +407,7 @@ static func _color(who: BattleFighter) -> Color:
 func _on_thrown(who: BattleFighter) -> void:
 	actors[who.index].thrown()
 	var pitch := {"cannon": 0.7, "rocket": 0.9, "mop": 0.9, "drone": 1.6, "roller": 0.75}.get(who.style, 1.15) as float
-	var clip: String = {"cannon": "cannon", "rocket": "boost", "mop": "scrub", "drone": "beep", "frost": "glide"}.get(who.style, "jump")
+	var clip: String = {"cannon": "cannon", "rocket": "boost", "mop": "scrub", "drone": "beep", "frost": "glide"}.get(who.style, "throw")
 	_effects.sound(clip, (-12.0 if who.index == 0 else -19.0) + _near(who.at), pitch * randf_range(0.94, 1.08))
 
 
@@ -409,7 +416,7 @@ func _on_star(who: BattleFighter) -> void:
 	_shows.begin(who)
 	_effects.ring(who.at, 2.6, Color("#ffd23c"), 0.6)
 	_effects.puff(Vector3(who.at.x, 0.8, who.at.y), Color("#ffe14d"), 0.08, 5.0, 0.7, true, 90.0)
-	_effects.sound("power", (-5.0 if who.index == 0 else -12.0) + _near(who.at))
+	_effects.sound({"olek": "star_olek", "ola": "star_ola"}.get(who.species, "power"), (-5.0 if who.index == 0 else -12.0) + _near(who.at))
 	if who.index == 0:
 		_shake = maxf(_shake, 0.5)
 
@@ -461,7 +468,7 @@ func _on_hit(who: BattleFighter, damage: float, by: BattleFighter) -> void:
 	actors[who.index].hit(damage)
 	_effects.puff(Vector3(who.at.x, 0.85, who.at.y), Color("#f2f9ff"), 0.09, 4.2, 0.5, damage >= 2.0, 80.0)
 	var mine := who.index == 0 or by.index == 0
-	_effects.sound("egg_land", (-7.0 if mine else -16.0) + _near(who.at), 1.25 if who.index == 0 else 1.5)
+	_effects.sound("snow_hit", (-6.0 if mine else -15.0) + _near(who.at), 0.9 if who.index == 0 else 1.1)
 	if who.index == 0:
 		_shake = maxf(_shake, 0.35 + 0.1 * damage)
 	elif by.index == 0:
@@ -488,7 +495,7 @@ func _on_splat(shot: BattleShot, big: float) -> void:
 	_effects.puff(Vector3(shot.at.x, shot.height * 0.6 + 0.1, shot.at.y), color, 0.06 + 0.02 * big, 2.6 + big, 0.45, big > 0.9, 75.0)
 	if shot.splash > 0.0:
 		_effects.ring(shot.at, shot.splash, Color(1, 1, 1, 0.9), 0.3)
-	_effects.sound("snow_boom" if big > 0.9 else "egg_land", (-15.0 if big > 0.9 else -21.0) + _near(shot.at), randf_range(1.2, 1.6), 60)
+	_effects.sound("snow_boom" if big > 0.9 else "snow_hit", (-15.0 if big > 0.9 else -21.0) + _near(shot.at), randf_range(1.2, 1.6), 60)
 
 
 func _on_bounced(at: Vector2) -> void:
@@ -505,7 +512,7 @@ func _on_snowman(who: BattleFighter, by: BattleFighter) -> void:
 	actors[who.index].become_snowman()
 	_effects.puff(Vector3(who.at.x, 0.6, who.at.y), Color("#f6fbff"), 0.16, 5.5, 0.8, true, 85.0)
 	_effects.ring(who.at, 2.0, Color.WHITE, 0.4)
-	_effects.sound("snow_boom", -4.0 + _near(who.at), 1.0)
+	_effects.sound("snowman", -4.0 + _near(who.at))
 	if by.index == 0:
 		hud.shout("BATTLE_SNOWMAN", Color("#8fd8ff"), false, camera.unproject_position(Vector3(who.at.x, 2.3, who.at.y)))
 		_effects.sound("success", -10.0)
@@ -528,9 +535,9 @@ func _on_fish_out(one: BattleRound.Fish) -> void:
 func _on_fish_taken(one: BattleRound.Fish, who: BattleFighter) -> void:
 	_effects.puff(Vector3(one.at.x, 0.4, one.at.y), Color("#ffc63a"), 0.05, 3.2, 0.4)
 	if who.index == 0:
-		_effects.sound("coin", -6.0, 1.0 + 0.05 * who.fish)
+		_effects.sound("fish", -5.0, 1.0 + 0.05 * who.fish)
 	elif who.team == 0:
-		_effects.sound("coin", -16.0, 1.3)
+		_effects.sound("fish", -15.0, 1.2)
 	hud.fish_flies(camera.unproject_position(Vector3(one.at.x, 0.6, one.at.y)), who.team)
 
 

@@ -70,6 +70,7 @@ func set_star(value: float) -> void:
 	if value != star:
 		if value >= 1.0:
 			_shine = 0.5
+			Sounds.play(self, "star_ready", -9.0)
 		star = value
 		queue_redraw()
 

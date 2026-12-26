@@ -228,7 +228,11 @@ func _scene() -> void:
 	while scene.state == "ready":
 		await process_frame
 	scene.battle.fighters[4].fish = 10
-	await wait_frames(100)
+	for i in 400:
+		await process_frame
+		if scene.state == "card" and scene.hud._card != null:
+			break
+	await wait_frames(20)
 	(scene.hud._card.find_child("Other", true, false) as Button).pressed.emit()
 	await wait_frames(40)
 	check(scene.state == "choose" and is_instance_valid(scene.lobby), "another penguin")

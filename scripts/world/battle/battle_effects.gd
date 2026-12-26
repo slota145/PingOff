@@ -6,7 +6,8 @@ const FEW := 14
 const MANY := 6
 const RINGS := 8
 const CLIPS: Array[String] = ["snow_boom", "egg_land", "jump", "splash", "coin", "power", "boost", "click", "boing", "shake", "success", "beep", "whistle",
-	"cheer", "confetti", "fanfare", "crystal", "bubbles", "scrub", "cannon", "rocket", "roar", "rumble", "egg_upgrade", "glide", "shower", "dig", "quack_2", "bell"]
+	"cheer", "confetti", "fanfare", "crystal", "bubbles", "scrub", "cannon", "rocket", "roar", "rumble", "egg_upgrade", "glide", "shower", "dig", "quack_2", "bell",
+	"throw", "snow_hit", "snowman", "star_ready", "star_olek", "star_ola", "fish"]
 
 var _drops: Array[CPUParticles3D] = []
 var _big: Array[CPUParticles3D] = []
