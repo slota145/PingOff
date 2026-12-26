@@ -78,6 +78,8 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
 
 **Uwaga na wywalanie gry:** w wersji na telefon użycie usuniętego węzła (albo `null`) zamyka całą grę, choć w testach to tylko „SCRIPT ERROR”.
 Tween ruszający węzłem twórz na nim (`node.create_tween()`), a przed użyciem zapamiętanego węzła sprawdź `is_instance_valid()`.
+Pingwiny z zatoki nie są kasowane: `enclosure._to_igloo()` tylko je chowa. Typowany argument albo zmienna (`who: Resident`) też wywraca się na
+skasowanym węźle, zanim dojdzie do `is_instance_valid()`.
 
 ## Aktualizacje gry
 
