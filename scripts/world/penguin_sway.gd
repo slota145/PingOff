@@ -72,6 +72,11 @@ func move(delta: float, top: Node3D) -> void:
 	_push = _push.lerp(push, 1.0 - exp(-22.0 * delta))
 	var turn := space.basis.orthonormalized().inverse()
 	var pull := turn * _push
+	if not _up:
+		# on the belly or in a roll: it lies on the back and the wind along the body keeps it flat
+		var upright := clampf(space.basis.orthonormalized().y.y, 0.0, 1.0)
+		turning *= upright
+		pull *= lerpf(0.25, 1.0, upright) / (1.0 + 2.0 * maxf(0.0, -pull.y))
 	var goal := Vector2.ZERO
 	if _up:
 		goal = Vector2(pull.z, -pull.x) * 0.8

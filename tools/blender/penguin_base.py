@@ -207,7 +207,9 @@ def foot(p, s, side, tag):
     skin = material("foot", s["foot_color"], 0.5)
     obj = blob("Foot" + tag, (0.095 * k, 0.120 * k, 0.055 * k), (0, -0.02 * k, 0), skin)
     join(obj, [blob("toe", (0.052 * k, 0.115 * k, 0.042 * k), (i * 0.070 * k, (-0.125 + abs(i) * 0.022) * k, -0.012 * k), skin, rot=(0, 0, i * 0.42))
-               for i in (-1, 0, 1)])
+               for i in (-1, 0, 1)] + [
+                   # a short leg that reaches into the body and lifts together with the foot
+                   blob("leg", (0.090, 0.080, 0.11), (-side * p.r * 0.02, 0, 0.140 - 0.052 * k), material("leg", s.get("leg", s["belly"])))])
     obj.location = (side * p.r * 0.50, -p.r * 0.20, 0.052 * k)
     obj.rotation_euler = (0, 0, 0.30 * side)
     p.parts["Foot" + tag] = obj
@@ -306,8 +308,6 @@ def build(name, species):
     if s["tail"]:
         at = p.egg(math.pi, 0.20) - np.array((0, 0.06, 0))
         p.add("Body", blob("tail", (0.150, s["tail"], 0.105), at + np.array((0, s["tail"] * 0.30, 0.0)), back, rot=(0.10, 0, math.pi), taper=0.92, around=16))
-    for side in (-1, 1):  # short legs, so that the feet hold on to the body
-        p.add("Body", blob("leg", (0.090, 0.080, 0.11), (side * p.r * 0.48, -p.r * 0.20, -p.h + 0.050), material("leg", s.get("leg", s["belly"]))))
     eyes(p, s)
     beak(p, s)
     for side, tag in ((-1, "L"), (1, "R")):

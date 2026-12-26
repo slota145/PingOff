@@ -467,6 +467,10 @@ func _reveal() -> void:
 	enclosure.hud.show_card(_prize.species, _prize.rarity, _prize.new, finish)
 	if _prize.coins > 0:
 		enclosure.hud.coins_from(enclosure.camera.unproject_position(_star.global_position + Vector3(0, 0.9, 0)), _prize.coins)
+	var star := _star
+	get_tree().create_timer(1.4, false).timeout.connect(func() -> void:  # its best number, for the player
+		if is_instance_valid(star) and star == _star and not star.busy:
+			star.trick("signature"))
 
 
 ## The button on the card (or the phone's back button, once the card is there).

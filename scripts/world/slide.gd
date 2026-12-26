@@ -349,7 +349,7 @@ func _brake(delta: float) -> void:
 	if before < time and _arrived >= time:
 		runner.eyes = "happy"
 		runner.quack()
-		runner.trick("dance")
+		runner.trick("signature")
 		for friend in _friends:
 			friend.trick(["hop", "dance", "flap"].pick_random())
 	if state == "arrive" and _arrived >= time + 1.7:

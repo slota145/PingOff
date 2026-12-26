@@ -18,8 +18,8 @@ func _run() -> void:
 		await _eggs(out, game, args[2])
 		quit()
 		return
-	if args[2] == "slide":
-		await _slide(out, game)
+	if args[2].begins_with("slide"):
+		await _slide(out, game, args[2].trim_prefix("slide").trim_prefix("_"))
 		quit()
 		return
 	if args[2] != "menu":
@@ -155,8 +155,8 @@ func _eggs(out: String, game: Node, part: String) -> void:
 	await _shot(out, part + "_card", 40)
 
 
-## The belly slide steered by the computer.
-func _slide(out: String, game: Node) -> void:
+## The belly slide steered by the computer; "slide_king" puts another penguin on the ice.
+func _slide(out: String, game: Node, species: String) -> void:
 	seed(4)
 	var save: Node = root.get_node("Save")
 	save.path = "user://screenshot_save_slide.json"
@@ -165,6 +165,9 @@ func _slide(out: String, game: Node) -> void:
 	await process_frame
 	await process_frame
 	var ride := current_scene
+	if species != "":
+		save.penguins.append_array(["blue", "beanie", "rainbow", species])
+		ride._dress(species)
 	await _shot(out, "10_slide_start", 30)
 	root.disable_3d = true  # not drawing at all would choke on the snow particles
 	ride.start()

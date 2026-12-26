@@ -48,6 +48,7 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
 
 - Pingwiny: `tools/blender/penguin_base.py` (wspólny szkielet) i `tools/blender/species/*.py` (słowniki `SPECIES`, wzór: `kaniek.py`).
   Tylko wybrane: `tools/blender/build.sh "penguins.py kaniek king"`, porównanie z obrazkiem: `tools/turnaround.gd`.
+  Animacje: `scripts/world/penguin_tricks.gd` (popisowy numer każdego gatunku: `trick("signature")`), klatki: `tools/animation_sheet.gd`.
   Każdy ma części o tych samych nazwach, a `Sway*` (szalik, pompon, peleryna) dyndają, dlatego `scripts/world/penguin.gd` porusza wszystkimi. Menu: `scenes/main_menu.tscn`, tło `scenes/menu_bay.tscn`.
 - Zagroda: `scenes/enclosure.tscn`, `scripts/world/enclosure.gd` (plany, psoty, życzenia, nagrody), `resident.gd` (lista kroków
   pingwina), `care.gd` (opieka z bliska), `bay_map.gd` (gdzie wolno chodzić). Kształt wyspy, zjeżdżalni i mapa chodzenia
