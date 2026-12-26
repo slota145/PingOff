@@ -50,6 +50,8 @@ var patterns: Array[String] = []
 var looks: Dictionary[String, Dictionary] = {}
 ## The room the player has been in, "" = never inside.
 var room_now := ""
+## What the player has seen already (for the red dots): album = how many penguins and things there were, games = those that could be played.
+var seen: Dictionary = {"album": Catalog.STARTERS.size(), "games": ["slide"]}
 
 
 func _ready() -> void:
@@ -263,7 +265,7 @@ func save_game() -> void:
 		push_warning("Cannot write the save")
 		return
 	file.store_string(JSON.stringify({"version": VERSION, "coins": coins, "love": love,
-		"penguins": penguins, "out": out, "again": again, "things": things, "away_things": away_things, "dress": dress, "plain": plain, "eggs": eggs, "dry": dry, "records": records, "bay": bay, "toys": toys, "powers": powers, "finds": finds, "daily": daily, "ride": ride, "sorry": sorry,
+		"penguins": penguins, "out": out, "again": again, "things": things, "away_things": away_things, "dress": dress, "plain": plain, "eggs": eggs, "dry": dry, "records": records, "bay": bay, "toys": toys, "powers": powers, "finds": finds, "daily": daily, "ride": ride, "sorry": sorry, "seen": seen,
 		"house": {"rooms": rooms, "furniture": furniture, "patterns": patterns, "looks": looks, "now": room_now}}))
 	file.close()
 	if FileAccess.file_exists(path) and not _read(path).is_empty():
@@ -336,6 +338,7 @@ func load_game() -> void:
 	penguins = _known(data.get("penguins", []), Catalog.STARTERS)
 	out = _known(data.get("out", Catalog.STARTERS), [Catalog.STARTERS[0]])
 	out = out.filter(func(species: String) -> bool: return species in penguins).slice(0, room())
+	_load_seen(data.get("seen"))
 	eggs = maxi(0, int(data.get("eggs", 0)))
 	plain = maxi(0, int(data.get("plain", 0)))
 	var counts: Variant = data.get("dry", [])
@@ -447,6 +450,57 @@ static func _read(file: String) -> Dictionary:
 	if parser.parse(FileAccess.get_file_as_string(file)) != OK or not parser.data is Dictionary:
 		return {}
 	return parser.data if (parser.data as Dictionary).has("version") else {}
+
+
+# --- something new: the red dots on the buttons ---
+
+func _album_size() -> int:
+	return penguins.size() + things.size() + finds.size()
+
+
+func album_news() -> bool:
+	return _album_size() > int(seen.album)
+
+
+func see_album() -> void:
+	if int(seen.album) != _album_size():
+		seen.album = _album_size()
+		save_game()
+
+
+## Nobody has been in the ice house yet.
+func house_news() -> bool:
+	return room_now == ""
+
+
+func games_news() -> bool:
+	return Catalog.GAMES.keys().any(func(id: String) -> bool: return Catalog.game_open(id) and not id in seen.games)
+
+
+func see_games() -> void:
+	if games_news():
+		seen.games = Catalog.GAMES.keys().filter(func(id: String) -> bool: return Catalog.game_open(id) or id in seen.games)
+		save_game()
+
+
+## The number under the picture of a game: metres of the slide, cups of the battle.
+func game_score(id: String) -> int:
+	if id == "battle":
+		var battle: Variant = get("battle")
+		return int((battle as Dictionary).get("cups", 0)) if battle is Dictionary else 0
+	return int(records.get(id, 0))
+
+
+## A save from before the dots: everything the player has is known already. Read after the penguins and things.
+func _load_seen(saved: Variant) -> void:
+	var data: Dictionary = saved if saved is Dictionary else {}
+	var album: Variant = data.get("album")
+	seen = {"album": clampi(int(album), 0, _album_size()) if album is float or album is int else _album_size(), "games": ["slide"]}
+	var games: Variant = data.get("games")
+	if games is Array:
+		for id: Variant in games:
+			if id is String and Catalog.GAMES.has(id) and not id in seen.games:
+				seen.games.append(id)
 
 
 # --- the ice house ---

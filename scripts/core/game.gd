@@ -31,6 +31,7 @@ func _ready() -> void:
 		reload_translations()
 		# the engine has taken the theme of the installed build
 		get_tree().root.theme = ResourceLoader.load("res://ui/theme.tres", "", ResourceLoader.CACHE_MODE_REPLACE_DEEP) as Theme
+	Ice.dress(get_tree().root.theme if get_tree().root.theme else ThemeDB.get_project_theme())
 	load_settings()
 	get_tree().node_added.connect(_on_node_added)
 

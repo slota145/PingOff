@@ -147,7 +147,7 @@ func _window() -> void:
 	save.new_day()
 	save.daily.tasks[0] = {"kind": "fish", "goal": 1, "done": 0, "taken": false}
 	bay._eat(bay.residents[0])
-	await wait_frames(3)
+	await wait_frames(12)
 	check(save.rewards() == 1 and bay.hud._badge.visible, "feeding does the task, the button calls")
 	bay.hud._open_daily()
 	await wait_frames(3)

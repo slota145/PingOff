@@ -3,6 +3,11 @@ extends Screen
 ## Options over the main menu: language, graphics quality, volume and updates.
 
 signal closed
+## The way to the title screen; only the bay shows it.
+signal menu_pressed
+
+## Set before it is opened.
+var menu := false
 
 @onready var _language: OptionButton = %Language
 @onready var _quality: OptionButton = %Quality
@@ -10,10 +15,14 @@ signal closed
 @onready var _update_note: Label = %UpdateNote
 @onready var _check: Button = %CheckUpdates
 @onready var _version: Label = %Version
-@onready var _back: Button = %Back
 
 
 func _ready() -> void:
+	(%Box as Control).reparent(make_window("MENU_OPTIONS"), false)
+	%Menu.visible = menu
+	%Menu.pressed.connect(func() -> void:
+		Game.save_settings()
+		menu_pressed.emit())
 	for code: String in Game.LANGUAGES:
 		_language.add_item(Game.LANGUAGES[code])
 		_language.set_item_metadata(-1, code)
@@ -30,7 +39,6 @@ func _ready() -> void:
 	_volume.value_changed.connect(Game.set_volume)
 	_volume.drag_ended.connect(_on_volume_drag_ended)
 	_check.pressed.connect(Updater.check)
-	_back.pressed.connect(go_back)
 	Updater.state_changed.connect(_refresh.unbind(1))
 	_refresh()
 

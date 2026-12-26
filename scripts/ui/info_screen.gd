@@ -6,9 +6,9 @@ signal closed
 
 
 func _ready() -> void:
+	(%Text as Control).reparent(make_window("MENU_CHANGELOG"), false)
 	var bbcode := MarkdownDoc.load_bbcode(Game.CHANGELOG_PATH)
 	%Text.text = bbcode if not bbcode.is_empty() else tr("INFO_MISSING")
-	%Back.pressed.connect(go_back)
 
 
 func go_back() -> void:

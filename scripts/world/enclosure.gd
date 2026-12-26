@@ -95,7 +95,9 @@ func _ready() -> void:
 	hud.wear_chosen.connect(_on_wear)
 	hud.back_pressed.connect(go_back)
 	hud.egg_pressed.connect(open_egg)
-	hud.slide_pressed.connect(open_slide)
+	hud.game_chosen.connect(open_game)
+	hud.house_pressed.connect(open_house)
+	hud.menu_pressed.connect(to_menu)
 	hud.herd_changed.connect(refresh_herd)
 	hud.bay_bought.connect(grow)
 	hud.toy_bought.connect(new_toy)
@@ -967,12 +969,16 @@ func open_egg() -> void:
 	egg.start(prize)
 
 
-## The belly slide button.
-func open_slide() -> void:
+## A mini game from the list (Catalog.GAMES).
+func open_game(id: String) -> void:
 	if care.who != null or egg.active or building:
 		return
 	Save.save_game()
-	get_tree().change_scene_to_file(Game.SLIDE)
+	get_tree().change_scene_to_file(Catalog.GAMES[id].scene)
+
+
+func open_slide() -> void:
+	open_game("slide")
 
 
 ## Called by the show when the player has admired the new penguin.
@@ -1071,8 +1077,13 @@ func go_back() -> void:
 		hud.set_care(null)
 		move_camera(rest_view(), 34.0)
 	else:
-		Save.save_game()
-		get_tree().change_scene_to_file(Game.MAIN_MENU)
+		to_menu()
+
+
+## The button in the settings, and the back button of the phone.
+func to_menu() -> void:
+	Save.save_game()
+	get_tree().change_scene_to_file(Game.MAIN_MENU)
 
 
 func move_camera(to: Transform3D, fov: float, time := 0.8) -> void:

@@ -270,6 +270,22 @@ static func step_name(bay: int) -> String:
 	return "bay_%d" % bay if bay <= 2 else str(PLACES.keys()[bay - 3])
 
 
+# --- mini games ---
+
+## The list of games, in its order; a new game is one line here and its picture assets/ui/game_<id>.jpg. scene = "" or a missing scene: the game
+## is frozen. mark and unit: what stands under the picture (Save.game_score); frozen = the picture itself is already covered with ice.
+const GAMES: Dictionary[String, Dictionary] = {
+	"slide": {"scene": "res://scenes/slide.tscn", "mark": "task_slide", "unit": " m", "frozen": false},
+	"battle": {"scene": "res://scenes/battle.tscn", "mark": "battle_cup", "unit": "", "frozen": false},
+	"hockey": {"scene": "", "mark": "", "unit": "", "frozen": true},
+	"fishing": {"scene": "", "mark": "", "unit": "", "frozen": true},
+}
+
+
+static func game_open(id: String) -> bool:
+	return GAMES[id].scene != "" and ResourceLoader.exists(GAMES[id].scene)
+
+
 # --- the ice house (house.gd) ---
 
 ## Rooms in the order of the arrows: price and what the walls and the floor look like at first.

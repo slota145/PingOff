@@ -148,7 +148,7 @@ func _make_offer() -> void:
 	var tag := PanelContainer.new()
 	tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sum := Shop._sum(0, 60, 54)
+	var sum := Ice.sum(0, 60, 54)
 	_price = sum.get_child(1)
 	tag.add_child(sum)
 	_offer.add_child(tag)
@@ -169,12 +169,12 @@ func _make_lock() -> void:
 		if not house.changing:
 			house.buy_room())
 	_area.add_child(_lock)
-	var line := Shop._sum(0, 72, 60)
+	var line := Ice.sum(0, 72, 60)
 	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_lock_price = line.get_child(1)
-	_lock_price.add_theme_color_override("font_color", Color.WHITE)
+	Hud.outlined(_lock_price, 56)
 	_lock.add_child(line)
-	var sign_ := Hud.picture_of(load("res://assets/icons/lock.svg"), 170)
+	var sign_ := Hud.picture_of(load("res://assets/ui/lock.png"), 170)
 	sign_.size = Vector2(170, 170)
 	sign_.position = Vector2(80, -200)
 	_lock.add_child(sign_)
@@ -214,9 +214,9 @@ func fill_strip() -> void:
 		card.name = id
 		card.custom_minimum_size = Vector2(124, 108)
 		card.mouse_filter = Control.MOUSE_FILTER_PASS
-		HouseShop.dress(card, Color("#ffffff"), Color("#ffb52e"))
+		Ice.card(card, Ice.PAPER, Color.TRANSPARENT, false, false, 0.45)
 		var art := Hud.picture_of(HouseShop.picture(id), 90)
-		art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
+		art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 16)
 		card.add_child(art)
 		card.pressed.connect(func() -> void:
 			if not _pulled and not house.furnish.take_out(id):
@@ -247,7 +247,7 @@ func _input(event: InputEvent) -> void:
 
 func no_room(id: String) -> void:
 	var card := _row.get_node_or_null(NodePath(id)) as Control
-	shake(card if card else _box)
+	Ice.shake(card if card else _box)
 
 
 func over_box(at: Vector2) -> bool:
@@ -288,14 +288,6 @@ func show_offer(what: String) -> void:
 func too_poor() -> void:
 	Sounds.play(self, "quack_2", -8.0, 0.8)
 	_coin_bar.shake()
-
-
-func shake(what: Control) -> void:
-	Sounds.play(self, "quack_2", -10.0, 0.8)
-	what.pivot_offset = what.size / 2.0
-	var tween := what.create_tween()
-	for angle: float in [0.08, -0.08, 0.05, -0.05, 0.0]:
-		tween.tween_property(what, "rotation", angle, 0.07)
 
 
 ## The name of the room for a moment.
