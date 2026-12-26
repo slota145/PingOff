@@ -31,7 +31,9 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
 ## M3 – Stado i zagroda
 
 - [x] Sklep, pięć zabawek i dwa powiększenia zatoki (wersja 0.6.0)
-- [ ] Nowe pingwiny według arkuszy autora (prompty 13a–13d)
+- [ ] Pingwiny zamówione przez autora (prompty 14a–14d): Olek z telefonem, bogacz, z zezem, robot, arbuzowy, alchemik,
+  cząsteczkowy, mopsik, biedny, ze śmigiełkiem, husky Kyubi, Ola z mopem
+- [ ] Potem ewentualnie propozycje z promptów 13a–13d
 - [ ] Charaktery, więcej wspólnych wygłupów
 - [ ] Próba na telefonie: płynność przy 14 pingwinach
 
