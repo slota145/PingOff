@@ -24,6 +24,18 @@ const QUALITY := {
 
 var settings_path := "user://settings.cfg"
 var settings := ConfigFile.new()
+var _going := false
+
+
+## To another scene, after everything of this moment is done: the back button of the phone comes while the tree is busy, and then it cannot be
+## changed. A second wish in the same moment is ignored.
+func go(scene: String) -> void:
+	if _going:
+		return
+	_going = true
+	(func() -> void:
+		_going = false
+		get_tree().change_scene_to_file(scene)).call_deferred()
 
 
 func _ready() -> void:

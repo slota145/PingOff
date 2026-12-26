@@ -35,7 +35,7 @@ func go_back() -> void:
 
 
 func _on_play() -> void:
-	get_tree().change_scene_to_file(Game.ENCLOSURE)
+	Game.go(Game.ENCLOSURE)
 
 
 func _open(path: String) -> void:
