@@ -1,6 +1,8 @@
 """Cuts the buttons and tool icons out of the author's mockup (docs/references/ui_game.jpg) into assets/ui/,
 and makes the app icon from docs/references/icon.jpg. Needs Pillow, numpy, opencv-python-headless.
-Usage: python3 tools/ui/make_ui.py, or only the buttons of the ice house: python3 tools/ui/make_ui.py house"""
+Usage: python3 tools/ui/make_ui.py, or only a part: python3 tools/ui/make_ui.py house (the ice house)
+or ice (windows, cards, wide buttons and the list of games from ui_windows.jpg, ui_buttons.jpg and ui_games.jpg)."""
+import json
 import os
 import sys
 
@@ -203,9 +205,222 @@ def house_buttons():
     save("button_no", coloured(plain, [[(34, 41), (66, 72)], [(66, 41), (34, 72)]], [False, False], (72, 66, 236, 255), 17))
 
 
+# --- the icy interface: docs/references/ui_windows.jpg, ui_buttons.jpg, ui_games.jpg ---
+
+def reference(name):
+    return cv2.imread(os.path.join(ROOT, "docs/references/%s.jpg" % name))
+
+
+def shape(part, keep_sides=None, dark=165, seeds=None):
+    """The silhouette of something with a dark outline on a light background, 0..1, with a smooth edge.
+    seeds: points inside something; then the outline is found from the inside (the snow on a frame)."""
+    n = 4
+    grey = cv2.resize(cv2.cvtColor(part, cv2.COLOR_BGR2GRAY), None, fx=n, fy=n, interpolation=cv2.INTER_CUBIC)
+    light = (grey > dark).astype(np.uint8)
+    h, w = light.shape
+    if seeds:
+        light[0, :] = light[-1, :] = light[:, 0] = light[:, -1] = 0
+        _, marks = cv2.connectedComponents(light, connectivity=4)
+        inside = np.isin(marks, [marks[y * n, x * n] for x, y in seeds]).astype(np.uint8)
+        solid = cv2.dilate(inside, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (4 * n - 1, 4 * n - 1)))
+    else:
+        field = cv2.copyMakeBorder(light, 1, 1, 1, 1, cv2.BORDER_CONSTANT, value=1)
+        if keep_sides:  # the background is dark there, but the sides are straight
+            y0, y1, x0, x1 = (v * n + 1 for v in keep_sides)
+            field[y0:y1, :x0] = field[y0:y1, x1:] = 1
+            field[y0:y1, x0 + n] = field[y0:y1, x1 - n] = 0
+        cv2.floodFill(field, None, (0, 0), 2, flags=4)
+        solid = (field[1:-1, 1:-1] != 2).astype(np.uint8)
+    contours, _ = cv2.findContours(solid, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    alpha = np.zeros((h, w), np.uint8)
+    cv2.drawContours(alpha, [max(contours, key=cv2.contourArea)], -1, 255, -1)
+    if not seeds:
+        alpha = cv2.morphologyEx(alpha, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5 * n, 5 * n)))
+        alpha = cv2.erode(alpha, np.ones((n, n)))
+    alpha = cv2.GaussianBlur(alpha, (0, 0), n * 0.4)
+    return cv2.resize(alpha, (w // n, h // n), interpolation=cv2.INTER_AREA).astype(float) / 255
+
+
+def cut_out(part, alpha):
+    """Colour and alpha; under a half transparent edge there is the colour of the thing, not of the background."""
+    sure = (alpha > 0.96).astype(np.uint8)
+    _, near = cv2.distanceTransformWithLabels(1 - sure, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+    ys, xs = np.nonzero(sure)
+    where = np.zeros((near.max() + 1, 2), int)
+    where[near[ys, xs]] = np.stack([ys, xs], 1)
+    colour = part[where[near][..., 0], where[near][..., 1]]
+    return np.dstack([colour, (alpha * 255).astype(np.uint8)])
+
+
+def ring(part, inner, low, side):
+    """A frame without its snow and its middle: the top is the bottom turned over. inner = the box inside the orange line,
+    low = how much of the bottom is turned over, side = the rows of the sides that are clean."""
+    alpha = shape(part)
+    ys, xs = np.nonzero(alpha[side[0]:] > 0.5)
+    x0, x1, y1 = xs.min(), xs.max() + 1, ys.max() + 1 + side[0]
+    flip = np.dstack([part, (alpha * 255).astype(np.uint8)])[y1 - low:y1 + 1, x0 - 1:x1 + 1]
+    middle = np.dstack([part, (alpha * 255).astype(np.uint8)])[side[0]:side[1], x0 - 1:x1 + 1]
+    top = flip[::-1].astype(float)
+    t = np.clip((np.arange(len(top)) - len(top) + 44) / 40, 0, 1)[:, None, None]
+    top = top * (1 - t) + middle[:1] * t  # no step where they meet
+    whole = np.vstack([top.astype(np.uint8), middle, flip]).copy()
+    # the middle is empty: whoever uses the frame paints what is inside
+    n = 4
+    h, w = whole.shape[:2]
+    left, right, under, radius = inner[0] - x0 + 1, inner[1] - x0 + 1, y1 + 1 - inner[2], inner[3]
+    hole = np.zeros((h * n, w * n), np.uint8)
+    a, b = (left * n, under * n), (right * n, (h - under) * n)
+    r = radius * n
+    cv2.rectangle(hole, (a[0] + r, a[1]), (b[0] - r, b[1]), 255, -1)
+    cv2.rectangle(hole, (a[0], a[1] + r), (b[0], b[1] - r), 255, -1)
+    for cx in (a[0] + r, b[0] - r):
+        for cy in (a[1] + r, b[1] - r):
+            cv2.circle(hole, (cx, cy), r, 255, -1)
+    hole = cv2.resize(hole, (w, h), interpolation=cv2.INTER_AREA).astype(float) / 255
+    solid = whole[..., 3] / 255 * (1 - hole)
+    return cut_out(whole[..., :3], solid)
+
+
+def snow_of(part, seeds):
+    """The snow of a frame, with a soft shadow under it."""
+    alpha = shape(part, seeds=seeds)
+    snow = cut_out(part, alpha).astype(float)
+    shade = np.zeros_like(alpha)
+    shade[7:] = alpha[:-7]
+    shade = cv2.GaussianBlur(shade, (0, 0), 4) * 0.30
+    a = alpha + shade * (1 - alpha)
+    out = np.zeros_like(snow)
+    dark = np.array((120, 80, 40), float)
+    out[..., :3] = (snow[..., :3] * alpha[..., None] + dark * (shade * (1 - alpha))[..., None]) / np.maximum(a, 1e-4)[..., None]
+    out[..., 3] = a * 255
+    return out.astype(np.uint8)
+
+
+def frost_of(part, lock):
+    """The ice flowers of the frozen card as a white veil: alpha only where it is lighter than the glass."""
+    grey = cv2.cvtColor(part, cv2.COLOR_BGR2GRAY).astype(float)
+    x0, y0, x1, y1 = lock
+    glass = np.median(grey[y0:y1, :x0 - 4])
+    alpha = np.clip((grey - glass) / (255 - glass), 0, 1) ** 0.8
+    soft = np.zeros_like(alpha)
+    soft[y0:y1, x0:x1] = 1
+    alpha *= 1 - cv2.GaussianBlur(soft, (0, 0), 3)
+    round_ = np.zeros_like(alpha)
+    h, w = alpha.shape
+    cv2.rectangle(round_, (26, 26), (w - 26, h - 26), 1, 44)
+    alpha *= cv2.GaussianBlur(round_, (0, 0), 1)
+    return np.dstack([np.full_like(part, 255), (alpha * 255).astype(np.uint8)])
+
+
+def glow(size, radius, blur, colour):
+    """A soft light around a card."""
+    out = np.zeros((size + 4 * blur, size + 4 * blur), np.uint8)
+    a, b = 2 * blur, size + 2 * blur
+    cv2.rectangle(out, (a + radius, a), (b - radius, b), 255, -1)
+    cv2.rectangle(out, (a, a + radius), (b, b - radius), 255, -1)
+    for x in (a + radius, b - radius):
+        for y in (a + radius, b - radius):
+            cv2.circle(out, (x, y), radius, 255, -1)
+    out = np.clip(cv2.GaussianBlur(out, (0, 0), blur * 0.75).astype(float) * 1.5, 0, 255).astype(np.uint8)
+    return np.dstack([np.full((*out.shape, 3), colour, np.uint8), out])
+
+
+def pack(pieces, name, width=1024):
+    """All pieces in one picture (the phone draws a whole window at one go), and a list where they are."""
+    x = y = tall = 0
+    places = {}
+    for key, art in sorted(pieces.items(), key=lambda kv: -kv[1].shape[0]):
+        h, w = art.shape[:2]
+        if x + w > width:
+            x, y, tall = 0, y + tall + 4, 0
+        places[key] = [x, y, w, h]
+        x, tall = x + w + 4, max(tall, h)
+    sheet = np.zeros((y + tall, width, 4), np.uint8)
+    for key, (x, y, w, h) in places.items():
+        sheet[y:y + h, x:x + w] = pieces[key]
+    save(name, sheet)
+    with open(os.path.join(OUT, name + ".json"), "w") as file:
+        json.dump(places, file, indent="\t")
+        file.write("\n")
+
+
+def ice():
+    """Windows, cards, wide buttons, bars and the ribbon in one picture: scripts/ui/ice_box.gd puts them together."""
+    art = reference("ui_windows")
+    pieces = {}
+    window = art[80:710, 80:560]
+    pieces["window"] = ring(window, (140 - 80, 492 - 80, 646 - 80, 40), 96, (150, 500))
+    pieces["window_snow"] = snow_of(window[:150], [(160, 40)])
+    card = art[745:1045, 90:375]
+    pieces["card"] = ring(card, (132 - 90, 333 - 90, 998 - 745, 29), 76, (104, 200))
+    pieces["card_snow"] = snow_of(card[:105], [(100, 40)])
+    pieces["glow"] = glow(256, 62, 14, (60, 170, 255))
+    pieces["frost"] = frost_of(art[801:999, 749:950], (34, 32, 166, 158))
+    for name, box in {"orange": (1045, 355, 1461, 545), "blue": (1493, 355, 1908, 545), "plate": (1045, 583, 1461, 745),
+            "ribbon": (1040, 95, 1685, 325), "trough": (1045, 780, 1908, 905)}.items():
+        x0, y0, x1, y1 = box
+        cut_ = cut_out(art[y0:y1, x0:x1], shape(art[y0:y1, x0:x1]))
+        x, y, w, h = cv2.boundingRect((cut_[..., 3] > 8).astype(np.uint8))
+        pieces[name] = cut_[y:y + h, x:x + w]
+    # long things: only the ends and a bit of the middle are needed
+    trough = pieces["trough"]
+    pieces["trough"] = np.hstack([trough[:, :300], trough[:, -80:]])
+    bar = art[944:1021, 1062:1750].copy()
+    end = np.zeros(bar.shape[:2], np.uint8)
+    cv2.rectangle(end, (38, 0), (bar.shape[1], bar.shape[0]), 255, -1)
+    cv2.circle(end, (38, 38), 38, 255, -1, cv2.LINE_AA)
+    bar = cut_out(bar, end / 255.0)[:, :340]
+    pieces["gold"] = bar
+    pack(pieces, "ice")
+
+    buttons = reference("ui_buttons")
+    for i, name in enumerate(["games", "igloo", "album", "daily", "map", "shop", None, "wear"]):
+        if name:
+            x, y = 130 + round(i % 4 * 451.3), 100 + i // 4 * 447
+            part = buttons[y:y + 392, x:x + 388]
+            cut_ = cut_out(part, shape(part))
+            x, y, w, h = cv2.boundingRect((cut_[..., 3] > 8).astype(np.uint8))
+            save("button_" + name, cv2.resize(cut_[y:y + h, x:x + w], (240, round(240 * h / w)), interpolation=cv2.INTER_AREA))
+    part = buttons[1086:1318, 1110:1342]
+    disc = np.zeros((232 * 4, 232 * 4), np.uint8)
+    cv2.circle(disc, (463, 463), 104 * 4, 255, -1)
+    save("badge", cv2.resize(cut_out(part, cv2.resize(disc, (232, 232), interpolation=cv2.INTER_AREA) / 255.0)[8:224, 8:224], (112, 112), interpolation=cv2.INTER_AREA))
+    part = buttons[1076:1335, 225:425]
+    cut_ = cut_out(part, shape(part, dark=178))
+    x, y, w, h = cv2.boundingRect((cut_[..., 3] > 8).astype(np.uint8))
+    save("lock", cv2.resize(cut_[y:y + h, x:x + w], (130, round(130 * h / w)), interpolation=cv2.INTER_AREA))
+
+    games = reference("ui_games")
+    for name, (picture, box) in {"close": (art, (1712, 100, 1914, 325)), "button_return": (games, (44, 36, 242, 254))}.items():
+        x0, y0, x1, y1 = box
+        part = picture[y0:y1, x0:x1]
+        cut_ = cut_out(part, shape(part))
+        x, y, w, h = cv2.boundingRect((cut_[..., 3] > 8).astype(np.uint8))
+        save(name, cut_[y:y + h, x:x + w])
+    for i, name in enumerate(["slide", "battle", "hockey", "fishing"]):
+        x = 175 + round(i * 446.4)
+        cv2.imwrite(os.path.join(OUT, "game_%s.jpg" % name), games[397:868, x:x + 312], [cv2.IMWRITE_JPEG_QUALITY, 93])
+        print("ui game_" + name)
+    # the bay behind the list: the cards give way to what is seen between them
+    small = cv2.resize(games, (1024, 576), interpolation=cv2.INTER_AREA)
+    hide = np.zeros(small.shape[:2], np.uint8)
+    hide[14:130, 20:124] = 255
+    calm = cv2.GaussianBlur(cv2.inpaint(small, hide, 5, cv2.INPAINT_TELEA), (0, 0), 5)
+    a = cv2.GaussianBlur(hide, (0, 0), 3)[..., None] / 255.0
+    small = small * (1 - a) + calm * a
+    rows = np.mean([small[:, round(x * 0.512)] for x in list(range(545, 570, 3)) + list(range(988, 1012, 3)) + list(range(1434, 1460, 3))], axis=0)
+    rows = np.repeat(cv2.GaussianBlur(rows[:, None], (1, 0), sigmaX=0.1, sigmaY=5), 1024, axis=1)
+    t = np.linspace(0, 1, 576 - 400)[:, None, None]
+    rows[400:] = rows[400:401, :1] * (1 - t) + small[560:575, :60].mean(axis=(0, 1)) * t
+    hide = np.zeros(small.shape[:2])
+    hide[148:576, 48:980] = 1
+    a = cv2.GaussianBlur(hide, (0, 0), 9)[..., None]
+    cv2.imwrite(os.path.join(OUT, "games_back.jpg"), (small * (1 - a) + rows * a).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 90])
+
+
 if __name__ == "__main__":
-    if sys.argv[1:] == ["house"]:
-        house_buttons()
+    if sys.argv[1:] in (["house"], ["ice"]):
+        {"house": house_buttons, "ice": ice}[sys.argv[1]]()
         sys.exit()
     TOOLS = {"hand": (527, 850, 738, 1075), "sponge": (772, 850, 984, 1075), "brush": (1017, 850, 1229, 1075), "fish": (1261, 850, 1473, 1075)}
     for tool, box in TOOLS.items():
@@ -229,83 +444,11 @@ if __name__ == "__main__":
     m = canvas[..., 3:] / 255
     gold[..., :3] = gold[..., :3] * (1 - m) + canvas[..., :3] * m
     save("button_star", gold)
-    face = cv2.imread(os.path.join(OUT, "penguin_kaniek.png"), cv2.IMREAD_UNCHANGED)  # from tools/portraits.gd
-    face = cv2.resize(face, None, fx=0.52, fy=0.52, interpolation=cv2.INTER_AREA)
-    album = plain.astype(float)
-    y, x = 48, (album.shape[1] - face.shape[1]) // 2
-    a = face[..., 3:] / 255
-    part = album[y:y + face.shape[0], x:x + face.shape[1]]
-    part[..., :3] = part[..., :3] * (1 - a) + face[..., :3] * a
-    save("button_album", album.astype(np.uint8))
     art = cv2.imread(os.path.join(ROOT, "build/slide_art.png"), cv2.IMREAD_UNCHANGED)  # from tools/portraits.gd too
     x, y, w, h = cv2.boundingRect((art[..., 3] > 8).astype(np.uint8))
     art = cv2.resize(art[y:y + h, x:x + w], (int(228), round(228 * h / w)), interpolation=cv2.INTER_AREA)
     save("task_slide", cv2.resize(art, None, fx=0.8, fy=0.8, interpolation=cv2.INTER_AREA).astype(np.uint8))
-    slide = cv2.resize(plain, None, fx=1.7, fy=1.7, interpolation=cv2.INTER_CUBIC).astype(float)
-    mid_y, mid_x = int(slide.shape[0] * 0.55), slide.shape[1] // 2
-    for k, (dy, long) in enumerate(((-34, 60), (4, 84), (42, 56))):  # wind behind the penguin
-        for colour, thick in (((107, 72, 38, 255), 13), ((255, 255, 255, 255), 6)):
-            layer = np.zeros(slide.shape, np.uint8)
-            cv2.line(layer, (slide.shape[1] - 44 - long, mid_y + dy), (slide.shape[1] - 44, mid_y + dy), colour, thick, cv2.LINE_AA)
-            m = layer[..., 3:] / 255
-            slide[..., :3] = slide[..., :3] * (1 - m) + np.array(colour[:3]) * m
-    y, x = mid_y - art.shape[0] // 2, mid_x - art.shape[1] // 2 - 8
-    a = art[..., 3:] / 255
-    part = slide[y:y + art.shape[0], x:x + art.shape[1]]
-    part[..., :3] = part[..., :3] * (1 - a) + art[..., :3] * a
-    save("button_slide", slide.astype(np.uint8))
-    for name, file, tall in (("button_shop", "build/shop_art.png", 150), ("button_powers", "assets/ui/shop_turbo.png", 170), ("button_wear", "assets/ui/thing_tophat.png", 128)):  # from tools/shop_pictures.gd
-        art = cv2.imread(os.path.join(ROOT, file), cv2.IMREAD_UNCHANGED)
-        x, y, w, h = cv2.boundingRect((art[..., 3] > 8).astype(np.uint8))
-        art = cv2.resize(art[y:y + h, x:x + w], (round(tall * w / h), tall), interpolation=cv2.INTER_AREA)
-        shop = cv2.resize(plain, None, fx=1.4, fy=1.4, interpolation=cv2.INTER_CUBIC).astype(float)
-        y, x = int(shop.shape[0] * 0.56) - art.shape[0] // 2, (shop.shape[1] - art.shape[1]) // 2
-        a = art[..., 3:] / 255
-        part = shop[y:y + art.shape[0], x:x + art.shape[1]]
-        part[..., :3] = part[..., :3] * (1 - a) + art[..., :3] * a
-        save(name, shop.astype(np.uint8))
-    # the tasks of the day: a sheet of paper with ticks
-    n = 4
-    sheet = np.zeros((plain.shape[0] * n, plain.shape[1] * n, 4), np.uint8)
-    cx, cy = plain.shape[1] * n // 2, int(plain.shape[0] * n * 0.56)
-    w, h = int(plain.shape[1] * n * 0.21), int(plain.shape[0] * n * 0.25)
-    for grow, colour in ((14, (107, 72, 38, 255)), (0, (250, 253, 255, 255))):
-        cv2.rectangle(sheet, (cx - w - grow, cy - h - grow), (cx + w + grow, cy + h + grow), colour, -1)
-    cv2.rectangle(sheet, (cx - w // 2, cy - h - 34), (cx + w // 2, cy - h + 22), (46, 154, 255, 255), -1)
-    for i in range(3):
-        y = cy - h + 62 + i * (2 * h - 70) // 3
-        cv2.polylines(sheet, [np.array([(cx - w + 18, y + 6), (cx - w + 34, y + 24), (cx - w + 66, y - 16)])], False, (90, 190, 70, 255), 13, cv2.LINE_AA)
-        cv2.line(sheet, (cx - w + 92, y + 6), (cx + w - 22, y + 6), (214, 190, 150, 255), 13, cv2.LINE_AA)
-    sheet = cv2.resize(sheet, (plain.shape[1], plain.shape[0]), interpolation=cv2.INTER_AREA).astype(float)
-    a = sheet[..., 3:] / 255
-    daily = plain.astype(float)
-    daily[..., :3] = daily[..., :3] * (1 - a) + sheet[..., :3] * a
-    save("button_daily", daily.astype(np.uint8))
-    # the map: islands in the sea, a dotted way and a red cross
-    sheet = np.zeros((plain.shape[0] * n, plain.shape[1] * n, 4), np.uint8)
-    w, h = int(plain.shape[1] * n * 0.27), int(plain.shape[0] * n * 0.21)
-    fold = 26
-    left, third = cx - w, 2 * w // 3
-    shade = ((222, 196, 92, 255), (240, 216, 120, 255), (222, 196, 92, 255))
-    for grow, inside in ((20, False), (0, True)):
-        for i in range(3):
-            x0, x1 = left + i * third, left + (i + 1) * third
-            y0, y1 = (0, fold) if i % 2 == 0 else (fold, 0)
-            page = np.array([(x0 - grow, cy - h + y0 - grow), (x1 + grow, cy - h + y1 - grow), (x1 + grow, cy + h + y1 + grow), (x0 - grow, cy + h + y0 + grow)])
-            cv2.fillPoly(sheet, [page], shade[i] if inside else (225, 246, 255, 255), cv2.LINE_AA)
-    for x, y, a_, b_ in ((-0.52, -0.25, 58, 40), (0.10, 0.42, 66, 42), (0.55, -0.30, 50, 36)):
-        cv2.ellipse(sheet, (cx + int(x * w), cy + 12 + int(y * h)), (a_, b_), 0, 0, 360, (253, 250, 246, 255), -1, cv2.LINE_AA)
-    for t in np.linspace(0.12, 0.88, 7):
-        x = -0.52 * (1 - t) ** 2 + 2 * 0.15 * t * (1 - t) + 0.55 * t * t
-        y = -0.25 * (1 - t) ** 2 + 2 * 1.0 * t * (1 - t) - 0.30 * t * t
-        cv2.circle(sheet, (cx + int(x * w), cy + 12 + int(y * h)), 8, (46, 120, 255, 255), -1, cv2.LINE_AA)
-    x, y = cx + int(0.55 * w), cy + 12 - int(0.30 * h)
-    for s in (-1, 1):
-        cv2.line(sheet, (x - 22, y - 20 * s), (x + 22, y + 20 * s), (66, 62, 236, 255), 14, cv2.LINE_AA)
-    sheet = cv2.resize(sheet, (plain.shape[1], plain.shape[0]), interpolation=cv2.INTER_AREA).astype(float)
-    a = sheet[..., 3:] / 255
-    chart = plain.astype(float)
-    chart[..., :3] = chart[..., :3] * (1 - a) + sheet[..., :3] * a
-    save("button_map", chart.astype(np.uint8))
+    save("button_powers", on_button(plain, cv2.imread(os.path.join(OUT, "shop_turbo.png"), cv2.IMREAD_UNCHANGED), 170))  # from tools/shop_pictures.gd
+    ice()
     house_buttons()
     app_icon()

@@ -1,5 +1,5 @@
 extends SceneTree
-## Pictures for the shop (assets/ui/shop_*.png) and of the stall for its button (build/shop_art.png, then tools/ui/make_ui.py).
+## Pictures for the shop (assets/ui/shop_*.png).
 ## Run after changing the toys or the bay: xvfb-run godot --path . -s res://tools/shop_pictures.gd
 
 var _view: SubViewport
@@ -56,10 +56,6 @@ func _run() -> void:
 		toy.rotation.y = what[3]
 		await _take(Vector3(0, what[2], 0), what[1], 0.38, "res://assets/ui/shop_%s.png" % str(what[0]).to_lower())
 		toy.hide()
-	var stall := toys.find_child("Stall") as Node3D
-	stall.show()
-	stall.rotation.y = 0.35
-	await _take(Vector3(0, 0.95, 0), 2.3, 0.25, "res://build/shop_art.png")
 	toys.queue_free()
 	await _powers()
 	await _treasures()

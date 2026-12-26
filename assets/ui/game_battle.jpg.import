@@ -2,22 +2,22 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dlejmyfmvhppi"
-path="res://.godot/imported/button_slide.png-f61ced4223e677579883ab4e8a64f943.ctex"
+uid="uid://csafgkmf7vmke"
+path="res://.godot/imported/game_battle.jpg-e78718faf27fed4143419be60189a646.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/button_slide.png"
-dest_files=["res://.godot/imported/button_slide.png-f61ced4223e677579883ab4e8a64f943.ctex"]
+source_file="res://assets/ui/game_battle.jpg"
+dest_files=["res://.godot/imported/game_battle.jpg-e78718faf27fed4143419be60189a646.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
