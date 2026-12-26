@@ -13,6 +13,8 @@ const HOLE := 0.36
 ## A penguin curled up in the egg.
 const CURLED := 0.62
 const TAPS := 3
+## How far the camera is from the egg.
+const FAR := 6.4
 const NIGHT := Color("#121c47")
 
 var enclosure: Enclosure
@@ -34,6 +36,7 @@ var _spins: Array[Vector3] = []
 var _star: Resident
 var _crowd: Array[Resident] = []
 var _seats: Array[Vector3] = []
+var _taken: Array[Vector3] = []
 var _rays: MeshInstance3D
 var _rays_look: ShaderMaterial
 var _sky: MeshInstance3D
@@ -124,7 +127,7 @@ func start(prize: Dictionary) -> void:
 		_star.held = true
 		_star.hide()
 	_gather()
-	_aim(1.15, 6.4, 0.8)
+	_aim(1.15, FAR, 0.8)
 	_pivot.position.y = 9.0
 	var fall := create_tween()
 	fall.tween_interval(0.55)
@@ -189,6 +192,7 @@ static func _buzz(time: int) -> void:
 ## Everybody on dry land jumps closer and looks at the egg; swimmers join when they come out of the water.
 func _gather() -> void:
 	_seats = enclosure.map.seats(position, enclosure.residents.size())
+	_taken.assign(_seats)
 	_crowd.clear()
 	var guests := enclosure.residents.filter(func(who: Resident) -> bool: return not who.away and who != _star)
 	guests.sort_custom(func(a: Resident, b: Resident) -> bool: return a.tall() < b.tall())
@@ -199,16 +203,53 @@ func _gather() -> void:
 func join(who: Resident) -> void:
 	who.stop()
 	who.held = true
-	_crowd.append(who)  # also those without a seat: they watch from where they are
-	if _seats.is_empty():
+	_crowd.append(who)
+	var to := who.position
+	if not _seats.is_empty():
+		to = _seats.pop_front()
+		if active and ready_to_tap:  # a late one takes a seat on its own side
+			_seats.append(to)
+			_seats.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_to(who.position) < b.distance_to(who.position))
+			to = _seats.pop_front()
+	elif blocks(to):  # no seat left: at least out of the picture
+		to = _aside(to)
+	else:  # it does not disturb anybody there
 		return
-	var to: Vector3 = _seats.pop_front()
+	_taken.append(to)
 	var from := who.position
 	var high := 0.6 + from.distance_to(to) * 0.22
 	var turn := atan2(position.x - to.x, position.z - to.z) * 0.55  # half to the egg, half to the player
 	var leap := who.create_tween().set_parallel()
 	leap.tween_method(func(t: float) -> void: who.position = from.lerp(to, t) + Vector3.UP * sin(t * PI) * high, 0.0, 1.0, 0.7)
 	leap.tween_property(who, "rotation:y", who.rotation.y + wrapf(turn - who.rotation.y, -PI, PI), 0.6)
+
+
+## Would somebody standing here hide the egg, or stand right behind it?
+func blocks(at: Vector3) -> bool:
+	var front := at.z - position.z
+	var side := absf(at.x - position.x)
+	if front < 0.25:  # beside and behind it, like the seats
+		return front > -3.4 and side < 1.45
+	return front < FAR + 1.0 and side < maxf(1.6, (FAR - front) * 0.85 + 0.7)  # everything the camera sees
+
+
+## A free place on the snow where nobody is in the way, if possible on the same side: no leaping past the egg.
+func _aside(from: Vector3) -> Vector3:
+	var best := position + Vector3(0, 0, -3.5)
+	var most := -1.0
+	for i in 80:
+		var at := enclosure.map.random_place(enclosure.map.land_at(position))
+		if blocks(at) or (i < 60 and (at.x - position.x) * (from.x - position.x) < 0.0):
+			continue
+		var gap := 9.0
+		for other in _taken:
+			gap = minf(gap, at.distance_to(other))
+		if gap > most:
+			most = gap
+			best = at
+		if gap > 1.0:
+			break
+	return best
 
 
 ## A trick going through the herd from left to right, like a wave in a stadium.
@@ -444,7 +485,7 @@ func _launch() -> void:
 	land.tween_property(_star, "wings", 0.9, 0.4)
 	land.tween_property(_star, "rotation:y", TAU, 2.8).from(0.0).set_trans(Tween.TRANS_SINE)
 	land.tween_property(_rays, "position:y", 1.1, 2.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	_aim(1.15, 6.4, 2.6)
+	_aim(1.15, FAR, 2.6)
 	_gold_rain()
 	for who in _crowd:
 		who.watch = Vector2.INF

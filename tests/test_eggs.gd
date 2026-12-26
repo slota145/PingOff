@@ -7,6 +7,7 @@ func run() -> void:
 	_saving()
 	await _shows()
 	await _album()
+	await _crowded()
 
 
 func _luck() -> void:
@@ -130,6 +131,40 @@ func _shows() -> void:
 	await wait_frames(5)
 	bay.open_egg()
 	check(not bay.egg.active, "no coins: no show")
+
+
+## A full herd and egg after egg: nobody hides the next one, least of all the penguin that has just hatched.
+func _crowded() -> void:
+	seed(4)
+	save.penguins.assign(["kaniek", "emperor", "rockhopper", "chick", "beanie", "king", "chubby", "hawaii", "pirate"])
+	save.bay = 2
+	save.out.assign(save.penguins)
+	change_scene_to_file(game.ENCLOSURE)
+	await wait_frames(5)
+	var bay := current_scene
+	var hidden := ""
+	var longest := 0
+	for species: String in ["rainbow", "olek", "chef", "ola", "dragon", "robot", "blue", "astronaut"]:
+		save.penguins.append(species)
+		save.let_out(species)
+		bay.hud.set_show(true)
+		bay.egg.start({"species": species, "rarity": Catalog.RARITY[species], "new": true, "coins": 0})
+		var frames := 0
+		var standing := {}
+		while not bay.egg.done and frames < 1200:
+			await process_frame
+			frames += 1
+			for who: Node3D in bay.residents:  # one coming out of the water may shake beside it
+				var there: bool = who != bay.egg._star and bay.egg.blocks(who.position) and absf(who.position.x - bay.egg.position.x) < 1.5
+				standing[who] = standing.get(who, 0) + 1 if there and frames > 35 else 0
+				longest = maxi(longest, standing[who])
+				if standing[who] > 30:
+					hidden = "%s hides %s: %s after %d" % [who.species, species, who.position - bay.egg.position, frames]
+			if bay.egg.ready_to_tap:
+				bay.egg.tap()
+		bay.go_back()
+		await wait_frames(20)
+	check(hidden == "", "a herd of %d never stays before the egg (%.1f s at most) %s" % [bay.residents.size(), longest / 30.0, hidden])
 
 
 func _tap() -> void:
