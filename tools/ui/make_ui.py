@@ -201,4 +201,30 @@ if __name__ == "__main__":
     daily = plain.astype(float)
     daily[..., :3] = daily[..., :3] * (1 - a) + sheet[..., :3] * a
     save("button_daily", daily.astype(np.uint8))
+    # the map: islands in the sea, a dotted way and a red cross
+    sheet = np.zeros((plain.shape[0] * n, plain.shape[1] * n, 4), np.uint8)
+    w, h = int(plain.shape[1] * n * 0.27), int(plain.shape[0] * n * 0.21)
+    fold = 26
+    left, third = cx - w, 2 * w // 3
+    shade = ((222, 196, 92, 255), (240, 216, 120, 255), (222, 196, 92, 255))
+    for grow, inside in ((20, False), (0, True)):
+        for i in range(3):
+            x0, x1 = left + i * third, left + (i + 1) * third
+            y0, y1 = (0, fold) if i % 2 == 0 else (fold, 0)
+            page = np.array([(x0 - grow, cy - h + y0 - grow), (x1 + grow, cy - h + y1 - grow), (x1 + grow, cy + h + y1 + grow), (x0 - grow, cy + h + y0 + grow)])
+            cv2.fillPoly(sheet, [page], shade[i] if inside else (225, 246, 255, 255), cv2.LINE_AA)
+    for x, y, a_, b_ in ((-0.52, -0.25, 58, 40), (0.10, 0.42, 66, 42), (0.55, -0.30, 50, 36)):
+        cv2.ellipse(sheet, (cx + int(x * w), cy + 12 + int(y * h)), (a_, b_), 0, 0, 360, (253, 250, 246, 255), -1, cv2.LINE_AA)
+    for t in np.linspace(0.12, 0.88, 7):
+        x = -0.52 * (1 - t) ** 2 + 2 * 0.15 * t * (1 - t) + 0.55 * t * t
+        y = -0.25 * (1 - t) ** 2 + 2 * 1.0 * t * (1 - t) - 0.30 * t * t
+        cv2.circle(sheet, (cx + int(x * w), cy + 12 + int(y * h)), 8, (46, 120, 255, 255), -1, cv2.LINE_AA)
+    x, y = cx + int(0.55 * w), cy + 12 - int(0.30 * h)
+    for s in (-1, 1):
+        cv2.line(sheet, (x - 22, y - 20 * s), (x + 22, y + 20 * s), (66, 62, 236, 255), 14, cv2.LINE_AA)
+    sheet = cv2.resize(sheet, (plain.shape[1], plain.shape[0]), interpolation=cv2.INTER_AREA).astype(float)
+    a = sheet[..., 3:] / 255
+    chart = plain.astype(float)
+    chart[..., :3] = chart[..., :3] * (1 - a) + sheet[..., :3] * a
+    save("button_map", chart.astype(np.uint8))
     app_icon()

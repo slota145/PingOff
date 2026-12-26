@@ -1,5 +1,12 @@
 # Co nowego
 
+## 0.9.0 – Wielka wyspa!
+
+- **18 nowych miejsc za mostami!** Latarnia, wrak, lodowisko, zamek, kolejka, wulkan, rakieta i wiele innych. Kupisz je w sklepie.
+- **W każdym inna zabawa.** Stuknij w miejsce i zobacz, co zrobią pingwiny!
+- **Mapa:** stuknij obrazek i już tam jesteś.
+- **Więcej domków:** im większa wyspa, tym więcej pingwinów na niej mieszka.
+
 ## 0.8.0 – Magnes, rakieta i skarby!
 
 - **Moce na zjeździe!** Kup je w sklepie, a potem łap po drodze. Im więcej gwiazdek, tym dłużej działają.

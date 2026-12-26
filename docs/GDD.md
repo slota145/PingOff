@@ -147,17 +147,20 @@ Ustalone z autorem: jest sklep i powiększanie zagrody. Reszta to propozycje. Li
 - Każda stoi w stałym miejscu, żeby dziecko nie musiało niczego ustawiać. Pingwiny bawią się same, a stuknięcie od razu kogoś woła.
 - Widok przesuwa się palcem lub strzałkami. Zakup to małe widowisko: ląd wynurza się z morza, zabawka spada z nieba.
 
-### Wielka wyspa (wersja 0.9.0, w przygotowaniu)
+### Wielka wyspa (wersja 0.9.0)
 
-Ustalone z autorem: około 20 powiększeń, coraz droższych. Reszta to propozycje, lista miejsc czeka na uwagi autora.
+Ustalone z autorem: około 20 powiększeń, coraz droższych, ta lista miejsc i ich wygląd (`docs/references/island*.jpg`).
+Reszta to propozycje. Kolejność, ceny i położenie są w `scripts/core/catalog.gd` (`PLACES`, `BAY_PRICE`).
 
-- Dwa powiększenia już są: 1. polana z choinkami, 2. gorące źródło.
-- Kolejne: 3. latarnia, 4. wrak, 5. wodospad, 6. lodowisko, 7. śniegowy zamek, 8. plac zabaw, 9. stacja polarna, 10. kolejka,
+- Powiększenia 1 i 2 to polana z choinkami i gorące źródło. Od trzeciego każde to osobna wysepka z mostem.
+- 3. latarnia, 4. wrak, 5. wodospad, 6. lodowisko, 7. śniegowy zamek, 8. plac zabaw, 9. stacja polarna, 10. kolejka,
   11. diabelski młyn, 12. scena, 13. rybna knajpka, 14. port, 15. kryształowa jaskinia, 16. ciepła plaża, 17. wulkan,
   18. szkielet dinozaura, 19. rakieta, 20. pałac Króla.
-- W każdym miejscu pingwiny robią coś, czego nie robią nigdzie indziej.
-- Ceny rosną od około 800 do 3000 monet. Mapa z obrazkami przenosi od razu w wybrane miejsce.
-- Rysowana jest tylko widoczna część wyspy, żeby telefon dał radę.
+- W każdym miejscu pingwiny robią coś, czego nie robią nigdzie indziej. Same się tam wybierają przez mosty, a stuknięcie
+  w miejsce od razu kogoś woła.
+- Ceny rosną od 800 do 3000 monet, wszystkie razem to około 34 tysiące. Co drugie miejsce daje też dom kolejnemu pingwinowi.
+- Przycisk z mapą: stuknięcie w obrazek przenosi w wybrane miejsce, a ramka pokazuje, co będzie następne i za ile.
+- Miejsca poza ekranem nie są rysowane, a dalekie pingwiny odpoczywają, żeby telefon dał radę.
 
 ## Wygląd
 

@@ -11,6 +11,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
+	var only := OS.get_cmdline_user_args()  # -- places: only the pictures of the big island
 	_view = SubViewport.new()
 	_view.size = Vector2i(1200, 640)
 	_view.transparent_bg = true
@@ -32,6 +33,10 @@ func _run() -> void:
 	_camera = Camera3D.new()
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_view.add_child(_camera)
+	if "places" in only:
+		await _places()
+		quit()
+		return
 	var toys: Node3D = (load("res://assets/models/toys.glb") as PackedScene).instantiate()
 	_view.add_child(toys)
 	for toy: Node3D in toys.get_children():
@@ -60,6 +65,28 @@ func _run() -> void:
 		land.queue_free()
 		_view.remove_child(land)
 	quit()
+
+
+## The places of the big island, like in the pictures of the author: from the front and the left.
+func _places() -> void:
+	for file in DirAccess.get_files_at("res://assets/models/places"):
+		if not file.ends_with(".glb") or file == "bridge.glb":
+			continue
+		var land: Node3D = (load("res://assets/models/places/" + file) as PackedScene).instantiate()
+		for mesh: MeshInstance3D in land.find_children("*", "MeshInstance3D"):
+			for i in mesh.mesh.get_surface_count():
+				var look := mesh.mesh.surface_get_material(i) as StandardMaterial3D
+				if look.resource_name.begins_with("paint") or look.resource_name.begins_with("island"):
+					look.vertex_color_use_as_albedo = true
+		_view.add_child(land)
+		land.rotation.y = 0.3
+		var box := AABB()
+		for mesh: MeshInstance3D in land.find_children("*", "MeshInstance3D"):
+			box = box.merge(mesh.global_transform * mesh.get_aabb())
+		var top := box.end.y
+		await _take(Vector3(0, top * 0.36, -0.2), maxf(6.9, 4.7 + top * 0.86), 0.55, "res://assets/ui/shop_%s.png" % file.get_basename())
+		land.queue_free()
+		_view.remove_child(land)
 
 
 func _powers() -> void:
