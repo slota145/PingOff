@@ -93,6 +93,8 @@ Liczby są w `scripts/core/catalog.gd` i łatwo je zmienić.
   Po 20 jajkach jest zwykle około 17 pingwinów, a cały album to około 220 jajek.
 - Powtórka nie daje monet, tylko zbliża pingwina do śnieżnych gwiazdek (niżej).
 - W zatoce mieści się 8 pingwinów (po powiększeniu 11 i 14), reszta śpi w igloo. Zamienia się je w albumie.
+- **Lodowy domek (następny po rzeczach z jajek):** stuknięcie igloo wpuszcza do środka. Pokoje dokupuje się za monety (salon z sypialnią, kuchnia,
+  łazienka, pokój zabaw), meble gracz ustawia sam, a mieszkają tam i używają ich pingwiny, które nie są akurat w zatoce.
 
 ## Minigierki
 
