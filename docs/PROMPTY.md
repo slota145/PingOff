@@ -255,7 +255,7 @@ Reference sheet for a cute 3D mobile game about penguins on a snowy island. Same
 
 ## 18a. Lodowy domek
 
-Gotowe: `docs/references/igloo_house.jpg`. **Do promptów 18b–18h dołącz ten obrazek.** Najważniejsze są 18b–18d (meble), potem 18h i pokoje.
+Wszystkie gotowe: `docs/references/igloo_house.jpg` i `house_*.jpg` (meble 1–3, kuchnia, łazienka, pokój zabaw, wzory).
 
 ## 18b. Meble 1: sypialnia i salon
 
