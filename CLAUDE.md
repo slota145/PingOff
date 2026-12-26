@@ -71,6 +71,12 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
 - Rzeczy z jajek: `Catalog.THINGS`, `Save.things` i `Save.dress`. Ubranka: `scripts/world/wear.gd` (`wear_head.gd`, `wear_body.gd`: jak leżą na
   każdym gatunku; nowy pingwin: sprawdź `tools/wear_sheet.gd`), zwierzaki: `scripts/world/pet.gd` i `pets/<id>.gd`, ozdoby: `scripts/world/decor.gd`. Modele:
   `tools/blender/wear_*.py`, `pets_*.py`, `decor*.py`. Ile naraz w zatoce: limity `Catalog.THING_ROOM`, wybór gracza `Save.away_things`. Obrazki: `tools/shop_pictures.gd -- things`. Zrzut: `things`.
+- Lodowy domek: `scenes/house.tscn`, `scripts/world/house.gd` (pokoje, pingwiny), `house_furnish.gd` (urządzanie), meble `Catalog.FURNITURE`
+  i `scripts/world/house/<id>.gd` (zabawa; wspólne: `furniture.gd`, `house_bits.gd`), `scripts/ui/house_*.gd`. Modele: `tools/blender/house.py`,
+  `furniture_0.py`–`furniture_3.py`, porównanie z arkuszem: `tools/furniture_sheet.gd`, obrazki: `tools/shop_pictures.gd -- house`.
+- Wygląd okienek: `scripts/ui/ice.gd`, `ice_box.gd`, `screen.gd` (`make_window`), obrazki z arkuszy: `tools/ui/make_ui.py ice`, zrzuty wszystkich: `tools/windows.gd`.
+  Lista minigier: `Catalog.GAMES`, `scripts/ui/games_window.gd`.
+- Zmiana ekranu zawsze przez `Game.go(scena)`, nie `change_scene_to_file()` (przycisk „wstecz” w telefonie przychodzi w złym momencie).
 - Zjazd: `scenes/slide.tscn`, `scripts/world/slide.gd` (jazda), `slide_track.gd` (trasa bez końca, rośnie w `follow(s)`: s = metry w dół, u = w bok, poziomy w `KINDS`), `scripts/ui/slide_hud.gd`,
   rekwizyty `tools/blender/slide.py`.
 - Moce na zjeździe: `Catalog.POWERS`, `slide.gd` (część „powers”), podwodny świat `slide_deep.gd`, kupowanie w `shop.gd` (strona `slide`).

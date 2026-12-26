@@ -102,7 +102,7 @@ Liczby są w `scripts/core/catalog.gd` i łatwo je zmienić.
   Propozycje do bitwy (jeszcze nie ustalenia): 5 poziomów (30, 60, 100 i 150 monet: szybsze śnieżki, dodatkowe serduszko, większy superatak,
   własny ślad śnieżek), premia za pierwszą rundę każdym pingwinem, medale za wygrane, pingwin dnia z podwójnymi monetami,
   droga pucharów z nagrodami. Pucharów nigdy się nie traci.
-- **Lodowy domek (następny po rzeczach z jajek):** stuknięcie igloo wpuszcza do środka. Pokoje dokupuje się za monety (salon z sypialnią, kuchnia,
+- **Lodowy domek (gotowy w 0.13.0, 55 mebli, 8 ścian i 9 podłóg):** stuknięcie igloo wpuszcza do środka. Pokoje dokupuje się za monety (salon z sypialnią, kuchnia,
   łazienka, pokój zabaw), meble gracz ustawia sam, a mieszkają tam i używają ich pingwiny, które nie są akurat w zatoce.
 
 ## Minigierki
