@@ -277,6 +277,7 @@ static func step_name(bay: int) -> String:
 ## How each penguin throws (BattleStyles).
 const THROWS: Dictionary[String, String] = {
 	"olek": "drone", "ola": "mop",
+	"daniel": "antlers", "krzychu": "bow", "unicorn": "stardust",
 	"kaniek": "ball", "gentoo": "ball", "rockhopper": "triple", "ninja": "triple", "emperor": "roller", "chubby": "roller", "husky": "roller",
 	"chef": "lob", "lava": "lob", "sleepy": "lob", "beanie": "frost", "ice": "frost", "dragon": "frost", "firefighter": "frost",
 	"blue": "bouncer", "goofy": "bouncer", "robot": "bouncer", "bottle": "bouncer", "hawaii": "boomerang", "propeller": "boomerang",

@@ -58,11 +58,16 @@ func draw(how: String, at: Vector2, way: Vector2, far: float, reach: float, star
 	position = Vector3(at.x, 0.07, at.y)
 	rotation.y = atan2(way.x, way.y)
 	for i in 3:
-		_lines[i].visible = how in ["line", "dash"] and i == 0 or how == "fan"
+		_lines[i].visible = how in ["line", "dash", "charge"] and i == 0 or how == "fan"
 		var wide := 1.1 if how == "dash" else 0.42
 		_lines[i].transform = Transform3D(Basis(Vector3.UP, (i - 1) * 0.21 if how == "fan" else 0.0) * Basis.from_scale(Vector3(wide, 1, reach)), Vector3.ZERO)
-	_cone.visible = how == "cone"
+	_cone.visible = how in ["cone", "charge"]
 	_cone.scale = Vector3(reach, 1, reach)
+	_cone.position.z = 0.0
+	if how == "charge":  # a run, and a fan of snow at its end
+		_lines[0].scale = Vector3(1.0, 1, 3.0)
+		_cone.position.z = 2.9
+		_cone.scale = Vector3.ONE * (reach - 2.9)
 	_spot.visible = how in ["spot", "around"]
 	_spot.position = Vector3(0, 0, far if how == "spot" else 0.0)
 	_spot.scale = Vector3.ONE * (1.5 if how == "spot" else reach)

@@ -41,6 +41,17 @@ var slow := 0.0
 var fast := 0.0
 var hidden := 0.0
 var frozen := 0.0
+## On shining dust of the others: its feet slide.
+var slip := 0.0
+## The bow: is it being drawn, how far (0..1), and how far it was for the arrow that has just left.
+var drawing := false
+var draw := 0.0
+var drawn := 0.0
+## Over the rainbow: seconds left, of how many, from where to where.
+var leap := 0.0
+var leap_long := 1.0
+var leap_from := Vector2.ZERO
+var leap_to := Vector2.ZERO
 ## Seen in the bush because it has just thrown or been hit.
 var seen := 0.0
 var pause := 0.0
@@ -117,12 +128,17 @@ func _init(index_: int, team_: int, species_: String, level_ := 1) -> void:
 			star_reach = 4.5
 
 
+## How far it can throw now: a drawn bow reaches farther.
+func far() -> float:
+	return reach * lerpf(1.0, numbers.draw.far, draw) if numbers.has("draw") else reach
+
+
 func playing() -> bool:
 	return snowman <= 0.0
 
 
 func can_throw() -> bool:
-	return playing() and frozen <= 0.0 and pause <= 0.0 and dash <= 0.0 and not (show >= 0.0 and show_star) and ammo >= 1.0
+	return playing() and frozen <= 0.0 and pause <= 0.0 and dash <= 0.0 and leap <= 0.0 and not (show >= 0.0 and show_star) and ammo >= 1.0
 
 
 func can_star() -> bool:

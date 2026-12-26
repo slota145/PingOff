@@ -26,6 +26,8 @@ var _yaw := 0.0
 var _time := randf() * 9.0
 var _aimed := 0.0
 var _turning := 0.0
+var _drawn := false
+var _wobble := 0.0
 
 
 func setup(who: BattleFighter, clothes: Array, stars: int, player: bool) -> void:
@@ -133,11 +135,12 @@ func move(delta: float, moving: bool) -> void:
 	if not moving:
 		penguin.waddle = move_toward(penguin.waddle, 0.0, delta * 6.0)
 		return
-	var sliding := fighter.dash > 0.0 and not fighter.dash_block.has("clean")
+	var sliding := fighter.dash > 0.0 and not fighter.dash_block.has("clean") and not fighter.dash_block.has("charge")
 	var stance := "belly" if sliding else "stand"
 	if penguin.stance != stance:
 		penguin.stance = stance
 	penguin.position.y = 0.0
+	_forest(delta)
 	penguin.walked += went / _size
 	var speed := went / maxf(delta, 0.001)
 	penguin.waddle = move_toward(penguin.waddle, 1.0 if speed > 0.5 and not sliding else 0.0, delta * 9.0)
@@ -155,6 +158,7 @@ func move(delta: float, moving: bool) -> void:
 	if _ice.visible:
 		_ice.position.x = 0.03 * sin(_time * 40.0) if fighter.frozen < 0.5 else 0.0
 	var safe := fighter.safe > 0.0 and (fighter.safe > 0.6 or fmod(_time, 0.2) < 0.12)
+	safe = safe and fighter.leap <= 0.0
 	_shield.visible = safe
 	if safe:
 		_shield.scale = Vector3.ONE * (1.0 + 0.03 * sin(_time * 7.0))
@@ -164,10 +168,27 @@ func move(delta: float, moving: bool) -> void:
 	penguin.eyes = "happy" if fighter.show >= 0.0 and fighter.show_star else "open"
 
 
+## The bow while it is drawn, the leap over the rainbow, feet that slide on shining dust.
+func _forest(delta: float) -> void:
+	if fighter.drawing and not _drawn:
+		BattleMoves.play(penguin, "draw")
+	elif not fighter.drawing and _drawn and penguin.doing == "draw":
+		penguin.calm()
+	_drawn = fighter.drawing
+	if _drawn:
+		_aimed = 0.1
+	_wobble = move_toward(_wobble, 1.0 if fighter.slip > 0.0 else 0.0, delta * 6.0)
+	penguin.lean.y = 0.22 * _wobble * sin(_time * 13.0)
+	if fighter.leap > 0.0:
+		penguin.position.y = BattleShows.arch(1.0 - fighter.leap / fighter.leap_long)
+	var high := penguin.position.y
+	_shadow.scale = Vector3(0.58, 1, 0.58) * (1.0 - 0.12 * high)
+
+
 func thrown(strong := 1.0) -> void:
 	_aimed = 0.3
 	_squash_speed = -5.5 * strong
-	BattleMoves.play(penguin, "throw_l" if fighter.style == "mop" else "throw")
+	BattleMoves.play(penguin, BattleMoves.THROW.get(fighter.style, "throw"))
 
 
 func hit(damage: float) -> void:
@@ -178,7 +199,10 @@ func hit(damage: float) -> void:
 
 func star() -> void:
 	_squash_speed = 6.0
-	penguin.trick("signature")
+	if BattleMoves.STAR.has(fighter.species) and fighter.show_star and fighter.show >= 0.0:
+		BattleMoves.play(penguin, BattleMoves.STAR[fighter.species])
+	else:
+		penguin.trick("signature")
 
 
 func become_snowman() -> void:
