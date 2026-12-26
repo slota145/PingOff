@@ -42,7 +42,7 @@ func live(_delta: float) -> void:
 		for i in range(2, 6):
 			_corn[i].hide()
 	if past(0.1):
-		Sounds.play(self, "rumble", -15.0, 1.6)
+		Sounds.play(self, "popcorn", -9.0)
 	for k in 7:
 		if past(1.0 + 0.32 * k):
 			Sounds.play(self, "click", -10.0, randf_range(1.3, 2.0))

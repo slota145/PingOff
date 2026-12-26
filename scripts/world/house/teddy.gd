@@ -85,5 +85,5 @@ func play() -> void:
 	_tilt_speed = -3.6
 	squeeze(4.8)
 	_until = time + 1.8
-	Sounds.play(self, "quack_2", -9.0, 0.6)
+	Sounds.play(self, "plush", -8.0)
 	super()

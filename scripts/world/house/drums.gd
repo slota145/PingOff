@@ -67,10 +67,10 @@ func strike(what: int) -> void:
 		_goal[_hand] = TOPS[what] - _reach[_hand] - _parts[SNARE].position
 		_hand = 1 - _hand
 	match what:
-		BASS: Sounds.play(self, "snow_boom", -13.0, 1.7)
-		CYMBAL: Sounds.play(self, "crystal", -13.0, 1.7)
-		SNARE: Sounds.play(self, "scrub", -15.0, 2.6)
-		_: Sounds.play(self, "egg_land", -13.0, 1.0 + 0.35 * what)
+		BASS: Sounds.play(self, "drum_bass", -8.0)
+		CYMBAL: Sounds.play(self, "cymbal", -12.0)
+		SNARE: Sounds.play(self, "drum_snare", -11.0)
+		_: Sounds.play(self, "drum_bass", -10.0, 1.4 + 0.3 * what)
 
 
 func arrive(_who: Resident, _slot: Node3D) -> void:

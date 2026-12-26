@@ -45,7 +45,7 @@ func live(delta: float) -> void:
 	if past(0.05):
 		Sounds.play(self, "click", -9.0, 0.7)
 	if past(0.35):
-		Sounds.play(self, "waterfall", -14.0, 1.5)
+		Sounds.play(self, "flush", -9.0)
 		Sounds.play(self, "bubbles", -12.0, 0.7)
 	for k in 5:
 		if past(0.6 + 0.4 * k):

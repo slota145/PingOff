@@ -48,7 +48,7 @@ func live(delta: float) -> void:
 	if past(0.05):
 		Sounds.play(self, "click", -8.0, 0.8)
 	if past(0.3):
-		Sounds.play(self, "bubbles", -13.0, 0.7)
+		Sounds.play(self, "sizzle", -12.0)
 	if past(1.4):
 		_on_head = not _on_head
 		puff(_pan.position + Vector3(0, 0.1, 0), 8, Color.WHITE, 0.06, 1.2, 0.5)

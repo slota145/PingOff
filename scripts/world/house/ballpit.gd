@@ -65,7 +65,7 @@ func arrive(who: Resident, _slot: Node3D) -> void:
 	for i in 12:
 		_throw(i, 4.2)
 	Sounds.play(self, "egg_land", -14.0, 1.5)
-	Sounds.play(self, "confetti", -14.0, 1.2)
+	Sounds.play(self, "balls", -10.0)
 	puff(to_local(who.global_position) + Vector3(0, 0.4, 0.2), 10, COLORS.pick_random(), 0.10, 4.2)
 
 
@@ -91,6 +91,6 @@ func play() -> void:
 		_throw(i, 6.4)
 	for color in COLORS:
 		puff(Vector3(randf_range(-0.5, 0.5), 0.6, randf_range(-0.5, 0.5)), 7, color, 0.10, 5.2)
-	Sounds.play(self, "confetti", -9.0, 1.1)
+	Sounds.play(self, "balls", -7.0, 1.1)
 	super()
 	invite(true)  # there is room for two

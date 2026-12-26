@@ -39,7 +39,7 @@ func live(delta: float) -> void:
 	if past(0.05):
 		Sounds.play(self, "bubbles", -16.0, 1.6)
 	if past(0.45):
-		Sounds.play(self, "horn", -13.0, 1.9)
+		Sounds.play(self, "duck", -8.0)
 		puff(_mouth(), 9, Color("#c9efff"), 0.06, 2.4, -3.0)
 	if past(1.3) or past(1.8):
 		Sounds.play(self, "quack_2", -8.0, 0.62)

@@ -85,7 +85,7 @@ func at_work(who: Resident, _slot: Node3D, t: float, delta: float) -> void:
 
 func _win(who: Resident) -> void:
 	_won = time + 1.4
-	Sounds.play(self, "egg_upgrade", -12.0, 1.3)
+	Sounds.play(self, "arcade", -10.0)
 	who.trick("hop")
 	for i in 5:
 		twinkle(Vector3(randf_range(-0.7, 0.7), randf_range(1.1, 2.2), 0.6), 0.2)

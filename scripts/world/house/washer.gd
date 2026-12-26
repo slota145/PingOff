@@ -44,10 +44,11 @@ func live(delta: float) -> void:
 		_cloths[i].position = rest[_cloths[i]] + Vector3(0, 0.20 * maxf(0.0, sin(beat_ * 2.0 + i * 1.6)) * wild, 0)
 	for k in 7:
 		if past(0.8 + 0.33 * k):
-			Sounds.play(self, "chug", -11.0, 0.8 + 0.08 * k)
+			Sounds.play(self, "chug", -13.0, 0.8 + 0.08 * k)
 			puff(_from, 3, Color("#dff6ff"), 0.06, 1.6, 0.6)
 	if past(0.05):
 		Sounds.play(self, "beep", -14.0, 1.3)
+		Sounds.play(self, "washer", -10.0)
 	if past(3.4):
 		Sounds.play(self, "bell", -12.0, 1.4)
 	# the door, and the sock

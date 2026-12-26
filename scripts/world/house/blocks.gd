@@ -83,8 +83,8 @@ func topple() -> void:
 		return
 	_state = FALLING
 	_t = 0.0
-	Sounds.play(self, "rumble", -13.0, 1.6)
-	Sounds.play(self, "egg_crack", -14.0, 1.3)
+	Sounds.play(self, "blocks", -7.0)
+	Sounds.play(self, "egg_crack", -18.0, 1.3)
 	for i in COUNT:
 		_from[i] = _blocks[i].transform
 		var lying := [Vector3.UP, Vector3.RIGHT, Vector3.BACK].pick_random() as Vector3
