@@ -183,7 +183,7 @@ func _find_card(thing: String, sort: String, owned: bool, color: Color) -> Butto
 	title.text = (sort + "_" + thing).to_upper() if owned else "?"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_override("font", load("res://ui/fonts/baloo2_800.ttf"))
-	title.add_theme_font_size_override("font_size", 27)
+	title.add_theme_font_size_override("font_size", 27 if tr(title.text).length() < 11 else 21)  # long names fit too
 	title.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	title.offset_top = -56
 	title.offset_bottom = -14
