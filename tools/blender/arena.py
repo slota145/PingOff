@@ -467,7 +467,7 @@ def crate(x, z, size, turn):
     return parts + foot
 
 
-def pile(x, z, r, count):
+def pile(x, z, r, count, around=7, rings=4):
     """A pyramid of snowballs."""
     b = r / (count * 0.5 + 0.18) * 0.62
     rnd = random.Random(int(abs(x) * 10))
@@ -478,7 +478,7 @@ def pile(x, z, r, count):
             for j in range(n - i):
                 px = (i + j / 2 - (n - 1) / 2) * 2 * b
                 pz = (j - (n - 1) / 3) * 1.732 * b
-                o = blob("ball", (b * 1.04,) * 3, up(x + px, z - pz, b * 0.9 + row * 1.633 * b), look(SNOW), around=7, rings=4)
+                o = blob("ball", (b * 1.04,) * 3, up(x + px, z - pz, b * 0.9 + row * 1.633 * b), look(SNOW), around=around, rings=rings)
                 out.append(dye(o, snow_shade(b * 0.3 + row * 1.63 * b, b * 1.6 + row * 1.63 * b, 0.02 + rnd.uniform(0, 0.06))))
     return out
 
