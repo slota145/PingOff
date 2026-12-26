@@ -732,11 +732,18 @@ def letter():
 
 
 ALL = (snowman, statue, lights, flags, lantern, sign, campfire, snowflake, arch, mailbox, floe, fish, letter)
-names = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-os.makedirs(os.path.join(shapes.OUT, "decor"), exist_ok=True)
-for build in ALL:
-    if names and build.__name__ not in names:
-        continue
-    reset()
-    build()
-    export("decor/" + build.__name__)
+
+
+def build_all(everything):
+    names = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    os.makedirs(os.path.join(shapes.OUT, "decor"), exist_ok=True)
+    for build in everything:
+        if names and build.__name__ not in names:
+            continue
+        reset()
+        build()
+        export("decor/" + build.__name__)
+
+
+if __name__ == "__main__":  # decor_2.py borrows the shapes
+    build_all(ALL)

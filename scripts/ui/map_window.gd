@@ -6,46 +6,16 @@ signal place_chosen(id: String)
 ## Tapped the next place: it is bought in the shop.
 signal shop_wanted
 
-const CARD := Vector2(156, 150)
+const CARD := Vector2(154, 156)
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var dim := ColorRect.new()
-	dim.color = Color(0.1, 0.25, 0.45, 0.45)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(dim)
-	var safe := SafeArea.new()
-	safe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(safe)
-	var panel := PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var sea := (panel.get_theme_stylebox("panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
-	sea.bg_color = Color("#5cc4dc")
-	panel.add_theme_stylebox_override("panel", sea)
-	safe.add_child(panel)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 14)
-	panel.add_child(box)
-	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 24)
-	box.add_child(top)
-	var back := Button.new()
-	back.text = "BACK"
-	back.icon = load("res://assets/icons/back.svg")
-	back.pressed.connect(go_back)
-	top.add_child(back)
-	var title := Label.new()
-	title.text = "MAP"
-	Hud.outlined(title, 46)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	top.add_child(title)
-	var count := Label.new()
-	count.text = "%d / %d" % [Save.bay, Catalog.BAY_PRICE.size()]
-	Hud.outlined(count, 42)
-	top.add_child(count)
+	var box := make_window("MAP", 10)
+	(panel.get_theme_stylebox("panel") as IceBox).fill = Color("#5cc4dc")
+	var count := Ice.label("%d / %d" % [Save.bay, Catalog.BAY_PRICE.size()], 38)
+	Hud.outlined(count, 38)
+	count.position = Vector2(14, -26)
+	over.add_child(count)
 	var board := Control.new()
 	board.name = "Board"
 	board.custom_minimum_size = Vector2(CARD.x * 7 + 6 * 10, CARD.y * 3 + 2 * 12)
@@ -65,14 +35,8 @@ func _put(board: Control, id: String, at: Vector2, size_: Vector2) -> void:
 	card.position = at
 	card.size = size_
 	card.pivot_offset = size_ / 2.0
-	card.clip_contents = true
-	var look := StyleBoxFlat.new()
-	look.bg_color = Color("#d9f1fc") if owned else Color("#8fd3e6")
-	look.set_corner_radius_all(24)
-	look.set_border_width_all(5)
-	look.border_color = Color.WHITE if owned else Color("#ff9a2e") if next else Color("#74bfd6")
-	for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
-		card.add_theme_stylebox_override(state, look)
+	var look := Ice.card(card, Ice.SKY if owned else Ice.PAPER if next else Color("#8fd3e6"), Color.TRANSPARENT, next and Save.coins >= Save.bay_price(), false, 0.45)
+	look.snow = owned or next  # the secrets stay quiet
 	var picture := "map_bay" if id == "bay" else id
 	var art := Hud.picture_of(load(Shop.PICTURE % picture), 60)
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -85,14 +49,11 @@ func _put(board: Control, id: String, at: Vector2, size_: Vector2) -> void:
 	card.add_child(art)
 	var foot: Control
 	if owned:
-		var title := Label.new()
-		title.text = "SHOP_TAB_BAY" if id == "bay" else "PLACE_" + id.to_upper()
-		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		title.add_theme_font_override("font", load("res://ui/fonts/baloo2_800.ttf"))
-		title.add_theme_font_size_override("font_size", 24)
-		foot = title
+		foot = Ice.label("SHOP_TAB_BAY" if id == "bay" else "PLACE_" + id.to_upper(), 23)
+		if tr((foot as Label).text).length() > 8:
+			foot.add_theme_font_size_override("font_size", 20)
 	elif next:
-		foot = Shop._sum(Catalog.BAY_PRICE[Save.bay], 34, 28)
+		foot = Ice.sum(Catalog.BAY_PRICE[Save.bay], 34, 28)
 	if foot:
 		foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		foot.position = Vector2(4, size_.y - 48)

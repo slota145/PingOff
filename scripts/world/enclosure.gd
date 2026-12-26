@@ -24,6 +24,7 @@ var island: Island
 var tracks: Tracks
 var minis: Array[Mini] = []
 var pets: Array[Pet] = []
+var _pets_away: Dictionary[String, Pet] = {}
 var decor: Decor
 ## Penguins in the igloo that have been in the bay today.
 var _asleep: Dictionary[String, Resident] = {}
@@ -94,8 +95,9 @@ func _ready() -> void:
 	hud.wear_chosen.connect(_on_wear)
 	hud.back_pressed.connect(go_back)
 	hud.egg_pressed.connect(open_egg)
-	hud.slide_pressed.connect(open_slide)
-	hud.battle_pressed.connect(open_battle)
+	hud.game_chosen.connect(open_game)
+	hud.house_pressed.connect(open_house)
+	hud.menu_pressed.connect(to_menu)
 	hud.herd_changed.connect(refresh_herd)
 	hud.bay_bought.connect(grow)
 	hud.toy_bought.connect(new_toy)
@@ -104,6 +106,7 @@ func _ready() -> void:
 	hud.place_chosen.connect(show_place)
 	hud.number_pressed.connect(func() -> void: care.show_number())
 	hud.set_care(null)
+	_invite_home()
 	if not Save.sorry:
 		_say_sorry()
 	var waves := Sounds.loop(self, "bay", -8.0)
@@ -193,13 +196,44 @@ func refresh_snow() -> void:
 
 ## Every animal friend of the player lives here; the fresh one jumps out of the place of the egg.
 func refresh_pets(fresh := "") -> void:
+	var here := Save.out_things("pet")
+	for pet: Pet in pets.duplicate():
+		if not pet.id in here:
+			_pet_away(pet)
 	for id in Save.owned("pet"):
-		if not pets.any(func(pet: Pet) -> bool: return pet.id == id):
+		if not id in here:
+			continue
+		if _pets_away.has(id):  # back from its rest
+			var pet := _pets_away[id]
+			_pets_away.erase(id)
+			pets.append(pet)
+			pet.process_mode = Node.PROCESS_MODE_INHERIT
+			pet.show()
+			if not pet.swimmer:
+				pet.position = map.free_near(pet.position)
+			drops(pet.position + Vector3(0, 0.4, 0), 40)
+		elif not pets.any(func(pet: Pet) -> bool: return pet.id == id):
 			var pet := Pet.make(id, self)
 			pets.append(pet)
 			add_child(pet)
 			if id == fresh:
 				pet.arrive(EggShow.SPOT)
+
+
+## The player has put an animal away: like the penguins it is only out of sight, never deleted.
+func _pet_away(pet: Pet) -> void:
+	pets.erase(pet)
+	drops(pet.position + Vector3(0, 0.4, 0), 40)
+	var buddy := pet as Buddy
+	if buddy:
+		buddy.begin("idle", 1.0)
+	for who in toys.users(pet.id):
+		who.stop()
+		if not who.held:
+			who.steps.append({"jump": map.free_near(who.position), "high": 0.6})
+	pet.hide()
+	pet.process_mode = Node.PROCESS_MODE_DISABLED
+	_pets_away[pet.id] = pet
 
 
 ## Changed in the wardrobe.
@@ -265,6 +299,10 @@ func refresh_herd() -> void:
 			drops(who.position + Vector3(0, 0.6, 0), 40)
 			who.steps.append({"trick": "hop"})
 	refresh_snow()
+	refresh_pets()
+	var things := Save.out_things("decor")
+	if things.size() != decor.pieces.size() or things.any(func(id: String) -> bool: return not decor.pieces.has(id)):
+		decor.choose()
 
 
 func _process(delta: float) -> void:
@@ -595,6 +633,52 @@ func tap(at: Vector2) -> void:
 		if island.places[id].hit(camera, at):
 			island.places[id].play()
 			return
+	if _igloo_at(at):
+		open_house()
+
+
+# --- the ice house in the igloo ---
+
+const IGLOO := Vector3(4.6, 0.55, -2.4)
+
+## A picture above the igloo until the player has been inside.
+var _invitation: Sprite3D
+
+
+func _invite_home() -> void:
+	if Save.room_now != "":
+		return
+	_invitation = Sprite3D.new()
+	_invitation.texture = load("res://assets/ui/wish_house.png")
+	_invitation.pixel_size = 0.0052
+	_invitation.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_invitation.no_depth_test = true
+	_invitation.position = IGLOO + Vector3(0, 2.1, 0)
+	add_child(_invitation)
+	var sway := _invitation.create_tween().set_loops()
+	sway.tween_property(_invitation, "position:y", IGLOO.y + 2.25, 0.7).set_trans(Tween.TRANS_SINE)
+	sway.tween_property(_invitation, "position:y", IGLOO.y + 2.05, 0.7).set_trans(Tween.TRANS_SINE)
+
+
+func _igloo_at(at: Vector2) -> bool:
+	if _invitation and camera.unproject_position(_invitation.position).distance_to(at) < 62.0:
+		return true
+	var middle := camera.unproject_position(IGLOO)
+	return middle.distance_to(at) < maxf(56.0, middle.distance_to(camera.unproject_position(IGLOO + camera.basis.x * 1.45)))
+
+
+## A tap on the igloo goes inside.
+func open_house() -> void:
+	if care.who != null or egg.active or building or treasure.digging:
+		return
+	building = true  # no more touching
+	Save.save_game()
+	Sounds.play(self, "click", -4.0)
+	hud.flash_in(0.28)
+	move_camera(Transform3D(camera.basis, IGLOO + camera.basis.z * 4.6), camera.fov, 0.3)
+	await get_tree().create_timer(0.3, false).timeout
+	if is_inside_tree():
+		get_tree().change_scene_to_file(Game.HOUSE)
 
 
 # --- looking around ---
@@ -885,20 +969,16 @@ func open_egg() -> void:
 	egg.start(prize)
 
 
-## The belly slide button.
+## A mini game from the list (Catalog.GAMES).
+func open_game(id: String) -> void:
+	if care.who != null or egg.active or building:
+		return
+	Save.save_game()
+	get_tree().change_scene_to_file(Catalog.GAMES[id].scene)
+
+
 func open_slide() -> void:
-	if care.who != null or egg.active or building:
-		return
-	Save.save_game()
-	get_tree().change_scene_to_file(Game.SLIDE)
-
-
-## The snowball battle button.
-func open_battle() -> void:
-	if care.who != null or egg.active or building:
-		return
-	Save.save_game()
-	get_tree().change_scene_to_file(Game.BATTLE)
+	open_game("slide")
 
 
 ## Called by the show when the player has admired the new penguin.
@@ -997,8 +1077,13 @@ func go_back() -> void:
 		hud.set_care(null)
 		move_camera(rest_view(), 34.0)
 	else:
-		Save.save_game()
-		get_tree().change_scene_to_file(Game.MAIN_MENU)
+		to_menu()
+
+
+## The button in the settings, and the back button of the phone.
+func to_menu() -> void:
+	Save.save_game()
+	get_tree().change_scene_to_file(Game.MAIN_MENU)
 
 
 func move_camera(to: Transform3D, fov: float, time := 0.8) -> void:

@@ -263,19 +263,29 @@ func show_card(coins: int, stars: int, metres: int, record: bool, from: Vector2)
 	_row.hide()
 	for what in _powers:
 		_powers[what].hide()
+	var paper := PanelContainer.new()
+	paper.name = "Result"
+	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var look := IceBox.make("window", 0.5)
+	look.content_margin_left = 48.0
+	look.content_margin_right = 48.0
+	look.content_margin_top = 36.0
+	look.content_margin_bottom = 18.0
+	paper.add_theme_stylebox_override("panel", look)
+	paper.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	paper.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_area.add_child(paper)
 	var top := VBoxContainer.new()
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top.add_theme_constant_override("separation", -10)
-	top.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	top.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_area.add_child(top)
+	top.add_theme_constant_override("separation", -14)
+	paper.add_child(top)
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	top.add_child(row)
 	for i in 3:
-		var star := Hud.picture_of(load("res://assets/icons/star.svg"), 96)
-		star.pivot_offset = Vector2(48, 48)
+		var star := Hud.picture_of(load("res://assets/icons/star.svg"), 84)
+		star.pivot_offset = Vector2(42, 42)
 		row.add_child(star)
 		if i >= stars:
 			star.modulate = Color(0.45, 0.62, 0.80, 0.55)
@@ -289,20 +299,12 @@ func show_card(coins: int, stars: int, metres: int, record: bool, from: Vector2)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	line.add_theme_constant_override("separation", 14)
 	top.add_child(line)
-	var far := Label.new()
-	far.text = "%d m" % metres
-	Hud.outlined(far, 88)
-	far.add_theme_constant_override("outline_size", 24)
-	line.add_child(far)
+	line.add_child(Ice.label("%d m" % metres, 60))
 	var gap := Control.new()
 	gap.custom_minimum_size.x = 24
 	line.add_child(gap)
-	line.add_child(Hud.picture_of(CoinBar.COIN, 84))
-	var number := Label.new()
-	number.text = "+%d" % coins
-	Hud.outlined(number, 88)
-	number.add_theme_constant_override("outline_size", 24)
-	line.add_child(number)
+	line.add_child(Hud.picture_of(CoinBar.COIN, 64))
+	line.add_child(Ice.label("+%d" % coins, 60))
 	if record:
 		var sticker := Label.new()
 		sticker.text = "SLIDE_RECORD"

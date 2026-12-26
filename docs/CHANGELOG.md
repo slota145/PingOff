@@ -1,5 +1,12 @@
 # Co nowego
 
+## 0.12.0 – 66 nowych rzeczy w jajkach!
+
+- **30 ubranek:** kapelusz kowboja, hełm rycerza, uszy królika, wąsy, a nawet koło-pączek!
+- **16 zwierzaków:** renifer, delfin, sowa, mamut, yeti, smoczek i kucyk z tęczową grzywą.
+- **20 ozdób:** budka z kakao, balon, dyskoteka, fort, prezenty. Stuknij każdą!
+- **Ty wybierasz, co stoi w zatoce:** w albumie stuknij zwierzaka albo ozdobę. Śpi? Stuknij jeszcze raz!
+
 ## 0.11.0 – Niespodzianki w jajkach!
 
 - **W jajkach są już nie tylko pingwiny!** Znajdziesz 33 nowe rzeczy.

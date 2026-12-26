@@ -1,5 +1,5 @@
 extends SceneTree
-## Pictures for the shop (assets/ui/shop_*.png) and of the stall for its button (build/shop_art.png, then tools/ui/make_ui.py).
+## Pictures for the shop (assets/ui/shop_*.png).
 ## Run after changing the toys or the bay: xvfb-run godot --path . -s res://tools/shop_pictures.gd
 
 var _view: SubViewport
@@ -34,7 +34,11 @@ func _run() -> void:
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_view.add_child(_camera)
 	if "things" in only:
-		await _things()
+		await _things(only)
+		quit()
+		return
+	if "house" in only:
+		await _house()
 		quit()
 		return
 	if "battle" in only:
@@ -56,10 +60,6 @@ func _run() -> void:
 		toy.rotation.y = what[3]
 		await _take(Vector3(0, what[2], 0), what[1], 0.38, "res://assets/ui/shop_%s.png" % str(what[0]).to_lower())
 		toy.hide()
-	var stall := toys.find_child("Stall") as Node3D
-	stall.show()
-	stall.rotation.y = 0.35
-	await _take(Vector3(0, 0.95, 0), 2.3, 0.25, "res://build/shop_art.png")
 	toys.queue_free()
 	await _powers()
 	await _treasures()
@@ -76,10 +76,13 @@ func _run() -> void:
 
 
 ## Clothes, animals and decorations from eggs: assets/ui/thing_<id>.png (then tools/ui/make_ui.py for the button of the wardrobe).
-func _things() -> void:
+## only = "things" and the ids of some of them, or alone: all.
+func _things(only: PackedStringArray) -> void:
 	var egg: GDScript = load("res://scripts/world/egg_show.gd")
 	var things: Dictionary = load("res://scripts/core/catalog.gd").THINGS
 	for id: String in things:
+		if only.size() > 1 and not id in only:
+			continue
 		var model: Node3D = egg.thing_model(id)
 		var box: AABB = egg.box_of(model)
 		var turn := Node3D.new()
@@ -92,6 +95,31 @@ func _things() -> void:
 		await _take(Vector3.ZERO, wide, 0.25, "res://assets/ui/thing_%s.png" % id, true)
 		turn.queue_free()
 		_view.remove_child(turn)
+
+
+## Furniture of the ice house: assets/ui/house_<id>.png (then tools/ui/make_ui.py house for the buttons).
+func _house() -> void:
+	var furniture: GDScript = load("res://scripts/world/house/furniture.gd")
+	for file in DirAccess.get_files_at("res://assets/models/house"):
+		if not file.ends_with(".glb") or file == "room.glb":
+			continue
+		var model: Node3D = furniture.load_model(file.get_basename())
+		for hidden: Node3D in model.find_children("QuiltUp*", "Node3D"):
+			hidden.hide()
+		for mesh: MeshInstance3D in model.find_children("Water*", "MeshInstance3D"):
+			mesh.hide()
+		for other: String in ["Art1", "Art2"]:  # the easel shows one picture
+			if model.find_child(other, true, false):
+				(model.find_child(other, true, false) as Node3D).hide()
+		_view.add_child(model)
+		model.rotation.y = 0.55
+		var box := AABB()
+		for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D"):
+			if mesh.visible:
+				box = mesh.global_transform * mesh.get_aabb() if box.size == Vector3.ZERO else box.merge(mesh.global_transform * mesh.get_aabb())
+		await _take(box.get_center(), maxf(box.size.y * 0.92 + box.size.z * 0.42, box.size.x * 0.98) * 1.04, 0.42, "res://assets/ui/house_%s.png" % file.get_basename(), true)
+		model.queue_free()
+		_view.remove_child(model)
 
 
 ## The places of the big island, like in the pictures of the author: from the front and the left.

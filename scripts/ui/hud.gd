@@ -10,8 +10,11 @@ signal egg_pressed
 signal wear_chosen(id: String)
 signal number_pressed
 signal herd_changed
-signal slide_pressed
-signal battle_pressed
+signal house_pressed
+## In the settings.
+signal menu_pressed
+## A mini game from the list.
+signal game_chosen(id: String)
 signal bay_bought
 signal toy_bought(toy: String)
 signal toy_chosen(toy: String)
@@ -48,11 +51,15 @@ var _gear: TextureButton
 var _egg: TextureButton
 var _price: PanelContainer
 var _album: TextureButton
-var _slide: TextureButton
-var _battle: TextureButton
+var _games: TextureButton
 var _shop: TextureButton
 var _daily: TextureButton
-var _badge: Label
+## The red dots: something new.
+var _badge: TextureRect
+var _album_badge: TextureRect
+var _house_badge: TextureRect
+var _games_badge: TextureRect
+var _next_look := 0.0
 var _map: TextureButton
 var _arrows: Array[TextureButton] = []
 var _calm := true
@@ -85,7 +92,7 @@ func _ready() -> void:
 	gear.pressed.connect(_open_options)
 	area.add_child(gear)
 	_gear = gear
-	_album = button_of("button_album", 104)
+	_album = button_of("button_album", 110)
 	_album.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
 	_album.position = Vector2(0, -92)
 	_album.pressed.connect(_open_album)
@@ -95,45 +102,26 @@ func _ready() -> void:
 	_egg.position = Vector2(-216, -250)
 	_egg.pressed.connect(egg_pressed.emit)
 	area.add_child(_egg)
-	_slide = button_of("button_slide", 176)
-	_slide.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	_slide.position = Vector2(0, -190)
-	_slide.pressed.connect(slide_pressed.emit)
-	area.add_child(_slide)
-	_battle = button_of("button_battle", 164)
-	_battle.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	_battle.position = Vector2(188, -177)
-	_battle.pressed.connect(battle_pressed.emit)
-	area.add_child(_battle)
-	_shop = button_of("button_shop", 138)
+	_games = button_of("button_games", 172)
+	_games.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_games.position = Vector2(0, -182)
+	_games.pressed.connect(_open_games)
+	area.add_child(_games)
+	_shop = button_of("button_shop", 130)
 	_shop.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_shop.position = Vector2(-138, 122)
+	_shop.position = Vector2(-130, 124)
 	_shop.pressed.connect(_open_shop)
 	area.add_child(_shop)
-	_daily = button_of("button_daily", 104)
+	_daily = button_of("button_daily", 110)
 	_daily.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
 	_daily.position = Vector2(0, 28)
 	_daily.pressed.connect(_open_daily)
 	area.add_child(_daily)
-	_map = button_of("button_map", 104)
+	_map = button_of("button_map", 110)
 	_map.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_map.position = Vector2(-104, 284)
+	_map.position = Vector2(-110, 276)
 	_map.pressed.connect(_open_map)
 	area.add_child(_map)
-	_badge = Label.new()
-	outlined(_badge, 34)
-	_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_badge.add_theme_constant_override("outline_size", 0)
-	var dot := StyleBoxFlat.new()
-	dot.bg_color = Color("#ef4550")
-	dot.set_corner_radius_all(24)
-	dot.set_border_width_all(4)
-	dot.border_color = Color.WHITE
-	_badge.add_theme_stylebox_override("normal", dot)
-	_badge.position = Vector2(70, -4)
-	_badge.size = Vector2(48, 48)
-	_daily.add_child(_badge)
 	Save.task_done.connect(_on_task_done)
 	for side: int in [-1, 1]:
 		var arrow := button_of("button_back", 92)
@@ -144,11 +132,19 @@ func _ready() -> void:
 		arrow.hide()
 		area.add_child(arrow)
 		_arrows.append(arrow)
-	_back = button_of("button_home", 104)
+	_back = button_of("button_igloo", 110)
 	_back.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
 	_back.position = Vector2(0, -212)
-	_back.pressed.connect(back_pressed.emit)
+	_back.pressed.connect(func() -> void:
+		if _calm:
+			house_pressed.emit()
+		else:
+			back_pressed.emit())
 	area.add_child(_back)
+	_badge = Ice.badge(_daily)
+	_album_badge = Ice.badge(_album)
+	_house_badge = Ice.badge(_back)
+	_games_badge = Ice.badge(_games)
 
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -192,7 +188,7 @@ func _ready() -> void:
 	_name_box.custom_minimum_size.x = 380
 	var tight := (_name_box.get_theme_stylebox("panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
 	tight.content_margin_top = 4.0
-	tight.content_margin_bottom = 16.0
+	tight.content_margin_bottom = 14.0
 	_name_box.add_theme_stylebox_override("panel", tight)
 	area.add_child(_name_box)
 	var column := VBoxContainer.new()
@@ -221,7 +217,7 @@ func _ready() -> void:
 	_progress = ProgressBar.new()
 	_progress.max_value = 1.0
 	_progress.show_percentage = false
-	_progress.custom_minimum_size.y = 22
+	_progress.custom_minimum_size.y = 34
 	_progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	column.add_child(_progress)
 
@@ -247,36 +243,30 @@ func _process(delta: float) -> void:
 		var ready := Save.coins >= Save.egg_price()
 		_egg.rotation = sin(_time * 14.0) * 0.07 * maxf(0.0, sin(_time * 1.6) - 0.55) * 2.0 if ready else 0.0
 		_egg.modulate = Color.WHITE if ready else Color(0.86, 0.90, 0.95)
-	var waiting := Save.rewards()
-	_badge.visible = waiting > 0
-	_badge.text = str(waiting)
-	if not _daily.button_pressed:
-		_daily.rotation = sin(_time * 13.0) * 0.12 * maxf(0.0, sin(_time * 1.9) - 0.5) * 2.0 if waiting > 0 else 0.0
+	_next_look -= delta
+	if _next_look <= 0.0:
+		_next_look = 0.25
+		_look_for_news()
+
+
+func _look_for_news() -> void:
+	var sound := _time > 1.0  # those that have been waiting already come without a word
+	Ice.show_badge(_badge, Save.rewards() > 0, sound)
+	Ice.show_badge(_album_badge, Save.album_news(), sound)
+	Ice.show_badge(_house_badge, _calm and Save.house_news(), sound)
+	Ice.show_badge(_games_badge, Save.games_news(), sound)
 
 
 ## What the egg costs: a coin and a number, or a present.
 func _refresh_price() -> void:
 	if _price:
 		_price.queue_free()
-	_price = PanelContainer.new()
-	_price.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var tag := (_name_box.get_theme_stylebox("panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
-	for side: Side in [SIDE_LEFT, SIDE_RIGHT]:
-		tag.set_content_margin(side, 16.0)
-	for side: Side in [SIDE_TOP, SIDE_BOTTOM]:
-		tag.set_content_margin(side, 2.0)
-	_price.add_theme_stylebox_override("panel", tag)
-	var line := HBoxContainer.new()
-	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_price.add_child(line)
-	var free := Save.egg_price() == 0
-	line.add_child(picture_of(load("res://assets/icons/gift.svg") if free else load(ART % "coin"), 44))
-	if not free:
-		var number := Label.new()
-		number.text = str(Save.egg_price())
-		number.add_theme_font_override("font", load("res://ui/fonts/baloo2_800.ttf"))
-		number.add_theme_font_size_override("font_size", 38)
-		line.add_child(number)
+	if Save.egg_price() > 0:
+		_price = Ice.price(Save.egg_price(), Save.coins >= Save.egg_price(), 38)
+	else:
+		_price = PanelContainer.new()
+		_price.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_price.add_child(picture_of(load("res://assets/icons/gift.svg"), 44))
 	_egg.add_child(_price)
 	_price.reset_size()
 	_price.position = Vector2((_egg.size.x - _price.size.x) / 2.0, _egg.size.y - _price.size.y * 0.86)
@@ -320,8 +310,7 @@ func set_care(who: Resident) -> void:
 	_name_box.visible = who != null
 	_egg.visible = who == null
 	_album.visible = who == null
-	_slide.visible = who == null
-	_battle.visible = who == null
+	_games.visible = who == null
 	_shop.visible = who == null
 	_daily.visible = who == null
 	_map.visible = who == null
@@ -331,7 +320,7 @@ func set_care(who: Resident) -> void:
 	_wear.visible = who != null and Save.things.any(func(id: String) -> bool: return Catalog.THINGS[id].kind == "wear")
 	open_wardrobe(false)
 	_refresh_price()
-	_back.texture_normal = load(ART % ("button_back" if who else "button_home"))
+	_back.texture_normal = load(ART % ("button_back" if who else "button_igloo"))
 	if who:
 		_name.text = "NAME_" + who.species.to_upper()
 		refresh_love(who)
@@ -366,21 +355,15 @@ func _fill_wardrobe() -> void:
 		var on := id in Save.worn(_dressing)
 		var card := Button.new()
 		card.name = id
-		card.custom_minimum_size = Vector2(136, 136)
+		card.custom_minimum_size = Vector2(140, 142)
 		card.mouse_filter = Control.MOUSE_FILTER_PASS
-		var look := StyleBoxFlat.new()
-		look.bg_color = Color("#fff3d6") if on else Color("#eaf7ff")
-		look.set_corner_radius_all(30)
-		look.set_border_width_all(7)
-		look.border_color = Color("#ffb52e") if on else Color("#8fc4e6")
-		for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
-			card.add_theme_stylebox_override(state, look)
+		Ice.card(card, Color("#ffeec2") if on else Ice.PAPER, Ice.ORANGE if on else Color.TRANSPARENT, on)
 		var picture := picture_of(load(ART % ("thing_" + id)), 100)
-		picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
+		picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 22)
 		card.add_child(picture)
 		if on:
 			var tick := picture_of(load("res://assets/icons/check.svg"), 44)
-			tick.position = Vector2(88, 4)
+			tick.position = Vector2(92, 10)
 			card.add_child(tick)
 		card.pressed.connect(func() -> void:
 			wear_chosen.emit(id)
@@ -450,7 +433,7 @@ func hide_tool() -> void:
 
 ## During the egg show there is nothing on the screen but the show.
 func set_show(on: bool) -> void:
-	for part: Control in [_row, _gear, _back, _egg, _album, _slide, _battle, _shop, _daily, _map]:
+	for part: Control in [_row, _gear, _back, _egg, _album, _games, _shop, _daily, _map]:
 		part.visible = not on
 	_wear.hide()
 	_wardrobe.hide()
@@ -473,6 +456,12 @@ func show_arrows(left: bool, right: bool) -> void:
 func too_poor() -> void:
 	Sounds.play(self, "quack_2", -8.0, 0.8)
 	_coin_bar.shake()
+
+
+## All white, and it stays so: another scene comes.
+func flash_in(time: float) -> void:
+	_flash.color = Color(1, 1, 1, 0)
+	_flash.create_tween().tween_property(_flash, "color:a", 1.0, time)
 
 
 func flash(color: Color, time := 0.5) -> void:
@@ -620,7 +609,17 @@ func coins_from(at: Vector2, count: int) -> void:
 
 
 func _open_options() -> void:
-	_window = (load(Game.OPTIONS) as PackedScene).instantiate()
+	var options: OptionsScreen = (load(Game.OPTIONS) as PackedScene).instantiate()
+	options.menu = true
+	options.menu_pressed.connect(menu_pressed.emit)
+	_window = options
+	_root.add_child(_window)
+
+
+func _open_games() -> void:
+	var games := GamesWindow.new()
+	games.chosen.connect(game_chosen.emit)
+	_window = games
 	_root.add_child(_window)
 
 

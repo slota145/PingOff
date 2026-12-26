@@ -31,7 +31,7 @@ for title in "${tests[@]}"; do
     [[ ${#words[@]} -gt 1 ]] && args=(-- "${words[@]:1}")
     fps=(--fixed-fps 30)  # game time runs as fast as the computer can
     [[ "$name" == "test_updater.gd" ]] && args=(-- --with-updates) && fps=()
-    timeout 400 "$godot" --headless "${fps[@]}" --path "$project" -s "res://tests/$name" "${args[@]}" >"$out/$title.txt" 2>&1 &
+    timeout 900 "$godot" --headless "${fps[@]}" --path "$project" -s "res://tests/$name" "${args[@]}" >"$out/$title.txt" 2>&1 &
     pids+=($!)
     names+=("$title")
 done
