@@ -124,6 +124,8 @@ func take_out(id: String) -> String:
 	var kind: String = Catalog.THINGS[id].kind
 	if kind == "wear" or not id in things:
 		return ""
+	if not id in away_things:
+		away_things.append(id)
 	var before := out_things(kind)
 	away_things.erase(id)
 	things.erase(id)

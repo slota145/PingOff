@@ -365,6 +365,14 @@ func leave(who: Resident) -> void:
 		who.away = false})
 
 
+## A fish for throwing: bigger than real, and turned so that it is seen from the side.
+func herring() -> Node3D:
+	var fish := load_model("herring")
+	fish.scale = Vector3.ONE * 1.5
+	fish.rotation.y = PI / 2.0
+	return fish
+
+
 ## Something flies in an arc from one point to another, then done is called and it is gone.
 func fling(thing: Node3D, from: Vector3, to: Vector3, high: float, seconds: float, turns: float, done: Callable) -> void:
 	thing.position = from

@@ -60,10 +60,10 @@ func _throw(count: int, hurry: bool) -> void:
 		who.steps.append({"trick": ["hop", "dance", "flap"].pick_random()})
 		let_go(who)
 	if guests.is_empty():  # nobody there: it leaps back in
-		fling(load_model("herring"), home + Vector3(0, 0.5, 0), home + Vector3(0, 0.5, 0), 1.4, 1.0, 1.0, func() -> void: pass)
+		fling(herring(), home + Vector3(0, 0.5, 0), home + Vector3(0, 0.5, 0), 1.4, 1.0, 1.0, func() -> void: pass)
 
 
 func _leap(who: Resident, i: int) -> void:
 	Sounds.play(self, "splash", -14.0, 1.5 + i * 0.15)
 	var to := who.position + Vector3(sin(who.rotation.y) * 0.3, who.tall() * 0.78, cos(who.rotation.y) * 0.3)
-	fling(load_model("herring"), home + Vector3(0, 0.5, 0), to, 1.3, 0.9, 1.0, func() -> void: Sounds.play(decor, "munch", -8.0, 1.0 + i * 0.1))
+	fling(herring(), home + Vector3(0, 0.5, 0), to, 1.3, 0.9, 1.0, func() -> void: Sounds.play(decor, "munch", -8.0, 1.0 + i * 0.1))

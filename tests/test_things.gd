@@ -142,7 +142,7 @@ func _everything(catalog: GDScript) -> void:
 	change_scene_to_file(game.ENCLOSURE)
 	await wait_frames(10)
 	var bay := current_scene
-	check(bay.pets.size() == 8 and not bay.minis[0].clothes.is_empty(), "eight animals, and the tiny one dressed like the big one")
+	check(bay.pets.size() == mini(14, catalog.things("pet").size()) and not bay.minis[0].clothes.is_empty(), "as many animals as fit, and the tiny one dressed like the big one")
 	for i in 60:
 		await wait_frames(30)
 		if i % 10 == 5:

@@ -79,7 +79,7 @@ func _surprise(box: int) -> void:
 		"jack":
 			_jack(box)
 		"herring":
-			var fish := load_model("herring")
+			var fish := herring()
 			var guests := decor.friends(home, 1, 9.0)
 			var to := home + Vector3(1.6, 0, 1.0)
 			if not guests.is_empty():

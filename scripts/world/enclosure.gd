@@ -197,7 +197,9 @@ func refresh_pets(fresh := "") -> void:
 	for pet: Pet in pets.duplicate():
 		if not pet.id in here:
 			_pet_away(pet)
-	for id in here:
+	for id in Save.owned("pet"):
+		if not id in here:
+			continue
 		if _pets_away.has(id):  # back from its rest
 			var pet := _pets_away[id]
 			_pets_away.erase(id)
