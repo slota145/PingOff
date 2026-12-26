@@ -93,6 +93,10 @@ Liczby są w `scripts/core/catalog.gd` i łatwo je zmienić.
   Po 20 jajkach jest zwykle około 17 pingwinów, a cały album to około 220 jajek.
 - Powtórka nie daje monet, tylko zbliża pingwina do śnieżnych gwiazdek (niżej).
 - W zatoce mieści się 8 pingwinów (po powiększeniu 11 i 14), reszta śpi w igloo. Zamienia się je w albumie.
+- **Śnieżna bitwa (zatwierdzona przez autora):** drużyny 3 na 3 rzucają śnieżkami na małej arenie, runda trwa około 90 sekund. Zbiera się
+  rybki z przerębla, wygrywa drużyna, która pierwsza ma 10. Trafiony pingwin zamienia się na chwilę w bałwanka i gubi rybki. Gatunki
+  rzucają różnie, a superatakiem jest popisowy numer. Monety są za każdą rundę, także przegraną. Tylko własne pomysły i grafiki, nic z cudzych
+  gier. Bez gry z obcymi przez internet.
 - **Lodowy domek (następny po rzeczach z jajek):** stuknięcie igloo wpuszcza do środka. Pokoje dokupuje się za monety (salon z sypialnią, kuchnia,
   łazienka, pokój zabaw), meble gracz ustawia sam, a mieszkają tam i używają ich pingwiny, które nie są akurat w zatoce.
 
