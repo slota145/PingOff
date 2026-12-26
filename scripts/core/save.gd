@@ -39,8 +39,8 @@ var toys: Array[String] = []
 var powers: Dictionary[String, int] = {}
 ## Things from the daily treasures.
 var finds: Array[String] = []
-## The snowball battle: cups (won rounds), rounds played, how good the opponents are, and has the hand shown how to play?
-var battle: Dictionary = {"cups": 0, "rounds": 0, "level": 0.0, "seen": false}
+## The snowball battle, see _known_battle().
+var battle: Dictionary = _known_battle(null)
 ## Today: {day, tasks: [{kind, goal, done, taken}], bonus (taken), treasure (dug out)}.
 var daily: Dictionary = {}
 
@@ -67,7 +67,7 @@ func add_love(species: String) -> void:
 
 ## The first egg is a present.
 func egg_price() -> int:
-	return 0 if eggs == 0 else Catalog.PRICE
+	return 0 if eggs == 0 or battle.gifts > 0 else Catalog.PRICE  # or a present from the cup road
 
 
 ## Pays for an egg, draws the penguin and saves at once: nothing is lost when the game is closed during the show.
@@ -76,6 +76,8 @@ func buy_egg() -> Dictionary:
 	if coins < egg_price():
 		return {}
 	coins -= egg_price()
+	if eggs > 0 and battle.gifts > 0:
+		battle.gifts -= 1
 	var thing := Catalog.roll_thing(things, plain, eggs)
 	if thing != "":
 		eggs += 1
@@ -285,21 +287,148 @@ func load_game() -> void:
 
 # --- the snowball battle ---
 
-## A round is over: a cup, and opponents a bit better or easier next time.
-func battle_over(won: bool) -> void:
-	battle.rounds += 1
-	battle.cups += int(won)
-	battle.level = next_level(battle.level, won)
+## battle = {cups: won rounds, never taken away; rounds; level: how good opponents are; seen: the hand has shown how to play; road: rewards taken;
+## gifts: free eggs; look: the funny snowball chosen; penguins: {species: [rounds, wins, level]}; day: {day, who, left}}.
+static func _known_battle(saved: Variant) -> Dictionary:
+	var data: Dictionary = saved if saved is Dictionary else {}
+	var out_ := {"level": clampf(_number(data.get("level")), 0.0, Catalog.BATTLE_LEVELS), "seen": data.get("seen") is bool and data.seen, "look": "", "penguins": {}, "day": {}}
+	for what: String in ["cups", "rounds", "road", "gifts"]:
+		out_[what] = maxi(0, int(_number(data.get(what))))
+	var some: Variant = data.get("penguins")
+	if some is Dictionary:
+		for species: Variant in some:
+			var one: Variant = some[species]
+			if species is String and Catalog.THROWS.has(species) and one is Array and (one as Array).size() == 3:
+				out_.penguins[species] = [maxi(0, int(_number(one[0]))), maxi(0, int(_number(one[1]))), clampi(int(_number(one[2])), 1, Catalog.BATTLE_UPGRADES.size() + 1)]
+	while out_.road > 0 and int(Catalog.battle_step(out_.road - 1).cups) > int(out_.cups):
+		out_.road -= 1
+	if data.get("look") is String and data.look in _looks_until(out_.road):
+		out_.look = data.look
+	var day: Variant = data.get("day")
+	if day is Dictionary and day.get("day") is String and day.get("who") is String and Catalog.THROWS.has(day.who):
+		out_.day = {"day": day.day, "who": day.who, "left": clampi(int(_number(day.get("left"))), 0, Catalog.BATTLE_DAY)}
+	return out_
 
 
+static func _number(value: Variant) -> float:
+	return float(value) if (value is float or value is int) and is_finite(value) else 0.0
+
+
+## Opponents a bit better or easier next time.
 static func next_level(level: float, won: bool) -> float:
 	return clampf(level + (0.6 if won else -1.2), 0.0, Catalog.BATTLE_LEVELS)
 
 
-static func _known_battle(saved: Variant) -> Dictionary:
-	var data: Dictionary = saved if saved is Dictionary else {}
-	return {"cups": maxi(0, int(data.get("cups", 0))), "rounds": maxi(0, int(data.get("rounds", 0))),
-		"level": clampf(float(data.get("level", 0.0)), 0.0, Catalog.BATTLE_LEVELS), "seen": data.get("seen", false) == true}
+## [rounds, wins, level] of a penguin.
+func battle_of(species: String) -> Array:
+	return battle.penguins.get(species, [0, 0, 1])
+
+
+## 0 = none, 1 bronze, 2 silver, 3 gold.
+func battle_medal(species: String) -> int:
+	return Catalog.BATTLE_MEDALS.filter(func(needed: int) -> bool: return int(battle_of(species)[1]) >= needed).size()
+
+
+## Penguins that have finished a round.
+func battle_tried() -> int:
+	return battle.penguins.keys().filter(func(species: String) -> bool: return int(battle.penguins[species][0]) > 0).size()
+
+
+## Price of the next battle level; 0 = it has all of them.
+func battle_price(species: String) -> int:
+	var level: int = battle_of(species)[2]
+	return Catalog.BATTLE_UPGRADES[level - 1] if level <= Catalog.BATTLE_UPGRADES.size() else 0
+
+
+func buy_battle_level(species: String) -> bool:
+	var price := battle_price(species)
+	if price == 0 or coins < price or not species in penguins:
+		return false
+	var one := battle_of(species).duplicate()
+	one[2] = int(one[2]) + 1
+	battle.penguins[species] = one
+	add_coins(-price)
+	save_game()
+	return true
+
+
+## Who is the penguin of the day, and how many double rounds are left: {day, who, left}.
+func battle_day(day := date()) -> Dictionary:
+	if battle.day.get("day", "") != day or not battle.day.who in penguins:
+		var choice := penguins.filter(func(species: String) -> bool: return species != battle.day.get("who", ""))
+		battle.day = {"day": day, "who": choice.pick_random(), "left": Catalog.BATTLE_DAY}
+	return battle.day
+
+
+## A finished round: coins, a cup, medals; saved at once. fish = caught by the player.
+## Returns {coins: all, fish, first: for a new penguin, double, medal: a new one (0 = none), cup}.
+func battle_over(species: String, won: bool, fish: int) -> Dictionary:
+	var day := battle_day()
+	var medal := battle_medal(species)
+	var one := battle_of(species).duplicate()
+	var first := int(one[0]) == 0
+	one[0] = int(one[0]) + 1
+	one[1] = int(one[1]) + int(won)
+	battle.penguins[species] = one
+	battle.rounds += 1
+	battle.cups += int(won)
+	battle.level = next_level(battle.level, won)
+	var count := Catalog.BATTLE_COINS[0 if won else 1] + mini(fish, Catalog.BATTLE_FISH)
+	var double: bool = day.who == species and int(day.left) > 0
+	if double:
+		day.left = int(day.left) - 1
+		count *= 2
+	if first:
+		count += Catalog.BATTLE_FIRST
+	ride = 0
+	add_coins(count)
+	save_game()
+	return {"coins": count, "fish": fish, "first": first, "double": double, "medal": battle_medal(species) if battle_medal(species) > medal else 0, "cup": won}
+
+
+## The next reward of the cup road: the step from Catalog plus {ready}.
+func road_next() -> Dictionary:
+	var step := Catalog.battle_step(battle.road).duplicate()
+	step["ready"] = int(battle.cups) >= int(step.cups)
+	return step
+
+
+## Takes the next reward when it is ready; saved at once. Empty = not yet.
+func road_take() -> Dictionary:
+	var step := road_next()
+	if not step.ready:
+		return {}
+	battle.road += 1
+	if step.has("egg"):
+		battle.gifts += 1
+	if step.has("look"):
+		battle.look = step.look
+	if step.has("coins"):
+		add_coins(step.coins)
+	save_game()
+	return step
+
+
+## Funny snowballs from the road.
+static func _looks_until(road: int) -> Array[String]:
+	var out_: Array[String] = []
+	for i in mini(road, Catalog.BATTLE_ROAD.size()):
+		if Catalog.BATTLE_ROAD[i].has("look"):
+			out_.append(Catalog.BATTLE_ROAD[i].look)
+	return out_
+
+
+func battle_looks() -> Array[String]:
+	return _looks_until(battle.road)
+
+
+## Arenas opened by the road, only those whose model is in the game.
+func battle_arenas() -> Array[int]:
+	var out_: Array[int] = [1]
+	for i in mini(battle.road, Catalog.BATTLE_ROAD.size()):
+		if Catalog.BATTLE_ROAD[i].has("arena") and int(Catalog.BATTLE_ROAD[i].arena) in BattleArena.numbers():
+			out_.append(Catalog.BATTLE_ROAD[i].arena)
+	return out_
 
 
 # --- every day something new ---

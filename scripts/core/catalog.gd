@@ -288,8 +288,31 @@ const BATTLE_FISH := 10
 const BATTLE_LEVELS := 12.0
 ## How well the friends play.
 const BATTLE_FRIENDS := 0.4
+## Prices of the battle levels 2..5 of a penguin: snowballs come faster, one more heart, a bigger star, its own colours (BattleFighter).
+const BATTLE_UPGRADES: Array[int] = [30, 60, 100, 150]
+## Rounds won with a penguin for its bronze, silver and gold medal.
+const BATTLE_MEDALS: Array[int] = [1, 3, 7]
+## Coins for the first round ever finished with a penguin.
+const BATTLE_FIRST := 20
+## So many rounds a day the penguin of the day brings twice as many coins.
+const BATTLE_DAY := 3
+## The cup road: rewards for won rounds. arena = opens an arena, look = a funny snowball (BattleMeshes), egg = a free egg, coins.
+const BATTLE_ROAD: Array[Dictionary] = [
+	{"cups": 1, "coins": 20}, {"cups": 3, "look": "melon"}, {"cups": 6, "egg": 1}, {"cups": 10, "arena": 2}, {"cups": 15, "look": "rainbow"},
+	{"cups": 21, "arena": 3}, {"cups": 28, "egg": 1}, {"cups": 36, "look": "icefish"}, {"cups": 45, "coins": 100}, {"cups": 55, "egg": 1},
+	{"cups": 66, "look": "gold"}, {"cups": 78, "coins": 150}, {"cups": 91, "look": "star"}, {"cups": 105, "egg": 1},
+]
+## And then forever: coins every so many cups.
+const BATTLE_MORE: Dictionary[String, int] = {"every": 15, "coins": 60}
 
 
 ## How well opponents play at a level, 0..1.
 static func battle_skill(level: float) -> float:
 	return lerpf(0.05, 0.85, clampf(level / BATTLE_LEVELS, 0.0, 1.0))
+
+
+## The step of the cup road with this number; the road never ends.
+static func battle_step(number: int) -> Dictionary:
+	if number < BATTLE_ROAD.size():
+		return BATTLE_ROAD[number]
+	return {"cups": int(BATTLE_ROAD[-1].cups) + (number - BATTLE_ROAD.size() + 1) * BATTLE_MORE.every, "coins": BATTLE_MORE.coins}

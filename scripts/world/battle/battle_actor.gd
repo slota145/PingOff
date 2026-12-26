@@ -1,0 +1,219 @@
+class_name BattleActor
+extends Node3D
+## A penguin of the battle as one sees it: a ring in the colour of the team, a body that leans into the run, throws, and turns into a snowman.
+
+## All penguins are about so high in the battle: nobody is hard to hit or to see.
+const TALL := 1.42
+
+var fighter: BattleFighter
+var penguin: Penguin
+var is_player := false
+var _size := 1.0
+var _ring: MeshInstance3D
+var _arrow: MeshInstance3D
+var _shadow: MeshInstance3D
+var _snowman: Node3D
+var _head: Node3D
+var _arms: Array[Node3D] = []
+var _shield: MeshInstance3D
+var _ice: MeshInstance3D
+var _mop: Node3D
+var _snow_age := -1.0
+var _last := Vector2.ZERO
+var _squash := 0.0
+var _squash_speed := 0.0
+var _yaw := 0.0
+var _time := randf() * 9.0
+var _aimed := 0.0
+var _turning := 0.0
+
+
+func setup(who: BattleFighter, clothes: Array, stars: int, player: bool) -> void:
+	fighter = who
+	is_player = player
+	penguin = Penguin.new()
+	penguin.species = who.species
+	penguin.playful = false
+	penguin.pitch = Catalog.PITCH[who.species]
+	penguin.snow = 0 if stars < 2 else stars
+	_size = TALL / (float(Penguin.SHAPES[who.species]["head_z"]) + float(Penguin.SHAPES[who.species]["head"]))
+	penguin.scale = Vector3.ONE * _size
+	add_child(penguin)
+	Wear.dress(penguin, clothes)
+	BattleModel.dress(penguin, "blue" if who.team == 0 else "orange", who.team == 1)
+	var color := BattleFlying.TEAM[who.team]
+	_shadow = _flat(BattleMeshes.disc(0.0, 0.5, 20), Color(0.16, 0.28, 0.50, 0.40), 0.58, 0.035)
+	_ring = _flat(BattleMeshes.disc(0.70 if player else 0.76, 0.09, 32), color, 0.80 if player else 0.68, 0.04)
+	if player:
+		_arrow = _flat(_arrow_mesh(), Color("#ffffff").lerp(color, 0.25), 1.0, 0.045)
+	_snowman = BattleModel.make("snowman")
+	_snowman.hide()
+	add_child(_snowman)
+	_head = _snowman.find_child("Head") as Node3D
+	_arms.assign([_snowman.find_child("ArmL"), _snowman.find_child("ArmR")])
+	var scarf := _snowman.find_child("Scarf") as MeshInstance3D
+	var cloth := (scarf.mesh.surface_get_material(0) as StandardMaterial3D).duplicate() as StandardMaterial3D
+	cloth.albedo_color = color
+	scarf.material_override = cloth
+	_shield = _bubble(Color(0.55, 0.85, 1.0, 0.30), 0.95)
+	_ice = MeshInstance3D.new()
+	var cube := BoxMesh.new()
+	cube.size = Vector3(1.15, 1.55, 1.15)
+	cube.material = BattleMeshes.film(Color(0.60, 0.88, 1.0, 0.55), 1)
+	(cube.material as StandardMaterial3D).shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	(cube.material as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_BACK
+	_ice.mesh = cube
+	_ice.position.y = 0.78
+	_ice.hide()
+	add_child(_ice)
+	_last = who.at
+	_yaw = atan2(who.facing.x, who.facing.y)
+	position = Vector3(who.at.x, 0, who.at.y)
+	penguin.rotation.y = _yaw
+
+
+func _flat(mesh: Mesh, color: Color, wide: float, high: float) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = BattleMeshes.film(color)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.scale = Vector3(wide, 1, wide)
+	node.position.y = high
+	add_child(node)
+	return node
+
+
+static func _arrow_mesh() -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for at: Vector3 in [Vector3(-0.24, 0, 0.86), Vector3(0.24, 0, 0.86), Vector3(0, 0, 1.18)]:
+		tool.set_color(Color.WHITE)
+		tool.set_normal(Vector3.UP)
+		tool.add_vertex(at)
+	return tool.commit()
+
+
+func _bubble(color: Color, wide: float) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	var ball := SphereMesh.new()
+	ball.radius = wide
+	ball.height = wide * 2.0
+	ball.radial_segments = 20
+	ball.rings = 10
+	ball.material = BattleMeshes.film(color, 1)
+	(ball.material as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_BACK
+	(ball.material as StandardMaterial3D).rim_enabled = true
+	node.mesh = ball
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.position.y = 0.75
+	node.hide()
+	add_child(node)
+	return node
+
+
+## moved = false: the round stands still (before the whistle, after the end).
+func move(delta: float, moving: bool) -> void:
+	_time += delta
+	var jump := fighter.at.distance_squared_to(_last) > 4.0  # back at the base
+	var went := 0.0 if jump else fighter.at.distance_to(_last)
+	_last = fighter.at
+	position = Vector3(fighter.at.x, 0, fighter.at.y)
+	_snow(delta)
+	var shown := fighter.visible or fighter.team == 0
+	if visible != shown:
+		visible = shown
+		penguin.unseen = not shown
+	if not fighter.playing():
+		penguin.waddle = 0.0
+		return
+	# the squash is a spring: thrown, hit, landed
+	_squash_speed += (-_squash * 420.0 - _squash_speed * 19.0) * delta
+	_squash = clampf(_squash + _squash_speed * delta, -0.35, 0.35)
+	penguin.scale = Vector3(1.0 - _squash * 0.6, 1.0 + _squash, 1.0 - _squash * 0.6) * _size
+	if not moving:
+		penguin.waddle = move_toward(penguin.waddle, 0.0, delta * 6.0)
+		return
+	var sliding := fighter.dash > 0.0 and not fighter.dash_block.has("clean")
+	var stance := "belly" if sliding else "stand"
+	if penguin.stance != stance:
+		penguin.stance = stance
+	penguin.position.y = 0.0
+	penguin.walked += went / _size
+	var speed := went / maxf(delta, 0.001)
+	penguin.waddle = move_toward(penguin.waddle, 1.0 if speed > 0.5 and not sliding else 0.0, delta * 9.0)
+	var to := atan2(fighter.facing.x, fighter.facing.y)
+	_aimed = maxf(0.0, _aimed - delta)
+	_yaw = lerp_angle(_yaw, to, 1.0 - exp(-(40.0 if _aimed > 0.0 else 16.0) * delta))
+	_turning = move_toward(_turning, 1.0 if fighter.dash > 0.0 and fighter.dash_block.has("clean") else 0.0, delta * 5.0)
+	penguin.rotation.y = _yaw + (_time * 11.0 if _turning > 0.0 else 0.0)  # the waltz with the mop
+	penguin.lean.x = lerpf(penguin.lean.x, clampf(speed * 0.03, 0.0, 0.16) if not sliding else 0.0, 1.0 - exp(-10.0 * delta))
+	if fighter.hidden > 0.0:
+		penguin.visible = fmod(_time, 0.16) < 0.10  # flickers: only its own team sees it
+	elif not penguin.visible:
+		penguin.show()
+	_ice.visible = fighter.frozen > 0.0
+	if _ice.visible:
+		_ice.position.x = 0.03 * sin(_time * 40.0) if fighter.frozen < 0.5 else 0.0
+	var safe := fighter.safe > 0.0 and (fighter.safe > 0.6 or fmod(_time, 0.2) < 0.12)
+	_shield.visible = safe
+	if safe:
+		_shield.scale = Vector3.ONE * (1.0 + 0.03 * sin(_time * 7.0))
+	if is_player:
+		_ring.scale = Vector3.ONE * (0.80 + 0.04 * sin(_time * 5.0))
+		_arrow.rotation.y = to
+	penguin.eyes = "happy" if fighter.show >= 0.0 and fighter.show_star else "open"
+
+
+func thrown(strong := 1.0) -> void:
+	_aimed = 0.3
+	_squash_speed = -5.5 * strong
+	BattleMoves.play(penguin, "throw_l" if fighter.style == "mop" else "throw")
+
+
+func hit(damage: float) -> void:
+	_squash_speed = -3.0 - 2.2 * minf(damage, 3.0)
+	if not penguin.busy:
+		BattleMoves.play(penguin, "ouch")
+
+
+func star() -> void:
+	_squash_speed = 6.0
+	penguin.trick("signature")
+
+
+func become_snowman() -> void:
+	_snow_age = 0.0
+	_ice.hide()
+	_shield.hide()
+	penguin.calm()
+	penguin.hide()
+	penguin.stance = "stand"
+	_snowman.show()
+	_ring.show()
+
+
+## Out of the snow, at home again.
+func wake() -> void:
+	_snow_age = -1.0
+	_snowman.hide()
+	penguin.show()
+	_last = fighter.at
+	position = Vector3(fighter.at.x, 0, fighter.at.y)
+	_yaw = atan2(fighter.facing.x, fighter.facing.y)
+	_squash = -0.3
+	BattleMoves.play(penguin, "ouch")
+
+
+func _snow(delta: float) -> void:
+	if _snow_age < 0.0:
+		return
+	_snow_age += delta
+	var t := minf(1.0, _snow_age / 0.45)
+	var grown := 1.0 - pow(2.0, -9.0 * t) * cos(t * TAU * 1.6)
+	_snowman.scale = Vector3(1.0 / sqrt(maxf(grown, 0.3)), maxf(grown, 0.05), 1.0 / sqrt(maxf(grown, 0.3)))
+	var left := fighter.snowman
+	var shake := smoothstep(1.0, 0.0, left)  # it wakes up inside
+	_snowman.rotation = Vector3(0, 0.25 * sin(_snow_age * 1.7), 0.14 * shake * sin(_snow_age * 38.0))
+	_head.rotation = Vector3(0.08 * sin(_snow_age * 3.1), 0.7 * sin(_snow_age * 2.3), 0.12 * sin(_snow_age * 4.0))
+	for i in 2:
+		_arms[i].rotation.z = (0.35 + 0.35 * shake) * sin(_snow_age * (7.0 + 14.0 * shake) + i * 1.3)

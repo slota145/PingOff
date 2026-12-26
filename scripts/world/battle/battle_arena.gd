@@ -5,8 +5,6 @@ extends RefCounted
 
 const FILE := "res://assets/models/battle/arena_%d.json"
 const MODEL := "res://assets/models/battle/arena_%d.glb"
-## Used until the model is there.
-const STAND_IN := "res://assets/models/battle/stand_in.json"
 const CELL := 0.5
 
 class Wall:
@@ -73,9 +71,9 @@ static func numbers() -> Array[int]:
 	return out
 
 
-## 0 = the stand-in.
-func _init(number := 0) -> void:
-	var file := FILE % number if number > 0 else STAND_IN
+## number = which arena.
+func _init(number := 1) -> void:
+	var file := FILE % number
 	data = JSON.parse_string(FileAccess.get_file_as_string(file))
 	var box := Rect2(_point(data.edge[0]), Vector2.ZERO)
 	for at: Array in data.edge:
