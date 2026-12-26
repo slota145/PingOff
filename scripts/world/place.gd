@@ -65,6 +65,7 @@ func _process(delta: float) -> void:
 	_model.visible = far < 30.0
 	for player in _loops:
 		player.volume_db = _loops[player] - maxf(0.0, far - 7.0) * 3.0
+		player.stream_paused = far > 20.0
 	if seen:
 		_time += delta
 		_live(delta)
