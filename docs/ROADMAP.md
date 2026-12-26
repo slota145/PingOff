@@ -31,9 +31,8 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
 ## M3 – Stado i zagroda
 
 - [x] Sklep, pięć zabawek i dwa powiększenia zatoki (wersja 0.6.0)
-- [ ] Pingwiny zamówione przez autora (prompty 14a–14d): Olek z telefonem, bogacz, z zezem, robot, arbuzowy, alchemik,
-  cząsteczkowy, mopsik, biedny, ze śmigiełkiem, husky Kyubi, Ola z mopem
-- [ ] Potem ewentualnie propozycje z promptów 13a–13d
+- [x] 22 nowe pingwiny według arkuszy autora (0.7.0, prompty 13a–13d i 14a–14d)
+- [ ] Cząsteczek i Mopsik: czekają na arkusz (prompt 14c)
 - [ ] Charaktery, więcej wspólnych wygłupów
 - [ ] Próba na telefonie: płynność przy 14 pingwinach
 
@@ -42,6 +41,22 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
 - [x] Zjazd na brzuchu (wersja 0.4.0, według `docs/references/slide.jpg`)
 - [x] Zjazd bez końca, sterowany przeciąganiem, z rosnącą trudnością (wersja 0.5.0)
 - [x] Modele pingwinów według arkuszy autora (0.4.0, arkusze w `docs/references/`)
+
+## Po pierwszym graniu (życzenia młodego i autora)
+
+- [x] Umyty i uczesany pingwin zostaje czysty i gładki, rybkę przeciąga się z przycisku (0.7.0)
+- [ ] **0.8.0 Moce na zjeździe:** magnes na monety, turbo rozbijające przeszkody, przerębel z bezpiecznym płynięciem pod wodą.
+  Zbiera się je po drodze, a w sklepie za monety ulepsza (działają dłużej)
+- [ ] **0.9.0 Wielka wyspa:** 20 powiększeń z rosnącą ceną, każde z czymś nowym do oglądania
+- [ ] **0.10.0 Lodowy dom:** wielkie igloo, do którego się wchodzi; meble za monety, gracz sam je ustawia, a pingwiny ich używają
+
+Pomysły Claude'a, do decyzji autora:
+
+- [ ] Pingwinopedia: album zdjęć śmiesznych scenek do złapania aparatem
+- [ ] Zadania dnia: trzy obrazkowe, z nagrodą
+- [ ] Czapki i ubranka dla każdego pingwina
+- [ ] Skarby na wyspie: codziennie coś wystaje ze śniegu do odkopania
+- [ ] Pisklę, które rośnie dzięki opiece
 
 ## Później
 

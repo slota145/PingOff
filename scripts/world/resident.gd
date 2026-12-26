@@ -13,6 +13,9 @@ extends Penguin
 
 signal bored(who: Resident)
 
+## For so many seconds after a care the penguin stays clean, tidy and full, and does not ask for the same again.
+const CONTENT := 240.0
+
 ## Bubbles disappear while the player looks after one penguin.
 static var wishes_shown := true
 
@@ -22,6 +25,8 @@ var held := false
 ## Wish shown in the bubble: hand, sponge, brush, fish or nothing.
 var wish := ""
 var bubble: Sprite3D
+## When it was looked after with each tool (seconds of the running game).
+var cared: Dictionary[String, float] = {}
 ## In the water, on the slide or climbing: not a moment for wishes and pranks.
 var away := false
 ## Something it holds in the beak: gone when it has to do something else.
@@ -79,6 +84,11 @@ func stop() -> void:
 	lean = Vector2.ZERO
 	stance = "stand"
 	eyes = "open"
+
+
+## Whether it is dirty, ruffled or hungry (the name of the tool that helps).
+func needs(care: String) -> bool:
+	return wish == care or Time.get_ticks_msec() / 1000.0 - cared.get(care, -INF) > CONTENT
 
 
 func swimming() -> bool:

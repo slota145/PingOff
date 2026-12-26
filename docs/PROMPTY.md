@@ -136,7 +136,8 @@ Character turnaround sheet for 3D modeling, square 1:1, a clean 3x3 grid. Three 
 Character turnaround sheet for 3D modeling, square 1:1, a clean 3x3 grid. Three different cute cartoon penguins from the same mobile game, one per row; every row shows the same penguin in front view, side view and back view. Row 1: a legendary golden penguin, elegant and slender, made of polished warm gold with a lighter gold belly, a small laurel wreath and sparkling amber eyes. Row 2: a legendary lava penguin, stocky, dark volcanic rock body with glowing orange cracks, a small flame-shaped crest on the head and a warm glowing belly. Row 3: the rarest one, a majestic but funny dragon penguin, large and round, deep emerald back, small golden horns, tiny dragon wings behind the flippers, golden belly plates and a curled tail with a golden tip. Match the character style, proportions of the eyes and rendering of the attached image exactly. Big heads, large expressive eyes, short beaks, big orange feet, simple smooth rounded toy-like shapes, flat clean colors, no fur detail. Clearly different body shapes and heights. All clothes and props must be clearly visible from the side and the back. Neutral standing pose, wings held slightly away from the body, feet flat, beak closed. Orthographic views without perspective distortion, all feet on the same ground line in each row, no overlapping, even neutral lighting, plain light grey background. Original designs. No text, no labels, no numbers, no watermark.
 ```
 
-Prompty 14a–14d: pingwiny zamówione przez autora, **robimy je przed 13a–13d**. Załącz arkusz `docs/references/penguins_1.jpg`.
+Prompty 14a–14d: pingwiny zamówione przez autora, zrobione w wersji 0.7.0 oprócz Cząsteczka i Mopsika
+(14c). „Bidony” okazał się bidonem. Załącz arkusz `docs/references/penguins_1.jpg`.
 
 ## 14a. Olek, Bogacz, Zezik
 

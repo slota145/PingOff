@@ -31,6 +31,9 @@ var _finger := Vector2.INF
 var _dragging := false
 var _camera_rest: Transform3D
 var _next_wish := 2.0
+## The fish under the finger has been eaten: the next one has to be taken from the button.
+var _fish_gone := false
+var _hungry: Resident
 var _next_prank := 14.0
 var _slide_user: Resident
 var _camera_tween: Tween
@@ -56,6 +59,7 @@ func _ready() -> void:
 	toys.enclosure = self
 	add_child(toys)
 	hud.tool_chosen.connect(_on_tool_chosen)
+	hud.fish_dragged.connect(_on_fish)
 	hud.back_pressed.connect(go_back)
 	hud.egg_pressed.connect(open_egg)
 	hud.slide_pressed.connect(open_slide)
@@ -328,7 +332,11 @@ func _new_wish() -> void:
 		return
 	# Kaniek asks first, and first of all for a caress
 	var who: Resident = residents[0] if Save.love.is_empty() and residents[0] in free else free.pick_random()
-	who.make_wish("hand" if Save.love.is_empty() else WISHES.pick_random())
+	var wants := WISHES.filter(who.needs)
+	if Save.love.is_empty():
+		who.make_wish("hand")
+	elif not wants.is_empty():
+		who.make_wish(wants.pick_random())
 
 
 # --- the player ---
@@ -498,6 +506,61 @@ func _on_tool_chosen(tool: String) -> void:
 		if other.wish == tool:
 			who = other
 	start_care(who, tool)
+
+
+## A fish pulled out of its button: carried under the finger to any penguin, close up or in the bay.
+func _on_fish(at: Vector2, held: bool) -> void:
+	if egg.active or building:
+		hud.hide_tool()
+		return
+	if care.who != null:
+		care.carry_fish(at, held)
+		return
+	if not _fish_gone:
+		var near: Resident = null
+		var nearest := 150.0
+		for who in residents:
+			var far := camera.unproject_position(who.beak_position()).distance_to(at)
+			if not who.away and not who.held and far < nearest:
+				near = who
+				nearest = far
+		if _hungry != near:
+			_forget_fish()
+			_hungry = near
+		if near:
+			near.beak = 1.0
+			var offset := (at - camera.unproject_position(near.beak_position())) / 200.0
+			near.watch = Vector2(clampf(offset.x, -0.6, 0.6), clampf(-offset.y, -0.4, 0.4))
+			if nearest < 60.0 or not held:
+				_eat(near)
+				_fish_gone = true
+	if held and not _fish_gone:
+		hud.carry("fish", at)
+	else:
+		hud.hide_tool()
+	if not held:
+		_fish_gone = false
+		_forget_fish()
+
+
+func _forget_fish() -> void:
+	if is_instance_valid(_hungry) and not _hungry.held:
+		_hungry.beak = 0.0
+		_hungry.watch = Vector2.INF
+	_hungry = null
+
+
+## One fish in passing: enough for a hungry penguin.
+func _eat(who: Resident) -> void:
+	_forget_fish()
+	var wished := who.wish == "fish"
+	who.stop()
+	who.steps.append({"trick": "hop"})
+	Sounds.play(self, "munch", -5.0, who.pitch)
+	MenuBay.hearts(self, who, 3)
+	who.cared["fish"] = Time.get_ticks_msec() / 1000.0
+	if wished:
+		reward(who, "fish")
 
 
 ## The big egg button.

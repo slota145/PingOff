@@ -31,9 +31,11 @@ const COLORS: Array[Color] = [Color("#ffb066"), Color("#49a8ff"), Color("#b56bff
 
 const PRICE := 50
 ## Chances in percent.
-const ODDS: Array[int] = [52, 28, 13, 5, 2]
+const ODDS: Array[int] = [46, 28, 15, 8, 3]
 ## Bad luck ends: at the latest this egg in a row brings at least a rare, an epic, a legendary one.
 const PATIENCE: Array[int] = [4, 10, 30]
+## Chance of a better egg when all penguins of its rarity are already collected.
+const CLIMB := 0.2
 ## Coins found in the egg with a penguin the player already has.
 const TREASURE: Array[int] = [25, 40, 80, 200, 500]
 
@@ -69,7 +71,12 @@ static func roll(owned: Array[String], dry: Array[int], eggs: int, random := Ran
 	if rarity == LEGENDARY and _of(rarity, owned).is_empty() and not _of(COSMIC, owned).is_empty():
 		rarity = COSMIC
 	var choice := _of(rarity, owned)
-	if choice.is_empty():  # the player has them all: one of them is hiding in the egg
+	# the player has them all: often the egg turns out to be a better one, otherwise an old friend is hiding in it
+	if choice.is_empty() and random.randf() < CLIMB:
+		for better in range(rarity + 1, COSMIC + 1):
+			if choice.is_empty():
+				choice = _of(better, owned)
+	if choice.is_empty():
 		choice = _of(rarity, [])
 	return choice[random.randi_range(0, choice.size() - 1)]
 

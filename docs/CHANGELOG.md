@@ -1,5 +1,14 @@
 # Co nowego
 
+## 0.7.0 – 22 nowe pingwiny!
+
+- **Nowe pingwiny w jajkach!** Olek z telefonem, Ola z mopem, Smokuś, Kyubi, Robot, Arbuzik i wielu innych.
+- **Każdy ma swój numer.** Smokuś zieje ogniem, Śmigiełko lata, a Bogacz rzuca monetami. Stuknij i zobacz!
+- **Karmienie:** przeciągnij rybkę z przycisku prosto do dzioba. Działa też z daleka!
+- Umyty pingwin jest czysty, a uczesany gładki. Nareszcie!
+- Album jest większy. Przesuń go palcem, żeby zobaczyć wszystkich.
+- Rzadkie pingwiny trafiają się trochę częściej.
+
 ## 0.6.0 – Sklep i wielka zatoka!
 
 - **Sklep!** Kupuj zabawki za monety. Pingwiny same się nimi bawią, a ty możesz stuknąć i zobaczyć, co się stanie.

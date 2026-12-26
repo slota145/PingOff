@@ -37,7 +37,7 @@ func _luck() -> void:
 		most = maxi(most, eggs)
 	check(first_nice, "the first egg is never common")
 	check(worst_rare < Catalog.PATIENCE[0], "never more than %d common eggs in a row (%d)" % [Catalog.PATIENCE[0] - 1, worst_rare])
-	check(most <= 90, "everybody can collect all penguins (the unluckiest of 300 needed %d eggs)" % most)
+	check(most <= 110, "everybody can collect all penguins (the unluckiest of 300 needed %d eggs)" % most)
 	for rarity in 5:
 		for i in 50:
 			var climb: Array = load("res://scripts/world/egg_show.gd").plan_climb(rarity)
@@ -148,11 +148,31 @@ func _album() -> void:
 	var album: Node = bay.hud._window
 	check(album._grid.get_child_count() == Catalog.RARITY.size(), "the album shows all penguins")
 	var before: int = bay.residents.size()
+	# a finger scrolls the rows and does not press a card; the place stays after a tap
+	var list: ScrollContainer = album._grid.get_parent()
+	var sleeping: Array = save.out.duplicate()
+	var finger := InputEventScreenTouch.new()
+	finger.position = list.get_global_rect().get_center()
+	finger.pressed = true
+	root.push_input(finger, true)
+	for i in 8:
+		var drag := InputEventScreenDrag.new()
+		drag.position = finger.position - Vector2(0, 30.0 * (i + 1))
+		drag.relative = Vector2(0, -30)
+		root.push_input(drag, true)
+		await process_frame
+	check(list.scroll_vertical > 100 and save.out == sleeping, "a finger scrolls the album (%d)" % list.scroll_vertical)
+	finger = InputEventScreenTouch.new()
+	finger.position = list.get_global_rect().get_center()
+	root.push_input(finger, true)
+	await wait_frames(40)
+	var place := list.scroll_vertical
 	album._on_card("chick")
 	await wait_frames(3)
 	check(bay.resident("chick") == null and bay.residents.size() == before - 1, "a tap sends a penguin to the igloo")
 	album._on_card("chick")
 	await wait_frames(3)
 	check(bay.resident("chick") != null, "and calls it back")
+	check(list.scroll_vertical == place, "the album does not jump to the top (%d)" % list.scroll_vertical)
 	check(bay.hud.close_window(), "the back button closes the album")
 	await wait_frames(120)

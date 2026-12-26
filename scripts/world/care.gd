@@ -23,6 +23,8 @@ var _foam: Array[Node3D] = []
 var _dirt: Array[Node3D] = []
 var _tufts: Array[Node3D] = []
 var _eaten := 0
+## The fish under the finger is gone: a new one needs a new touch.
+var _swallowed := false
 var _hearts := 0.0
 var _scrub: AudioStreamPlayer
 var _brush: AudioStreamPlayer
@@ -45,6 +47,7 @@ func start(penguin: Resident, spot: Vector3, first_tool: String) -> void:
 	who.held = true
 	who.away = false
 	_landed = false
+	_swallowed = false
 	_finishing = false
 	_finger = Vector2.INF
 	var from := who.position
@@ -55,6 +58,8 @@ func start(penguin: Resident, spot: Vector3, first_tool: String) -> void:
 	leap.chain().tween_callback(func() -> void: _landed = true)
 	if who.wish == "sponge":
 		_get_dirty()
+	elif who.wish == "brush":
+		_get_fluffy()
 	choose(first_tool)
 
 
@@ -67,10 +72,8 @@ func choose(what: String) -> void:
 	_idle = 1.6
 	_eaten = 0
 	enclosure.hud.show_tool(tool)
-	if tool == "brush" and _tufts.is_empty():
+	if tool == "brush" and _tufts.is_empty() and who.needs("brush"):
 		_get_fluffy()
-	elif tool != "brush":
-		_clear(_tufts)
 
 
 func finish() -> void:
@@ -100,7 +103,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	var click := event as InputEventMouseButton
 	if click and click.button_index == MOUSE_BUTTON_LEFT:
-		_finger = click.position if click.pressed else Vector2.INF
+		if click.pressed:
+			_finger = click.position
+			_swallowed = false
+		else:
+			_let_go(click.position)
+			_swallowed = false
 		_last_touch = {}
 		if click.pressed:
 			_rub()
@@ -155,9 +163,35 @@ func _show_how() -> void:
 	var t := _idle * 2.2
 	if tool == "fish":
 		var beak := enclosure.camera.unproject_position(who.beak_position())
-		enclosure.hud.move_tool(beak.lerp(middle + Vector2(260, 160), 0.5 + 0.5 * cos(t)), true)
+		enclosure.hud.move_tool(enclosure.hud.tool_place("fish").lerp(beak, smoothstep(0.0, 0.7, fposmod(t * 0.22, 1.0))), true)
 	else:
 		enclosure.hud.move_tool(middle + Vector2(sin(t) * 90.0, sin(t * 0.5) * 110.0), true)
+
+
+## A fish pulled out of its button.
+func carry_fish(at: Vector2, held: bool) -> void:
+	if _finishing:
+		enclosure.hud.hide_tool()
+		return
+	if tool != "fish":
+		choose("fish")
+	if held:
+		if not _swallowed:
+			_finger = at
+			_rub()
+	else:
+		_let_go(at)
+		_swallowed = false
+
+
+## A fish let go near the beak flies into it.
+func _let_go(at: Vector2) -> void:
+	if _finger != Vector2.INF and tool == "fish" and _landed and not _finishing:
+		var beak := enclosure.camera.unproject_position(who.beak_position())
+		if at.distance_to(beak) < 260.0:
+			_finger = beak
+			_feed()
+	_finger = Vector2.INF
 
 
 ## The finger is on the screen: does what the tool does.
@@ -185,7 +219,7 @@ func _rub() -> void:
 		"sponge":
 			_soap(touch)
 		"brush":
-			_comb(touch)
+			_comb(touch, step)
 	if progress >= 1.0:
 		_done()
 
@@ -228,7 +262,10 @@ func _soap(touch: Dictionary) -> void:
 		progress = minf(progress, 0.95)
 
 
-func _comb(touch: Dictionary) -> void:
+func _comb(touch: Dictionary, step: float) -> void:
+	if not who.needs("brush"):  # tidy already: it simply likes it
+		progress = minf(1.0, progress + step / PETTING)
+		return
 	var part := who.part(touch.part)
 	for tuft: Node3D in _tufts.duplicate():
 		if tuft.get_parent() == part and tuft.position.distance_to(touch.at) < _reach():
@@ -241,9 +278,10 @@ func _comb(touch: Dictionary) -> void:
 
 func _feed() -> void:
 	var beak := enclosure.camera.unproject_position(who.beak_position())
-	if _finger.distance_to(beak) > 85.0:
+	if _finger.distance_to(beak) > 120.0:
 		return
-	_finger = Vector2.INF  # the fish is gone: the next one needs a new touch
+	_finger = Vector2.INF
+	_swallowed = true
 	enclosure.hud.hide_tool()
 	_eaten += 1
 	progress = float(_eaten) / FISH_NEEDED
@@ -283,6 +321,7 @@ func _done() -> void:
 			MenuBay.hearts(enclosure, who, 4)
 	if who != penguin:  # the player has already left
 		return
+	who.cared[used] = Time.get_ticks_msec() / 1000.0
 	enclosure.reward(who, used)
 	await get_tree().create_timer(1.8).timeout
 	if who != penguin:
@@ -290,7 +329,7 @@ func _done() -> void:
 	_finishing = false
 	progress = 0.0
 	tool = ""
-	choose(used)
+	choose("hand")  # clean, tidy and full: now it can only be cuddled
 
 
 func _shower() -> void:

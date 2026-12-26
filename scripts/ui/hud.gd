@@ -3,6 +3,8 @@ extends CanvasLayer
 ## The game screen from docs/references/ui_game.jpg: coins, settings, four tools. Pictures instead of words.
 
 signal tool_chosen(tool: String)
+## The finger has pulled a fish out of its button; held = false: let go.
+signal fish_dragged(at: Vector2, held: bool)
 signal back_pressed
 signal egg_pressed
 signal herd_changed
@@ -35,6 +37,8 @@ var _slide: TextureButton
 var _shop: TextureButton
 var _arrows: Array[TextureButton] = []
 var _calm := true
+var _fish_from := Vector2.INF
+var _fish_out := false
 var _card: Control
 var _flash: ColorRect
 var _time := 0.0
@@ -110,6 +114,7 @@ func _ready() -> void:
 		button.pressed.connect(tool_chosen.emit.bind(tool))
 		row.add_child(button)
 		_tools[tool] = button
+	_tools["fish"].gui_input.connect(_on_fish_input)
 
 	_name_box = PanelContainer.new()
 	_name_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -263,6 +268,39 @@ func show_tool(tool: String) -> void:
 		_tools[other].modulate = Color.WHITE if tool in ["", other] else Color(1, 1, 1, 0.55)
 	if tool != "":
 		_cursor.texture = load(ART % ("tool_" + tool))
+
+
+## A drag that starts on the fish button.
+func _on_fish_input(event: InputEvent) -> void:
+	var button := _tools["fish"]
+	var mouse := event as InputEventMouse
+	if mouse == null:
+		return
+	var at := button.get_global_transform_with_canvas() * mouse.position
+	var click := event as InputEventMouseButton
+	if click and click.button_index == MOUSE_BUTTON_LEFT:
+		if click.pressed:
+			_fish_from = at
+		else:
+			if _fish_out:
+				fish_dragged.emit(at, false)
+			_fish_from = Vector2.INF
+			_fish_out = false
+	elif event is InputEventMouseMotion and _fish_from != Vector2.INF:
+		_fish_out = _fish_out or at.distance_to(_fish_from) > 24.0
+		if _fish_out:
+			fish_dragged.emit(at, true)
+
+
+## A tool under the finger, without choosing it.
+func carry(tool: String, at: Vector2) -> void:
+	_cursor.texture = load(ART % ("tool_" + tool))
+	move_tool(at)
+
+
+## The middle of the button of a tool.
+func tool_place(tool: String) -> Vector2:
+	return _tools[tool].get_global_transform_with_canvas() * (_tools[tool].size / 2.0)
 
 
 func set_progress(value: float) -> void:

@@ -171,6 +171,11 @@ func _eggs(out: String, game: Node, part: String) -> void:
 		await _shot(out, "9_eight_penguins", 260)
 		place.hud._open_album()
 		await _shot(out, "9_album", 6)
+		save.penguins.assign(load("res://scripts/core/catalog.gd").RARITY.keys())
+		place.hud._window._fill()
+		for part_ in 3:
+			(place.hud._window._grid.get_parent() as ScrollContainer).scroll_vertical = part_ * 490
+			await _shot(out, "9_album_%d" % part_, 6)
 		return
 	var rarity: int = ["egg_common", "egg_rare", "egg_epic", "egg_legendary", "egg_cosmic"].find(part)
 	save.penguins.append(species)

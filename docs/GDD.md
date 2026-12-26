@@ -87,9 +87,10 @@ Własne jajka i własny styl: bez grafik i dźwięków z innych gier.
 Liczby są w `scripts/core/catalog.gd` i łatwo je zmienić.
 
 - Jajko kosztuje 50 monet, pierwsze jest za darmo i daje co najmniej rzadkiego pingwina.
-- Szanse: zwykły 52%, rzadki 28%, epicki 13%, legendarny 5%, WYPINGWINISTY 2%.
+- Szanse: zwykły 46%, rzadki 28%, epicki 15%, legendarny 8%, WYPINGWINISTY 3%.
 - Pech się kończy: rzadki lub lepszy najpóźniej w 4. jajku z rzędu, epicki w 10., legendarny w 30.
-  Kto ma oba legendarne, zamiast kolejnego dostaje Króla. Cały album da się zebrać w najwyżej 90 jajkach.
+  Kto ma już wszystkie z danej rzadkości, w jednym jajku na pięć dostaje kogoś rzadszego. Cały album (36 pingwinów)
+  to zwykle około 60 jajek, nawet przy pechu najwyżej 110.
 - Powtórka: znajomy pingwin schował się w jajku i oddaje skarb (25–500 monet, im rzadszy, tym więcej).
 - W zatoce mieści się 8 pingwinów (po powiększeniu 11 i 14), reszta śpi w igloo. Zamienia się je w albumie.
 
@@ -110,6 +111,20 @@ Grasz własnymi pingwinami, więc wyklute z jajka cudo od razu się przydaje.
 
 Lodowa zatoka na start, potem śnieżny las z gorącym źródłem, plaża, wesołe miasteczko i baza na Księżycu.
 Zagrodę można powiększać i ustawiać w niej zabawki, a każda zabawka odblokowuje nowe wygłupy.
+
+### Pingwiny (wersja 0.7.0)
+
+Ustalone z autorem: 22 nowe pingwiny według jego arkuszy, w tym Olek z telefonem i Ola z mopem. Rzadkości i popisowe numery
+to propozycje.
+
+| Rzadkość | Pingwiny |
+| --- | --- |
+| Na start | Kaniek, Cesarski, Czubek, Pisklak |
+| Zwykły | Kropek, Smyk, Pulpet, Łatek, Kucharz, Śpioch, Zezik, Śmigiełko |
+| Rzadki | Pompon, Aloha, Strażak, Nurek, Dinuś, Arbuzik, Bidonek |
+| Epicki | Pirat, Kosmo, Ninja, Czarodziej, Bohater, Alchemik, Kyubi, Bogacz |
+| Legendarny | Lodek, Tęczuś, Złotek, Lawek, Robot, Olek |
+| **WYPINGWINISTY** | Król, Smokuś, Ola |
 
 ### Sklep i powiększanie (wersja 0.6.0)
 
