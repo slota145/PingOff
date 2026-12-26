@@ -185,6 +185,7 @@ static func _penguin(species: String) -> Penguin:
 	who.species = species
 	who.playful = false
 	who.pitch = Catalog.PITCH[species]
+	who.snow = Save.snow(species)
 	return who
 
 

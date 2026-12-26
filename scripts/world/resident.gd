@@ -33,6 +33,10 @@ var away := false
 var carried: Node3D
 ## The toy it plays with or goes to.
 var toy := ""
+## A tiny copy that follows it (three snow stars).
+var mini: Mini
+var _was := Vector3.INF
+var _moved := false
 var _acting := 0.0
 var _started := false
 var _left := 0.0
@@ -54,6 +58,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	super(delta)
+	_moved = not position.is_equal_approx(_was)
+	_was = position
 	bubble.visible = wish != "" and not held and wishes_shown and (not away or swimming())
 	bubble.position = Vector3(0, tall() + 0.62 + sin(_time * 3.0) * 0.05, 0)
 	if held:
@@ -93,6 +99,21 @@ func stop() -> void:
 ## Whether it is dirty, ruffled or hungry (the name of the tool that helps).
 func needs(care: String) -> bool:
 	return wish == care or Time.get_ticks_msec() / 1000.0 - cared.get(care, -INF) > CONTENT
+
+
+## On its feet or on its belly, going its own way over the snow (not in a leap, not in a toy).
+func on_ground() -> bool:
+	return visible and not away and not held and toy == "" and stance in ["stand", "belly", "nap"] \
+		and (steps.is_empty() or not (steps[0].has("jump") or steps[0].has("act")))
+
+
+func walking() -> bool:
+	return on_ground() and not steps.is_empty() and steps[0].has("way")
+
+
+## Has not moved since the last frame.
+func still() -> bool:
+	return not _moved
 
 
 func swimming() -> bool:

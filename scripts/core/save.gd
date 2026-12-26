@@ -17,9 +17,11 @@ var love: Dictionary[String, int] = {}
 var penguins: Array[String] = Catalog.STARTERS.duplicate()
 ## Those walking in the bay; the rest sleeps in the igloo. Kaniek is always first.
 var out: Array[String] = Catalog.STARTERS.duplicate()
-## Eggs opened, and how many since the last rare, epic and legendary (or better) one.
+## How many times each penguin has been found in an egg again (Catalog.SNOW).
+var again: Dictionary[String, int] = {}
+## Eggs opened, and how many since the last rare, epic, legendary (or better) and cosmic one.
 var eggs := 0
-var dry: Array[int] = [0, 0, 0]
+var dry: Array[int] = [0, 0, 0, 0]
 ## Best results of the minigames ("slide": metres).
 var records: Dictionary[String, int] = {}
 ## From the shop: how many times the bay has grown, and the toys.
@@ -52,26 +54,30 @@ func egg_price() -> int:
 
 
 ## Pays for an egg, draws the penguin and saves at once: nothing is lost when the game is closed during the show.
-## Returns {species, rarity, new, coins} or an empty dictionary when there are too few coins.
+## Returns {species, rarity, new, again, up} (up = it has just got a snow star) or an empty dictionary when there are too few coins.
 func buy_egg() -> Dictionary:
 	if coins < egg_price():
 		return {}
 	coins -= egg_price()
-	var species := Catalog.roll(penguins, dry, eggs)
+	var species := Catalog.roll(penguins, dry, eggs, again)
 	var rarity := Catalog.RARITY[species]
 	eggs += 1
 	for i in dry.size():
 		dry[i] = 0 if rarity > i else dry[i] + 1
 	var fresh := not species in penguins
-	var treasure := 0
+	var before := snow(species)
 	if fresh:
 		penguins.append(species)
 	else:
-		treasure = Catalog.TREASURE[rarity]
-		coins += treasure
+		again[species] = again.get(species, 0) + 1
 	let_out(species)
 	save_game()
-	return {"species": species, "rarity": rarity, "new": fresh, "coins": treasure}
+	return {"species": species, "rarity": rarity, "new": fresh, "again": again.get(species, 0), "up": snow(species) > before}
+
+
+## Snow stars of a penguin, 0..3.
+func snow(species: String) -> int:
+	return Catalog.snow(again.get(species, 0))
 
 
 ## Price of the next level of a power; 0 = it cannot get any better.
@@ -156,7 +162,7 @@ func save_game() -> void:
 		push_warning("Cannot write the save")
 		return
 	file.store_string(JSON.stringify({"version": VERSION, "coins": coins, "love": love,
-		"penguins": penguins, "out": out, "eggs": eggs, "dry": dry, "records": records, "bay": bay, "toys": toys, "powers": powers, "finds": finds, "daily": daily}))
+		"penguins": penguins, "out": out, "again": again, "eggs": eggs, "dry": dry, "records": records, "bay": bay, "toys": toys, "powers": powers, "finds": finds, "daily": daily}))
 	file.close()
 	if FileAccess.file_exists(path) and not _read(path).is_empty():
 		DirAccess.copy_absolute(path, path + ".copy")
@@ -173,6 +179,12 @@ func load_game() -> void:
 	if saved is Dictionary:
 		for species: String in saved:
 			love[species] = int(saved[species])
+	again.clear()
+	var friends: Variant = data.get("again", {})
+	if friends is Dictionary:
+		for species: String in friends:
+			if Catalog.RARITY.has(species) and int(friends[species]) > 0:
+				again[species] = int(friends[species])
 	records.clear()
 	var best: Variant = data.get("records", {})
 	if best is Dictionary:
@@ -204,7 +216,7 @@ func load_game() -> void:
 	eggs = maxi(0, int(data.get("eggs", 0)))
 	var counts: Variant = data.get("dry", [])
 	for i in dry.size():
-		dry[i] = int(counts[i]) if counts is Array and (counts as Array).size() == dry.size() else 0
+		dry[i] = int(counts[i]) if counts is Array and i < (counts as Array).size() else 0
 	coins_changed.emit(coins)
 
 

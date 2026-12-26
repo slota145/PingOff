@@ -5,6 +5,8 @@ extends Node3D
 ## (PenguinMove.Channel): the trick + the steps + the stance + small living things, so nothing ever drifts.
 
 signal tapped
+## It has begun its big number.
+signal showing(who: Penguin)
 
 const MODEL := "res://assets/models/penguin_%s.glb"
 ## Tricks after a tap (next to the signature one) and what penguins do when nobody touches them.
@@ -51,6 +53,14 @@ var beak := 0.0
 var unseen := false
 ## Doing a trick.
 var busy := false
+## Snow stars (Catalog.SNOW). With two of them the signature trick becomes a big number.
+var snow := 0
+## The last trick and how many there have been (mini.gd copies them).
+var doing := ""
+var tricks := 0
+## Grows for the big number.
+var _stage: Node3D
+var _grow: Tween
 var _parts: Dictionary[String, Node3D] = {}
 var _pose: Node3D
 var _stance: Node3D
@@ -135,7 +145,9 @@ static func _load_shapes() -> Dictionary:
 func _ready() -> void:
 	_pose = Node3D.new()
 	_stance = Node3D.new()
-	add_child(_stance)
+	_stage = Node3D.new()
+	add_child(_stage)
+	_stage.add_child(_stance)
 	_stance.add_child(_pose)
 	var model: Node3D = (load(MODEL % species) as PackedScene).instantiate()
 	_pose.add_child(model)
@@ -236,12 +248,39 @@ func trick(what: String) -> void:
 	_next_trick = randf_range(5.0, 11.0)
 	_move = PenguinTricks.find(what, species, SHAPES[species])
 	busy = _move != null
+	doing = what
+	tricks += 1
+	if busy and snow >= 2 and what == "signature" and not unseen:
+		_big_number()
+
+
+## The signature trick of a penguin with two snow stars: it grows, its own pictures fly up, and everybody around looks.
+func _big_number() -> void:
+	var long := maxf(_move.length, 1.2)
+	Sounds.play(self, "egg_upgrade", -9.0, pitch)
+	Tracks.fountain(self, species, Vector3(0, tall() * 0.6, 0), 12, 3.4)
+	if _grow:
+		_grow.kill()
+	_grow = create_tween()
+	_grow.tween_property(_stage, "scale", Vector3.ONE * 1.4, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_grow.tween_interval(maxf(0.1, long * 0.55 - 0.4))
+	_grow.tween_callback(func() -> void: Tracks.fountain(self, species, Vector3(0, tall() * 0.9, 0), 14, 4.2))
+	_grow.tween_interval(maxf(0.1, long * 0.45 - 0.5))
+	_grow.tween_callback(func() -> void:
+		Sounds.play(self, "confetti", -8.0)
+		Tracks.fountain(self, species, Vector3(0, tall(), 0), 26, 5.4))
+	_grow.tween_property(_stage, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN_OUT)
+	showing.emit(self)
 
 
 ## Ends the trick at once: the pose melts into whatever comes next.
 func calm() -> void:
 	if _c.is_empty():
 		return  # not in the world yet
+	if _grow and _grow.is_running():
+		_grow.kill()
+		_grow = create_tween()
+		_grow.tween_property(_stage, "scale", Vector3.ONE, 0.25)
 	for i in _from.size():
 		_from[i] = _trick[i]
 	# wings lifted from outside (a leap, a caress) come down in the same way

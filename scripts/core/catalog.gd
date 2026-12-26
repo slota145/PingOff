@@ -31,13 +31,19 @@ const COLORS: Array[Color] = [Color("#ffb066"), Color("#49a8ff"), Color("#b56bff
 
 const PRICE := 50
 ## Chances in percent.
-const ODDS: Array[int] = [46, 28, 15, 8, 3]
-## Bad luck ends: at the latest this egg in a row brings at least a rare, an epic, a legendary one.
-const PATIENCE: Array[int] = [4, 10, 30]
-## Chance of a better egg when all penguins of its rarity are already collected.
-const CLIMB := 0.2
-## Coins found in the egg with a penguin the player already has.
-const TREASURE: Array[int] = [25, 40, 80, 200, 500]
+const ODDS: Array[int] = [54, 30, 11, 4, 1]
+## Bad luck ends: at the latest this egg in a row brings at least a rare, an epic, a legendary, a cosmic one.
+const PATIENCE: Array[int] = [4, 12, 35, 60]
+## How often the egg looks for somebody new; otherwise anybody of this rarity may be inside, also a friend from the bay.
+const NEWCOMER := 0.5
+## Friends found again make a penguin better: so many of them for the first, second and third snow star
+## (tracks on the snow, a big number, a tiny copy that follows it).
+const SNOW: Array[int] = [1, 3, 6]
+
+
+## Snow stars of a penguin found again so many times.
+static func snow(again: int) -> int:
+	return SNOW.filter(func(needed: int) -> bool: return again >= needed).size()
 
 
 ## The shop. The bay grows in steps: price of each step and how many penguins fit in a bay of each size.
@@ -84,8 +90,9 @@ const TOYS: Dictionary[String, Dictionary] = {
 }
 
 
-## The next penguin. dry = eggs opened since the last rare, epic and legendary (or better) one; eggs = opened so far.
-static func roll(owned: Array[String], dry: Array[int], eggs: int, random := RandomNumberGenerator.new()) -> String:
+## The next penguin. dry = eggs opened since the last rare, epic, legendary (or better) and cosmic one; eggs = opened so far;
+## again = how many times each has been found again.
+static func roll(owned: Array[String], dry: Array[int], eggs: int, again: Dictionary[String, int] = {}, random := RandomNumberGenerator.new()) -> String:
 	var rarity := COMMON
 	var left := random.randi_range(1, 100)
 	for i in ODDS.size():
@@ -98,27 +105,13 @@ static func roll(owned: Array[String], dry: Array[int], eggs: int, random := Ran
 	for i in PATIENCE.size():
 		if dry[i] + 1 >= PATIENCE[i]:
 			rarity = maxi(rarity, i + 1)
-	# all legendary ones collected: the way to the grand prize is open
-	if rarity == LEGENDARY and _of(rarity, owned).is_empty() and not _of(COSMIC, owned).is_empty():
-		rarity = COSMIC
-	var choice := _of(rarity, owned)
-	# the player has them all: often the egg turns out to be a better one, otherwise an old friend is hiding in it
-	if choice.is_empty() and random.randf() < CLIMB:
-		for better in range(rarity + 1, COSMIC + 1):
-			if choice.is_empty():
-				choice = _of(better, owned)
+	var all: Array = RARITY.keys().filter(func(species: String) -> bool: return RARITY[species] == rarity)
+	var choice: Array = all.filter(func(species: String) -> bool: return not species in owned)
+	if choice.is_empty() or (eggs > 0 and random.randf() >= NEWCOMER):
+		choice = all.filter(func(species: String) -> bool: return again.get(species, 0) < SNOW[-1])  # those with all stars have enough
 	if choice.is_empty():
-		choice = _of(rarity, [])
+		choice = all
 	return choice[random.randi_range(0, choice.size() - 1)]
-
-
-## Penguins of this rarity that hatch from eggs, without those already owned.
-static func _of(rarity: int, owned: Array[String]) -> Array[String]:
-	var out: Array[String] = []
-	for species in RARITY:
-		if RARITY[species] == rarity and not species in STARTERS and not species in owned:
-			out.append(species)
-	return out
 
 
 ## The places of the big island in a bay of this size.

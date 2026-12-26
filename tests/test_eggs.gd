@@ -17,28 +17,39 @@ func _luck() -> void:
 	check(total == 100, "the chances add up to 100")
 	var random := RandomNumberGenerator.new()
 	var most := 0
+	var soon := 0
+	var counts: Array[int] = []
 	var worst_rare := 0
 	var first_nice := true
 	for game_ in 300:
 		random.seed = game_
 		var owned: Array[String] = Catalog.STARTERS.duplicate()
-		var dry: Array[int] = [0, 0, 0]
+		var dry: Array[int] = [0, 0, 0, 0]
+		var again: Dictionary[String, int] = {}
 		var eggs := 0
-		while owned.size() < Catalog.RARITY.size() and eggs < 500:
-			var species := Catalog.roll(owned, dry, eggs, random)
+		while owned.size() < Catalog.RARITY.size() and eggs < 1500:
+			var species := Catalog.roll(owned, dry, eggs, again, random)
 			var rarity := Catalog.RARITY[species]
 			if eggs == 0 and rarity < Catalog.RARE:
 				first_nice = false
 			eggs += 1
-			for i in 3:
+			for i in dry.size():
 				dry[i] = 0 if rarity > i else dry[i] + 1
 			worst_rare = maxi(worst_rare, dry[0])
 			if not species in owned:
 				owned.append(species)
+			else:
+				again[species] = again.get(species, 0) + 1
+			if eggs == 20:
+				soon += owned.size()
 		most = maxi(most, eggs)
+		counts.append(eggs)
 	check(first_nice, "the first egg is never common")
 	check(worst_rare < Catalog.PATIENCE[0], "never more than %d common eggs in a row (%d)" % [Catalog.PATIENCE[0] - 1, worst_rare])
-	check(most <= 110, "everybody can collect all penguins (the unluckiest of 300 needed %d eggs)" % most)
+	counts.sort()
+	check(counts[150] > 120 and counts[150] < 260, "all penguins take about %d eggs" % counts[150])
+	check(most <= 700, "everybody can collect all penguins (the unluckiest of 300 needed %d eggs)" % most)
+	check(soon / 300 >= 14, "a good beginning: %d penguins after 20 eggs" % (soon / 300))
 	for rarity in 5:
 		for i in 50:
 			var climb: Array = load("res://scripts/world/egg_show.gd").plan_climb(rarity)
@@ -53,13 +64,14 @@ func _saving() -> void:
 	check(not first.is_empty() and first.new, "the first egg is free")
 	check(save.buy_egg().is_empty() and save.eggs == 1, "no coins, no second egg")
 	save.add_coins(120)
+	save.again["kaniek"] = 3
 	var second: Dictionary = save.buy_egg()
-	check(save.coins == 70 + int(second.coins), "an egg costs 50")
+	check(save.coins == 70 and not second.has("coins"), "an egg costs 50, no coins inside")
 	var penguins: Array = save.penguins.duplicate()
 	var dry: Array = save.dry.duplicate()
 	var coins: int = save.coins
 	save.load_game()
-	check(save.penguins == penguins and save.dry == dry and save.eggs == 2 and save.coins == coins, "saved before the show begins")
+	check(save.penguins == penguins and save.dry == dry and save.eggs == 2 and save.snow("kaniek") == 2 and save.coins == coins, "saved before the show begins")
 	for species: String in Catalog.RARITY:
 		if not species in save.penguins:
 			save.penguins.append(species)
@@ -82,8 +94,12 @@ func _shows() -> void:
 	var bay := current_scene
 	for species: String in ["blue", "beanie", "pirate", "rainbow", "king", "king", "chick"]:
 		var known: bool = species in save.penguins
-		var prize := {"species": species, "rarity": Catalog.RARITY[species], "new": not known, "coins": 80 if known else 0}
-		if not known:
+		var prize := {"species": species, "rarity": Catalog.RARITY[species], "new": not known, "again": 0, "up": false}
+		if known:
+			save.again[species] = 1
+			prize.again = 1
+			prize.up = true
+		else:
 			save.penguins.append(species)
 		save.let_out(species)
 		bay.hud.set_show(true)
@@ -115,7 +131,7 @@ func _shows() -> void:
 	save.coins = 0
 	bay.open_egg()
 	save.coins = 0
-	check(bay.egg.active and bay.egg._prize.coins >= 0, "the button starts the free egg")
+	check(bay.egg.active and not bay.egg._prize.is_empty(), "the button starts the free egg")
 	for i in 30 * 40:
 		await process_frame
 		if i % 25 == 0:
@@ -148,7 +164,7 @@ func _crowded() -> void:
 		save.penguins.append(species)
 		save.let_out(species)
 		bay.hud.set_show(true)
-		bay.egg.start({"species": species, "rarity": Catalog.RARITY[species], "new": true, "coins": 0})
+		bay.egg.start({"species": species, "rarity": Catalog.RARITY[species], "new": true, "again": 0, "up": false})
 		var frames := 0
 		var standing := {}
 		while not bay.egg.done and frames < 1200:

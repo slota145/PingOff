@@ -21,6 +21,8 @@ var egg: EggShow
 var toys: Toys
 var treasure: Treasure
 var island: Island
+var tracks: Tracks
+var minis: Array[Mini] = []
 ## The camera goes along with this penguin (out of the cannon).
 var follow: Resident
 ## Something is just arriving from the shop: no touching.
@@ -56,6 +58,9 @@ func _ready() -> void:
 	add_child(island)
 	island.setup()
 	_show_shore()
+	tracks = Tracks.new()
+	tracks.enclosure = self
+	add_child(tracks)
 	for i in Save.out.size():
 		var at := map.random_place(1 if i % 2 == 0 else 0)
 		if i > 0 and not island.places.is_empty() and randf() < 0.5:
@@ -67,6 +72,7 @@ func _ready() -> void:
 	egg = EggShow.new()
 	egg.enclosure = self
 	add_child(egg)
+	refresh_snow()
 	toys = Toys.new()
 	toys.enclosure = self
 	add_child(toys)
@@ -115,6 +121,8 @@ func _add(species: String, at: Vector3) -> Resident:
 	var who := Resident.new()
 	who.species = species
 	who.pitch = Catalog.PITCH[species]
+	who.snow = Save.snow(species)
+	who.showing.connect(_admire)
 	who.touch_height = (float(Penguin.SHAPES[species]["head_z"]) + float(Penguin.SHAPES[species]["head"])) / 2.0
 	add_child(who)
 	who.position = at
@@ -122,6 +130,45 @@ func _add(species: String, at: Vector3) -> Resident:
 	who.bored.connect(plan)
 	residents.append(who)
 	return who
+
+
+## After an egg or a change in the herd: snow stars, and the tiny ones that belong to them.
+func refresh_snow() -> void:
+	for mini: Mini in minis.duplicate():
+		if not is_instance_valid(mini.who) or not mini.who in residents:
+			drops(mini.position + Vector3(0, 0.3, 0), 20)
+			minis.erase(mini)
+			mini.queue_free()
+	for who in residents:
+		who.snow = Save.snow(who.species)
+		if who.snow >= 3 and who.mini == null:
+			var mini := Mini.new()
+			mini.species = who.species
+			mini.pitch = who.pitch
+			mini.who = who
+			mini.enclosure = self
+			who.mini = mini
+			minis.append(mini)
+			add_child(mini)
+
+
+## A big number: those around turn to it and cheer.
+func _admire(star: Penguin) -> void:
+	if care.who != null or egg.active or building:
+		return
+	for other in _free_friends(true):
+		var to := star.position - other.position
+		if other != star and to.length() < 4.5 and not other.busy and not other.steps.is_empty() and other.steps[0].has("way"):
+			other.stop()
+			other.steps.append({"face": atan2(to.x, to.z)})
+			other.steps.append({"trick": ["hop", "flap"].pick_random()})
+			other.steps.append({"trick": "hop"})
+
+
+## The map of the land under this point.
+func ground(at: Vector3) -> BayMap:
+	var place := island.at(at)
+	return place.map if place else map
 
 
 func resident(species: String) -> Resident:
@@ -145,6 +192,7 @@ func refresh_herd() -> void:
 			var who := _add(species, _free_place(randi() % 2))
 			drops(who.position + Vector3(0, 0.6, 0), 40)
 			who.steps.append({"trick": "hop"})
+	refresh_snow()
 
 
 func _process(delta: float) -> void:
@@ -437,6 +485,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func tap(at: Vector2) -> void:
 	if toys.pop_at(camera, at):
 		return
+	for mini in minis:
+		if mini.visible and mini.hit(camera, at):
+			mini.poke()
+			MenuBay.hearts(self, mini, 3)
+			return
 	var from := camera.project_ray_origin(at)
 	var direction := camera.project_ray_normal(at)
 	var nearest: Resident = null

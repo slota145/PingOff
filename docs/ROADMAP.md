@@ -50,12 +50,14 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
 - [ ] Próba na telefonie: płynność pod wodą i przy rakiecie, wygoda kopania palcem
 - [x] **0.9.0 Wielka wyspa:** 18 nowych miejsc, coraz droższych, na jednej wyspie o naturalnym kształcie, każde z inną zabawą; mapa
 - [ ] Próba na telefonie: płynność przy pełnej wyspie, wygoda przesuwania widoku i mapy, czy ceny nie są za wysokie
-- [ ] **Do ustalenia z autorem:** jak przedłużyć zbieranie pingwinów (złote wersje, pisklęta albo tajni mieszkańcy, `docs/GDD.md`)
-- [ ] **0.10.0 Album zdjęć:** aparat i śmieszne scenki do złapania
-- [ ] **0.11.0 Lodowy dom:** wielkie igloo, do którego się wchodzi; meble za monety, gracz sam je ustawia, a pingwiny ich używają
+- [x] **0.10.0 Śnieżne gwiazdki:** powtórki ulepszają pingwiny (ślady, wielki numer, maluch), mniejsze szanse na rzadkie, bez monet za powtórki
+- [ ] Próba na telefonie: czy tempo zbierania jest dobre, płynność z wieloma maluchami
+- [ ] **0.11.0 Ubranka w jajkach:** około 15 rzeczy dla dowolnego pingwina (prompt 16a)
+- [ ] **0.12.0 Zwierzaki i ozdoby w jajkach** (prompty 16b i 16c)
+- [ ] **0.13.0 Album zdjęć:** aparat i śmieszne scenki do złapania
+- [ ] **0.14.0 Lodowy dom:** wielkie igloo, do którego się wchodzi; meble za monety, gracz sam je ustawia, a pingwiny ich używają
 
-Kolejność i te pomysły zatwierdził autor. Propozycje bez decyzji: czapki i ubranka dla każdego pingwina, pisklę, które rośnie
-dzięki opiece.
+Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, które rośnie dzięki opiece.
 
 ## Później
 

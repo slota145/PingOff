@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.10.0 – Śnieżne gwiazdki!
+
+- **Znowu ten sam pingwin w jajku? Super!** Teraz dostaje za to śnieżne gwiazdki.
+- **Pierwsza gwiazdka:** zostawia ślady na śniegu. Każdy inne: serduszka, korony, płomyki...
+- **Druga gwiazdka:** robi WIELKI NUMER, a inni biją brawo!
+- **Trzecia gwiazdka:** ma malucha, który wszędzie za nim chodzi. Stuknij go!
+- Gwiazdki zobaczysz w albumie.
+
 ## 0.9.0 – Wielka wyspa!
 
 - **18 nowych miejsc!** Wyspa rośnie jak prawdziwa: ma cyple, zatoczki, choinki i mostki.

@@ -194,3 +194,23 @@ Concept sheet for 3D modeling, landscape 16:9, a clean grid with 3 columns and 2
 ```text
 Concept sheet for 3D modeling, landscape 16:9, a clean grid with 3 columns and 2 rows. Six different small pieces of one snowy penguin island from the same cheerful mobile game, one per cell; each piece is a rounded chunk of snow-covered ice with light blue ice sides. Top row: 1. an open ice cave with big glowing blue, purple and pink crystals; 2. a warm tropical beach with yellow sand melting out of the snow, two palm trees, a striped umbrella and a hammock; 3. a small friendly volcano with a snowy top, glowing orange lava in the crater and one short lava stream. Bottom row: 4. a dinosaur excavation site with a big cartoon dinosaur skeleton half buried in the ice, a small wooden ladder and a shovel; 5. a rocket launch pad with a chubby white and orange toy rocket and a small metal tower; 6. a majestic ice palace with golden domes, a golden gate with a fish symbol and a short royal blue carpet. Match the art style, snow, ice walls, wooden posts and rope fences of the attached image exactly. Chunky rounded toy-like shapes, soft matte materials, low detail, flat clean colors, easy to build as low-poly 3D models for a mobile game. Same camera angle from the front and slightly above, same scale and same soft sunlight in every cell, bluish snow shadows. Each piece is complete, fully visible and separated by wide empty gaps, with open flat snow in front of the main object where penguins can walk. Plain light blue background. No penguins, no people, no text, no labels, no numbers, no watermark.
 ```
+
+Prompty 16a–16c: nowe rzeczy w jajkach. Załącz obrazek z naszymi pingwinami.
+
+## 16a. Ubranka
+
+```text
+Reference sheet for a cute 3D mobile game about penguins. Same soft, rounded, toy-like 3D style as the attached picture. 15 wearable accessories for penguins, laid out in a clean 5 x 3 grid on a plain light blue background, each item shown alone, without a penguin, in 3/4 view, same scale, evenly lit, nothing overlapping: round red glasses, star-shaped sunglasses, swimming goggles, small school backpack, jetpack toy, fairy wings, superhero mask, big polka dot bow, bow tie, flower necklace, headphones, party hat, top hat, crown of flowers, knitted scarf with stripes. Chunky simple shapes, few details, bright clean colors, smooth matte material, no text, no logos, no watermark.
+```
+
+## 16b. Zwierzaki
+
+```text
+Reference sheet for a cute 3D mobile game about penguins. Same soft, rounded, toy-like 3D style as the attached picture. 8 small animal friends in a clean 4 x 2 grid on a plain light blue background, full body, 3/4 view, big shiny friendly eyes, nothing overlapping: red crab, white baby seal, small blue whale, orange octopus, baby polar bear, arctic fox, puffin, sea turtle. Chunky simple shapes, few details, bright clean colors, smooth matte material, no text, no logos, no watermark.
+```
+
+## 16c. Ozdoby wyspy
+
+```text
+Reference sheet for a cute 3D mobile game about penguins on a snowy island. Same soft, rounded, toy-like 3D style as the attached picture. 10 island decorations in a clean 5 x 2 grid on a plain light blue background, each alone, 3/4 view, nothing overlapping: snowman with a scarf, ice penguin statue, string of colorful lights between two poles, row of little flags, snow lantern with a candle, wooden fish sign without text, campfire with logs, giant snowflake, ice arch, mailbox covered with snow. Chunky simple shapes, few details, bright clean colors, smooth matte material, no text, no logos, no watermark.
+```

@@ -26,6 +26,10 @@ func _run() -> void:
 		await _island(out, game)
 		quit()
 		return
+	if args[2] == "snow":
+		await _snow(out, game)
+		quit()
+		return
 	if args[2] == "daily":
 		await _daily(out, game)
 		quit()
@@ -109,6 +113,56 @@ func _shop(out: String, game: Node, size: int) -> void:
 			await _ride_shot(out, "22_spring", 110)
 		for who: Node in place.residents:
 			who.stop()
+
+
+## Snow stars: tracks, tiny ones, a big number, and the card of a friend found again.
+func _snow(out: String, game: Node) -> void:
+	seed(8)
+	var save: Node = root.get_node("Save")
+	save.path = "user://screenshot_save_snow.json"
+	save.coins = 640
+	save.bay = 2
+	save.penguins.assign(load("res://scripts/core/catalog.gd").RARITY.keys())
+	save.out.assign(["kaniek", "king", "emperor", "lava", "ola", "rainbow", "husky", "blue"])
+	save.again.assign({"kaniek": 6, "king": 6, "emperor": 3, "lava": 3, "ola": 6, "rainbow": 6, "husky": 1, "blue": 1, "pirate": 2})
+	change_scene_to_file(game.ENCLOSURE)
+	await process_frame
+	await process_frame
+	var place := current_scene
+	place._next_wish = 999.0
+	place._next_prank = 999.0
+	for i in place.residents.size():
+		var who: Node3D = place.residents[i]
+		who.position = place.map.free_near(Vector3(-5.0 + i * 1.5, 0, 2.4 if i % 2 == 0 else -1.4))
+		for k in 3:
+			place._walk_to(who, place.map.free_near(Vector3([4.0, -5.0, 2.0][k] - i * 0.4, 0, [-1.0, 2.6, 1.0][k] + i * 0.2)), "stand", 1.2)
+	await _shot(out, "40_tracks", 230)
+	var star: Node3D = place.resident("lava")
+	star.stop()
+	star.held = true
+	star.trick("signature")
+	await _shot(out, "40_number", 50)
+	star.held = false
+	place.hud._open_album()
+	await _shot(out, "40_album", 6)
+	place.hud._window.go_back()
+	place.hud.set_show(true)
+	place.egg.start({"species": "king", "rarity": 0, "new": false, "again": 6, "up": true})
+	RenderingServer.render_loop_enabled = false
+	while not place.egg.done:
+		await process_frame
+		if place.egg.ready_to_tap:
+			place.egg.tap()
+	await _shot(out, "40_card", 32)
+	place.egg.finish()
+	place.hud.set_show(true)
+	place.egg.start({"species": "husky", "rarity": 1, "new": false, "again": 1, "up": true})
+	RenderingServer.render_loop_enabled = false
+	while not place.egg.done:
+		await process_frame
+		if place.egg.ready_to_tap:
+			place.egg.tap()
+	await _shot(out, "40_card_tracks", 38)
 
 
 func _shot(out: String, shot: String, frames: int) -> void:
@@ -197,7 +251,7 @@ func _eggs(out: String, game: Node, part: String) -> void:
 	save.penguins.append(species)
 	save.let_out(species)
 	place.hud.set_show(true)
-	place.egg.start({"species": species, "rarity": rarity, "new": true, "coins": 0})
+	place.egg.start({"species": species, "rarity": rarity, "new": true, "again": 0, "up": false})
 	var number := 0
 	var frame := 0
 	var shots := [90] if rarity < 4 else []

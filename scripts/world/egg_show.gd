@@ -81,7 +81,7 @@ func _sheet(size: Vector2, shader: String) -> MeshInstance3D:
 	return sheet
 
 
-## prize: {species, rarity, new, coins} from Save.buy_egg().
+## prize: {species, rarity, new, again, up} from Save.buy_egg().
 func start(prize: Dictionary) -> void:
 	active = true
 	done = false
@@ -200,6 +200,11 @@ func _gather() -> void:
 		join(who)
 
 
+## The penguin in the egg, as long as the show lasts.
+func star() -> Resident:
+	return _star if active else null
+
+
 func join(who: Resident) -> void:
 	who.stop()
 	who.held = true
@@ -212,7 +217,7 @@ func join(who: Resident) -> void:
 			_seats.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_to(who.position) < b.distance_to(who.position))
 			to = _seats.pop_front()
 	elif blocks(to):  # no seat left: at least out of the picture
-		to = _aside(to)
+		to = aside(to)
 	else:  # it does not disturb anybody there
 		return
 	_taken.append(to)
@@ -234,7 +239,7 @@ func blocks(at: Vector3) -> bool:
 
 
 ## A free place on the snow where nobody is in the way, if possible on the same side: no leaping past the egg.
-func _aside(from: Vector3) -> Vector3:
+func aside(from: Vector3) -> Vector3:
 	var best := position + Vector3(0, 0, -3.5)
 	var most := -1.0
 	for i in 80:
@@ -506,12 +511,33 @@ func _reveal() -> void:
 	_star.eyes = "open"
 	_star.playful = true
 	enclosure.hud.show_card(_prize.species, _prize.rarity, _prize.new, finish)
-	if _prize.coins > 0:
-		enclosure.hud.coins_from(enclosure.camera.unproject_position(_star.global_position + Vector3(0, 0.9, 0)), _prize.coins)
+	if not _prize.new:
+		enclosure.hud.show_snow(_prize.again, _prize.up)
+	if _prize.up:
+		_snow_star()
 	var star := _star
 	get_tree().create_timer(1.4, false).timeout.connect(func() -> void:  # its best number, for the player
 		if is_instance_valid(star) and star == _star and not star.busy:
 			star.trick("signature"))
+
+
+## A snow star: a shower of flakes, and at once the new thing it brings.
+func _snow_star() -> void:
+	Sounds.play(self, "egg_upgrade", -2.0, 1.25)
+	Sounds.play(self, "cheer", -6.0)
+	enclosure.hud.flash(Color(0.75, 0.93, 1.0, 0.6), 0.6)
+	var flakes := _papers(60, 2.6, Vector2(0.3, 0.3), load("res://assets/icons/snowflake.svg"))
+	flakes.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	flakes.emission_box_extents = Vector3(3.6, 0.4, 1.4)
+	flakes.direction = Vector3.DOWN
+	flakes.initial_velocity_min = 0.8
+	flakes.initial_velocity_max = 1.6
+	flakes.gravity = Vector3(0, -0.5, 0)
+	_throw(flakes, Vector3(0, 4.4, -1.0))
+	_cheer("hop", 0.08)
+	enclosure.refresh_snow()
+	if _star.snow == 1:
+		enclosure.tracks.ring(_star.species, position, 1.25)
 
 
 ## The button on the card (or the phone's back button, once the card is there).

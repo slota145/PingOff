@@ -21,6 +21,9 @@ signal place_chosen(id: String)
 const TOOLS: Array[String] = ["hand", "sponge", "brush", "fish"]
 const ART := "res://assets/ui/%s.png"
 
+## A snow star not earned yet.
+const SNOW_OFF := Color(0.45, 0.58, 0.72, 0.45)
+
 var _root: Control
 var _coin_bar: CoinBar
 var _back: TextureButton
@@ -389,6 +392,40 @@ func show_card(species: String, rarity: int, fresh: bool, done: Callable) -> voi
 	_make_card("NAME_" + species.to_upper(), Catalog.COLORS[rarity].lerp(Color.WHITE, 0.35), rarity + 1, fresh, done)
 
 
+## A friend found again: the way to its snow stars. Big flakes are the stars, dots the friends still missing in between.
+func show_snow(again: int, up: bool) -> void:
+	var strip := PanelContainer.new()
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	strip.add_theme_stylebox_override("panel", _name_box.get_theme_stylebox("panel"))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	strip.add_child(row)
+	for i in range(1, Catalog.SNOW[-1] + 1):
+		var big := i in Catalog.SNOW
+		var size := 72.0 if big else 30.0
+		var mark := picture_of(load("res://assets/icons/%s.svg" % ("snowflake" if big else "flake")), size)
+		mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mark.pivot_offset = Vector2(size, size) / 2.0
+		mark.modulate = SNOW_OFF if i > again else Color.WHITE if big else Color("#58b8f0")
+		row.add_child(mark)
+		if i == again:
+			mark.scale = Vector2.ZERO
+			var pop := create_tween()
+			pop.tween_interval(0.7)
+			pop.tween_callback(func() -> void: Sounds.play(self, "coin", -6.0, 1.5))
+			pop.tween_property(mark, "scale", Vector2.ONE * 1.5, 0.25)
+			pop.tween_property(mark, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_card.add_child(strip)
+	strip.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	strip.grow_horizontal = Control.GROW_DIRECTION_END  # next to the button: nothing hides the feet and the little one
+	strip.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	strip.offset_left = 176
+	strip.offset_bottom = -22
+	if up:
+		_sticker("SNOW_%d" % Catalog.snow(again))
+
+
 ## The card of a thing from the treasure.
 func show_find(thing: String, fresh: bool, done: Callable) -> void:
 	_make_card("FIND_" + thing.to_upper(), Color("#ffe08a"), 0, fresh, done, "FIND_NEW")
@@ -453,14 +490,7 @@ func _make_card(name_: String, color: Color, star_count: int, fresh: bool, done:
 	title.add_theme_color_override("font_color", color)
 	top.add_child(title)
 	if fresh:
-		var sticker := Label.new()
-		sticker.text = news
-		outlined(sticker, 54)
-		sticker.add_theme_color_override("font_color", Color("#ffe14d"))
-		sticker.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-		sticker.position += Vector2(210, -110)
-		sticker.rotation = 0.2
-		_card.add_child(sticker)
+		_sticker(news)
 	var button := Button.new()
 	button.text = "EGG_HURRAY"
 	button.add_theme_font_size_override("font_size", 46)
@@ -472,6 +502,18 @@ func _make_card(name_: String, color: Color, star_count: int, fresh: bool, done:
 	button.offset_bottom = -24
 	button.pressed.connect(done)
 	_card.add_child(button)
+
+
+## Yellow letters at the side of the card.
+func _sticker(text: String) -> void:
+	var sticker := Label.new()
+	sticker.text = text
+	outlined(sticker, 54)
+	sticker.add_theme_color_override("font_color", Color("#ffe14d"))
+	sticker.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	sticker.position += Vector2(210, -110)
+	sticker.rotation = 0.2
+	_card.add_child(sticker)
 
 
 func coins_from(at: Vector2, count: int) -> void:

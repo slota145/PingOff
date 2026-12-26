@@ -17,6 +17,7 @@ func _ready() -> void:
 	Game.quality_changed.connect(_on_quality_changed)
 	_on_quality_changed()
 	for penguin in penguins():
+		penguin.snow = Save.snow(penguin.species)
 		penguin.tapped.connect(hearts.bind(self, penguin, 5))
 
 

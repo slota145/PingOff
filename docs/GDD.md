@@ -27,7 +27,7 @@ Wszystko poniżej to **propozycje**, dopóki autor ich nie zatwierdzi.
 
 - **Tylko monety z gry.** Żadnych prawdziwych pieniędzy, reklam ani odliczania, które straszy.
 - **Pingwin nigdy nie umiera i nie ucieka.** Zaniedbany najwyżej strzela focha tyłem do kamery.
-- **Jajko zawsze cieszy.** Powtórka zamienia się w piórka na czapki i ozdoby, a po kilku słabszych jajkach
+- **Jajko zawsze cieszy.** Powtórka daje śnieżne gwiazdki, a po kilku słabszych jajkach
   rzadkie jest gwarantowane.
 - Da się grać 3 minuty i da się grać pół godziny.
 
@@ -87,11 +87,11 @@ Własne jajka i własny styl: bez grafik i dźwięków z innych gier.
 Liczby są w `scripts/core/catalog.gd` i łatwo je zmienić.
 
 - Jajko kosztuje 50 monet, pierwsze jest za darmo i daje co najmniej rzadkiego pingwina.
-- Szanse: zwykły 46%, rzadki 28%, epicki 15%, legendarny 8%, WYPINGWINISTY 3%.
-- Pech się kończy: rzadki lub lepszy najpóźniej w 4. jajku z rzędu, epicki w 10., legendarny w 30.
-  Kto ma już wszystkie z danej rzadkości, w jednym jajku na pięć dostaje kogoś rzadszego. Cały album (36 pingwinów)
-  to zwykle około 60 jajek, nawet przy pechu najwyżej 110.
-- Powtórka: znajomy pingwin schował się w jajku i oddaje skarb (25–500 monet, im rzadszy, tym więcej).
+- Szanse: zwykły 54%, rzadki 30%, epicki 11%, legendarny 4%, WYPINGWINISTY 1%. Gra ich nie pokazuje.
+- Pech się kończy: rzadki lub lepszy najpóźniej w 4. jajku z rzędu, epicki w 12., legendarny w 35., WYPINGWINISTY w 60.
+  W połowie jajek gra szuka kogoś nowego, w reszcie może trafić się każdy z danej rzadkości, także znajomy.
+  Po 20 jajkach jest zwykle około 17 pingwinów, a cały album to około 220 jajek.
+- Powtórka nie daje monet, tylko zbliża pingwina do śnieżnych gwiazdek (niżej).
 - W zatoce mieści się 8 pingwinów (po powiększeniu 11 i 14), reszta śpi w igloo. Zamienia się je w albumie.
 
 ## Minigierki
@@ -147,13 +147,17 @@ Ustalone z autorem: jest sklep i powiększanie zagrody. Reszta to propozycje. Li
 - Każda stoi w stałym miejscu, żeby dziecko nie musiało niczego ustawiać. Pingwiny bawią się same, a stuknięcie od razu kogoś woła.
 - Widok przesuwa się palcem lub strzałkami. Zakup to małe widowisko: ląd wynurza się z morza, zabawka spada z nieba.
 
-### Kolekcja po pierwszym graniu
+### Śnieżne gwiazdki i nowe rzeczy w jajkach (wersja 0.10.0)
 
-- **Ustalone:** jajka nie drożeją i wychodzą z nich tylko pingwiny.
-- **Kłopot:** cała kolekcja z jajek (32 pingwiny) to około 54 jajka, czyli 1850 monet netto, a dobry zjazd daje około 300.
-  Młody zebrał wszystkie w 5–10 minut.
-- **Propozycje, czekają na autora:** złote wersje za powtórki (trzy takie same), pisklęta, które dorastają dzięki opiece,
-  tajni mieszkańcy miejsc na wyspie.
+Młody zebrał wszystkie pingwiny w 5–10 minut, bo jajko nie dawało powtórek, a powtórki po zebraniu całości płaciły monetami.
+
+- **Ustalone z autorem:** jajka nie drożeją. Szanse na 3, 4 i 5 gwiazdek są mniejsze. Powtórki ulepszają pingwina zamiast płacić.
+  Bez złotych wersji, bo wszystkie wyglądałyby tak samo. W jajkach będą też ubranka, zwierzaki i ozdoby wyspy (pomysł młodego).
+- **Gwiazdki** (`Catalog.SNOW`, powtórki: 1, 3 i 6). W grze to śnieżynki, żeby nie myliły się z żółtymi gwiazdkami rzadkości:
+  1. własny obrazek zostawiany na śniegu (`scripts/world/tracks.gd`, rysuje `tools/ui/make_tracks.py`),
+  2. wielki numer: pingwin rośnie, tryskają jego obrazki, a sąsiedzi się cieszą (`penguin.gd`, `_big_number()`),
+  3. maluch, który chodzi za swoim pingwinem i powtarza jego numery (`scripts/world/mini.gd`).
+- **Następne:** ubranka, zwierzaki i ozdoby, razem w około co czwartym jajku. Czekają na obrazki (prompty 16a–16c).
 
 ### Wielka wyspa (wersja 0.9.0)
 

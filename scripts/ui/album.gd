@@ -124,6 +124,16 @@ func _card(species: String) -> Button:
 	for i in rarity + 1:
 		stars.add_child(Hud.picture_of(load("res://assets/icons/star.svg"), 26))
 	card.add_child(stars)
+	if owned:
+		var snow := VBoxContainer.new()
+		snow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		snow.add_theme_constant_override("separation", -2)
+		snow.position = Vector2(9, 11)
+		for i in Catalog.SNOW.size():
+			var flake := Hud.picture_of(load("res://assets/icons/snowflake.svg"), 30)
+			flake.modulate = Color.WHITE if i < Save.snow(species) else Hud.SNOW_OFF
+			snow.add_child(flake)
+		card.add_child(snow)
 	if owned and not outside:
 		var sleep := Label.new()
 		sleep.text = "Zzz"
