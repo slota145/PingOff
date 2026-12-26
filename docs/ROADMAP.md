@@ -66,8 +66,7 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
   i droga pucharów, przeciwnikami steruje komputer. Później: nowe areny, hokej, „ostatni na krze”
 - [x] Próba bitwy na telefonie: autor zagrał i jest zachwycony
 - [ ] **Własny atak i supermoc każdego pingwina** (decyzja autora), po nowych pingwinach; lista w `docs/GDD.md`.
-  Ikony gotowe: `assets/ui/attack_<gatunek>.png` i `power_<gatunek>.png` (45 supermocy, 39 ataków; Olek, Ola, Pirat, Tęczuś, Arbuzik
-  i Bogacz używają na razie `throw_*`). Supermoce mają na arenie wyglądać jak na swoich ikonach
+  Ikony gotowe: `assets/ui/attack_<gatunek>.png` i `power_<gatunek>.png` (po jednej dla każdego z 45 pingwinów). Supermoce mają na arenie wyglądać jak na swoich ikonach
 - [ ] **Album zdjęć:** aparat i śmieszne scenki do złapania
 
 Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, które rośnie dzięki opiece.
