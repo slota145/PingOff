@@ -1,14 +1,243 @@
 class_name WearHead
 extends RefCounted
-## TODO (helper): how clothes of this part sit on every penguin.
+## Clothes for faces and heads. The models (tools/blender/wear_head.py) are made for the head of Kaniek. Face things are bent to the eyes and
+## the skin of every other head: the UV of a point says what it is fixed to (x: the left eye 0 .. the right eye 1, y: the eyes 0 .. the skin 1).
+## Things on the head are placed and scaled. What a penguin wears of its own (a hat, a crown) and is in the way disappears for that time.
+
+const MODEL := "res://assets/models/wear/%s.glb"
+const DEPTH := 0.92
+const PEAR := 0.08
+## Kaniek: radius and fullness of the head, the eye: its place, angle from the front and size.
+const HEAD := 0.40
+const FULL := 0.92
+const EYE := Vector3(0.1848, 0.0525, 0.3112)
+const EYE_ANGLE := 0.50
+const EYE_SIZE := 0.072
+## Where things rest on the head of Kaniek: height, turned to the side, turned forward (round the middle of the head).
+const SEATS: Dictionary[String, Vector3] = {
+	"partyhat": Vector3(0.305, 0.10, 0.0),
+	"tophat": Vector3(0.290, 0.0, -0.08),
+	"flowercrown": Vector3(0.0, 0.0, 0.0),
+	"headphones": Vector3(0.0, 0.0, 0.0),
+}
+## The bow lies on the skin: angle from the front, height, turn.
+const BOW := Vector3(1.04, 0.318, -0.30)
+## The penguin's own things that make room: materials of the head and separate parts, for all things of a slot or for one of them.
+const OWN: Dictionary[String, Dictionary] = {
+	"rockhopper": {"partyhat": ["crest"], "tophat": ["crest"], "headphones": ["crest"]},
+	"adelie": {"partyhat": ["tuft"], "tophat": ["tuft"]},
+	"rainbow": {"head": ["hawk"]},
+	"ice": {"head": ["band", "ice"]},
+	"beanie": {"head": ["hat", "cuff", "SwayPompom"]},
+	"hawaii": {"face": ["frame", "glass", "glint"], "head": ["frame", "glass", "glint", "yellow", "bloom", "button"]},
+	"pirate": {"face": ["patch"], "head": ["felt", "gold", "bone", "socket"]},
+	"astronaut": {"head": ["SwayAntenna"]},
+	"king": {"head": ["crown", "inside", "gold", "rim", "ruby", "sparkle", "sapphire", "emerald"]},
+	"chef": {"head": ["cotton", "cotton_edge", "FlamePancake"]},
+	"sleepy": {"head": ["cuff", "cap_white", "cap_blue", "SwayPompom"]},
+	"rich": {"face": ["frame", "glass", "glint"], "head": ["frame", "glass", "glint"]},
+	"firefighter": {"head": ["helmet", "helmet_dark", "gold", "gold_light"]},
+	"ninja": {"goggles": ["red", "SwayBandL", "SwayBandR"], "mask": ["red", "SwayBandL", "SwayBandR"]},
+	"wizard": {"head": ["felt", "felt_dark", "gold", "SwayTip"]},
+	"hero": {"face": ["mask", "opening", "SwayMaskL", "SwayMaskR"]},
+	"dino": {"head": ["spikes"]},
+	"diver": {"face": ["rubber", "glass", "glint", "strap", "snorkel", "hole", "stripe"], "head": ["rubber", "glass", "glint", "strap", "snorkel", "hole", "stripe"]},
+	"dragon": {"tophat": ["horn", "groove"], "headphones": ["horn", "groove"]},
+	"gold": {"head": ["stem", "laurel"]},
+	"lava": {"head": ["Flame"]},
+	"robot": {"head": ["SwayAntenna"]},
+	"watermelon": {"head": ["SwayStem"]},
+	"bottle": {"head": ["cap", "hole", "cap_dark"]},
+	"alchemist": {"face": ["leather", "brass_dark", "brass", "dark_glass", "glint"], "head": ["leather", "brass_dark", "brass", "dark_glass", "glint"]},
+	"propeller": {"head": ["stripe", "cuff", "rod", "PropellerAxis"]},
+}
+## Corrections. For the face: lift, out, skin (metres), size (times), inside (the strap goes under a hood or
+## hair, no loose ends). For the head: r (radius of what the hat rests on), up, front (metres), wide, tall, size (times), nod, roll. Inside the name of a thing: only for that one.
+const FIT: Dictionary[String, Dictionary] = {
+	"astronaut": {"r": 0.46, "up": 0.03, "inside": true, "headphones": {"front": -0.045}},
+	"dino": {"r": 0.37, "up": 0.04, "front": -0.03, "inside": true},
+	"ola": {"r": 0.38, "up": 0.02, "skin": -0.03, "inside": true},
+	"ninja": {"r": 0.385, "skin": 0.030},
+	"olek": {"r": 0.365, "skin": 0.040},
+	"husky": {"tophat": {"size": 0.80, "up": 0.025}},
+	"goofy": {"out": 0.02, "starglasses": {"out": 0.035}},
+	"firefighter": {"starglasses": {"size": 0.84, "lift": -0.015}, "goggles": {"size": 0.92, "lift": -0.006}},
+	"wizard": {"starglasses": {"size": 0.88, "lift": -0.008}},
+	"bottle": {"partyhat": {"up": 0.13}, "tophat": {"up": 0.13}, "headphones": {"tall": 1.13}},
+}
+
+## Meshes already bent, and heads without their hats.
+static var _bent: Dictionary[String, Mesh] = {}
 
 
-static func fits(_species: String, id: String) -> bool:
-	return ResourceLoader.exists("res://assets/models/wear/%s.glb" % id)
+static func fits(species: String, id: String) -> bool:
+	return not (species == "hero" and id == "mask") and ResourceLoader.exists(MODEL % id)  # he never takes his own off
 
 
 ## Puts the model on the penguin: returns the node, already a child of a part of the penguin.
 static func put(who: Penguin, id: String) -> Node3D:
 	var cloth := Wear.model(id)
+	cloth.name = "Worn" + id.capitalize()
+	if Catalog.THINGS[id].slot == "face":
+		_bend(who, id, cloth)
+	else:
+		cloth.transform = _seat(who.species, id)
 	who.part("Head").add_child(cloth)
+	settle(who, id)
+	# taken off (and not gone together with the penguin): its own hat comes back
+	cloth.tree_exiting.connect(func() -> void:
+		if cloth.is_queued_for_deletion() and is_instance_valid(who) and not who.is_queued_for_deletion():
+			settle(who))
 	return cloth
+
+
+## Hides what is in the way of the clothes it has on (and of one more), shows the rest.
+static func settle(who: Penguin, more := "") -> void:
+	var own: Dictionary = OWN.get(who.species, {})
+	if own.is_empty():
+		return
+	var hidden: Array[String] = []
+	for id: String in who.clothes.keys() + ([more] if more else []):
+		for what: String in [Catalog.THINGS[id].slot, id]:
+			hidden.append_array(own.get(what, []))
+	var head := who.part("Head") as MeshInstance3D
+	if not head.has_meta("own"):
+		head.set_meta("own", head.mesh)
+	head.mesh = _bare(who.species, head.get_meta("own"), hidden)
+	for what: Array in own.values():
+		for part: String in what:
+			var node := head.get_node_or_null(part) as Node3D
+			if node:
+				node.visible = not part in hidden
+
+
+## The head without the surfaces of these materials.
+static func _bare(species: String, whole: ArrayMesh, hidden: Array[String]) -> ArrayMesh:
+	var gone: Array[int] = []
+	for i in range(whole.get_surface_count() - 1, -1, -1):
+		if whole.surface_get_material(i).resource_name.get_slice("#", 0) in hidden:
+			gone.append(i)
+	if gone.is_empty():
+		return whole
+	var key := "%s %s" % [species, gone]
+	if not _bent.has(key):
+		var bare: ArrayMesh = whole.duplicate()
+		for i in gone:
+			bare.surface_remove(i)
+		_bent[key] = bare
+	return _bent[key]
+
+
+# --- hats ---
+
+static func _seat(species: String, id: String) -> Transform3D:
+	var fit: Dictionary = FIT.get(species, {})
+	var own: Dictionary = fit.get(id, {})
+	var shape: Dictionary = Penguin.SHAPES[species]
+	var radius: float = own.get("r", fit.get("r", shape["head"]))
+	var size := radius / HEAD * float(own.get("size", 1.0))
+	if id == "bow":
+		var full: float = shape["head_full"]
+		var at := func(angle: float, high: float) -> Vector3:
+			var out := _radius(high * radius / HEAD, radius, full)
+			return Vector3(sin(angle) * out, high * radius / HEAD, cos(angle) * out * DEPTH)
+		var place: Vector3 = at.call(BOW.x, BOW.y)
+		var out: Vector3 = (at.call(BOW.x, BOW.y + 0.02) - place).cross(place - at.call(BOW.x + 0.05, BOW.y)).normalized()
+		var side := Vector3.UP.cross(out).normalized()
+		return Transform3D(Basis(side, out.cross(side), out) * Basis(Vector3.BACK, BOW.z + float(own.get("roll", 0.0))) * Basis.from_scale(Vector3.ONE * size),
+			place + out * (0.045 * size + float(own.get("up", fit.get("up", 0.0)))))
+	var seat: Vector3 = SEATS[id]
+	# a head like a barrel is wider where the hat rests
+	var high := maxf(seat.x, 0.22)
+	var wide := _radius(high * radius / HEAD, radius, shape["head_full"]) / (_radius(high, HEAD, FULL) * radius / HEAD)
+	var turn := Basis.from_euler(Vector3(seat.z + float(own.get("nod", 0.0)), 0, seat.y + float(own.get("roll", 0.0))))
+	var up := float(own.get("up", fit.get("up", 0.0)))
+	return Transform3D(turn * Basis.from_scale(Vector3(size * wide * float(own.get("wide", 1.0)), size * float(own.get("tall", 1.0)), size * wide)),
+		turn * Vector3(0, seat.x * radius / HEAD, 0) + Vector3(0, up, float(own.get("front", fit.get("front", 0.0)))))
+
+
+## Of the head at a height over its middle.
+static func _radius(high: float, radius: float, full: float) -> float:
+	var t := acos(clampf(-high / (radius * 0.95), -0.999, 0.999))
+	return radius * pow(sin(t), full) * (1.0 + PEAR * cos(t))
+
+
+# --- glasses ---
+
+static func _bend(who: Penguin, id: String, cloth: Node3D) -> void:
+	var bend := Bend.new(who, id)
+	for node: MeshInstance3D in cloth.find_children("*", "MeshInstance3D", true, false):
+		if node.name.begins_with("Sway"):  # hangs from its own point
+			if FIT.get(who.species, {}).get("inside", false):
+				node.free()
+				continue
+			node.transform = Transform3D(Basis.from_scale(Vector3.ONE * bend.size), bend.skin(node.position))
+			continue
+		var key := "%s %s %s" % [who.species, id, node.name]
+		if not _bent.has(key):
+			_bent[key] = bend.mesh(node.mesh)
+		node.mesh = _bent[key]
+
+
+## How points on the face of Kaniek move to another face.
+class Bend:
+	var size: float
+	var _radius: float
+	var _full: float
+	var _eye: Vector3
+	var _angle: float
+	var _lens: float
+	var _out: float
+	var _sides: Array[Transform3D] = []
+
+	func _init(who: Penguin, id: String) -> void:
+		var shape: Dictionary = Penguin.SHAPES[who.species]
+		var fit: Dictionary = FIT.get(who.species, {})
+		var own: Dictionary = fit.get(id, {})
+		var eye := who.part("EyeR") as MeshInstance3D
+		_radius = shape["head"]
+		_full = shape["head_full"]
+		size = _radius / HEAD
+		_eye = eye.position + Vector3(0, own.get("lift", fit.get("lift", 0.0)), 0)
+		_angle = atan2(_eye.x, _eye.z / DEPTH)
+		_out = own.get("skin", fit.get("skin", 0.0))
+		# as big as the eyes, but not lost on a big face
+		_lens = maxf(eye.mesh.get_aabb().size.y / 3.2 / EYE_SIZE, sqrt(eye.mesh.get_aabb().size.y / 3.2 / EYE_SIZE * _eye.x / EYE.x)) * float(own.get("size", fit.get("size", 1.0)))
+		for side: float in [-1.0, 1.0]:
+			var out := Vector3(sin(_angle) * side, 0, cos(_angle)) * float(own.get("out", fit.get("out", 0.0)))
+			_sides.append(Transform3D(Basis(Vector3.UP, _angle * side) * Basis.from_scale(Vector3.ONE * _lens), Vector3(_eye.x * side, _eye.y, _eye.z) + out)
+				* Transform3D(Basis(Vector3.UP, EYE_ANGLE * side), Vector3(EYE.x * side, EYE.y, EYE.z)).affine_inverse())
+
+	func mesh(what: Mesh) -> ArrayMesh:
+		var made := ArrayMesh.new()
+		for i in what.get_surface_count():
+			var arrays := what.surface_get_arrays(i)
+			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var fixed: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+			var left := _sides[0] * points
+			var right := _sides[1] * points
+			for k in points.size():
+				var hold := fixed[k]
+				var at := left[k].lerp(right[k], hold.x)
+				points[k] = at if hold.y < 0.001 else at.lerp(skin(points[k]), hold.y)
+			arrays[Mesh.ARRAY_VERTEX] = points
+			arrays[Mesh.ARRAY_TEX_UV] = null
+			made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			made.surface_set_material(i, what.surface_get_material(i))
+		return made
+
+	## A point near the skin keeps its distance to it; near the eyes it moves with them.
+	func skin(at: Vector3) -> Vector3:
+		var angle := atan2(at.x, at.z / DEPTH)
+		var out := Vector2(at.x, at.z / DEPTH).length() - WearHead._radius(at.y, HEAD, FULL)
+		var turn := absf(angle)
+		var back := smoothstep(0.85, 1.7, turn)
+		var spread := _lens / size
+		var inner := EYE_ANGLE - 0.32
+		var warped := _angle + (turn - EYE_ANGLE) * spread
+		if turn < inner:
+			warped = turn / inner * maxf(0.02, _angle - 0.32 * spread)
+		turn = lerpf(warped, turn, back)
+		var high := lerpf(_eye.y + (at.y - EYE.y) * _lens, at.y * size + (_eye.y - EYE.y * size) * 0.7, back)
+		var wide := WearHead._radius(high, _radius, _full) + out * size + _out * smoothstep(0.6, 1.2, turn)
+		return Vector3(sin(turn) * signf(angle) * wide, high, cos(turn) * wide * DEPTH)
