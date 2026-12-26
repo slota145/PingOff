@@ -19,6 +19,7 @@ var residents: Array[Resident] = []
 var care: Care
 var egg: EggShow
 var toys: Toys
+var treasure: Treasure
 ## The camera goes along with this penguin (out of the cannon).
 var follow: Resident
 ## Something is just arriving from the shop: no touching.
@@ -58,6 +59,11 @@ func _ready() -> void:
 	toys = Toys.new()
 	toys.enclosure = self
 	add_child(toys)
+	Save.new_day()
+	treasure = Treasure.new()
+	treasure.enclosure = self
+	add_child(treasure)
+	hud.treasure_pressed.connect(func() -> void: treasure.show_place())
 	hud.tool_chosen.connect(_on_tool_chosen)
 	hud.fish_dragged.connect(_on_fish)
 	hud.back_pressed.connect(go_back)
@@ -381,6 +387,9 @@ func tap(at: Vector2) -> void:
 	if nearest:
 		start_care(nearest, nearest.wish if nearest.wish != "" else "hand")
 		return
+	if treasure.at_point(camera, at):
+		treasure.dig()
+		return
 	var toy := toys.at_point(camera, at)
 	if toy != "":
 		toys.play(toy)
@@ -399,13 +408,19 @@ func look(side: int) -> void:
 	_pan_goal = clampf(_pan_goal + side * 8.0, _pan_limit(-1), _pan_limit(1))
 
 
+## The camera goes there.
+func look_at_place(x: float) -> void:
+	follow = null
+	_pan_goal = clampf(x, _pan_limit(-1), _pan_limit(1))
+
+
 func rest_view() -> Transform3D:
 	return _camera_rest.translated(Vector3(_pan, 0, 0))
 
 
 func _move_view(delta: float) -> void:
 	hud.show_arrows(_pan_goal - _pan_limit(-1) > 1.5, _pan_limit(1) - _pan_goal > 1.5)
-	if care.who != null or egg.active or (_camera_tween and _camera_tween.is_running()):
+	if care.who != null or egg.active or treasure.digging or (_camera_tween and _camera_tween.is_running()):
 		return
 	if follow:
 		if is_instance_valid(follow) and follow.toy != "":
@@ -449,6 +464,7 @@ func grow() -> void:
 	_show_shore()
 	old.queue_free()
 	toys.refresh()
+	treasure.settle()
 	Sounds.play(self, "fanfare", -4.0)
 	Sounds.play(self, "cheer", -4.0)
 	for i in 10:
@@ -481,6 +497,10 @@ func new_toy(toy: String) -> void:
 	await get_tree().create_timer(1.7, false).timeout
 	_built()
 	toys.play(toy)
+
+
+func treasure_finished() -> void:
+	_built()
 
 
 func _built() -> void:
@@ -561,6 +581,8 @@ func _eat(who: Resident) -> void:
 	who.cared["fish"] = Time.get_ticks_msec() / 1000.0
 	if wished:
 		reward(who, "fish")
+	else:
+		Save.progress("fish")
 
 
 ## The big egg button.
@@ -645,6 +667,7 @@ func reward(who: Resident, tool: String) -> void:
 		_next_wish = maxf(_next_wish, 4.0)
 	var coins := 10 if wished else 3
 	Save.add_love(who.species)
+	Save.progress(tool)
 	Save.add_coins(coins)
 	Save.save_game()
 	Sounds.play(self, "success", -6.0)

@@ -126,6 +126,18 @@ to propozycje.
 | Legendarny | Lodek, Tęczuś, Złotek, Lawek, Robot, Olek |
 | **WYPINGWINISTY** | Król, Smokuś, Ola |
 
+### Moce na zjeździe, skarb i zadania dnia (wersja 0.8.0)
+
+Ustalone z autorem: płatne moce na zjeździe (magnes, turbo rozbijające przeszkody, przerębel z bezpiecznym płynięciem pod wodą),
+skarb dnia i zadania dnia. Reszta to propozycje. Liczby są w `scripts/core/catalog.gd` (`POWERS`, `FINDS`, `TASKS`).
+
+- **Moce:** pojawiają się na trasie dopiero po kupieniu, co 4–5 odcinków, a drogę do nich pokazują monety. Pięć gwiazdek, każda
+  wydłuża działanie. Magnes 60–800 monet (6–17 s), rakieta 100–1000 (3,5–9 s), przerębel 150–1200 (5–13 s). Razem 6730 monet.
+- **Skarb:** jeden dziennie, w tym samym miejscu przez cały dzień. Śnieg ściera się palcem. W skrzyni 25–45 monet i nowe
+  znalezisko; gdy gracz ma już wszystkie 12, dostaje 60–100 monet.
+- **Zadania:** dwa z opieki i jedno ze zjazdu, po 15–25 monet, a za komplet 40. Nic nie przepada na zawsze: nowe są codziennie, a za
+  opuszczony dzień nie ma żadnej kary.
+
 ### Sklep i powiększanie (wersja 0.6.0)
 
 Ustalone z autorem: jest sklep i powiększanie zagrody. Reszta to propozycje. Liczby są w `scripts/core/catalog.gd`.

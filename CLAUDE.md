@@ -39,7 +39,7 @@ Tytuł wymyślił on.
 
 ```bash
 tests/run_tests.sh                      # testy, przed każdym commitem
-tools/screenshot.sh [folder] [pl|en] [1600x720] ["menu enclosure care album slide egg_cosmic shop0 shop1 shop2"]  # zrzuty -> build/screenshots; obejrzyj po zmianie wyglądu
+tools/screenshot.sh [folder] [pl|en] [1600x720] ["menu enclosure care album slide egg_cosmic shop0 shop1 shop2 powers daily"]  # zrzuty -> build/screenshots; obejrzyj po zmianie wyglądu
 tools/blender/build.sh [skrypt.py]      # modele z kodu -> assets/models/ (nie edytuj ich ręcznie)
 python3 tools/ui/make_ui.py             # przyciski i ikona wycięte z obrazków autora (docs/references/) -> assets/
 python3 tools/sounds/convert.py <wav>   # dźwięki z PixelLaba (w bibliotece autora: wyp_*) -> assets/sounds/
@@ -63,6 +63,9 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   Wynik losuje i zapisuje `Save.buy_egg()` jeszcze przed widowiskiem. Album: `scripts/ui/album.gd`.
 - Zjazd: `scenes/slide.tscn`, `scripts/world/slide.gd` (jazda), `slide_track.gd` (trasa bez końca, rośnie w `follow(s)`: s = metry w dół, u = w bok, poziomy w `KINDS`), `scripts/ui/slide_hud.gd`,
   rekwizyty `tools/blender/slide.py`.
+- Moce na zjeździe: `Catalog.POWERS`, `slide.gd` (część „powers”), podwodny świat `slide_deep.gd`, kupowanie w `shop.gd` (strona `slide`).
+- Codzienność: `Save.daily` (zadania, `Save.progress(rodzaj, ile)` po każdej czynności), okno `scripts/ui/daily_window.gd`,
+  skarb `scripts/world/treasure.gd`, znaleziska `Catalog.FINDS` i `tools/blender/treasure.py` (obrazki: `tools/shop_pictures.gd`).
 - Nowy pingwin: `SPECIES` w `tools/blender/species/` (nowy plik dopisz w `penguins.py`), `Catalog.RARITY` i `PITCH`, `NAME_*` w tłumaczeniach, potem `tools/portraits.gd`.
 - Ekran gry: `scripts/ui/hud.gd`. Postęp: `scripts/core/save.gd` (przy zmianie znaczenia danych podbij `VERSION`).
 

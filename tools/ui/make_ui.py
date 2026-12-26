@@ -160,6 +160,7 @@ if __name__ == "__main__":
     art = cv2.imread(os.path.join(ROOT, "build/slide_art.png"), cv2.IMREAD_UNCHANGED)  # from tools/portraits.gd too
     x, y, w, h = cv2.boundingRect((art[..., 3] > 8).astype(np.uint8))
     art = cv2.resize(art[y:y + h, x:x + w], (int(228), round(228 * h / w)), interpolation=cv2.INTER_AREA)
+    save("task_slide", cv2.resize(art, None, fx=0.8, fy=0.8, interpolation=cv2.INTER_AREA).astype(np.uint8))
     slide = cv2.resize(plain, None, fx=1.7, fy=1.7, interpolation=cv2.INTER_CUBIC).astype(float)
     mid_y, mid_x = int(slide.shape[0] * 0.55), slide.shape[1] // 2
     for k, (dy, long) in enumerate(((-34, 60), (4, 84), (42, 56))):  # wind behind the penguin
@@ -173,13 +174,31 @@ if __name__ == "__main__":
     part = slide[y:y + art.shape[0], x:x + art.shape[1]]
     part[..., :3] = part[..., :3] * (1 - a) + art[..., :3] * a
     save("button_slide", slide.astype(np.uint8))
-    art = cv2.imread(os.path.join(ROOT, "build/shop_art.png"), cv2.IMREAD_UNCHANGED)  # from tools/shop_pictures.gd
-    x, y, w, h = cv2.boundingRect((art[..., 3] > 8).astype(np.uint8))
-    art = cv2.resize(art[y:y + h, x:x + w], (round(150 * w / h), 150), interpolation=cv2.INTER_AREA)
-    shop = cv2.resize(plain, None, fx=1.4, fy=1.4, interpolation=cv2.INTER_CUBIC).astype(float)
-    y, x = int(shop.shape[0] * 0.56) - art.shape[0] // 2, (shop.shape[1] - art.shape[1]) // 2
-    a = art[..., 3:] / 255
-    part = shop[y:y + art.shape[0], x:x + art.shape[1]]
-    part[..., :3] = part[..., :3] * (1 - a) + art[..., :3] * a
-    save("button_shop", shop.astype(np.uint8))
+    for name, file, tall in (("button_shop", "build/shop_art.png", 150), ("button_powers", "assets/ui/shop_turbo.png", 170)):  # from tools/shop_pictures.gd
+        art = cv2.imread(os.path.join(ROOT, file), cv2.IMREAD_UNCHANGED)
+        x, y, w, h = cv2.boundingRect((art[..., 3] > 8).astype(np.uint8))
+        art = cv2.resize(art[y:y + h, x:x + w], (round(tall * w / h), tall), interpolation=cv2.INTER_AREA)
+        shop = cv2.resize(plain, None, fx=1.4, fy=1.4, interpolation=cv2.INTER_CUBIC).astype(float)
+        y, x = int(shop.shape[0] * 0.56) - art.shape[0] // 2, (shop.shape[1] - art.shape[1]) // 2
+        a = art[..., 3:] / 255
+        part = shop[y:y + art.shape[0], x:x + art.shape[1]]
+        part[..., :3] = part[..., :3] * (1 - a) + art[..., :3] * a
+        save(name, shop.astype(np.uint8))
+    # the tasks of the day: a sheet of paper with ticks
+    n = 4
+    sheet = np.zeros((plain.shape[0] * n, plain.shape[1] * n, 4), np.uint8)
+    cx, cy = plain.shape[1] * n // 2, int(plain.shape[0] * n * 0.56)
+    w, h = int(plain.shape[1] * n * 0.21), int(plain.shape[0] * n * 0.25)
+    for grow, colour in ((14, (107, 72, 38, 255)), (0, (250, 253, 255, 255))):
+        cv2.rectangle(sheet, (cx - w - grow, cy - h - grow), (cx + w + grow, cy + h + grow), colour, -1)
+    cv2.rectangle(sheet, (cx - w // 2, cy - h - 34), (cx + w // 2, cy - h + 22), (46, 154, 255, 255), -1)
+    for i in range(3):
+        y = cy - h + 62 + i * (2 * h - 70) // 3
+        cv2.polylines(sheet, [np.array([(cx - w + 18, y + 6), (cx - w + 34, y + 24), (cx - w + 66, y - 16)])], False, (90, 190, 70, 255), 13, cv2.LINE_AA)
+        cv2.line(sheet, (cx - w + 92, y + 6), (cx + w - 22, y + 6), (214, 190, 150, 255), 13, cv2.LINE_AA)
+    sheet = cv2.resize(sheet, (plain.shape[1], plain.shape[0]), interpolation=cv2.INTER_AREA).astype(float)
+    a = sheet[..., 3:] / 255
+    daily = plain.astype(float)
+    daily[..., :3] = daily[..., :3] * (1 - a) + sheet[..., :3] * a
+    save("button_daily", daily.astype(np.uint8))
     app_icon()

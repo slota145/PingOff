@@ -48,6 +48,14 @@ SHOP_RADIO,Radio,Radio
 SHOP_BUBBLES,Bańki,Bubbles
 SHOP_CAROUSEL,Karuzela,Carousel
 SHOP_CANNON,Armata,Cannon
+SHOP_TAB_BAY,Zatoka,Bay
+SHOP_TAB_SLIDE,Zjazd,Slide
+SHOP_MAGNET,Magnes,Magnet
+SHOP_TURBO,Rakieta,Rocket
+SHOP_HOLE,Przerębel,Ice hole
+POWER_MAGNET,Magnes!,Magnet!
+POWER_TURBO,Rakieta!,Rocket!
+POWER_HOLE,Chlup!,Splash!
 SLIDE_GO,Jazda!,Go!
 SLIDE_AGAIN,Jeszcze raz,Again
 SLIDE_JUMP,Hop!,Hop!
@@ -80,3 +88,29 @@ UPDATE_ERROR,Nie udało się. Sprawdź internet.,That did not work. Check the in
 UPDATE_RETRY,Jeszcze raz,Try again
 UPDATE_SEE_MENU,Wróć do menu: czeka aktualizacja!,Go back to the menu: an update is waiting!
 UPDATE_ONLY_EXPORTED,Aktualizacje działają w zainstalowanej grze.,Updates work in the installed game.
+DAILY,Na dziś,Today
+TASK_HAND,Pogłaszcz,Pet
+TASK_SPONGE,Umyj,Wash
+TASK_BRUSH,Uczesz,Brush
+TASK_FISH,Nakarm,Feed
+TASK_METRES,Zjedź,Slide
+TASK_COINS,Zbierz,Collect
+TASK_TAKE,Weź!,Take!
+TASK_READY,Zadanie gotowe!,Task done!
+TREASURE,Skarb,Treasure
+TREASURE_FIND,Szukaj!,Find it!
+ALBUM_PENGUINS,Pingwiny,Penguins
+ALBUM_FINDS,Skarby,Treasures
+FIND_NEW,NOWE!,NEW!
+FIND_SHELL,Muszla,Shell
+FIND_STAR,Rozgwiazda,Starfish
+FIND_BOOT,Stary but,Old boot
+FIND_BOTTLE,List,Letter
+FIND_FOSSIL,Ślimak,Fossil
+FIND_TEDDY,Miś,Teddy
+FIND_ANCHOR,Kotwica,Anchor
+FIND_GLOBE,Kula,Snow globe
+FIND_PEARL,Perła,Pearl
+FIND_COMPASS,Kompas,Compass
+FIND_GEM,Kryształ,Crystal
+FIND_CROWN,Korona,Crown

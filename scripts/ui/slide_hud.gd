@@ -6,6 +6,8 @@ signal back_pressed
 signal go_pressed
 signal other_pressed(step: int)
 signal again_pressed
+## Something new from the shop: the track has to be laid again.
+signal powers_bought
 
 var _root: Control
 var _area: Control
@@ -18,6 +20,9 @@ var _row: HBoxContainer
 var _hearts: Array[TextureRect] = []
 var _hint: TextureRect
 var _coins := 0
+var _powers: Dictionary[String, PowerRing] = {}
+var _shop: Shop
+var _curtain: Control
 var _time := 0.0
 
 
@@ -65,6 +70,23 @@ func _ready() -> void:
 	go.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	go.pressed.connect(go_pressed.emit)
 	_choose.add_child(go)
+
+	var shop := Hud.button_of("button_powers", 150)
+	shop.name = "Powers"
+	shop.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	shop.position = Vector2(0, -150)
+	shop.pressed.connect(open_shop)
+	_choose.add_child(shop)
+	var rings := HBoxContainer.new()
+	rings.position = Vector2(0, 128)
+	rings.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rings.add_theme_constant_override("separation", 10)
+	_area.add_child(rings)
+	for what: String in Catalog.POWERS:
+		_powers[what] = PowerRing.new()
+		_powers[what].picture = load("res://assets/ui/shop_%s.png" % what)
+		_powers[what].hide()
+		rings.add_child(_powers[what])
 
 	_row = HBoxContainer.new()
 	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -144,6 +166,65 @@ func set_hearts(count: int) -> void:
 		create_tween().tween_property(_hearts[i], "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+func open_shop() -> void:
+	_shop = Shop.new()
+	_shop.page = "slide"
+	var before := Save.powers.duplicate()
+	_shop.tree_exited.connect(func() -> void:
+		if Save.powers != before and is_inside_tree():
+			powers_bought.emit())
+	_root.add_child(_shop)
+
+
+## The phone's back button closes the shop first.
+func close_window() -> bool:
+	if not is_instance_valid(_shop):
+		return false
+	_shop.go_back()
+	return true
+
+
+## left: how much of a power is still there, 0..1.
+func show_power(what: String, left: float) -> void:
+	_powers[what].visible = left > 0.0
+	_powers[what].left = left
+
+
+## Bubbles rise over the whole screen; when they cover it, done is called and they fly away.
+func curtain(done: Callable) -> void:
+	_curtain = Control.new()
+	_curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_curtain.size = _root.size
+	_root.add_child(_curtain)
+	_root.move_child(_curtain, 0)  # under the buttons and numbers
+	var water := Panel.new()
+	var look := StyleBoxFlat.new()
+	look.bg_color = Color("#4cc0ef")
+	water.add_theme_stylebox_override("panel", look)
+	water.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	water.size = _root.size
+	_curtain.add_child(water)
+	for i in 34:
+		var bubble := Panel.new()
+		var round_ := StyleBoxFlat.new()
+		var wide := randf_range(60.0, 260.0)
+		round_.bg_color = Color(["#e4f9ff", "#a9e6fb", "#7fd6f7"][i % 3])
+		round_.set_corner_radius_all(int(wide / 2.0))
+		bubble.add_theme_stylebox_override("panel", round_)
+		bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bubble.size = Vector2(wide, wide)
+		bubble.position = Vector2((i + randf()) / 34.0 * _root.size.x, randf_range(-0.12, 0.12) * _root.size.y + (0.0 if i % 2 else _root.size.y)) - bubble.size / 2.0
+		_curtain.add_child(bubble)
+	var cloth := _curtain
+	cloth.position.y = _root.size.y * 1.25
+	var rise := create_tween()
+	rise.tween_property(cloth, "position:y", 0.0, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	rise.tween_callback(done)
+	rise.tween_interval(0.06)
+	rise.tween_property(cloth, "position:y", -_root.size.y * 1.3, 0.34).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	rise.tween_callback(cloth.queue_free)
+
+
 ## A hand shows how to steer until the player tries.
 func hint(on: bool) -> void:
 	_hint.visible = on
@@ -180,6 +261,8 @@ func shout(text: String, color: Color, big := false) -> void:
 
 func show_card(coins: int, stars: int, metres: int, record: bool, from: Vector2) -> void:
 	_row.hide()
+	for what in _powers:
+		_powers[what].hide()
 	var top := VBoxContainer.new()
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.add_theme_constant_override("separation", -10)

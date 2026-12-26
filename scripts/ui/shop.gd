@@ -1,6 +1,6 @@
 class_name Shop
 extends Screen
-## The shop: a bigger bay and toys. Big pictures and prices; a green tick = the player has it, a padlock = the bay is too small.
+## The shop: a bigger bay and toys, and on the other page powers for the belly slide. Big pictures and prices; a green tick = the player has it, a padlock = the bay is too small.
 
 signal bay_bought
 signal toy_bought(toy: String)
@@ -9,6 +9,8 @@ signal toy_chosen(toy: String)
 
 const PICTURE := "res://assets/ui/shop_%s.png"
 
+## "bay" or "slide".
+var page := "bay"
 var _grid: GridContainer
 var _coins: HBoxContainer
 var _bay_card: Button
@@ -38,9 +40,12 @@ func _ready() -> void:
 	back.icon = load("res://assets/icons/back.svg")
 	back.pressed.connect(go_back)
 	top.add_child(back)
-	var gap := Control.new()
-	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(gap)
+	var tabs := make_tabs({"bay": "SHOP_TAB_BAY", "slide": "SHOP_TAB_SLIDE"}, page, func(chosen: String) -> void:
+		page = chosen
+		_fill())
+	tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
+	top.add_child(tabs)
 	_coins = _sum(Save.coins, 54, 46)
 	top.add_child(_coins)
 	_grid = GridContainer.new()
@@ -48,6 +53,18 @@ func _ready() -> void:
 	_grid.add_theme_constant_override("h_separation", 14)
 	_grid.add_theme_constant_override("v_separation", 14)
 	box.add_child(_grid)
+	_fill()
+
+
+func _fill() -> void:
+	for card in _grid.get_children():
+		_grid.remove_child(card)
+		card.queue_free()
+	_coins.get_child(1).set("text", str(Save.coins))
+	if page == "slide":
+		for what: String in Catalog.POWERS:
+			_grid.add_child(_power_card(what))
+		return
 	_bay_card = _card("bay", "SHOP_BAY_%d" % mini(Save.bay + 1, 2), "bay_%d" % mini(Save.bay + 1, 2), Save.bay_price(), Save.bay_price() == 0, false)
 	_grid.add_child(_bay_card)
 	for toy: String in Catalog.TOYS:
@@ -67,6 +84,33 @@ static func _sum(count: int, size: float, font: int) -> HBoxContainer:
 	number.add_theme_font_size_override("font_size", font)
 	line.add_child(number)
 	return line
+
+
+## A power and five lights: how strong it is already.
+func _power_card(what: String) -> Button:
+	var level: int = Save.powers.get(what, 0)
+	var price := Save.power_price(what)
+	var card := _card(what, "SHOP_" + what.to_upper(), what, price, price == 0, false)
+	card.custom_minimum_size.y = 330
+	var lights := HBoxContainer.new()
+	lights.name = "Lights"
+	lights.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lights.alignment = BoxContainer.ALIGNMENT_CENTER
+	lights.add_theme_constant_override("separation", 6)
+	lights.position = Vector2(8, 268)
+	lights.size = Vector2(310, 44)
+	for i in (Catalog.POWERS[what].prices as Array).size():
+		var light := Hud.picture_of(load("res://assets/icons/star.svg"), 44)
+		if i >= level:
+			light.modulate = Color(0.35, 0.50, 0.68, 0.35)
+		lights.add_child(light)
+	card.add_child(lights)
+	for child in card.get_children():
+		if child is Label:
+			(child as Label).position.y = 218
+		elif child is TextureRect and (child as TextureRect).anchor_right == 1.0:
+			(child as TextureRect).offset_bottom = -112
+	return card
 
 
 func _card(what: String, title: String, picture: String, price: int, owned: bool, locked: bool) -> Button:
@@ -130,6 +174,10 @@ func _card(what: String, title: String, picture: String, price: int, owned: bool
 
 
 func _on_card(what: String, owned: bool, locked: bool, card: Button) -> void:
+	if Catalog.POWERS.has(what):
+		if not owned:
+			_buy_power(what, card)
+		return
 	if owned:
 		if what != "bay":
 			queue_free()
@@ -149,6 +197,21 @@ func _on_card(what: String, owned: bool, locked: bool, card: Button) -> void:
 		bay_bought.emit()
 	else:
 		toy_bought.emit(what)
+
+
+## The shop stays open: the star lights up and the next one has a price.
+func _buy_power(what: String, card: Button) -> void:
+	if not Save.buy_power(what):
+		_shake(card)
+		_shake(_coins)
+		return
+	Sounds.play(get_tree().current_scene, "buy", -3.0)
+	Sounds.play(get_tree().current_scene, "power", -6.0)
+	_fill()
+	var light: Control = _grid.get_node(what).get_node("Lights").get_child(Save.powers[what] - 1)
+	light.pivot_offset = Vector2(22, 22)
+	light.scale = Vector2.ONE * 3.0
+	create_tween().tween_property(light, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _shake(what: Control) -> void:

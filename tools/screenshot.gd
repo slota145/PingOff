@@ -18,6 +18,14 @@ func _run() -> void:
 		await _eggs(out, game, args[2])
 		quit()
 		return
+	if args[2] == "daily":
+		await _daily(out, game)
+		quit()
+		return
+	if args[2] == "powers":
+		await _powers(out, game)
+		quit()
+		return
 	if args[2].begins_with("slide"):
 		await _slide(out, game, args[2].trim_prefix("slide").trim_prefix("_"))
 		quit()
@@ -260,6 +268,82 @@ func _slide(out: String, game: Node, species: String) -> void:
 				break
 		await process_frame
 	await _ride_shot(out, "10_slide_card", 50)
+
+
+## The tasks of the day, the treasure in the bay and the page of treasures in the album.
+func _daily(out: String, game: Node) -> void:
+	seed(4)
+	var save: Node = root.get_node("Save")
+	save.path = "user://screenshot_save_daily.json"
+	save.coins = 310
+	save.finds.assign(["shell", "boot", "teddy", "crown", "gem"])
+	save.daily = {"day": save.date(), "bonus": false, "treasure": false, "tasks": [{"kind": "brush", "goal": 2, "done": 2, "taken": false},
+		{"kind": "fish", "goal": 3, "done": 1, "taken": false}, {"kind": "metres", "goal": 300, "done": 300, "taken": true}]}
+	change_scene_to_file(game.ENCLOSURE)
+	for i in 3:
+		await process_frame
+	var bay := current_scene
+	await _shot(out, "12_daily_bay", 40)
+	bay.hud._open_daily()
+	await _shot(out, "12_daily_window", 10)
+	bay.hud.close_window()
+	bay.hud._on_task_done("brush")
+	await _shot(out, "12_daily_ready", 25)
+	bay.treasure.dig()
+	await _shot(out, "12_daily_dig_0", 50)
+	var middle: Vector2 = bay.camera.unproject_position(bay.treasure.global_position + Vector3(0, 0.3, 0))
+	for i in 9:
+		bay.treasure.rub(middle + Vector2(-150 + i * 20, 40 - i * 12), 20.0)
+	await _shot(out, "12_daily_dig_1", 4)
+	for i in 200:
+		if not bay.treasure.prize.is_empty():
+			break
+		bay.treasure.rub(middle + Vector2(sin(i * 0.31) * 190.0, cos(i * 0.13) * 130.0), 20.0)
+	await _shot(out, "12_daily_open_1", 54)
+	await _shot(out, "12_daily_open_2", 40)
+	bay.treasure.finish()
+	bay.hud._open_album()
+	bay.hud._window.page = "finds"
+	bay.hud._window._fill()
+	await _shot(out, "12_daily_album", 30)
+
+
+## Powers on the belly slide, the page of the shop and the sea under the ice.
+func _powers(out: String, game: Node) -> void:
+	seed(4)
+	var save: Node = root.get_node("Save")
+	save.path = "user://screenshot_save_powers.json"
+	save.coins = 640
+	save.powers.assign({"magnet": 3, "turbo": 1, "hole": 2})
+	change_scene_to_file(game.SLIDE)
+	for i in 3:
+		await process_frame
+	var ride := current_scene
+	await _shot(out, "11_powers_start", 20)
+	ride._hud.open_shop()
+	await _shot(out, "11_powers_shop", 10)
+	ride._hud.close_window()
+	root.disable_3d = true
+	ride.start()
+	var left := ["magnet", "turbo", "hole"]
+	while not left.is_empty():
+		ride._safe = 1.0
+		for item: Dictionary in ride.track.items:
+			if item.kind in left and item.s > ride.s + 0.3:
+				ride.goal = item.u
+				if item.s < ride.s + 7.5 and not item.has("shot"):
+					item["shot"] = true
+					await _ride_shot(out, "11_powers_%s_ahead" % item.kind, 0)
+				break
+		await process_frame
+		for what: String in left.duplicate():
+			if ride.powers[what] > 0.0:
+				left.erase(what)
+				await _ride_shot(out, "11_powers_%s_1" % what, 14 if what != "hole" else 6)
+				await _ride_shot(out, "11_powers_%s_2" % what, 45)
+	while ride.deep != null:
+		await process_frame
+	await _ride_shot(out, "11_powers_up", 9)
 
 
 func _ride_shot(out: String, shot: String, frames: int) -> void:

@@ -1,13 +1,17 @@
 class_name Album
 extends Screen
 ## All penguins of the game: the player's own, and the shadows of those still waiting in eggs. Tapping a penguin
-## sends it to sleep in the igloo or calls it back to the bay.
+## sends it to sleep in the igloo or calls it back to the bay. The other page: things from the daily treasures.
 
 signal changed
 
 const COLUMNS := 7
 
+## "penguins" or "finds".
+var page := "penguins"
 var _grid: GridContainer
+var _count: Label
+var _scroll: ScrollContainer
 
 
 func _ready() -> void:
@@ -34,8 +38,15 @@ func _ready() -> void:
 	back.icon = load("res://assets/icons/back.svg")
 	back.pressed.connect(go_back)
 	top.add_child(back)
+	var tabs := make_tabs({"penguins": "ALBUM_PENGUINS", "finds": "ALBUM_FINDS"}, page, func(chosen: String) -> void:
+		page = chosen
+		_scroll.scroll_vertical = 0
+		_fill())
+	tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
+	top.add_child(tabs)
 	var count := Label.new()
-	count.text = "%d / %d" % [Save.penguins.size(), Catalog.RARITY.size()]
+	_count = count
 	count.add_theme_font_override("font", load("res://ui/fonts/baloo2_800.ttf"))
 	count.add_theme_font_size_override("font_size", 46)
 	top.add_child(count)
@@ -49,6 +60,7 @@ func _ready() -> void:
 	scroll.custom_minimum_size = Vector2(COLUMNS * 160 - 12, 540)
 	scroll.scroll_deadzone = 16
 	scroll.add_child(_grid)
+	_scroll = scroll
 	box.add_child(scroll)
 	_fill()
 
@@ -57,6 +69,12 @@ func _fill() -> void:
 	for card in _grid.get_children():
 		card.queue_free()
 		_grid.remove_child(card)
+	if page == "finds":
+		_count.text = "%d / %d" % [Save.finds.size(), Catalog.FINDS.size()]
+		for thing in Catalog.FINDS:
+			_grid.add_child(_find_card(thing))
+		return
+	_count.text = "%d / %d" % [Save.penguins.size(), Catalog.RARITY.size()]
 	for species: String in Catalog.RARITY:
 		_grid.add_child(_card(species))
 
@@ -114,6 +132,46 @@ func _card(species: String) -> Button:
 		sleep.rotation = 0.15
 		card.add_child(sleep)
 	card.pressed.connect(_on_card.bind(species))
+	return card
+
+
+func _find_card(thing: String) -> Button:
+	var owned := thing in Save.finds
+	var card := Button.new()
+	card.name = thing
+	card.custom_minimum_size = Vector2(148, 232)
+	card.pivot_offset = card.custom_minimum_size / 2.0
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	var look := StyleBoxFlat.new()
+	look.bg_color = Color("#fff3d6") if owned else Color("#c9d6e2")
+	look.set_corner_radius_all(24)
+	look.set_border_width_all(6)
+	look.border_color = Color("#ffb52e") if owned else Color("#9fb4c8")
+	for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
+		card.add_theme_stylebox_override(state, look)
+	var picture := Hud.picture_of(load(Hud.ART % ("find_" + thing)), 100)
+	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	picture.offset_left = 8
+	picture.offset_right = -8
+	picture.offset_top = 14
+	picture.offset_bottom = -58
+	if not owned:
+		picture.modulate = Color(0.10, 0.18, 0.32, 0.75)
+	card.add_child(picture)
+	var title := Label.new()
+	title.text = "FIND_" + thing.to_upper() if owned else "?"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_override("font", load("res://ui/fonts/baloo2_800.ttf"))
+	title.add_theme_font_size_override("font_size", 27)
+	title.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	title.offset_top = -56
+	title.offset_bottom = -14
+	card.add_child(title)
+	card.pressed.connect(func() -> void:
+		if owned:
+			Sounds.play(self, "power", -12.0, randf_range(0.9, 1.2))
+			card.scale = Vector2(1.12, 1.12)
+			card.create_tween().tween_property(card, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
 	return card
 
 

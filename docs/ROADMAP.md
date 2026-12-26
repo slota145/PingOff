@@ -45,9 +45,9 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
 ## Po pierwszym graniu (życzenia młodego i autora)
 
 - [x] Umyty i uczesany pingwin zostaje czysty i gładki, rybkę przeciąga się z przycisku (0.7.0)
-- [ ] **0.8.0 Moce na zjeździe:** magnes na monety, turbo rozbijające przeszkody, przerębel z bezpiecznym płynięciem pod wodą.
-  Zbiera się je po drodze, a w sklepie za monety ulepsza (działają dłużej). Do tego **skarb dnia** (codziennie coś wystaje
-  ze śniegu do odkopania) i **trzy zadania dnia** w obrazkach, z nagrodą
+- [x] **0.8.0 Moce, skarby i zadania:** magnes, rakieta i przerębel (kupowane, pięć stopni), skarb dnia z 12 znaleziskami do
+  albumu, trzy zadania dnia z nagrodami
+- [ ] Próba na telefonie: płynność pod wodą i przy rakiecie, wygoda kopania palcem
 - [ ] **0.9.0 Wielka wyspa:** 20 powiększeń z rosnącą ceną, każde z czymś nowym do oglądania
 - [ ] **0.10.0 Album zdjęć:** aparat i śmieszne scenki do złapania
 - [ ] **0.11.0 Lodowy dom:** wielkie igloo, do którego się wchodzi; meble za monety, gracz sam je ustawia, a pingwiny ich używają

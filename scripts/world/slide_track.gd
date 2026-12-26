@@ -30,7 +30,9 @@ const KINDS: Array[Array] = [
 	["ramp", "boost", "slalom", "skater", "wall", "skaters", "gate"],
 ]
 
-## Things to meet, ordered by s: {kind, s, u, h, worth, node}. Kinds: coin, snowman, ramp, boost, heart.
+## Powers that may wait on the way (Catalog.POWERS), set before build().
+var powers: Array[String] = []
+## Things to meet, ordered by s: {kind, s, u, h, worth, node}. Kinds: coin, snowman, ramp, boost, heart, magnet, turbo, hole.
 ## A snowman with "skate" glides from side to side.
 var items: Array[Dictionary] = []
 ## Where the audience stands: {s, u}, ordered by s.
@@ -42,6 +44,10 @@ var _models: Dictionary[String, Mesh] = {}
 var _look: ShaderMaterial
 var _spot: PlaneMesh
 var _bag: Array = []
+var _next_powers: Array[String] = []
+## Stretches left until the next power.
+var _wait := 1
+var _bubble: SphereMesh
 ## How far each thing is ready.
 var _planned := START
 var _planted := -20.0
@@ -205,6 +211,11 @@ func _section_plan(s: float) -> void:
 			_add("coin", next - 3.0 + k * 2.4, 0.0)
 		_add("heart", next + 9.0, 1.3 if _random.randf() < 0.5 else -1.3)
 		return
+	_wait -= 1
+	if _wait < 0 and not powers.is_empty():
+		_wait = _random.randi_range(3, 4)
+		_power(s)
+		return
 	if _bag.is_empty():
 		_bag = (KINDS[mini(hard, KINDS.size() - 1)] as Array).duplicate()
 		for k in range(_bag.size() - 1, 0, -1):
@@ -259,6 +270,20 @@ func _section_plan(s: float) -> void:
 				_add("coin", s + 10.5 + k * 2.2, side * 0.8)
 
 
+## A row of coins shows the way to a power. Each comes once before any comes again.
+func _power(s: float) -> void:
+	if _next_powers.is_empty():
+		_next_powers = powers.duplicate()
+	var what: String = _next_powers.pop_at(_random.randi_range(0, _next_powers.size() - 1))
+	var side := -1.0 if _random.randf() < 0.5 else 1.0
+	for k in 4:
+		_add("coin", s + 2.0 + k * 2.4, side * (0.2 + k * 0.25))
+	_add(what, s + 12.5, side * 1.1)
+	if what != "hole":
+		for k in 4:
+			_add("coin", s + 16.5 + k * 2.4, side * (0.8 - k * 0.6))
+
+
 ## A ramp with two coins on it and an arc of coins in the air; sometimes a great one on the top.
 func _ramp(s: float, u: float, great: bool) -> void:
 	_ramps.append({"s": s, "u": u})
@@ -279,24 +304,49 @@ func skate(item: Dictionary, time: float) -> void:
 
 
 func _put(item: Dictionary) -> void:
-	var floats: bool = item.kind in ["coin", "heart"]
+	var floats: bool = item.kind in ["coin", "heart", "magnet", "turbo"]
 	var node := MeshInstance3D.new()
 	node.mesh = _models[(item.kind as String).capitalize()]
 	node.position = place(item.s, item.u, float(item.h) + (0.55 if floats else 0.0))
-	node.rotation = Vector3(atan(slope(item.s)) if item.kind in ["ramp", "boost"] else 0.0, -heading(item.s), 0)
-	if item.kind == "boost":
+	node.rotation = Vector3(atan(slope(item.s)) if item.kind in ["ramp", "boost", "hole"] else 0.0, -heading(item.s), 0)
+	if item.kind in ["boost", "hole"]:
 		node.rotation.z = 0.09 * float(item.u)
 	node.visibility_range_end = 75.0
 	add_child(node)
 	item["node"] = node
 	if floats:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		node.scale = Vector3.ONE * (2.1 if int(item.worth) > 1 else 1.3)
+		var power: bool = item.kind in ["magnet", "turbo"]
+		node.scale = Vector3.ONE * (1.5 if power else 2.1 if int(item.worth) > 1 else 1.3)
+		if power:
+			node.position.y += 0.35
+			var bubble := MeshInstance3D.new()
+			bubble.mesh = _shine()
+			node.add_child(bubble)
 		var spot := MeshInstance3D.new()
 		spot.mesh = _spot
 		spot.position = Vector3(0, (-0.51 - float(item.h) + ramp_height(item.s, item.u)) / node.scale.y, 0)
 		spot.visibility_range_end = 45.0
 		node.add_child(spot)
+
+
+## The soap bubble round a power.
+func _shine() -> SphereMesh:
+	if _bubble == null:
+		_bubble = SphereMesh.new()
+		_bubble.radius = 0.60
+		_bubble.height = 1.20
+		_bubble.radial_segments = 24
+		_bubble.rings = 12
+		var look := StandardMaterial3D.new()
+		look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		look.albedo_color = Color(0.75, 0.95, 1.0, 0.22)
+		look.roughness = 0.05
+		look.rim_enabled = true
+		look.rim = 1.0
+		look.rim_tint = 0.2
+		_bubble.material = look
+	return _bubble
 
 
 ## A soft round spot under things in the air.

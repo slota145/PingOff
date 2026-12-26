@@ -14,6 +14,7 @@ signal toy_bought(toy: String)
 signal toy_chosen(toy: String)
 ## The arrows at the edges: -1 left, 1 right.
 signal look_pressed(side: int)
+signal treasure_pressed
 
 const TOOLS: Array[String] = ["hand", "sponge", "brush", "fish"]
 const ART := "res://assets/ui/%s.png"
@@ -35,6 +36,8 @@ var _price: PanelContainer
 var _album: TextureButton
 var _slide: TextureButton
 var _shop: TextureButton
+var _daily: TextureButton
+var _badge: Label
 var _arrows: Array[TextureButton] = []
 var _calm := true
 var _fish_from := Vector2.INF
@@ -86,6 +89,26 @@ func _ready() -> void:
 	_shop.position = Vector2(-138, 122)
 	_shop.pressed.connect(_open_shop)
 	area.add_child(_shop)
+	_daily = button_of("button_daily", 104)
+	_daily.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+	_daily.position = Vector2(0, 28)
+	_daily.pressed.connect(_open_daily)
+	area.add_child(_daily)
+	_badge = Label.new()
+	outlined(_badge, 34)
+	_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_badge.add_theme_constant_override("outline_size", 0)
+	var dot := StyleBoxFlat.new()
+	dot.bg_color = Color("#ef4550")
+	dot.set_corner_radius_all(24)
+	dot.set_border_width_all(4)
+	dot.border_color = Color.WHITE
+	_badge.add_theme_stylebox_override("normal", dot)
+	_badge.position = Vector2(70, -4)
+	_badge.size = Vector2(48, 48)
+	_daily.add_child(_badge)
+	Save.task_done.connect(_on_task_done)
 	for side: int in [-1, 1]:
 		var arrow := button_of("button_back", 92)
 		arrow.flip_h = side > 0
@@ -178,6 +201,11 @@ func _process(delta: float) -> void:
 		var ready := Save.coins >= Save.egg_price()
 		_egg.rotation = sin(_time * 14.0) * 0.07 * maxf(0.0, sin(_time * 1.6) - 0.55) * 2.0 if ready else 0.0
 		_egg.modulate = Color.WHITE if ready else Color(0.86, 0.90, 0.95)
+	var waiting := Save.rewards()
+	_badge.visible = waiting > 0
+	_badge.text = str(waiting)
+	if not _daily.button_pressed:
+		_daily.rotation = sin(_time * 13.0) * 0.12 * maxf(0.0, sin(_time * 1.9) - 0.5) * 2.0 if waiting > 0 else 0.0
 
 
 ## What the egg costs: a coin and a number, or a present.
@@ -248,6 +276,7 @@ func set_care(who: Resident) -> void:
 	_album.visible = who == null
 	_slide.visible = who == null
 	_shop.visible = who == null
+	_daily.visible = who == null
 	_calm = who == null
 	_refresh_price()
 	_back.texture_normal = load(ART % ("button_back" if who else "button_home"))
@@ -319,7 +348,7 @@ func hide_tool() -> void:
 
 ## During the egg show there is nothing on the screen but the show.
 func set_show(on: bool) -> void:
-	for part: Control in [_row, _gear, _back, _egg, _album, _slide, _shop]:
+	for part: Control in [_row, _gear, _back, _egg, _album, _slide, _shop, _daily]:
 		part.visible = not on
 	_calm = not on
 	if not on:
@@ -346,8 +375,44 @@ func flash(color: Color, time := 0.5) -> void:
 	create_tween().tween_property(_flash, "color:a", 0.0, time)
 
 
-## The card of the penguin from the egg: stars, name and one big button.
+## The card of the penguin from the egg.
 func show_card(species: String, rarity: int, fresh: bool, done: Callable) -> void:
+	_make_card("NAME_" + species.to_upper(), Catalog.COLORS[rarity].lerp(Color.WHITE, 0.35), rarity + 1, fresh, done)
+
+
+## The card of a thing from the treasure.
+func show_find(thing: String, fresh: bool, done: Callable) -> void:
+	_make_card("FIND_" + thing.to_upper(), Color("#ffe08a"), 0, fresh, done, "FIND_NEW")
+
+
+## A task of the day is ready: a strip slides in from the top.
+func _on_task_done(kind: String) -> void:
+	var strip := PanelContainer.new()
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	strip.add_theme_stylebox_override("panel", _name_box.get_theme_stylebox("panel"))
+	var line := HBoxContainer.new()
+	line.add_theme_constant_override("separation", 16)
+	strip.add_child(line)
+	line.add_child(picture_of(DailyWindow.picture(kind), 64))
+	var text := Label.new()
+	text.text = "TASK_READY"
+	text.add_theme_font_override("font", load("res://ui/fonts/baloo2_800.ttf"))
+	text.add_theme_font_size_override("font_size", 36)
+	line.add_child(text)
+	line.add_child(picture_of(load("res://assets/icons/check.svg"), 52))
+	_root.add_child(strip)
+	strip.reset_size()
+	strip.position = Vector2((_root.size.x - strip.size.x) / 2.0, -140)
+	Sounds.play(self, "success", -7.0, 1.2)
+	var go := create_tween()
+	go.tween_property(strip, "position:y", 128.0, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	go.tween_interval(1.9)
+	go.tween_property(strip, "position:y", -160.0, 0.3)
+	go.tween_callback(strip.queue_free)
+
+
+## Stars, a name and one big button.
+func _make_card(name_: String, color: Color, star_count: int, fresh: bool, done: Callable, news := "EGG_NEW") -> void:
 	_card = Control.new()
 	_card.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -363,7 +428,7 @@ func show_card(species: String, rarity: int, fresh: bool, done: Callable) -> voi
 	stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stars.alignment = BoxContainer.ALIGNMENT_CENTER
 	top.add_child(stars)
-	for i in rarity + 1:
+	for i in star_count:
 		var star := picture_of(load("res://assets/icons/star.svg"), 64)
 		star.pivot_offset = Vector2(32, 32)
 		star.scale = Vector2.ZERO
@@ -372,15 +437,15 @@ func show_card(species: String, rarity: int, fresh: bool, done: Callable) -> voi
 		pop.tween_property(star, "scale", Vector2.ONE, 0.35).set_delay(0.2 + i * 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		pop.parallel().tween_callback(func() -> void: Sounds.play(self, "coin", -10.0, 1.0 + 0.12 * i)).set_delay(0.2 + i * 0.22)
 	var title := Label.new()
-	title.text = "NAME_" + species.to_upper()
+	title.text = name_
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	outlined(title, 92)
 	title.add_theme_constant_override("outline_size", 26)
-	title.add_theme_color_override("font_color", Catalog.COLORS[rarity].lerp(Color.WHITE, 0.35))
+	title.add_theme_color_override("font_color", color)
 	top.add_child(title)
 	if fresh:
 		var sticker := Label.new()
-		sticker.text = "EGG_NEW"
+		sticker.text = news
 		outlined(sticker, 54)
 		sticker.add_theme_color_override("font_color", Color("#ffe14d"))
 		sticker.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -422,6 +487,15 @@ func _open_shop() -> void:
 	shop.toy_bought.connect(toy_bought.emit)
 	shop.toy_chosen.connect(toy_chosen.emit)
 	_window = shop
+	_root.add_child(_window)
+
+
+func _open_daily() -> void:
+	Save.new_day()
+	var window := DailyWindow.new()
+	window.taken.connect(coins_from)
+	window.treasure_pressed.connect(treasure_pressed.emit)
+	_window = window
 	_root.add_child(_window)
 
 

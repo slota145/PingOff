@@ -4,6 +4,7 @@ extends Node
 ## in the middle of writing never loses the penguins.
 
 signal coins_changed(coins: int)
+signal task_done(kind: String)
 
 ## Bump when the meaning of the data changes, and convert older saves in load_game().
 const VERSION := 1
@@ -24,6 +25,12 @@ var records: Dictionary[String, int] = {}
 ## From the shop: how many times the bay has grown, and the toys.
 var bay := 0
 var toys: Array[String] = []
+## Powers of the belly slide: how far each has been improved (Catalog.POWERS).
+var powers: Dictionary[String, int] = {}
+## Things from the daily treasures.
+var finds: Array[String] = []
+## Today: {day, tasks: [{kind, goal, done, taken}], bonus (taken), treasure (dug out)}.
+var daily: Dictionary = {}
 
 
 func _ready() -> void:
@@ -65,6 +72,29 @@ func buy_egg() -> Dictionary:
 	let_out(species)
 	save_game()
 	return {"species": species, "rarity": rarity, "new": fresh, "coins": treasure}
+
+
+## Price of the next level of a power; 0 = it cannot get any better.
+func power_price(what: String) -> int:
+	var prices: Array = Catalog.POWERS[what].prices
+	var level: int = powers.get(what, 0)
+	return prices[level] if level < prices.size() else 0
+
+
+func buy_power(what: String) -> bool:
+	var price := power_price(what)
+	if price == 0 or coins < price:
+		return false
+	add_coins(-price)
+	powers[what] = powers.get(what, 0) + 1
+	save_game()
+	return true
+
+
+## How long a power lasts; 0 = the player does not have it.
+func power_seconds(what: String) -> float:
+	var level: int = powers.get(what, 0)
+	return Catalog.POWERS[what].seconds[level - 1] if level > 0 else 0.0
 
 
 ## More penguins than this do not fit in the bay.
@@ -126,7 +156,7 @@ func save_game() -> void:
 		push_warning("Cannot write the save")
 		return
 	file.store_string(JSON.stringify({"version": VERSION, "coins": coins, "love": love,
-		"penguins": penguins, "out": out, "eggs": eggs, "dry": dry, "records": records, "bay": bay, "toys": toys}))
+		"penguins": penguins, "out": out, "eggs": eggs, "dry": dry, "records": records, "bay": bay, "toys": toys, "powers": powers, "finds": finds, "daily": daily}))
 	file.close()
 	if FileAccess.file_exists(path) and not _read(path).is_empty():
 		DirAccess.copy_absolute(path, path + ".copy")
@@ -155,6 +185,19 @@ func load_game() -> void:
 		for toy: Variant in bought:
 			if toy is String and Catalog.TOYS.has(toy) and not toy in toys:
 				toys.append(toy)
+	powers.clear()
+	var strong: Variant = data.get("powers", {})
+	if strong is Dictionary:
+		for what: String in strong:
+			if Catalog.POWERS.has(what) and int(strong[what]) > 0:
+				powers[what] = mini(int(strong[what]), (Catalog.POWERS[what].prices as Array).size())
+	finds.clear()
+	var found: Variant = data.get("finds", [])
+	if found is Array:
+		for thing: Variant in found:
+			if thing is String and thing in Catalog.FINDS and not thing in finds:
+				finds.append(thing)
+	daily = _known_day(data.get("daily", {}))
 	penguins = _known(data.get("penguins", []), Catalog.STARTERS)
 	out = _known(data.get("out", Catalog.STARTERS), [Catalog.STARTERS[0]])
 	out = out.filter(func(species: String) -> bool: return species in penguins).slice(0, room())
@@ -163,6 +206,91 @@ func load_game() -> void:
 	for i in dry.size():
 		dry[i] = int(counts[i]) if counts is Array and (counts as Array).size() == dry.size() else 0
 	coins_changed.emit(coins)
+
+
+# --- every day something new ---
+
+static func date() -> String:
+	return Time.get_date_string_from_system()
+
+
+## Gives new tasks and a new treasure when a new day has come. True = it has.
+func new_day(day := date()) -> bool:
+	if daily.get("day", "") == day:
+		return false
+	var care: Array[String] = ["hand", "sponge", "brush", "fish"]
+	care.shuffle()
+	var tasks: Array = []
+	for kind: String in [care[0], care[1], ["metres", "coins"].pick_random()]:
+		tasks.append({"kind": kind, "goal": (Catalog.TASKS[kind].goals as Array).pick_random(), "done": 0, "taken": false})
+	daily = {"day": day, "tasks": tasks, "bonus": false, "treasure": false}
+	return true
+
+
+## Something has been done that may be a task of the day.
+func progress(kind: String, amount := 1) -> void:
+	for task: Dictionary in daily.get("tasks", []):
+		if task.kind != kind or int(task.done) >= int(task.goal):
+			continue
+		task.done = maxi(task.done, amount) if kind == "metres" else int(task.done) + amount
+		if int(task.done) >= int(task.goal):
+			task.done = task.goal
+			task_done.emit(kind)
+
+
+static func task_ready(task: Dictionary) -> bool:
+	return int(task.done) >= int(task.goal) and not task.taken
+
+
+func bonus_ready() -> bool:
+	return not daily.is_empty() and not daily.bonus and (daily.tasks as Array).all(func(task: Dictionary) -> bool: return task.taken)
+
+
+## How many rewards wait.
+func rewards() -> int:
+	return (daily.get("tasks", []) as Array).filter(task_ready).size() + int(bonus_ready())
+
+
+## The coins for a task (its number) or for all of them (-1); 0 = nothing yet.
+func take_reward(number: int) -> int:
+	var count := 0
+	if number < 0:
+		if bonus_ready():
+			daily.bonus = true
+			count = Catalog.DAY_BONUS
+	elif task_ready(daily.tasks[number]):
+		daily.tasks[number].taken = true
+		count = Catalog.TASKS[daily.tasks[number].kind].coins
+	if count > 0:
+		add_coins(count)
+		save_game()
+	return count
+
+
+## Saved at once, before the chest opens. Returns {find, new, coins}: something new as long as there is anything.
+func dig_treasure() -> Dictionary:
+	daily.treasure = true
+	var left := Catalog.FINDS.filter(func(thing: String) -> bool: return not thing in finds)
+	var fresh := not left.is_empty()
+	var thing: String = left.pick_random() if fresh else finds.pick_random()
+	var count := randi_range(25, 45) if fresh else randi_range(60, 100)
+	if fresh:
+		finds.append(thing)
+	add_coins(count)
+	save_game()
+	return {"find": thing, "new": fresh, "coins": count}
+
+
+## The day from the save; nothing when something is wrong with it (then a new one is made).
+static func _known_day(saved: Variant) -> Dictionary:
+	if not saved is Dictionary or not (saved as Dictionary).get("tasks") is Array or not (saved as Dictionary).get("day") is String:
+		return {}
+	var tasks: Array = []
+	for task: Variant in saved.tasks:
+		if not task is Dictionary or not Catalog.TASKS.has((task as Dictionary).get("kind", "")):
+			return {}
+		tasks.append({"kind": task.kind, "goal": maxi(1, int(task.get("goal", 1))), "done": int(task.get("done", 0)), "taken": bool(task.get("taken", false))})
+	return {"day": saved.day, "tasks": tasks, "bonus": bool(saved.get("bonus", false)), "treasure": bool(saved.get("treasure", false))}
 
 
 ## A list of penguins from the save without doubles and unknown ones; it always begins with the given ones.

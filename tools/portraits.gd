@@ -39,6 +39,10 @@ func _run() -> void:
 		camera.size = maxf(top + 0.24, (float(shapes[species].body[0]) * 2.0 + 0.55) * 1.18)
 		camera.position = Vector3(0, top / 2.0 + 0.5, 5)
 		camera.look_at(Vector3(0, top / 2.0, 0))
+		if model.find_child("Hold*", true, false):  # a thing in the wing needs room on the left
+			camera.size *= 1.12
+			camera.position.x = -0.14
+			camera.look_at(Vector3(-0.14, top / 2.0, 0))
 		for i in 3:
 			await process_frame
 		await RenderingServer.frame_post_draw

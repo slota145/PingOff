@@ -199,7 +199,103 @@ def iceberg():
     finish("Iceberg", parts)
 
 
-for thing in (coin, heart, snowman, ramp, boost, pine, post, arch, iceberg):
+def magnet():
+    """A red horseshoe with silver tips, open upwards."""
+    red, steel = material("magnet", "#f0383e", 0.35), material("steel", "#e6eef5", 0.3)
+    bow = [(0.27 * math.cos(a), 0, -0.06 + 0.27 * math.sin(a)) for a in np.linspace(math.pi, 2 * math.pi, 11)]
+    parts = [tube("bow", [(-0.27, 0, 0.12)] + bow + [(0.27, 0, 0.12)], 0.105, red, around=14, steps=2, up=(0, 1, 0))]
+    for x in (-0.27, 0.27):
+        parts.append(tube("tip", [(x, 0, 0.11), (x, 0, 0.30)], 0.112, steel, around=14, steps=2, up=(0, 1, 0)))
+    parts.append(blob("shine", (0.022, 0.02, 0.11), (-0.30, -0.092, -0.01), material("white", "#ffffff"), rot=(0, 0.25, 0), around=8, rings=6))
+    finish("Magnet", parts)
+
+
+def turbo():
+    """A little rocket flying forwards and a bit up, with a flame."""
+    white, red, blue = material("hull", "#f7fafc", 0.35), material("magnet", "#f0383e", 0.35), material("window", "#58c4f5", 0.2)
+    hull = turned("hull", [(0.10, -0.34), (0.17, -0.22), (0.205, 0.0), (0.18, 0.17), (0.135, 0.28)], white, 20)
+    nose = turned("nose", [(0.140, 0.27), (0.095, 0.37), (0.045, 0.44), (0.004, 0.48)], red, 20)
+    parts = [hull, nose, blob("pane", (0.085, 0.03, 0.085), (0, -0.185, 0.07), blue), tube("ring", [(0.09 * math.cos(a), -0.195, 0.07 + 0.09 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 14, endpoint=False)], 0.022, GOLD, around=6, steps=1, closed=True)]
+    for i in range(4):
+        a = math.pi / 2 * i
+        parts.append(blob("fin", (0.12, 0.028, 0.19), (0.20 * math.cos(a), 0.20 * math.sin(a), -0.27), red, rot=(0, -0.45, a), around=12, rings=8))
+    parts.append(blob("fire", (0.115, 0.115, 0.21), (0, 0, -0.45), AMBER, around=12, rings=8))
+    parts.append(blob("fire", (0.065, 0.065, 0.15), (0, -0.07, -0.42), GOLD, around=10, rings=8))
+    finish("Turbo", parts)
+    bpy.data.objects["Turbo"].data.transform(__import__("mathutils").Matrix.Rotation(0.6, 4, "Y"))
+
+
+def hole():
+    """A round hole in the ice, 2.3 m wide, with a rim of snow and dark water."""
+    parts = [blob("water", (1.12, 1.12, 0.05), (0, 0, 0.03), material("water", "#1f7fc0", 0.12), around=28, rings=6),
+             blob("glow", (0.72, 0.72, 0.05), (0, 0, 0.055), material("water2", "#3fb4e8", 0.12), around=24, rings=6)]
+    for i in range(14):
+        a = 2 * math.pi * i / 14
+        parts.append(blob("rim", (0.30 + 0.05 * (i % 3), 0.20, 0.13 + 0.03 * (i % 2)), (1.17 * math.cos(a), 1.17 * math.sin(a), 0.05), SNOW if i % 4 else ICE, rot=(0, 0, a + math.pi / 2), around=10, rings=7))
+    for x, y, r in ((0.3, 0.25, 0.09), (-0.35, 0.4, 0.06), (0.15, -0.45, 0.07)):
+        parts.append(blob("bubble", (r, r, r * 0.6), (x, y, 0.10), SHADE, around=8, rings=6))
+    finish("Hole", parts)
+
+
+def weed():
+    parts = []
+    for i in range(6):
+        x, y, tall = random.uniform(-0.4, 0.4), random.uniform(-0.3, 0.3), random.uniform(1.3, 2.7)
+        lean = random.uniform(-0.2, 0.2)
+        line = [(x + lean * t + 0.13 * math.sin(t * 7 + i), y, tall * t - 0.1) for t in np.linspace(0, 1, 7)]
+        parts.append(tube("leaf", line, [0.05, 0.10, 0.12, 0.12, 0.10, 0.07, 0.01], material("weed%d" % (i % 2), ("#2fae7a", "#6fcf5a")[i % 2], 0.6), around=6, steps=2, wide=1.8))
+    finish("Weed", parts)
+
+
+def coral():
+    parts = []
+    for i in range(7):
+        a, far = random.uniform(-1, 1), random.uniform(0.7, 1.3)
+        top = (0.75 * math.sin(a) * far, random.uniform(-0.3, 0.3), 1.05 * math.cos(a) * far)
+        middle = (top[0] * 0.4, top[1] * 0.4, top[2] * 0.55)
+        pink = material("coral", "#ff7f8e", 0.7)
+        parts.append(tube("branch", [(0, 0, -0.15), middle, top], [0.15, 0.11, 0.09], pink, around=8, steps=3))
+        parts.append(blob("bud", (0.14, 0.14, 0.14), top, material("bud", "#ffc2b8", 0.7), around=8, rings=6))
+    finish("Coral", parts)
+
+
+def rock():
+    parts = [blob("rock", (0.9, 0.75, 0.55), (0, 0, 0.1), material("rock", "#6f8fb5", 0.9), around=9, rings=6), blob("rock", (0.5, 0.5, 0.38), (0.75, -0.2, 0), material("rock2", "#88a7c9", 0.9), around=8, rings=6)]
+    arms = []
+    for i in range(5):
+        a = 2 * math.pi * i / 5
+        arms.append(tube("arm", [(0.75, -0.55, 0.32), (0.75 + 0.24 * math.cos(a), -0.60, 0.32 + 0.24 * math.sin(a))], [0.09, 0.03], CARROT, around=7, steps=2))
+    finish("Rock", parts + arms)
+
+
+def fish():
+    """An orange fish swimming to the left (-X)."""
+    body, light = material("fish", "#ff9a3d", 0.5), material("fishlight", "#ffd98a", 0.5)
+    parts = [blob("body", (0.30, 0.10, 0.17), (0, 0, 0), body, around=14, rings=10), blob("belly", (0.23, 0.085, 0.10), (-0.02, 0, -0.07), light, around=12, rings=8)]
+    parts += [blob("tail", (0.15, 0.025, 0.07), (0.34, 0, 0.07 * s), body, rot=(0, -0.7 * s, 0), around=10, rings=6) for s in (-1, 1)]
+    parts.append(blob("fin", (0.12, 0.022, 0.09), (0.02, 0, 0.17), light, rot=(0, 0.4, 0), around=8, rings=6))
+    for s in (-1, 1):
+        parts.append(blob("eye", (0.045, 0.02, 0.05), (-0.18, 0.082 * s, 0.045), material("white", "#ffffff"), around=8, rings=6))
+        parts.append(blob("pupil", (0.026, 0.015, 0.032), (-0.19, 0.098 * s, 0.045), COAL, around=8, rings=6))
+    finish("Fish", parts)
+
+
+def whale():
+    """A big friendly whale swimming to the left (-X)."""
+    skin, light = material("whale", "#4a86c8", 0.6), material("whalelight", "#dff0fb", 0.6)
+    parts = [blob("body", (2.6, 1.35, 1.25), (0, 0, 0), skin, around=28, rings=18), blob("belly", (2.25, 1.20, 0.95), (-0.18, 0, -0.42), light, around=24, rings=14)]
+    parts.append(tube("tail", [(1.5, 0, 0), (2.7, 0, 0.35), (3.5, 0, 0.85)], [0.95, 0.5, 0.20], skin, around=16))
+    for s in (-1, 1):
+        parts.append(blob("fluke", (0.45, 0.80, 0.11), (3.75, 0.62 * s, 0.98), skin, rot=(0, -0.3, 0.5 * s), around=14, rings=8))
+        parts.append(blob("fin", (0.42, 0.85, 0.10), (-0.6, 1.65 * s, -0.65), skin, rot=(0.5 * s * -1, 0, 0.5 * s), around=12, rings=8))
+        parts.append(blob("eye", (0.14, 0.07, 0.17), (-1.72, 0.98 * s, 0.10), COAL))
+        parts.append(blob("glint", (0.05, 0.04, 0.05), (-1.76, 1.045 * s, 0.17), material("white", "#ffffff"), around=8, rings=6))
+        parts.append(blob("blush", (0.20, 0.05, 0.11), (-1.62, 1.07 * s, -0.17), material("blush", "#ffc1b8"), rot=(0, 0, 0.35 * s), around=10, rings=6))
+        parts.append(tube("smile", [(-2.40, 0.42 * s, -0.12), (-2.1, 0.78 * s, -0.30), (-1.85, 0.97 * s, -0.24)], 0.035, COAL, around=6))
+    finish("Whale", parts)
+
+
+for thing in (coin, heart, snowman, ramp, boost, pine, post, arch, iceberg, magnet, turbo, hole, weed, coral, rock, fish, whale):
     thing()
 export("slide")
 for o in bpy.data.objects:

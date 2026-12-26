@@ -48,6 +48,8 @@ func _run() -> void:
 	stall.rotation.y = 0.35
 	await _take(Vector3(0, 0.95, 0), 2.3, 0.25, "res://build/shop_art.png")
 	toys.queue_free()
+	await _powers()
+	await _treasures()
 	for size: int in [1, 2]:
 		var land: Node3D = (load("res://assets/models/enclosure_%d.glb" % size) as PackedScene).instantiate()
 		for mesh: MeshInstance3D in land.find_children("*", "MeshInstance3D"):
@@ -60,7 +62,43 @@ func _run() -> void:
 	quit()
 
 
-func _take(at: Vector3, tall: float, tilt: float, file: String) -> void:
+func _powers() -> void:
+	var things: Node3D = (load("res://assets/models/slide.glb") as PackedScene).instantiate()
+	_view.add_child(things)
+	for thing: Node3D in things.get_children():
+		thing.hide()
+	for what: Array in [["Magnet", 0.95, 0.0, 0.0, 0.1], ["Turbo", 1.25, -0.02, 0.25, 0.1], ["Hole", 2.1, 0.0, 0.2, 0.62]]:
+		var thing := things.find_child(what[0]) as Node3D
+		thing.show()
+		thing.rotation.y = what[3]
+		await _take(Vector3(0, what[2], 0), what[1], what[4], "res://assets/ui/shop_%s.png" % str(what[0]).to_lower())
+		thing.hide()
+	things.queue_free()
+
+
+func _treasures() -> void:
+	var things: Node3D = (load("res://assets/models/treasure.glb") as PackedScene).instantiate()
+	_view.add_child(things)
+	var lid := things.find_child("ChestLid") as Node3D
+	for thing: Node3D in things.get_children():
+		thing.hide()
+	for thing: Node3D in things.get_children():
+		if not thing.name.begins_with("Find"):
+			continue
+		thing.show()
+		thing.rotation.y = 0.3
+		await _take(Vector3(0, 0.27, 0), 0.72, 0.25, "res://assets/ui/find_%s.png" % str(thing.name).trim_prefix("Find").to_lower(), true)
+		thing.hide()
+	var chest := things.find_child("Chest") as Node3D
+	chest.show()
+	lid.show()
+	lid.rotation.x = -0.75
+	things.rotation.y = 0.4
+	await _take(Vector3(0, 0.46, 0), 1.45, 0.3, "res://assets/ui/chest.png", true)
+	things.queue_free()
+
+
+func _take(at: Vector3, tall: float, tilt: float, file: String, square := false) -> void:
 	_camera.size = tall
 	_camera.position = at + Vector3(0, sin(tilt), cos(tilt)) * 20.0
 	_camera.look_at(at)
@@ -68,6 +106,10 @@ func _take(at: Vector3, tall: float, tilt: float, file: String) -> void:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	var picture := _view.get_texture().get_image()
-	picture.resize(600, 320, Image.INTERPOLATE_LANCZOS)
+	if square:
+		picture = picture.get_region(Rect2i(280, 0, 640, 640))
+		picture.resize(256, 256, Image.INTERPOLATE_LANCZOS)
+	else:
+		picture.resize(600, 320, Image.INTERPOLATE_LANCZOS)
 	picture.save_png(file)
 	print("picture %s" % file)

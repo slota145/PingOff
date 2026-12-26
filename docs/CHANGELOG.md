@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.8.0 – Magnes, rakieta i skarby!
+
+- **Moce na zjeździe!** Kup je w sklepie, a potem łap po drodze. Im więcej gwiazdek, tym dłużej działają.
+- **Magnes** przyciąga monety. **Rakieta** pędzi i rozbija wszystko. BUM!
+- **Przerębel:** wskocz i płyń pod lodem! Mieszka tam wieloryb.
+- **Skarb dnia:** codziennie coś wystaje ze śniegu. Odkop to palcem! Znajdziesz monety i skarb do albumu.
+- **Trzy zadania na każdy dzień,** a za wszystkie prezent.
+
 ## 0.7.0 – 22 nowe pingwiny!
 
 - **Nowe pingwiny w jajkach!** Olek z telefonem, Ola z mopem, Smokuś, Kyubi, Robot, Arbuzik i wielu innych.

@@ -76,6 +76,37 @@ func block(at: Vector3, radius: float) -> void:
 	_find_land()
 
 
+## All free places on a piece of land.
+func places(land: int) -> Array[Vector3]:
+	var all: Array[Vector3] = []
+	for cell: Vector2i in _land[land]:
+		all.append(_to_world(cell))
+	return all
+
+
+## Whether the land stays in one piece with something standing here.
+func can_block(at: Vector3, radius: float) -> bool:
+	var other := BayMap.new(bay)
+	other._grid = AStarGrid2D.new()
+	other._grid.region = _grid.region
+	other._grid.diagonal_mode = _grid.diagonal_mode
+	other._grid.update()
+	var here := 0
+	for y in _grid.region.size.y:
+		for x in _grid.region.size.x:
+			var solid := _grid.is_point_solid(Vector2i(x, y))
+			other._grid.set_point_solid(Vector2i(x, y), solid)
+			if not solid and Vector2(_origin.x + x * _cell - at.x, _origin.y + y * _cell - at.z).length() < radius + 0.25:
+				here += 1
+	other.block(at, radius)
+	var before := 0
+	var after := 0
+	for i in _land.size():
+		before += _land[i].size()
+		after += other._land[i].size()
+	return after >= before - here
+
+
 ## The free place nearest to a point, on the land penguins can reach.
 func free_near(at: Vector3) -> Vector3:
 	var best := banks[0][0]

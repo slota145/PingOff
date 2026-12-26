@@ -43,6 +43,25 @@ const TREASURE: Array[int] = [25, 40, 80, 200, 500]
 ## The shop. The bay grows in steps: price of each step and how many penguins fit in a bay of each size.
 const BAY_PRICE: Array[int] = [250, 600]
 const BAY_ROOM: Array[int] = [8, 11, 14]
+## Powers of the belly slide, bought and then made longer in the shop: price and seconds of every level.
+const POWERS: Dictionary[String, Dictionary] = {
+	"magnet": {"prices": [60, 120, 250, 450, 800], "seconds": [6.0, 8.0, 10.0, 13.0, 17.0]},
+	"turbo": {"prices": [100, 200, 350, 600, 1000], "seconds": [3.5, 4.5, 5.5, 7.0, 9.0]},
+	"hole": {"prices": [150, 250, 450, 750, 1200], "seconds": [5.0, 6.5, 8.0, 10.0, 13.0]},
+}
+## Things found in the daily treasure, in the order of the album (models: Find<Name> in treasure.glb).
+const FINDS: Array[String] = ["shell", "star", "boot", "bottle", "fossil", "teddy", "anchor", "globe", "pearl", "compass", "gem", "crown"]
+## Tasks of the day: how much to do and the coins for it. metres = in one ride, coins = on the belly slide, all day.
+const TASKS: Dictionary[String, Dictionary] = {
+	"hand": {"goals": [2, 3], "coins": 15},
+	"sponge": {"goals": [1, 2], "coins": 15},
+	"brush": {"goals": [1, 2], "coins": 15},
+	"fish": {"goals": [2, 3], "coins": 15},
+	"metres": {"goals": [150, 200, 300], "coins": 25},
+	"coins": {"goals": [30, 40, 60], "coins": 25},
+}
+## For all three tasks.
+const DAY_BONUS := 40
 ## Toys: price, the size of the bay they need, where they stand, radius and height in metres.
 const TOYS: Dictionary[String, Dictionary] = {
 	"trampoline": {"price": 100, "bay": 0, "at": Vector3(1.25, 0, 3.65), "radius": 0.9, "tall": 0.5},

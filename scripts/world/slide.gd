@@ -7,6 +7,11 @@ extends Node3D
 ## How much faster turbo is.
 const TURBO := 6.5
 const HEARTS := 3
+## The bought turbo is faster than the one lying on the ice, and smashes everything on a wide way.
+const ROCKET := 11.0
+## The magnet pulls coins from so many metres.
+const PULL := 11.0
+const UP := 6.4  # speed of the jump out of an ice hole
 ## Metres to the side for a finger dragged across the whole screen: a third of it is enough from edge to edge.
 const DRAG := 13.0
 ## Light of the day, level after level: sky, horizon, sunlight, its strength, light of the shade.
@@ -46,6 +51,17 @@ var goal := 0.0
 var _climb := 0.0
 var _flying := false
 var _boost := 0.0
+## Seconds left of each power, and how many it had.
+var powers: Dictionary[String, float] = {"magnet": 0.0, "turbo": 0.0, "hole": 0.0}
+var _full: Dictionary[String, float] = {}
+## The sea under the ice while the penguin swims there.
+var deep: SlideDeep
+var _diving := false
+## Coins flying to the magnet: {item, from, t}.
+var _pulled: Array[Dictionary] = []
+var _flames: CPUParticles3D
+var _bubbles: CPUParticles3D
+var _murmur: AudioStreamPlayer
 var _swerve := 0.0
 var _rig: Node3D
 var _friends: Array[Penguin] = []
@@ -75,6 +91,8 @@ func _ready() -> void:
 	_paint()  # the last ride may have ended at night
 	track = SlideTrack.new()
 	add_child(track)
+	for what: String in Save.powers:
+		track.powers.append(what)
 	track.build(randi())
 	_rig = Node3D.new()
 	add_child(_rig)
@@ -95,9 +113,17 @@ func _ready() -> void:
 	_shadow = MeshInstance3D.new()
 	_shadow.mesh = SlideTrack._shadow_mesh(0.75)
 	add_child(_shadow)
+	_flames = _trail(Color("#ff9a2e"), 0.15, 44, 0.26)
+	_flames.local_coords = true  # a jet behind the penguin, not a trail on the ice
+	_flames.initial_velocity_min = 4.0
+	_flames.initial_velocity_max = 8.5
+	_bubbles = _trail(Color("#d8f6ff"), 0.07, 24, 1.1)
+	_bubbles.gravity = Vector3(0, 3.0, 0)
+	_murmur = Sounds.loop(self, "underwater", -14.0)
 	_wind = Sounds.loop(self, "glide", -60.0)
 	_wind.play()
 	_hud.back_pressed.connect(go_back)
+	_hud.powers_bought.connect(func() -> void: get_tree().reload_current_scene())
 	_hud.go_pressed.connect(start)
 	_hud.other_pressed.connect(change_runner)
 	_hud.again_pressed.connect(func() -> void: get_tree().reload_current_scene())
@@ -106,6 +132,29 @@ func _ready() -> void:
 	_dress(favourite)
 	_look = _camera_goal()[1]
 	camera.position = _camera_goal()[0]
+
+
+func _trail(color: Color, size: float, amount: int, time: float) -> CPUParticles3D:
+	var trail := CPUParticles3D.new()
+	trail.mesh = Puff.ball(color, size)
+	trail.amount = amount
+	trail.lifetime = time
+	trail.direction = Vector3(0, 0.15, 1)
+	trail.spread = 14.0
+	trail.gravity = Vector3.ZERO
+	trail.initial_velocity_min = 1.0
+	trail.initial_velocity_max = 4.0
+	trail.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	trail.emission_sphere_radius = 0.22
+	trail.scale_amount_min = 0.5
+	trail.scale_amount_max = 1.4
+	var fade := Curve.new()
+	fade.add_point(Vector2(0, 1))
+	fade.add_point(Vector2(1, 0.1))
+	trail.scale_amount_curve = fade
+	trail.emitting = false
+	add_child(trail)
+	return trail
 
 
 ## Puts the chosen penguin on the start, and its friends in the audience.
@@ -182,7 +231,7 @@ func _process(delta: float) -> void:
 	camera.position = camera.position.lerp(view[0], quick)
 	_look = _look.lerp(view[1], quick)
 	camera.look_at(_look)
-	camera.fov = lerpf(camera.fov, 76.0 if _boost > 0.0 else 58.0 + (speed - 10.0) * 0.7 if state == "run" else 58.0, 1.0 - exp(-5.0 * delta))
+	camera.fov = lerpf(camera.fov, 76.0 if (_boost > 0.0 or powers.turbo > 0.0) and deep == null else 58.0 + (speed - 10.0) * 0.7 if state == "run" else 58.0, 1.0 - exp(-5.0 * delta))
 	_sea.position = Vector3(0, _sea.position.y, camera.position.z - 60.0)
 	_wind.volume_db = lerpf(_wind.volume_db, -60.0 if speed < 1.0 else (-16.0 if _flying else -9.0), 1.0 - exp(-6.0 * delta))
 	_wind.pitch_scale = clampf(0.75 + speed / 40.0, 0.7, 1.4)
@@ -193,7 +242,13 @@ func _process(delta: float) -> void:
 func _slide(delta: float) -> void:
 	_boost = maxf(0.0, _boost - delta)
 	_safe = maxf(0.0, _safe - delta)
-	var wanted := SlideTrack.speed_at(s) + (TURBO if _boost > 0.0 else 0.0)
+	for what in powers:
+		if powers[what] > 0.0 and not _diving:
+			powers[what] = maxf(0.0, powers[what] - delta)
+			if powers[what] == 0.0:
+				_power_ends(what)
+		_hud.show_power(what, powers[what] / _full.get(what, 1.0))
+	var wanted := SlideTrack.speed_at(s) + (ROCKET if powers.turbo > 0.0 else TURBO if _boost > 0.0 else 0.0)
 	speed = move_toward(speed, wanted, (22.0 if _boost > 0.0 else 9.0) * delta)
 	var arrows := Input.get_axis("ui_left", "ui_right")
 	if arrows != 0.0:
@@ -205,8 +260,15 @@ func _slide(delta: float) -> void:
 	s += speed * delta
 	if _touched or s > 90.0:
 		_hud.hint(false)
-	_fly(delta)
-	_meet()
+	if deep:
+		height = lerpf(height, 0.55 + 0.25 * sin(_time * 1.7), 1.0 - exp(-4.0 * delta))
+		deep.follow(s, _time)
+		for coin in deep.take(s, u, 5.0 if powers.magnet > 0.0 else 0.0):
+			_pull(coin)
+	elif not _diving:
+		_fly(delta)
+		_meet()
+	_attract(delta)
 	_combo_left -= delta
 	if _combo_left <= 0.0:
 		_combo = 0
@@ -245,7 +307,8 @@ func _light(delta: float) -> void:
 	if is_equal_approx(_mood, level):
 		return
 	_mood = move_toward(_mood, level, delta * 0.35)
-	_paint()
+	if deep == null:
+		_paint()
 
 
 func _paint() -> void:
@@ -307,6 +370,15 @@ func _meet() -> void:
 				if ahead > -1.0 and aside < 1.0 and absf(float(item.h) - height) < 1.3:
 					item["met"] = true
 					_collect(item)
+			"magnet", "turbo":
+				if ahead > -1.0 and aside < 1.25 and height < 1.6:
+					item["met"] = true
+					_power(item)
+			"hole":
+				if ahead < 0.5 and ahead > -0.9 and aside < 1.15 and height < 0.6:
+					item["met"] = true
+					_dive()
+					return
 			"heart":
 				if ahead > -1.0 and aside < 1.0 and height < 1.3:
 					item["met"] = true
@@ -320,11 +392,153 @@ func _meet() -> void:
 					Puff.burst(self, _rig.position, 30, 60.0, 4.0, Color("#6ff5ff"), 0.07)
 					_hud.shout("SLIDE_FAST", Color("#ffe14d"))
 			"snowman":
-				if ahead < 0.7 and ahead > -0.7 and aside < 0.90 and height < 1.0 and _safe <= 0.0:
+				if ahead < 0.7 and ahead > -0.7 and aside < (1.7 if powers.turbo > 0.0 else 0.90) and height < (3.0 if powers.turbo > 0.0 else 1.0) and _safe <= 0.0:
 					item["met"] = true
 					_crash(item)
 					if state != "run":
 						return
+	if powers.magnet > 0.0:
+		for item in track.items:
+			if float(item.s) - s > PULL:
+				break
+			if item.kind == "coin" and not item.has("met") and float(item.s) > s - 1.0:
+				item["met"] = true
+				_pull(item)
+
+
+# --- powers ---
+
+func _power(item: Dictionary) -> void:
+	var what: String = item.kind
+	(item.node as Node3D).hide()
+	Puff.burst(self, (item.node as Node3D).position, 26, 80.0, 4.5, Color("#bdf3ff"), 0.08, 0.7)
+	Puff.burst(self, (item.node as Node3D).position, 12, 80.0, 3.5, Color("#ffd84d"), 0.07, 0.7)
+	_switch_on(what)
+	runner.eyes = "happy"
+	runner.quack()
+	if what == "turbo":
+		Sounds.play(self, "rocket", -7.0)
+
+
+func _switch_on(what: String) -> void:
+	_full[what] = maxf(Save.power_seconds(what), 1.0)
+	powers[what] = _full[what]
+	Sounds.play(self, "power", -4.0)
+	_hud.shout("POWER_" + what.to_upper(), {"magnet": Color("#ff8c8c"), "turbo": Color("#ffe14d"), "hole": Color("#7fe9ff")}[what])
+
+
+func _power_ends(what: String) -> void:
+	match what:
+		"hole":
+			_surface()
+		"turbo":  # nobody should hit a snowman just because the rocket went out
+			_safe = maxf(_safe, 1.2)
+			Puff.burst(self, _rig.position, 14, 60.0, 2.0, Color("#c9d3dc"), 0.12)
+	if what != "hole":
+		runner.eyes = "open"
+
+
+## A coin on its way to the magnet (or straight into the beak).
+func _pull(item: Dictionary) -> void:
+	_pulled.append({"item": item, "from": (item.node as Node3D).position, "t": 0.0})
+
+
+func _attract(delta: float) -> void:
+	for one in _pulled.duplicate():
+		one.t = float(one.t) + delta * 3.6
+		var t := minf(one.t, 1.0)
+		(one.item.node as Node3D).position = (one.from as Vector3).lerp(_rig.position + Vector3(0, 0.3, 0), t * t)
+		if t >= 1.0:
+			_pulled.erase(one)
+			_collect(one.item)
+
+
+## Coins that have not arrived yet are the player's anyway.
+func _all_arrive() -> void:
+	for one in _pulled:
+		coins += int(one.item.worth)
+		(one.item.node as Node3D).hide()
+	if not _pulled.is_empty():
+		_hud.set_coins(coins)
+	_pulled.clear()
+
+
+## Splash! Into the ice hole; the picture changes behind a curtain of bubbles.
+func _dive() -> void:
+	_diving = true
+	_switch_on("hole")
+	Sounds.play(self, "splash", -3.0)
+	Puff.burst(self, _rig.position, 46, 40.0, 6.5, Color("#bfeaff"), 0.10, 0.9)
+	create_tween().tween_property(self, "height", -1.6, 0.22)
+	_hud.curtain(_go_under)
+
+
+func _go_under() -> void:
+	_diving = false
+	if state != "run":
+		return
+	_boost = 0.0
+	_flying = false
+	height = 0.0
+	deep = SlideDeep.new()
+	add_child(deep)
+	var fast := SlideTrack.speed_at(s) + (ROCKET * 0.5 if powers.turbo > 0.0 else 0.0)
+	deep.build(track, s, s + fast * powers.hole)
+	_show_top(false)
+	var sky := (_world.sky.sky_material as ProceduralSkyMaterial)
+	for what: String in ["sky_top_color", "sky_horizon_color", "ground_bottom_color", "ground_horizon_color"]:
+		sky.set(what, SlideDeep.DEEP)
+	_world.fog_light_color = SlideDeep.DEEP
+	_world.fog_depth_begin = 7.0
+	_world.fog_depth_end = 62.0
+	_world.ambient_light_color = Color(0.62, 0.86, 1.0)
+	_sun.light_color = Color(0.75, 0.95, 1.0)
+	_sun.light_energy = 0.7
+	_murmur.play()
+	runner.eyes = "happy"
+
+
+## Out through another hole, high into the air.
+func _surface() -> void:
+	_diving = true
+	_hud.curtain(func() -> void:
+		_diving = false
+		if deep == null:
+			return
+		_top_again()
+		track.clear(s - 6.0, s + 20.0)
+		var hole := MeshInstance3D.new()
+		hole.mesh = track.model("Hole")
+		hole.position = track.place(s, u)
+		track.add_child(hole)
+		get_tree().create_timer(6.0).timeout.connect(hole.queue_free)
+		height = 0.0
+		_flying = true
+		_climb = UP
+		_safe = 1.5
+		runner.quack()
+		Sounds.play(self, "splash", -3.0, 1.15)
+		Sounds.play(self, "jump", -6.0)
+		Puff.burst(self, _rig.position, 50, 30.0, 7.5, Color("#bfeaff"), 0.10, 1.0)
+		_hud.shout("SLIDE_JUMP", Color("#7fe9ff")))
+
+
+func _top_again() -> void:
+	deep.queue_free()
+	deep = null
+	_murmur.stop()
+	_show_top(true)
+	_world.fog_depth_begin = 45.0
+	_world.fog_depth_end = 170.0
+	_paint()
+
+
+func _show_top(on: bool) -> void:
+	track.visible = on
+	_sea.visible = on
+	_shadow.visible = on
+	for friend in _friends:
+		friend.visible = on
 
 
 func _collect(item: Dictionary) -> void:
@@ -368,7 +582,7 @@ func _crash(item: Dictionary) -> void:
 	node.hide()
 	Sounds.play(self, "snow_boom", -2.0)
 	_hud.shout("SLIDE_BOOM", Color("#ff8a5c"), true)
-	if _boost > 0.0:  # turbo goes right through, and the snowman had coins in the belly
+	if _boost > 0.0 or powers.turbo > 0.0:  # turbo goes right through, and the snowman had coins in the belly
 		coins += 3
 		_hud.set_coins(coins)
 		return
@@ -406,7 +620,7 @@ func _animate() -> void:
 			continue
 		if item.has("skate"):
 			track.skate(item, _time)
-		elif item.kind in ["coin", "heart"]:
+		elif item.kind in ["coin", "heart", "magnet", "turbo"]:
 			(item.node as Node3D).rotation.y = 0.75 * sin(_time * 3.2 - float(item.s) * 0.35)  # the fish stays in sight
 
 
@@ -428,8 +642,11 @@ func bank() -> void:
 	if _banked:
 		return
 	_banked = true
+	_all_arrive()
 	_hud.hold_bank()
 	Save.add_coins(coins)
+	Save.progress("coins", coins)
+	Save.progress("metres", metres())
 	new_record = metres() > int(Save.records.get("slide", 0)) and state != "choose"
 	if new_record:
 		Save.records["slide"] = metres()
@@ -481,7 +698,7 @@ func stars() -> int:
 
 func _move_runner(delta: float) -> void:
 	var sliding := state == "run" and not (s < 5.0 and _climb > 0.0) or state == "arrive" and speed > 2.0
-	runner.stance = "belly" if sliding else "stand"
+	runner.stance = "swim" if deep else "belly" if sliding else "stand"
 	_rig.position = track.place(s, u, height + HEART)
 	var turned := PI if state != "choose" else 0.35
 	if state in ["arrive", "card"] and speed <= 2.0:
@@ -501,9 +718,13 @@ func _move_runner(delta: float) -> void:
 	_rig.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -tilt) * Basis(Vector3.BACK, -roll + (clampf(_swerve * 0.055, -0.4, 0.4) if sliding else 0.0))
 	if sliding:
 		runner.wings = lerpf(runner.wings, 0.95 if _flying else 0.55 + 0.12 * sin(_time * 9.0), 1.0 - exp(-8.0 * delta))
-	_shadow.visible = state != "choose"
+	_shadow.visible = state != "choose" and deep == null
 	_shadow.position = track.place(s, u, track.ramp_height(s, u) + 0.05)
-	_spray.emitting = sliding and not _flying and speed > 2.0
+	_spray.emitting = sliding and not _flying and speed > 2.0 and deep == null
+	_flames.emitting = powers.turbo > 0.0 and state == "run"
+	_flames.position = track.place(s - 0.7, u, height + HEART)
+	_bubbles.emitting = deep != null
+	_bubbles.position = track.place(s - 0.2, u, height + HEART + 0.2)
 	_spray.position = track.place(s - 0.45, u, 0.08)
 	_spray.direction = Vector3(-_swerve * 0.25, 0.8, 1).normalized()
 
@@ -563,7 +784,7 @@ func go_back() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and not _hud.close_window():
 		go_back()
 
 
