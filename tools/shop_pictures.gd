@@ -37,6 +37,10 @@ func _run() -> void:
 		await _things(only)
 		quit()
 		return
+	if "house" in only:
+		await _house()
+		quit()
+		return
 	if "places" in only:
 		await _places()
 		quit()
@@ -91,6 +95,29 @@ func _things(only: PackedStringArray) -> void:
 		await _take(Vector3.ZERO, wide, 0.25, "res://assets/ui/thing_%s.png" % id, true)
 		turn.queue_free()
 		_view.remove_child(turn)
+
+
+## Furniture of the ice house: assets/ui/house_<id>.png (then tools/ui/make_ui.py house for the buttons).
+func _house() -> void:
+	var furniture: GDScript = load("res://scripts/world/house/furniture.gd")
+	for file in DirAccess.get_files_at("res://assets/models/house"):
+		if not file.ends_with(".glb") or file == "room.glb":
+			continue
+		var model: Node3D = furniture.load_model(file.get_basename())
+		var hidden := model.find_child("QuiltUp", true, false) as Node3D
+		if hidden:
+			hidden.hide()
+		for mesh: MeshInstance3D in model.find_children("Water*", "MeshInstance3D"):
+			mesh.hide()
+		_view.add_child(model)
+		model.rotation.y = 0.55
+		var box := AABB()
+		for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D"):
+			if mesh.visible:
+				box = mesh.global_transform * mesh.get_aabb() if box.size == Vector3.ZERO else box.merge(mesh.global_transform * mesh.get_aabb())
+		await _take(box.get_center(), maxf(box.size.y * 0.92 + box.size.z * 0.42, box.size.x * 0.98) * 1.04, 0.42, "res://assets/ui/house_%s.png" % file.get_basename(), true)
+		model.queue_free()
+		_view.remove_child(model)
 
 
 ## The places of the big island, like in the pictures of the author: from the front and the left.

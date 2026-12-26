@@ -1,7 +1,8 @@
 """Cuts the buttons and tool icons out of the author's mockup (docs/references/ui_game.jpg) into assets/ui/,
 and makes the app icon from docs/references/icon.jpg. Needs Pillow, numpy, opencv-python-headless.
-Usage: python3 tools/ui/make_ui.py"""
+Usage: python3 tools/ui/make_ui.py, or only the buttons of the ice house: python3 tools/ui/make_ui.py house"""
 import os
+import sys
 
 import cv2
 import numpy as np
@@ -133,7 +134,79 @@ def app_icon():
     cv2.imwrite(os.path.join(assets, "icon_back.png"), back)
 
 
+def on_button(plain, art, tall, wide=None, down=0.56, scale=1.4):
+    """A picture in the middle of an empty button."""
+    x, y, w, h = cv2.boundingRect((art[..., 3] > 8).astype(np.uint8))
+    k = min(tall / h, (wide or 1e9) / w)
+    art = cv2.resize(art[y:y + h, x:x + w], (round(w * k), round(h * k)), interpolation=cv2.INTER_AREA)
+    out = cv2.resize(plain, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC).astype(float)
+    y, x = int(out.shape[0] * down) - art.shape[0] // 2, (out.shape[1] - art.shape[1]) // 2
+    a = art[..., 3:] / 255
+    part = out[y:y + art.shape[0], x:x + art.shape[1]]
+    part[..., :3] = part[..., :3] * (1 - a) + art[..., :3] * a
+    return out.astype(np.uint8)
+
+
+def coloured(button, points, closed, colour, thickness):
+    """Thick lines in a colour, with a white and a navy edge."""
+    out = button.astype(float)
+    for grow, c in ((26, (107, 72, 38, 255)), (15, (255, 255, 255, 255)), (0, colour)):
+        layer = np.zeros((button.shape[0] * 4, button.shape[1] * 4, 4), np.uint8)
+        lines(points, closed)(layer, thickness + grow, c)
+        layer = cv2.resize(layer, (button.shape[1], button.shape[0]), interpolation=cv2.INTER_AREA).astype(float)
+        a = layer[..., 3:] / 255
+        out[..., :3] = out[..., :3] * (1 - a) + np.array(c[:3]) * a
+    return out.astype(np.uint8)
+
+
+def arrow_round(cx, cy, r, a0, a1, head):
+    """An arc with an arrow head at its end: lines for the button."""
+    arc = [(cx + r * np.cos(a), cy + 0.92 * r * np.sin(a)) for a in np.linspace(a0, a1, 20)]
+    x, y = arc[-1]
+    way = a1 + np.pi / 2 * np.sign(a1 - a0)
+    tips = [(x - head * np.cos(way + s * 0.75), y - 0.92 * head * np.sin(way + s * 0.75)) for s in (-1, 1)]
+    return [arc, [tips[0], (x, y), tips[1]]]
+
+
+def card_box():
+    """An open cardboard box, 256 x 256."""
+    n = 4
+    big = np.zeros((256 * n, 256 * n, 4), np.uint8)
+
+    def shape(points, colour):
+        p = np.array([(x * n, y * n) for x, y in points], np.int32)
+        cv2.fillPoly(big, [p], (*colour, 255), cv2.LINE_AA)
+        cv2.polylines(big, [p], True, (40, 74, 122, 255), 5 * n, cv2.LINE_AA)
+    shape([(48, 104), (128, 72), (208, 104), (128, 138)], (58, 98, 150))
+    shape([(48, 104), (128, 138), (128, 232), (52, 196)], (104, 168, 222))
+    shape([(208, 104), (128, 138), (128, 232), (204, 196)], (82, 142, 200))
+    shape([(48, 104), (128, 72), (104, 40), (24, 74)], (132, 194, 240))
+    shape([(208, 104), (128, 72), (152, 40), (232, 74)], (120, 182, 230))
+    shape([(48, 104), (128, 138), (104, 170), (20, 134)], (140, 202, 246))
+    shape([(208, 104), (128, 138), (152, 170), (236, 134)], (120, 184, 234))
+    return cv2.resize(big, (256, 256), interpolation=cv2.INTER_AREA)
+
+
+def house_buttons():
+    """For the ice house; the pictures of furniture come from tools/shop_pictures.gd -- house."""
+    plain = empty((1775, 53, 1941, 234), (1803, 96, 1909, 192), 180)
+    box = card_box()
+    save("house_box", box)
+    save("wish_house", wish(cv2.imread(os.path.join(OUT, "house_bed.png"), cv2.IMREAD_UNCHANGED)))
+    save("button_box", on_button(plain, box, 140))
+    save("button_bay", on_button(plain, cv2.imread(os.path.join(OUT, "shop_map_bay.png"), cv2.IMREAD_UNCHANGED), 150, 196))
+    sofa = on_button(plain, cv2.imread(os.path.join(OUT, "house_sofa.png"), cv2.IMREAD_UNCHANGED), 104, 160, 0.50)
+    move = [[(27, 80), (73, 80)], [(36, 73), (26, 80), (36, 87)], [(64, 73), (74, 80), (64, 87)]]
+    save("button_furnish", symbol(sofa, lines(move, [False] * 3)))
+    save("button_turn", symbol(plain, lines(arrow_round(50, 57, 21, -0.35 * np.pi, 1.25 * np.pi, 15), [False, False])))
+    save("button_yes", coloured(plain, [[(28, 57), (44, 73), (73, 40)]], [False], (74, 190, 62, 255), 17))
+    save("button_no", coloured(plain, [[(34, 41), (66, 72)], [(66, 41), (34, 72)]], [False, False], (72, 66, 236, 255), 17))
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["house"]:
+        house_buttons()
+        sys.exit()
     TOOLS = {"hand": (527, 850, 738, 1075), "sponge": (772, 850, 984, 1075), "brush": (1017, 850, 1229, 1075), "fish": (1261, 850, 1473, 1075)}
     for tool, box in TOOLS.items():
         save("button_" + tool, cut(box, 220))
@@ -234,4 +307,5 @@ if __name__ == "__main__":
     chart = plain.astype(float)
     chart[..., :3] = chart[..., :3] * (1 - a) + sheet[..., :3] * a
     save("button_map", chart.astype(np.uint8))
+    house_buttons()
     app_icon()
