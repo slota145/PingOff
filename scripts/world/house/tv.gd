@@ -53,8 +53,7 @@ func turn_to(what: int) -> void:
 	_turn -= PI / 3
 	_glow.light_color = LIGHT[what]
 	_screen.set_shader_parameter(&"channel", what)
-	Sounds.play(self, "click", -10.0, 0.8)
-	Sounds.play(self, "shake", -20.0, 1.8)
+	Sounds.play(self, "channel", -10.0)
 
 
 func arrive(who: Resident, _slot: Node3D) -> void:

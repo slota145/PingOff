@@ -36,7 +36,7 @@ func live(delta: float) -> void:
 
 
 func arrive(who: Resident, _slot: Node3D) -> void:
-	Sounds.play(self, "boing", -15.0, 0.6 * who.pitch)
+	Sounds.play(self, "poof", -13.0, 0.9)
 	puff(Vector3(0, 0.7, 0.2), 8, Color("#ffe1b8"), 0.04, 1.4, -2.0)
 
 

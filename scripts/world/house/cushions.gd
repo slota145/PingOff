@@ -68,6 +68,6 @@ func play() -> void:
 		_hat = 3.0
 	_jump(0.4, 1.1)
 	Sounds.play(self, "boing", -10.0, 0.8)
-	Sounds.play(self, "brush", -14.0, 1.3)
+	Sounds.play(self, "poof", -8.0, 1.1)
 	puff(Vector3(0, 0.6, 0.1), 34, FEATHER, 0.05, 3.4, -2.2)
 	super()

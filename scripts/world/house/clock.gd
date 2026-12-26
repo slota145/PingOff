@@ -49,7 +49,7 @@ func strike() -> void:
 	show_.tween_interval(0.9)
 	for i in 3:
 		show_.tween_callback(func() -> void:
-			Sounds.play(self, "bell", -9.0, 0.62 if i % 2 == 0 else 0.52)
+			Sounds.play(self, "dong", -9.0, 1.0 if i % 2 == 0 else 0.89)
 			Sounds.play(self, "quack_%d" % (1 + i % 2), -13.0, 1.7)
 			twinkle(Vector3(randf_range(-0.3, 0.3), 2.3, 0.45), 0.2))
 		show_.tween_property(_bird, "position", _bird_at + Vector3(0, 0.02, 0.34), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

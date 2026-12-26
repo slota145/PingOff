@@ -28,6 +28,7 @@ func setup() -> void:
 	_light.omni_range = 3.4
 	_light.position = Vector3(0, 0.75, 0.75)
 	add_child(_light)
+	Sounds.loop(self, "fire", -14.0).play()
 	_glow = halo(Vector3(0, 0.65, 0.42), 1.9, Color(1.0, 0.62, 0.25, 0.32), self)
 	for i in 2:
 		_sticks.append(HouseBits.stick(self))

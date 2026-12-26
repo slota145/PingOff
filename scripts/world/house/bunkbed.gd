@@ -89,7 +89,7 @@ func play() -> void:
 		var burst := create_tween()
 		burst.tween_interval(0.72)
 		burst.tween_callback(func() -> void:
-			Sounds.play(self, "shake", -13.0, 0.9)
+			Sounds.play(self, "poof", -7.0)
 			puff(Vector3(0.6, 1.5, 0), 22, FEATHER, 0.05, 2.6, -1.6)
 			puff(Vector3(-0.6, 1.5, 0), 22, FEATHER, 0.05, 2.6, -1.6))
 	super()

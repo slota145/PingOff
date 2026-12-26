@@ -9,8 +9,8 @@ const SONGS: Array[Array] = [
 ]
 const SCALE: Array[int] = [0, 2, 4, 5, 7, 9, 11, 12]
 const BEAT := 0.40
-## How fast the sound "beep" (E6) has to go for the C of the piano, and how fast a string fades (dB in a second).
-const LOW := 0.40
+## How fast the sound "piano" (one note) has to go for the C of the piano, and how fast a string fades (dB in a second).
+const LOW := 1.0
 const FADE := 26.0
 const VOICES := 4
 const FLYING := 8
@@ -37,7 +37,7 @@ func setup() -> void:
 		_down.append(0.0)
 	_pages = node("Notes")
 	_pedals = node("Pedals")
-	var string: AudioStream = load("res://assets/sounds/beep.ogg")
+	var string: AudioStream = load("res://assets/sounds/piano.ogg")
 	for i in VOICES:
 		var voice := AudioStreamPlayer.new()
 		voice.stream = string
