@@ -39,10 +39,9 @@ static func _lights(m: PenguinMove, size: float) -> void:
 			m.also(0.0, 0.02, {"prop": 5.0}, PenguinMove.LINEAR)
 	# what is that? The lamps flicker...
 	m.to(0.20, {"cock": 0.0, "turn": 0.0, "tilt": 0.0, "nod": -0.24, "bend": -0.05, "squash": 0.04, "shut": 0.0, "lift": 0.12}, PenguinMove.BACK)
+	m.sound(0.0, "fairy_lights", -8.0)
 	for state: float in [1.0, 5.0, 2.0, 1.0, 5.0]:
 		m.also(0.0, 0.01, {"prop": state}, PenguinMove.LINEAR)
-		if state != 5.0:
-			m.sound(0.0, "click", -11.0, 1.3 + 0.2 * state)
 		m.to(0.10 if state != 5.0 else 0.13, {"cock": 0.10 * (1.0 if state == 1.0 else -1.0), "jaw": 0.35})
 	# ...and out. He thinks
 	m.to(0.18, {"cock": 0.26, "nod": -0.10, "jaw": 0.0, "lift_r": 0.95, "fwd_r": 1.75}, PenguinMove.BACK)
@@ -136,7 +135,7 @@ static func _archer(m: PenguinMove, size: float) -> void:
 
 static func _shot(m: PenguinMove, tip: Dictionary, pitch: float, way := Vector3(0, 0.15, 1)) -> void:
 	m.also(m._now - m._begin, 0.01, {"prop": 1.0}, PenguinMove.LINEAR)
-	m.sound(m._now - m._begin, "throw", -8.0, pitch)
+	m.sound(m._now - m._begin, "bow_shot", -7.0, pitch)
 	for k in 2:
 		var spark := tip.duplicate()
 		spark.merge({"color": Color("#a8e4ff") if k == 0 else Color("#ffffff"), "amount": 9, "size": 0.034, "speed": 5.5 - 1.5 * k, "spread": 7.0 + 8.0 * k, "time": 0.55, "way": way, "fall": -0.5})
@@ -155,7 +154,7 @@ static func _gallop(m: PenguinMove, size: float) -> void:
 		m.puff(0.04, {"at": Vector3(-0.15, 0.03, -0.15) * size, "color": Color("#f4fbff"), "amount": 8, "size": 0.05, "speed": 1.8, "spread": 25.0, "time": 0.5, "way": Vector3(0, 0.7, -1)})
 	# gallop on the spot, dust of all colours
 	m.to(0.10, {"rz": 0.0, "roll": 0.0, "squash": -0.12}, PenguinMove.OUT)
-	m.sound(0.0, "pet_ponycorn", -9.0, 1.2)
+	m.sound(0.0, "rainbow_gallop", -9.0)
 	for i in 5:
 		m.also(0.0, 0.10, {"feet_p": 0.5, "lz": 0.10 * size, "rz": -0.10 * size}, PenguinMove.OUT)
 		m.to(0.10, {"y": 0.13 * size, "pitch": -0.13, "squash": 0.08, "nod": -0.12, "lift": 0.75, "fwd": 0.35, "joy": 1.0, "jaw": 0.5}, PenguinMove.OUT)

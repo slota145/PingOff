@@ -18,7 +18,7 @@ static func make(m: PenguinMove, species: String, size: float, _body: Vector3) -
 ## The angel floats up like in a holy picture... a feather tickles it, ACHOO! Down it comes, and the halo slides onto its head.
 static func _heaven(m: PenguinMove, size: float) -> void:
 	m.to(0.20, {"squash": -0.12, "flame": -0.45, "nod": 0.15, "lift": 0.1}, PenguinMove.OUT)
-	m.sound(0.10, "choir", -11.0, 1.15)
+	m.sound(0.10, "angel_choir", -9.0)
 	m.also(0.05, 0.25, {"fwd": 1.95, "lift": 0.42})
 	for i in 5:  # up with every beat of the wings
 		m.to(0.13, {"flame": 0.65, "y": (0.09 * i + 0.03) * size, "squash": -0.03}, PenguinMove.OUT)
@@ -118,7 +118,7 @@ static func _duel(m: PenguinMove, size: float) -> void:
 	m.wait(0.16)
 	m.to(0.22, {"bend": 0.36, "nod": 0.26, "sz": -0.05 * size, "lift_l": 0.55, "fwd_l": 1.7, "squash": -0.03, "lz": -0.06 * size})
 	m.also(0.20, 0.09, {"flame": SHUT}, PenguinMove.IN)
-	m.sound(0.28, "chest", -9.0, 1.7)
+	m.sound(0.28, "visor", -7.0)
 	m.wait(0.12)
 	m.to(0.12, {"bend": -0.06, "nod": 0.0, "sz": 0.0, "lift": 0.85, "fwd_l": 0.0, "lz": 0.0, "squash": 0.06, "y": 0.05 * size}, PenguinMove.OUT)
 	m.also(0.0, 0.05, {"flame": SHUT - 0.12})
@@ -134,7 +134,7 @@ static func _duel(m: PenguinMove, size: float) -> void:
 	m.to(0.16, {"turn": 0.0, "tilt": 0.0, "yaw": 0.0, "squash": -0.08, "bend": -0.12, "lift_l": 0.4, "fwd_l": -0.5, "fwd_r": 0.6, "lift_r": 0.6}, PenguinMove.OUT)
 	m.to(0.15, {"fwd_r": 2.05, "lift_r": 0.72, "grip": 0.85, "bend": 0.06}, PenguinMove.IN)
 	# ...DONG: he has knocked at his own helmet
-	m.sound(0.14, "dong", -8.0, 1.5)
+	m.sound(0.14, "shield_dong", -8.0)
 	m.puff(0.15, {"from": "Head", "at": Vector3(0.1, 0.10, 0.55), "color": Color("#ffe27a"), "amount": 14, "size": 0.035, "speed": 3.0, "spread": 180.0, "time": 0.5, "fall": -3.0})
 	m.to(0.06, {"bend": -0.22, "nod": -0.20, "z": -0.04 * size, "squash": -0.10, "fwd_r": 1.2}, PenguinMove.OUT)
 	for i in 9:  # everything rings

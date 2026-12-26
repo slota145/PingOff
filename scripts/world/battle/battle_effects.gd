@@ -8,7 +8,8 @@ const RINGS := 8
 const CLIPS: Array[String] = ["snow_boom", "egg_land", "jump", "splash", "coin", "power", "boost", "click", "boing", "shake", "success", "beep", "whistle",
 	"cheer", "confetti", "fanfare", "crystal", "bubbles", "scrub", "cannon", "rocket", "roar", "rumble", "egg_upgrade", "glide", "shower", "dig", "quack_2", "bell",
 	"throw", "snow_hit", "snowman", "star_ready", "star_olek", "star_ola", "fish",
-	"horn", "rise", "choir", "pet_ponycorn", "sizzle", "dong", "poof", "carousel"]
+	"horn", "poof", "herd", "scoop", "bow_shot", "tree_light", "star_dust", "rainbow_gallop", "wing_heart", "angel_choir",
+	"pepper_hop", "hot_hot", "kettle", "shield_dong", "visor", "hobby_horse"]
 
 var _drops: Array[CPUParticles3D] = []
 var _big: Array[CPUParticles3D] = []

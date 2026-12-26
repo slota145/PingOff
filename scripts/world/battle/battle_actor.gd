@@ -235,6 +235,8 @@ func move(delta: float, moving: bool) -> void:
 func _forest(delta: float) -> void:
 	if fighter.drawing and not _drawn:
 		BattleMoves.play(penguin, "draw")
+		if fighter.index == 0:
+			Sounds.play(self, "bow_draw", -10.0)
 	elif not fighter.drawing and _drawn and penguin.doing == "draw":
 		penguin.calm()
 	_drawn = fighter.drawing

@@ -432,8 +432,9 @@ static func _color(who: BattleFighter) -> Color:
 
 func _on_thrown(who: BattleFighter) -> void:
 	actors[who.index].thrown()
-	var pitch := {"cannon": 0.7, "rocket": 0.9, "mop": 0.9, "drone": 1.6, "roller": 0.75, "antlers": 0.8, "bow": 1.35, "stardust": 1.4, "winged": 1.5, "bash": 0.8}.get(who.style, 1.15) as float
-	var clip: String = {"cannon": "cannon", "rocket": "boost", "mop": "scrub", "drone": "beep", "frost": "glide", "antlers": "glide", "stardust": "crystal", "winged": "glide", "bash": "click"}.get(who.style, "throw")
+	var pitch := {"cannon": 0.7, "rocket": 0.9, "mop": 0.9, "drone": 1.6, "roller": 0.75, "antlers": 1.0, "bow": 1.0, "stardust": 1.0, "winged": 1.0, "bash": 1.0, "pepper": 1.0}.get(who.style, 1.15) as float
+	var clip: String = {"cannon": "cannon", "rocket": "boost", "mop": "scrub", "drone": "beep", "frost": "glide", "antlers": "scoop", "bow": "bow_shot", "stardust": "star_dust",
+		"winged": "wing_heart", "bash": "visor", "pepper": "pepper_hop"}.get(who.style, "throw")
 	_effects.sound(clip, (-12.0 if who.index == 0 else -19.0) + _near(who.at), pitch * randf_range(0.94, 1.08))
 
 
@@ -442,7 +443,7 @@ func _on_star(who: BattleFighter) -> void:
 	_shows.begin(who)
 	_effects.ring(who.at, 2.6, Color("#ffd23c"), 0.6)
 	_effects.puff(Vector3(who.at.x, 0.8, who.at.y), Color("#ffe14d"), 0.08, 5.0, 0.7, true, 90.0)
-	_effects.sound({"olek": "star_olek", "ola": "star_ola", "daniel": "horn", "angel": "choir", "devil": "sizzle", "knight": "fanfare"}.get(who.species, "power"), (-5.0 if who.index == 0 else -12.0) + _near(who.at))
+	_effects.sound({"olek": "star_olek", "ola": "star_ola", "daniel": "horn", "angel": "angel_choir", "devil": "kettle", "knight": "fanfare"}.get(who.species, "power"), (-5.0 if who.index == 0 else -12.0) + _near(who.at))
 	if who.index == 0:
 		_shake = maxf(_shake, 0.5)
 
@@ -461,13 +462,12 @@ func _on_block(who: BattleFighter, block: Dictionary, at: Vector2) -> void:
 	match block.do:
 		"leap":
 			_shows.lay_rainbow(who)
-			_effects.sound("pet_ponycorn", -5.0 + _near(who.at), 1.1)
-			_effects.sound("rise", -11.0 + _near(who.at), 1.2)
+			_effects.sound("rainbow_gallop", -5.0 + _near(who.at))
 		"zone":
 			if block.get("look", "") == "grove":
 				_shows.grow_tree(who, at, block.seconds)
 				_effects.ring(at, block.radius, Color("#8df0a6"), 0.7)
-				_effects.sound("choir", -10.0 + _near(at), 1.2)
+				_effects.sound("tree_light", -7.0 + _near(at))
 		"boom":
 			_effects.ring(who.at, block.radius, Color("#bfeaff") if block.has("freeze") else color.lightened(0.3), 0.4)
 			_effects.puff(Vector3(who.at.x, 0.2, who.at.y), Color("#eaf6ff"), 0.13, 6.0, 0.6, true, 88.0)
@@ -481,7 +481,7 @@ func _on_block(who: BattleFighter, block: Dictionary, at: Vector2) -> void:
 		"sweep":
 			_effects.puff(Vector3(who.at.x, 0.3, who.at.y) + Vector3(who.show_way.x, 0, who.show_way.y) * 1.2, Color("#f2fbff"), 0.10, 6.0, 0.4, true, 55.0, Vector3(who.show_way.x, 0.35, who.show_way.y))
 		"dash":
-			_effects.sound("scrub" if block.has("clean") else "carousel" if block.has("ride") else "glide", -8.0 + _near(who.at), 1.1)
+			_effects.sound("scrub" if block.has("clean") else "hobby_horse" if block.has("ride") else "glide", -8.0 + _near(who.at), 1.1)
 			if block.has("clean"):
 				_effects.sound("bubbles", -6.0 + _near(who.at))
 		"guard":
@@ -498,7 +498,7 @@ func _on_block(who: BattleFighter, block: Dictionary, at: Vector2) -> void:
 				_effects.sound("jump", -17.0 + _near(at), 1.3, 90)
 		"shots":
 			if block.has("herd"):
-				_effects.sound("rumble", -7.0 + _near(who.at), 1.3)
+				_effects.sound("herd", -5.0 + _near(who.at))
 				_shake = maxf(_shake, 0.6)
 			if block.has("times"):
 				_effects.sound({"lava": "roar", "dragon": "roar", "firefighter": "shower", "pirate": "cannon"}.get(who.species, "jump"), -14.0 + _near(who.at), randf_range(1.0, 1.4), 110)
@@ -601,12 +601,12 @@ func _on_hopped(shot: BattleShot) -> void:
 
 func _on_got_hot(who: BattleFighter) -> void:
 	_effects.puff(Vector3(who.at.x, 1.3, who.at.y), Color("#ff7a3c"), 0.08, 3.6, 0.6, false, 50.0, Vector3.UP, 1.0)
-	_effects.sound("sizzle", -9.0 + _near(who.at), 1.5, 120)
+	_effects.sound("hot_hot", -9.0 + _near(who.at))
 
 
 func _on_guarded(who: BattleFighter) -> void:
 	_effects.puff(Vector3(who.at.x, 0.9, who.at.y) + Vector3(who.sweep_way.x, 0, who.sweep_way.y) * 0.6, Color("#ffe14d"), 0.06, 3.4, 0.4)
-	_effects.sound("dong", -12.0 + _near(who.at), 1.9, 120)
+	_effects.sound("shield_dong", -11.0 + _near(who.at), 1.3, 120)
 
 
 func _on_overtime() -> void:
