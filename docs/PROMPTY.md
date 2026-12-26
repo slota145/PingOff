@@ -335,7 +335,7 @@ Cute 3D mobile game, snowball fight arena for cartoon penguins. Same style, same
 
 ## 20. Odświeżenie przycisków i okienek
 
-Do promptów 20a–20c dołącz `docs/references/ui_game.jpg` albo zrzut ekranu z zatoki.
+Gotowe: `docs/references/ui_games.jpg`, `ui_buttons.jpg`, `ui_windows.jpg`.
 
 ### 20a. Ekran wyboru minigier
 
