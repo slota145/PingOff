@@ -575,8 +575,10 @@ static func thing_model(id: String) -> Node3D:
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		for i in mesh.mesh.get_surface_count():
 			var look := mesh.mesh.surface_get_material(i) as StandardMaterial3D
-			if look and look.resource_name in ["paint", "gauze"]:
+			if look and (look.resource_name.begins_with("paint") or look.resource_name == "gauze"):
 				look.vertex_color_use_as_albedo = true
+				if look.resource_name == "paint_glow":
+					look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	return model
 
 
