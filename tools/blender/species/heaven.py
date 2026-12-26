@@ -288,7 +288,7 @@ def armour(p):
     def cloth(u, v):
         x = u * 2 - 1
         return place(0.30 * x, waist - 0.02 - (0.235 - 0.075 * abs(x)) * v, 0.040 + 0.012 * v + 0.006 * math.cos(x * 9))
-    p.add("Body", sheet("tabard", cloth, 12, 5, blue, both=True))
+    p.add("Body", sheet("tabard", cloth, 12, 5, material("tabard", "#34598c", 0.85)))
     p.add("Body", *[rivet(q, light) for q in rivets])
     cape(p, place, plate, top, blue, gold)
 
