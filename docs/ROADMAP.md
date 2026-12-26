@@ -4,15 +4,18 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
 
 ## M0 – Menu i aktualizacje
 
-- [ ] Projekt w Godocie 4.8, menu, ikona
-- [ ] Automatyczne budowanie APK i aktualizacja z menu
+- [x] Projekt w Godocie 4.7.2, menu z Kańkiem i kumplami
+- [x] Tymczasowa ikona
+- [ ] Ikona, logo i wygląd menu według obrazków autora
+- [x] Automatyczne budowanie APK i aktualizacja z menu
 - [ ] Próba: instalacja na telefonie i jedna aktualizacja bez utraty zapisu
 
-## M1 – Jeden pingwin, ale wspaniały
+## M1 – Kaniek
 
-- [ ] Model i szkielet w Blenderze według referencji
+- [ ] Dopracowany model według referencji
 - [ ] Chodzenie, ślizg, drzemka, wygłupy
 - [ ] Głaskanie, mycie, czesanie
+- [ ] Zapis gry z kopią zapasową
 - [ ] **Test główny:** czy młody chce głaskać go dalej, chociaż nic za to nie dostaje?
 
 ## M2 – Jajka
@@ -23,7 +26,7 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
 ## M3 – Stado i zagroda
 
 - [ ] Wspólne wygłupy, charaktery, zabawki
-- [ ] Rybki, sklep, powiększanie zagrody
+- [ ] Monety z rybką, sklep, powiększanie zagrody
 
 ## M4 – Pierwsza minigierka
 

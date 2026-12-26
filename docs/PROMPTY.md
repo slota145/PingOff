@@ -16,22 +16,28 @@ Mobile game app icon, square 1:1, 1024x1024. A single adorable chubby baby pengu
 Concept art for a cozy, funny 3D mobile game about raising penguins, landscape 16:9, looks like an actual in-game screenshot without any interface. A snowy penguin enclosure on a small ice bay seen from a raised three-quarter camera: low wooden fence, turquoise water pool, ice slide, small igloo, fishing hole, colorful ball. About ten chubby penguins with big heads and expressive eyes, each doing something different and funny: one belly-sliding, one stealing a fish while another chases it, two napping while leaning on each other, one pushing its friend into the water, one proudly offering a pebble, one dancing. Stylized low-detail 3D, toy-like rounded shapes, soft matte materials, warm sunlight, bluish snow shadows, bright cheerful colors, clean readable composition. Realistic to build for a mobile game. No text, no interface, no watermark.
 ```
 
-## 3. Pingwin do zrobienia w Blenderze
+## 3. Kaniek do zrobienia w Blenderze
 
 ```text
-Character model sheet for 3D modeling, landscape 16:9. The same cute chubby cartoon penguin shown in four orthographic views side by side: front, three-quarter, side, back. Neutral standing pose, wings held slightly away from the body, feet flat, beak closed. Big round head about half of the body height, large expressive eyes, short orange beak, big orange feet, dark navy back, white belly, tiny tail. Simple smooth rounded shapes, flat clean colors, no fur detail, no accessories. All views the same scale, aligned on the same ground line, no perspective distortion, even neutral lighting, plain light grey background. No text, no labels, no watermark.
+Character model sheet for 3D modeling, landscape 16:9. The same cute, very round, chubby cartoon penguin with a red scarf shown in four orthographic views side by side: front, three-quarter, side, back. Neutral standing pose, wings held slightly away from the body, feet flat, beak closed. Big round head about half of the body height, large expressive eyes, short orange beak, big orange feet, dark navy back, white belly, tiny tail. Simple smooth rounded shapes, flat clean colors, no fur detail, no other accessories. All views the same scale, aligned on the same ground line, no perspective distortion, even neutral lighting, plain light grey background. No text, no labels, no watermark.
 ```
 
-## 4. Miny pingwina
+## 3b. Kumple Kańka
 
 ```text
-Expression and pose sheet of one cute chubby cartoon penguin, landscape 16:9, eight poses in a clean 4x2 grid: blissful with closed eyes while being petted, covered in soap foam, shaking water off, extremely fluffy and annoyed, offended and turned with its back to the viewer, sleeping while standing, laughing on its back, shocked with a wide open beak. The same character design in every pose, stylized 3D render, toy-like rounded shapes, soft lighting, plain light grey background. No text, no watermark.
+Character model sheet for 3D modeling, landscape 16:9. Four different cute cartoon penguins from the same mobile game, each shown twice: front view and side view. 1) a tall proud emperor penguin with golden cheeks, 2) a small slim rockhopper penguin with wild yellow eyebrows and black head spikes, 3) a tiny fluffy grey penguin chick, 4) a wide stocky penguin with a big belly and tiny wings. Clearly different body shapes and heights, one shared art style: simple smooth rounded toy-like shapes, large expressive eyes, flat clean colors. Neutral standing pose, wings slightly away from the body, same ground line, no perspective distortion, even neutral lighting, plain light grey background. No text, no labels, no watermark.
+```
+
+## 4. Miny Kańka
+
+```text
+Expression and pose sheet of one cute, very round, chubby cartoon penguin with a red scarf, landscape 16:9, eight poses in a clean 4x2 grid: blissful with closed eyes while being petted, covered in soap foam, shaking water off, extremely fluffy and annoyed, offended and turned with its back to the viewer, sleeping while standing, laughing on its back, shocked with a wide open beak. The same character design in every pose, stylized 3D render, toy-like rounded shapes, soft lighting, plain light grey background. No text, no watermark.
 ```
 
 ## 5. Rzadkości pingwinów
 
 ```text
-Character lineup for a mobile game, landscape 16:9. Five cute chubby cartoon penguins standing in a row, all with exactly the same body shape and size, increasingly spectacular from left to right: 1) an ordinary black and white penguin, 2) a rockhopper penguin with wild yellow eyebrows and a red scarf, 3) a pirate penguin with a hat and an eye patch, 4) a legendary penguin made of shining golden crystal, 5) a cosmic penguin with a glowing galaxy swirling on its belly and a small floating crown. Stylized 3D render, toy-like rounded shapes, soft studio lighting, plain light background. No text, no watermark.
+Character lineup for a mobile game, landscape 16:9. Five cute chubby cartoon penguins standing in a row, each with a clearly different body shape (round, tall, slim, stocky, tiny), increasingly spectacular from left to right: 1) an ordinary black and white penguin, 2) a rockhopper penguin with wild yellow eyebrows and a red scarf, 3) a pirate penguin with a hat and an eye patch, 4) a legendary penguin made of shining golden crystal, 5) a cosmic penguin with a glowing galaxy swirling on its belly and a small floating crown. Stylized 3D render, toy-like rounded shapes, soft studio lighting, plain light background. No text, no watermark.
 ```
 
 ## 6. Jajka
@@ -49,7 +55,7 @@ Concept art of the most exciting moment in a penguin mobile game, landscape 16:9
 ## 8. UI: ekran gry
 
 ```text
-UI mockup for a mobile game about raising penguins, landscape 16:9, for a child. Background: a bright snowy penguin enclosure with chubby 3D penguins. Interface style: chunky rounded buttons that look like smooth ice with a snowy top edge, warm orange accents, dark navy outlines, soft shadows. Top left: a fish-shaped coin icon with a number counter. Top right: a round settings button. Left edge: one round button with a photo camera icon. Bottom right: one very large button with an egg icon. Bottom center: a row of four big round buttons with icons only: hand, sponge with bubbles, brush, fish. The center of the screen stays empty so the penguins are visible. Large touch targets, very few elements, no words, icons and numbers only, no watermark.
+UI mockup for a mobile game about raising penguins, landscape 16:9, for a child. Background: a bright snowy penguin enclosure with chubby 3D penguins. Interface style: chunky rounded buttons that look like smooth ice with a snowy top edge, warm orange accents, dark navy outlines, soft shadows. Top left: a round golden coin icon with a fish symbol stamped on it with a number counter. Top right: a round settings button. Left edge: one round button with a photo camera icon. Bottom right: one very large button with an egg icon. Bottom center: a row of four big round buttons with icons only: hand, sponge with bubbles, brush, fish. The center of the screen stays empty so the penguins are visible. Large touch targets, very few elements, no words, icons and numbers only, no watermark.
 ```
 
 ## 9. UI: menu główne
@@ -61,7 +67,7 @@ Main menu mockup for a cheerful penguin mobile game, landscape 16:9. On the righ
 ## 10. UI: części do wycięcia
 
 ```text
-Game UI kit sheet, landscape 16:9, perfectly flat front view, all elements separated with wide gaps on a plain solid magenta #FF00FF background. Style: smooth chunky ice with a snowy top edge, dark navy outlines, warm orange accents. Contains: one wide empty orange button, one wide empty ice-blue button, one empty round button, one large empty panel, one empty progress bar and its filled version. Below, a row of separate icons: fish coin, egg, hand, sponge, brush, gear, photo camera, download arrow, heart, padlock. No text, no shadows on the background, no overlapping, no magenta inside the elements, no watermark.
+Game UI kit sheet, landscape 16:9, perfectly flat front view, all elements separated with wide gaps on a plain solid magenta #FF00FF background. Style: smooth chunky ice with a snowy top edge, dark navy outlines, warm orange accents. Contains: one wide empty orange button, one wide empty ice-blue button, one empty round button, one large empty panel, one empty progress bar and its filled version. Below, a row of separate icons: round golden coin with a fish symbol, egg, hand, sponge, brush, gear, photo camera, download arrow, heart, padlock. No text, no shadows on the background, no overlapping, no magenta inside the elements, no watermark.
 ```
 
 ## 11. Logo

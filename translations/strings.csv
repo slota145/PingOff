@@ -1,0 +1,31 @@
+keys,pl,en
+GAME_TITLE,WYPINGWINIAJ!,PING OFF!
+MENU_PLAY,Graj,Play
+MENU_OPTIONS,Opcje,Options
+MENU_CHANGELOG,Co nowego,What's new
+MENU_SOON,Kwak! Jeszcze się pakuję! Zagroda będzie w kolejnej aktualizacji.,Quack! I am still packing! The enclosure comes in a later update.
+VERSION,Wersja %s,Version %s
+VERSION_BUILD,Wersja %s (%d),Version %s (%d)
+BACK,Wróć,Back
+INFO_MISSING,Pingwin zjadł tę kartkę.,A penguin ate this page.
+OPTIONS_LANGUAGE,Język,Language
+OPTIONS_QUALITY,Grafika,Graphics
+OPTIONS_VOLUME,Głośność,Volume
+OPTIONS_UPDATES,Aktualizacje,Updates
+QUALITY_LOW,Lekka,Light
+QUALITY_MEDIUM,Ładna,Nice
+QUALITY_HIGH,Najładniejsza,Nicest
+UPDATE_CHECK,Sprawdź,Check
+UPDATE_CHECKING,Szukam nowej wersji...,Looking for a new version...
+UPDATE_UP_TO_DATE,Masz najnowszą wersję!,You have the latest version!
+UPDATE_AVAILABLE,Jest nowa wersja!,There is a new version!
+UPDATE_DOWNLOAD,Pobierz,Get it
+UPDATE_DOWNLOADING,Pingwiny niosą paczkę...,Penguins are carrying the parcel...
+UPDATE_READY,Gotowe! Zamknij grę i włącz ją jeszcze raz.,Done! Close the game and open it again.
+UPDATE_CLOSE_GAME,Zamknij grę,Close the game
+UPDATE_NEED_FULL,Duża aktualizacja: pobierz i zainstaluj nowy plik gry.,Big update: download and install the new game file.
+UPDATE_GET_FULL,Pobierz grę,Get the game
+UPDATE_ERROR,Nie udało się. Sprawdź internet.,That did not work. Check the internet.
+UPDATE_RETRY,Jeszcze raz,Try again
+UPDATE_SEE_MENU,Wróć do menu: czeka aktualizacja!,Go back to the menu: an update is waiting!
+UPDATE_ONLY_EXPORTED,Aktualizacje działają w zainstalowanej grze.,Updates work in the installed game.

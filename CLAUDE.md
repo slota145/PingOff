@@ -20,12 +20,36 @@ Tytuł wymyślił on.
 - Sercem gry są pingwiny: hodowanie, obserwowanie, czesanie, mycie i głaskanie.
 - Nowe pingwiny wychodzą z jajek. Im większa rzadkość, tym bardziej imponująca animacja i dźwięk otwierania.
 - Minigierki dają pieniążki na jajka, nowe zagrody i powiększanie starych.
-- Najnowszy stabilny Godot (teraz 4.8), modele z Blendera.
+- Godot **4.7.2** (decyzja autora, choć jest już 4.8), modele z Blendera.
+- Pieniążki to monety z symbolem rybki. Młody lubi je zbierać, więc zdobywanie ma cieszyć oko i ucho.
+- Różne modele pingwinów, nie jeden przemalowany: gatunki różnią się kształtem.
+- Pierwszy pingwin nazywa się **Kaniek**.
+- Gracz dopiero zaczyna czytać: duże przyciski, ikony, krótkie słowa, proste minigierki.
 - Od początku: aktualizacja gry z menu przez GitHub, jak w Fun of War (`slota145/FunOfWar`).
 
 ## Technika
 
 - Kod, nazwy plików i commity po angielsku, dokumenty po polsku. GDScript ze statycznym typowaniem.
 - Repozytorium jest publiczne: bez danych prywatnych (także o dziecku), haseł i materiałów z cudzych gier.
-- Środowisko w chmurze ma domyślnie Godota 4.7.2: polecenie `godot` to **nie** 4.8. Sprawdź `godot --version`.
-- Wzór updatera: `scripts/core/updater.gd`, `tools/build.sh`, `tools/ci/` i `.github/workflows/ci.yml` z Fun of War (tam Godot 4.7.2).
+- Teksty dla gracza tylko przez klucze w `translations/strings.csv` (kolumny `pl` i `en`). Domyślnie zawsze polski.
+- Zmiana widoczna dla gracza: wpis w `docs/CHANGELOG.md` (gra pokazuje go w „Co nowego”), krótko i dla dziecka.
+- Pliki `*.uid` i `*.import` commitujemy, `.godot/` i `build/` nie.
+
+```bash
+tests/run_tests.sh                      # testy, przed każdym commitem
+tools/screenshot.sh [folder] [pl|en] [1600x720]  # zrzuty menu -> build/screenshots; obejrzyj po zmianie wyglądu
+tools/blender/build.sh [skrypt.py]      # modele z kodu -> assets/models/ (nie edytuj ich ręcznie)
+tools/make_icon.sh                      # ikona (tymczasowa, do czasu obrazka od autora)
+python3 tools/sounds/make_sounds.py     # dźwięki
+tools/build.sh                          # APK i paczka aktualizacji -> build/
+```
+
+- Pingwiny: `tools/blender/penguins.py` (słownik `SPECIES`). Każdy ma części o tych samych nazwach,
+  dlatego `scripts/world/penguin.gd` porusza wszystkimi. Menu: `scenes/main_menu.tscn`, tło `scenes/menu_bay.tscn`.
+
+## Aktualizacje gry
+
+`scripts/core/updater.gd` (z Fun of War): po wypchnięciu na `main` CI publikuje wydanie `nightly`, a gra pobiera samą paczkę
+`game.pck`. Przy zmianie `project.godot`, `export_presets.cfg`, ikony, samego updatera albo wersji Godota **podbij `BASE_LEVEL`**
+(gra poprosi o pełne APK). Podpis `tools/android/debug.keystore` jest jawny i testowy: **nie zmieniaj go**, bo nowe APK
+nie zainstaluje się na starym i przepadnie zapis gry.

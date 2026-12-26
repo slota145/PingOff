@@ -8,20 +8,24 @@
 - Otwierasz jajka: im rzadszy pingwin, tym większe widowisko.
 - Minigierki z pingwinami dają pieniążki na jajka i zagrody.
 - W menu jest aktualizacja gry przez GitHub.
+- Pieniążki to monety z symbolem rybki.
+- Pingwiny mają różne modele, żeby było różnorodnie.
+- Pierwszy pingwin nazywa się **Kaniek**.
+- Gracz dopiero zaczyna czytać, więc gra mówi obrazkami, a teksty są krótkie.
 
 Wszystko poniżej to **propozycje**, dopóki autor ich nie zatwierdzi.
 
 ## Pętla gry
 
 1. Zaglądasz do zagrody i widzisz, co pingwiny znowu nawyrabiały.
-2. Głaszczesz, myjesz, czeszesz, karmisz. Szczęśliwe pingwiny przynoszą **rybki** (pieniążki).
+2. Głaszczesz, myjesz, czeszesz, karmisz. Szczęśliwe pingwiny przynoszą **monety z rybką**.
 3. Dorabiasz w minigierce.
 4. Kupujesz jajko i otwierasz je. TADAM!
 5. Nowy pingwin poznaje stado. Robi się ciasno, więc powiększasz zagrodę. I od nowa.
 
 ## Zasady
 
-- **Tylko rybki z gry.** Żadnych prawdziwych pieniędzy, reklam ani odliczania, które straszy.
+- **Tylko monety z gry.** Żadnych prawdziwych pieniędzy, reklam ani odliczania, które straszy.
 - **Pingwin nigdy nie umiera i nie ucieka.** Zaniedbany najwyżej strzela focha tyłem do kamery.
 - **Jajko zawsze cieszy.** Powtórka zamienia się w piórka na czapki i ozdoby, a po kilku słabszych jajkach
   rzadkie jest gwarantowane.
@@ -29,8 +33,8 @@ Wszystko poniżej to **propozycje**, dopóki autor ich nie zatwierdzi.
 
 ## Pingwiny
 
-Jeden model i jeden szkielet. Gatunki różnią się kolorem, proporcjami, czubem i dodatkami, więc nowy pingwin powstaje
-szybko, a każda nowa animacja od razu działa u wszystkich.
+Kilka różnych modeli: okrągły Kaniek, wysoki cesarski, chudy skalny z czubem, puchate pisklę i kolejne.
+Wszystkie mają części o tych samych nazwach, więc każdy nowy wygłup od razu działa u wszystkich.
 
 | Rzadkość | Przykłady |
 | --- | --- |
@@ -80,7 +84,7 @@ Własne jajka i własny styl: bez grafik i dźwięków z innych gier.
 
 ## Minigierki
 
-1. **Zjazd na brzuchu:** przechylasz telefon lub przesuwasz palcem, zbierasz rybki, omijasz bałwany. Robimy ją pierwszą.
+1. **Zjazd na brzuchu:** przechylasz telefon lub przesuwasz palcem, zbierasz monety, omijasz bałwany. Robimy ją pierwszą.
 2. **Wędkowanie:** łapiesz ryby, omijasz stary but.
 3. **Wieża pingwinów:** układasz je jeden na drugim, aż wszystko runie.
 4. **Kręgle:** pingwin jest kulą. Kręgle też są pingwinami.
@@ -102,4 +106,4 @@ Modele mają mało detali, żeby stado płynnie działało na telefonie.
 Updater z Fun of War: GitHub buduje grę po zmianie na `main`, a menu pobiera małą paczkę zamiast całej aplikacji.
 Pełny APK jest potrzebny tylko przy zmianie Godota, uprawnień lub ikony.
 Wszystkie APK muszą mieć ten sam podpis, inaczej trzeba odinstalować grę i **przepadają zapisane pingwiny**.
-Zapis gry ma numer wersji i kopię zapasową od pierwszego wydania.
+Zapis gry dostanie numer wersji i kopię zapasową, gdy tylko będzie co zapisywać (M1).
