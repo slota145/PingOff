@@ -8,6 +8,10 @@
 - **Ozdoby:** bałwan, ognisko, lampki, lodowa brama. Każda coś robi, gdy ją stukniesz.
 - Wszystkie rzeczy są w albumie.
 
+## 0.10.2 – Licznik monet
+
+- **Licznik monet pokazuje prawdę.** Po kupieniu jajka od razu widać, ile monet zostało.
+
 ## 0.10.1 – Pływanie naprawione!
 
 - **Gra już się nie wyłącza pod wodą.** Przepraszamy! Na zgodę masz w prezencie **500 monet**.
