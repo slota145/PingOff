@@ -133,6 +133,9 @@ skarb dnia i zadania dnia. Reszta to propozycje. Liczby są w `scripts/core/cata
 
 - **Moce:** pojawiają się na trasie dopiero po kupieniu, co 4–5 odcinków, a drogę do nich pokazują monety. Pięć gwiazdek, każda
   wydłuża działanie. Magnes 60–800 monet (6–17 s), rakieta 100–1000 (3,5–9 s), przerębel 150–1200 (5–13 s). Razem 6730 monet.
+- Przeręble są rzadko (uwaga gracza): co najmniej 480 m od siebie, a po wyjściu z wody około 28 sekund bez następnej.
+- Monety ze zjazdu zapisują się co 3 sekundy, więc nie przepadną nawet, gdy gra się zamknie.
+- Popisowy numer pingwina można wywołać w opiece z bliska przyciskiem z gwiazdką (pomysł autora).
 - **Skarb:** jeden dziennie, w tym samym miejscu przez cały dzień. Śnieg ściera się palcem. W skrzyni 25–45 monet i nowe
   znalezisko; gdy gracz ma już wszystkie 12, dostaje 60–100 monet.
 - **Zadania:** dwa z opieki i jedno ze zjazdu, po 15–25 monet, a za komplet 40. Nic nie przepada na zawsze: nowe są codziennie, a za
@@ -157,7 +160,15 @@ Młody zebrał wszystkie pingwiny w 5–10 minut, bo jajko nie dawało powtórek
   1. własny obrazek zostawiany na śniegu (`scripts/world/tracks.gd`, rysuje `tools/ui/make_tracks.py`),
   2. wielki numer: pingwin rośnie, tryskają jego obrazki, a sąsiedzi się cieszą (`penguin.gd`, `_big_number()`),
   3. maluch, który chodzi za swoim pingwinem i powtarza jego numery (`scripts/world/mini.gd`).
-- **Następne:** ubranka, zwierzaki i ozdoby, razem w około co czwartym jajku. Czekają na obrazki (prompty 16a–16c).
+
+### Rzeczy z jajek (wersja 0.11.0)
+
+- **Ustalone z autorem:** ubranka, zwierzaki i ozdoby według jego obrazków (`docs/references/things_*.jpg`), razem 33 rzeczy.
+- Rzecz jest w około co czwartym jajku, najpóźniej w szóstym z rzędu, każda tylko raz (`Catalog.THINGS`, `THING_ODDS`). Potem z jajek
+  wychodzą już same pingwiny, dopóki nie dojdą nowe rzeczy (prompty 17a–17f).
+- **Ubranka** nosi każdy pingwin, któremu pasują, i kilka naraz może mieć to samo. Po jednym na głowie, twarzy, szyi i plecach.
+  Przebiera się w opiece z bliska, przycisk z cylindrem. Nowe ubranko ktoś zakłada od razu po otwarciu jajka.
+- **Zwierzaki** mieszkają w zatoce wszystkie naraz i żyją po swojemu. **Ozdoby** same stają na stałych miejscach.
 
 ### Wielka wyspa (wersja 0.9.0)
 

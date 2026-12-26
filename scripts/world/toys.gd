@@ -396,7 +396,7 @@ func _on_carousel(who: Resident) -> void:
 
 
 func _riders() -> int:
-	return _seats.filter(func(who: Resident) -> bool: return is_instance_valid(who) and who.toy == "carousel").size()
+	return _seats.filter(func(who: Variant) -> bool: return is_instance_valid(who) and who.toy == "carousel").size()
 
 
 # --- cannon ---

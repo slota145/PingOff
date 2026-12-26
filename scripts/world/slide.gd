@@ -12,6 +12,10 @@ const ROCKET := 11.0
 ## The magnet pulls coins from so many metres.
 const PULL := 11.0
 const UP := 6.4  # speed of the jump out of an ice hole
+## Seconds on the ice after a swim before another hole may come.
+const DRY := 28.0
+## The coins of the ride are written down so often.
+const NOTE := 3.0
 ## Metres to the side for a finger dragged across the whole screen: a third of it is enough from edge to edge.
 const DRAG := 13.0
 ## Light of the day, level after level: sky, horizon, sunlight, its strength, light of the shade.
@@ -79,6 +83,7 @@ var _time := 0.0
 var _arrived := 0.0
 var _touched := false
 var _banked := false
+var _noted := 0.0
 var _look := Vector3.ZERO
 var _wind: AudioStreamPlayer
 var _spray: CPUParticles3D
@@ -275,6 +280,9 @@ func _slide(delta: float) -> void:
 	if _combo_left <= 0.0:
 		_combo = 0
 	_hud.set_metres(metres())
+	_noted += delta
+	if _noted > NOTE:
+		_note()
 	if SlideTrack.level(s) > level:
 		_next_level()
 	if _record > 0 and not new_record and metres() > _record:
@@ -449,6 +457,11 @@ func _attract(delta: float) -> void:
 	for one in _pulled.duplicate():
 		one.t = float(one.t) + delta * 3.6
 		var t := minf(one.t, 1.0)
+		if not is_instance_valid(one.item.node):  # never touch what is gone: on a phone the whole game would close
+			_pulled.erase(one)
+			coins += int(one.item.worth)
+			_hud.set_coins(coins)
+			continue
 		(one.item.node as Node3D).position = (one.from as Vector3).lerp(_rig.position + Vector3(0, 0.3, 0), t * t)
 		if t >= 1.0:
 			_pulled.erase(one)
@@ -459,7 +472,8 @@ func _attract(delta: float) -> void:
 func _all_arrive() -> void:
 	for one in _pulled:
 		coins += int(one.item.worth)
-		(one.item.node as Node3D).hide()
+		if is_instance_valid(one.item.node):
+			(one.item.node as Node3D).hide()
 	if not _pulled.is_empty():
 		_hud.set_coins(coins)
 	_pulled.clear()
@@ -509,6 +523,7 @@ func _surface() -> void:
 			return
 		_top_again()
 		track.clear(s - 6.0, s + 20.0)
+		track.no_holes(s + SlideTrack.speed_at(s) * DRY)
 		var hole := MeshInstance3D.new()
 		hole.mesh = track.model("Hole")
 		hole.position = track.place(s, u)
@@ -526,6 +541,7 @@ func _surface() -> void:
 
 
 func _top_again() -> void:
+	_all_arrive()  # coins still flying to the magnet would go away with the sea
 	deep.queue_free()
 	deep = null
 	_murmur.stop()
@@ -556,7 +572,7 @@ func _collect(item: Dictionary) -> void:
 	var node: Node3D = item.node
 	Puff.burst(self, node.position, 14 if great else 7, 80.0, 2.6, Color("#ffd84d"), 0.05, 0.5)
 	var from := node.position
-	var jump := create_tween().set_parallel()
+	var jump := node.create_tween().set_parallel()  # its own: it ends together with the coin when the sea goes away
 	# along with the penguin, up and away
 	jump.tween_method(func(t: float) -> void: node.position = from.lerp(_rig.position + Vector3(0, 1.5, 0), t), 0.0, 1.0, 0.22)
 	jump.tween_property(node, "scale", Vector3.ONE * 0.05, 0.10).set_delay(0.14)
@@ -639,6 +655,14 @@ func _finish() -> void:
 	bank()
 
 
+## Writes the coins of this ride down: whatever happens to the phone, they are the player's (Save.load_game).
+func _note() -> void:
+	_noted = 0.0
+	if state == "run" and coins != Save.ride:
+		Save.ride = coins
+		Save.save_game()
+
+
 ## The coins go to the money box: also when the player leaves in the middle of the way.
 func bank() -> void:
 	if _banked:
@@ -646,6 +670,7 @@ func bank() -> void:
 	_banked = true
 	_all_arrive()
 	_hud.hold_bank()
+	Save.ride = 0
 	Save.add_coins(coins)
 	Save.progress("coins", coins)
 	Save.progress("metres", metres())
@@ -788,6 +813,8 @@ func go_back() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and not _hud.close_window():
 		go_back()
+	elif what == NOTIFICATION_APPLICATION_PAUSED:
+		_note()
 
 
 func _on_quality_changed() -> void:

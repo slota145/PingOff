@@ -104,6 +104,40 @@ TREASURE,Skarb,Treasure
 TREASURE_FIND,Szukaj!,Find it!
 ALBUM_PENGUINS,Pingwiny,Penguins
 ALBUM_FINDS,Skarby,Treasures
+ALBUM_THINGS,Rzeczy,Things
+THING_GLASSES,Okulary,Glasses
+THING_GOGGLES,Gogle,Goggles
+THING_SCARF,Szalik,Scarf
+THING_BOWTIE,Muszka,Bow tie
+THING_PARTYHAT,Czapeczka,Party hat
+THING_BACKPACK,Plecak,Backpack
+THING_STARGLASSES,Gwiazdy,Star glasses
+THING_BOW,Kokarda,Bow
+THING_LEI,Kwiaty,Flowers
+THING_FLOWERCROWN,Wianek,Wreath
+THING_MASK,Maska,Mask
+THING_HEADPHONES,Słuchawki,Headphones
+THING_TOPHAT,Cylinder,Top hat
+THING_WINGS,Skrzydła,Wings
+THING_JETPACK,Odrzutowiec,Jetpack
+THING_CRAB,Krab,Crab
+THING_TURTLE,Żółwik,Turtle
+THING_PUFFIN,Maskonur,Puffin
+THING_SEAL,Foczka,Seal
+THING_OCTOPUS,Ośmiornica,Octopus
+THING_FOX,Lisek,Fox
+THING_BEAR,Miś,Bear
+THING_WHALE,Wieloryb,Whale
+THING_SNOWMAN,Bałwan,Snowman
+THING_FLAGS,Chorągiewki,Flags
+THING_SIGN,Drogowskaz,Signpost
+THING_MAILBOX,Skrzynka,Mailbox
+THING_LIGHTS,Lampki,Lights
+THING_LANTERN,Latarenka,Lantern
+THING_CAMPFIRE,Ognisko,Campfire
+THING_STATUE,Posąg,Statue
+THING_SNOWFLAKE,Śnieżynka,Snowflake
+THING_ARCH,Brama,Arch
 FIND_NEW,NOWE!,NEW!
 FIND_SHELL,Muszla,Shell
 FIND_STAR,Rozgwiazda,Starfish

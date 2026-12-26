@@ -22,6 +22,8 @@ var again: Dictionary[String, int] = {}
 ## Things from eggs (Catalog.THINGS), and what each penguin has on.
 var things: Array[String] = []
 var dress: Dictionary[String, Array] = {}
+## Eggs without a thing in a row.
+var plain := 0
 ## Eggs opened, and how many since the last rare, epic, legendary (or better) and cosmic one.
 var eggs := 0
 var dry: Array[int] = [0, 0, 0, 0]
@@ -42,6 +44,14 @@ func _ready() -> void:
 	load_game()
 
 
+## A present for everybody who played when the game used to close under the ice and the coins of the ride were lost.
+const SORRY := 500
+## Coins of the belly slide going on now: they count when the game is closed in the middle of it.
+var ride := 0
+## Has the present been given?
+var sorry := false
+
+
 func add_coins(count: int) -> void:
 	coins += count
 	coins_changed.emit(coins)
@@ -57,11 +67,19 @@ func egg_price() -> int:
 
 
 ## Pays for an egg, draws the penguin and saves at once: nothing is lost when the game is closed during the show.
-## Returns {species, rarity, new, again, up} (up = it has just got a snow star) or an empty dictionary when there are too few coins.
+## Returns {thing, rarity} for a thing (Catalog.THINGS), otherwise {species, rarity, new, again, up} (up = it has just got a snow star) or an empty dictionary when there are too few coins.
 func buy_egg() -> Dictionary:
 	if coins < egg_price():
 		return {}
 	coins -= egg_price()
+	var thing := Catalog.roll_thing(things, plain, eggs)
+	if thing != "":
+		eggs += 1
+		plain = 0
+		things.append(thing)
+		save_game()
+		return {"thing": thing, "rarity": int(Catalog.THINGS[thing].rarity)}
+	plain += 1
 	var species := Catalog.roll(penguins, dry, eggs, again)
 	var rarity := Catalog.RARITY[species]
 	eggs += 1
@@ -187,7 +205,7 @@ func save_game() -> void:
 		push_warning("Cannot write the save")
 		return
 	file.store_string(JSON.stringify({"version": VERSION, "coins": coins, "love": love,
-		"penguins": penguins, "out": out, "again": again, "things": things, "dress": dress, "eggs": eggs, "dry": dry, "records": records, "bay": bay, "toys": toys, "powers": powers, "finds": finds, "daily": daily}))
+		"penguins": penguins, "out": out, "again": again, "things": things, "dress": dress, "plain": plain, "eggs": eggs, "dry": dry, "records": records, "bay": bay, "toys": toys, "powers": powers, "finds": finds, "daily": daily, "ride": ride, "sorry": sorry}))
 	file.close()
 	if FileAccess.file_exists(path) and not _read(path).is_empty():
 		DirAccess.copy_absolute(path, path + ".copy")
@@ -198,7 +216,9 @@ func load_game() -> void:
 	var data := _read(path)
 	if data.is_empty():
 		data = _read(path + ".copy")
-	coins = maxi(0, int(data.get("coins", 0)))
+	coins = maxi(0, int(data.get("coins", 0))) + maxi(0, int(data.get("ride", 0)))
+	ride = 0
+	sorry = data.get("sorry", data.is_empty()) == true  # new players have lost nothing
 	love.clear()
 	var saved: Variant = data.get("love", {})
 	if saved is Dictionary:
@@ -251,6 +271,7 @@ func load_game() -> void:
 	out = _known(data.get("out", Catalog.STARTERS), [Catalog.STARTERS[0]])
 	out = out.filter(func(species: String) -> bool: return species in penguins).slice(0, room())
 	eggs = maxi(0, int(data.get("eggs", 0)))
+	plain = maxi(0, int(data.get("plain", 0)))
 	var counts: Variant = data.get("dry", [])
 	for i in dry.size():
 		dry[i] = int(counts[i]) if counts is Array and i < (counts as Array).size() else 0

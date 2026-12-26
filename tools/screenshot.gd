@@ -26,6 +26,10 @@ func _run() -> void:
 		await _island(out, game)
 		quit()
 		return
+	if args[2] == "things":
+		await _things(out, game)
+		quit()
+		return
 	if args[2] == "snow":
 		await _snow(out, game)
 		quit()
@@ -113,6 +117,51 @@ func _shop(out: String, game: Node, size: int) -> void:
 			await _ride_shot(out, "22_spring", 110)
 		for who: Node in place.residents:
 			who.stop()
+
+
+## Things from eggs: the card, the wardrobe, everything in the bay, the album.
+func _things(out: String, game: Node) -> void:
+	seed(8)
+	var save: Node = root.get_node("Save")
+	var catalog: GDScript = load("res://scripts/core/catalog.gd")
+	save.path = "user://screenshot_save_things.json"
+	save.coins = 640
+	save.bay = 2
+	save.things.assign(catalog.THINGS.keys())
+	save.penguins.assign(catalog.RARITY.keys())
+	save.out.assign(["kaniek", "king", "emperor", "lava", "ola", "rainbow", "husky", "blue", "chick"])
+	save.dress.assign({"kaniek": ["starglasses", "partyhat", "jetpack"], "emperor": ["tophat", "bowtie"], "blue": ["glasses", "backpack"], "chick": ["bow", "wings"],
+		"rainbow": ["goggles", "scarf"], "husky": ["headphones", "lei"]})
+	change_scene_to_file(game.ENCLOSURE)
+	await process_frame
+	await process_frame
+	var place := current_scene
+	place._next_wish = 999.0
+	place._next_prank = 999.0
+	await _shot(out, "41_bay", 150)
+	for side: int in [-1, 1]:
+		place._pan_goal = side * 7.6
+		await _shot(out, "41_bay_%d" % side, 90)
+	place._pan_goal = 0.0
+	for id: String in ["wings", "seal", "campfire"]:
+		place.hud.set_show(true)
+		place.egg.start({"thing": id, "rarity": catalog.THINGS[id].rarity})
+		RenderingServer.render_loop_enabled = false
+		while not place.egg.done:
+			await process_frame
+			if place.egg.ready_to_tap:
+				place.egg.tap()
+		await _shot(out, "42_card_" + id, 24)
+		place.egg.finish()
+		await _shot(out, "42_after_" + id, 70)
+		while place.building:
+			await process_frame
+		if place.care.who:
+			place.go_back()
+	place.hud._open_album()
+	place.hud._window.page = "things"
+	place.hud._window._fill()
+	await _shot(out, "43_album", 6)
 
 
 ## Snow stars: tracks, tiny ones, a big number, and the card of a friend found again.

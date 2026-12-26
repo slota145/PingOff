@@ -34,6 +34,8 @@ var _shards: Array[MeshInstance3D] = []
 var _speeds: Array[Vector3] = []
 var _spins: Array[Vector3] = []
 var _star: Resident
+## Instead of a penguin: something to wear, an animal, a decoration.
+var _thing: Node3D
 var _crowd: Array[Resident] = []
 var _seats: Array[Vector3] = []
 var _taken: Array[Vector3] = []
@@ -81,7 +83,7 @@ func _sheet(size: Vector2, shader: String) -> MeshInstance3D:
 	return sheet
 
 
-## prize: {species, rarity, new, again, up} from Save.buy_egg().
+## prize: {species, rarity, new, again, up} or {thing, rarity} from Save.buy_egg().
 func start(prize: Dictionary) -> void:
 	active = true
 	done = false
@@ -120,7 +122,7 @@ func start(prize: Dictionary) -> void:
 	_rays.show()
 	_lamp.position = Vector3(0, 2.2, 1.8)
 	# somebody the player already has: it sneaked into the egg when nobody was looking
-	_star = enclosure.resident(prize.species)
+	_star = null if prize.has("thing") else enclosure.resident(prize.species)
 	if _star:
 		enclosure.drops(_star.position + Vector3(0, 0.6, 0), 24)
 		_star.stop()
@@ -282,6 +284,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if ready_to_tap:
 		tap()  # anywhere: small fingers do not have to aim
+	elif done and _thing:
+		_thing_jumps()
 	elif done and _star.hit(enclosure.camera, click.position):
 		_star.poke()
 
@@ -352,6 +356,10 @@ func _peep() -> void:
 	_tremble = 1.0
 	await _wait(1.45)
 	_tremble = 0.0
+	if _prize.has("thing"):
+		await _wait(0.25)
+		_open_shell()
+		return
 	_place_star()
 	_star.scale = Vector3.ONE * CURLED
 	var shape: Dictionary = Penguin.SHAPES[_star.species]
@@ -405,6 +413,21 @@ func _burst() -> void:
 	enclosure.hud.flash(Color(1, 1, 1, 0.8), 0.45)
 	_shell_flies(3.6)
 	enclosure.drops(global_position + Vector3(0, 0.8, 0), 50, 80.0, 5.0, Color.WHITE)
+	if _prize.has("thing"):
+		_show_thing()
+		_shine(color, 0.45 + 0.2 * rarity)
+		Sounds.play(self, "power", -4.0)
+		_cheer(["flap", "hop", "dance", "dance"][rarity], 0.06)
+		if rarity > Catalog.COMMON:
+			Sounds.play(self, "confetti", -4.0)
+			_confetti(90)
+		if rarity >= Catalog.EPIC:
+			Sounds.play(self, "fireworks", -4.0)
+			_fireworks(6, 0.38)
+		if rarity >= Catalog.LEGENDARY:
+			Sounds.play(self, "choir", -3.0)
+			_gold_rain()
+		return
 	var grow := create_tween().set_parallel()
 	grow.tween_property(_star, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	grow.tween_property(_star, "position", position, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -508,6 +531,9 @@ func _launch() -> void:
 
 func _reveal() -> void:
 	done = true
+	if _thing:
+		enclosure.hud.show_thing(_prize.thing, finish)
+		return
 	_star.eyes = "open"
 	_star.playful = true
 	enclosure.hud.show_card(_prize.species, _prize.rarity, _prize.new, finish)
@@ -519,6 +545,53 @@ func _reveal() -> void:
 	get_tree().create_timer(1.4, false).timeout.connect(func() -> void:  # its best number, for the player
 		if is_instance_valid(star) and star == _star and not star.busy:
 			star.trick("signature"))
+
+
+## The thing from the egg floats above the snow and turns slowly, about as big as a small penguin.
+func _show_thing() -> void:
+	_thing = Node3D.new()
+	var model := thing_model(_prize.thing)
+	var box := box_of(model)
+	model.position = -box.get_center()
+	var middle := Node3D.new()
+	middle.add_child(model)
+	middle.scale = Vector3.ONE * 1.15 / maxf(0.01, maxf(box.size.y, maxf(box.size.x, box.size.z) * 0.8))
+	_thing.add_child(middle)
+	add_child(_thing)
+	_thing.position = Vector3(0, 0.95, 0.1)
+	_thing.create_tween().tween_property(_thing, "scale", Vector3.ONE, 0.6).from(Vector3.ONE * 0.1).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _thing_jumps() -> void:
+	Sounds.play(self, "boing", -8.0, 1.2)
+	var jump := _thing.create_tween()
+	jump.tween_property(_thing, "scale", Vector3(1.2, 0.8, 1.2), 0.08)
+	jump.tween_property(_thing, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+static func thing_model(id: String) -> Node3D:
+	var folder: String = {"wear": "wear", "pet": "pets", "decor": "decor"}[Catalog.THINGS[id].kind]
+	var model: Node3D = (load("res://assets/models/%s/%s.glb" % [folder, id]) as PackedScene).instantiate()
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for i in mesh.mesh.get_surface_count():
+			var look := mesh.mesh.surface_get_material(i) as StandardMaterial3D
+			if look and look.resource_name in ["paint", "gauze"]:
+				look.vertex_color_use_as_albedo = true
+	return model
+
+
+## The space a model takes, also before it is in the scene.
+static func box_of(model: Node3D) -> AABB:
+	var box := AABB()
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false) + ([model] if model is MeshInstance3D else []):
+		var at := mesh.transform
+		var up := mesh.get_parent()
+		while mesh != model and up != model and up is Node3D:
+			at = (up as Node3D).transform * at
+			up = up.get_parent()
+		var own := at * mesh.get_aabb()
+		box = own if box.size == Vector3.ZERO else box.merge(own)
+	return box
 
 
 ## A snow star: a shower of flakes, and at once the new thing it brings.
@@ -550,11 +623,15 @@ func finish() -> void:
 		who.held = false
 		who.stop()
 	_crowd.clear()
-	_star.playful = false
-	_star.held = false
-	_star.stop()
-	_star.steps.append({"trick": "hop"})
-	_star = null
+	if _star:
+		_star.playful = false
+		_star.held = false
+		_star.stop()
+		_star.steps.append({"trick": "hop"})
+		_star = null
+	if _thing:
+		_thing.queue_free()
+		_thing = null
 	_pivot.queue_free()
 	_shards.clear()
 	for extra in _extras:
@@ -564,6 +641,8 @@ func finish() -> void:
 	_night(false)
 	_shine(Color.WHITE, 0.0)
 	enclosure.egg_finished()
+	if _prize.has("thing"):
+		enclosure.new_thing(_prize.thing)
 
 
 func _process(delta: float) -> void:
@@ -574,6 +653,9 @@ func _process(delta: float) -> void:
 	camera.v_offset = randf_range(-1, 1) * _shake
 	if not active:
 		return
+	if _thing:
+		_thing.rotation.y = sin(_time * 1.3) * 0.7
+		_thing.position.y = 0.95 + sin(_time * 2.4) * 0.05
 	# somebody inside is impatient
 	if ready_to_tap:
 		_next_wiggle -= delta
@@ -582,7 +664,10 @@ func _process(delta: float) -> void:
 			var wiggle := create_tween()
 			for angle: float in [0.10, -0.10, 0.06, 0.0]:
 				wiggle.tween_property(_pivot, "rotation:z", angle, 0.09)
-			Sounds.play(self, "quack_1", -20.0, Catalog.PITCH[_prize.species] * 1.1)
+			if _prize.has("thing"):
+				Sounds.play(self, "beep", -22.0, 1.3)
+			else:
+				Sounds.play(self, "quack_1", -20.0, Catalog.PITCH[_prize.species] * 1.1)
 		_hint += delta
 		if _hint > 1.2:  # a hand shows what to do
 			var at := camera.unproject_position(global_position + Vector3(0.25, 0.75, 0.8))
