@@ -67,6 +67,8 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
 - [x] Próba bitwy na telefonie: autor zagrał i jest zachwycony
 - [ ] **Własny atak i supermoc każdego pingwina** (decyzja autora), po nowych pingwinach; lista w `docs/GDD.md`.
   Ikony gotowe: `assets/ui/attack_<gatunek>.png` i `power_<gatunek>.png` (po jednej dla każdego z 45 pingwinów). Supermoce mają na arenie wyglądać jak na swoich ikonach
+- [ ] **Wyścig na brzuszkach** (pomysł szefa, decyzja autora: zaraz po atakach): drugi tryb zjazdu, ściganie się z innymi pingwinami.
+  Propozycja: wspólna trasa z metą i podium, 5 rywali, moce zbierane po drodze
 - [ ] **Album zdjęć:** aparat i śmieszne scenki do złapania
 
 Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, które rośnie dzięki opiece.
@@ -74,8 +76,8 @@ Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, k
 ## Później
 
 - [ ] Pomysł autora: „ostatni pingwin na krze”, duża wyspa, która się kurczy (decyzja autora: zdecydowanie później)
-- [ ] **Nowe gry (pomysły szefa i autora, na przyszłość, kolejność do ustalenia).** Kursywą propozycje, jeszcze bez decyzji autora:
-  - **Wyścig na brzuszkach** (szef): drugi tryb zjazdu, ściganie się z innymi pingwinami. *Wspólna trasa z metą, 5 rywali, moce ze zjazdu*
+- [ ] **Nowe gry (pomysły szefa i autora, na przyszłość).** Kolejność zatwierdzona przez autora:
+  piłka nożna, samochodziki, motorówka, fabryka. Kursywą propozycje, jeszcze bez decyzji autora:
   - **Wyścigi samochodzików** (szef): gokarty z mocami zbieranymi na trasie (autor). *Gaz sam, gracz tylko skręca; każdy pingwin ma swój
     pojazd; moce mogą używać pomysłów z supermocy bitwy*
   - **Piłka nożna** (szef lubi piłkę): zwariowany mecz z superstrzałami, a nie symulacja (autor). *3 na 3 na zasadach areny z bitwy, bez fauli i autów*
