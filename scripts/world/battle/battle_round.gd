@@ -27,7 +27,7 @@ const GOAL := 10
 const FISH_EVERY := 4.0
 const SHOTS := 64
 const FISHES := 32
-const ZONES := 12
+const ZONES := 40
 ## An enemy in a bush is seen from so near.
 const NEAR := 2.4
 const HEAL_AFTER := 3.8
@@ -60,6 +60,8 @@ class Zone:
 	var long := 1.0
 	var damage := 0.0  # in a second
 	var heal := 0.0
+	var fast := 0.0  # friends run
+	var slip := 0.0  # enemies slide
 	var look := ""
 
 var zones: Array[Zone] = []
@@ -162,6 +164,7 @@ func _live(who: BattleFighter, delta: float) -> void:
 	who.fast = maxf(0.0, who.fast - delta)
 	who.hidden = maxf(0.0, who.hidden - delta)
 	who.sweep = maxf(0.0, who.sweep - delta)
+	who.slip = maxf(0.0, who.slip - delta)
 	who.rest += delta
 	if who.snowman > 0.0:
 		who.snowman -= delta
@@ -178,15 +181,20 @@ func _live(who: BattleFighter, delta: float) -> void:
 		_go_on(who, delta)
 	if who.sweep > 0.0 or who.dash > 0.0 and who.dash_block.has("clean"):
 		_sweep_back(who)
+	if who.numbers.has("draw"):
+		who.draw = move_toward(who.draw, 1.0 if who.drawing else 0.0, delta / float(who.numbers.draw.seconds))
+	if who.leap > 0.0:
+		_leap_on(who, delta)
+		return
 	if who.frozen > 0.0:
 		who.frozen -= delta
 		who.velocity = Vector2.ZERO
 	elif who.dash > 0.0:
 		_dash(who, delta)
 	else:
-		var speed := who.speed * (BattleStyles.SLOWER if who.slow > 0.0 else 1.0) * (1.4 if who.fast > 0.0 or who.hidden > 0.0 else 1.0)
+		var speed := who.speed * (BattleStyles.SLOWER if who.slow > 0.0 else 1.0) * (1.4 if who.fast > 0.0 or who.hidden > 0.0 else 1.0) * (0.85 if who.drawing else 1.0)
 		var goal := who.want.limit_length() * speed
-		var grip := 2.2 if arena.slippery(who.at) else 15.0  # puddles
+		var grip := 2.2 if arena.slippery(who.at) or who.slip > 0.0 else 15.0  # puddles
 		who.velocity = who.velocity.lerp(goal, 1.0 - exp(-grip * delta))
 		if who.want != Vector2.ZERO and who.pause <= 0.05 and who.show < 0.0:
 			who.facing = who.want.normalized()
@@ -205,6 +213,18 @@ func _live(who: BattleFighter, delta: float) -> void:
 	who.bush = arena.bush_at(who.at)
 
 
+## High over everything, down on the other side.
+func _leap_on(who: BattleFighter, delta: float) -> void:
+	who.leap = maxf(0.0, who.leap - delta)
+	who.velocity = (who.leap_to - who.leap_from) / who.leap_long
+	who.push = Vector2.ZERO
+	who.at = who.leap_from.lerp(who.leap_to, 1.0 - who.leap / who.leap_long)
+	who.bush = -1
+	if who.leap <= 0.0:
+		who.at = arena.keep(who.leap_to, BattleFighter.RADIUS)
+		who.velocity = Vector2.ZERO
+
+
 ## Nobody stands in anybody else.
 func _part() -> void:
 	for i in 6:
@@ -213,7 +233,7 @@ func _part() -> void:
 			var b := fighters[k]
 			var between := b.at - a.at
 			var far := between.length_squared()
-			if far > 0.5 or not a.playing() or not b.playing():
+			if far > 0.5 or not a.playing() or not b.playing() or a.leap > 0.0 or b.leap > 0.0:
 				continue
 			far = sqrt(far)
 			var way := between / far if far > 0.001 else Vector2.RIGHT
@@ -240,6 +260,9 @@ func throw(who: BattleFighter, way: Vector2, far := 99.0) -> bool:
 	who.ammo -= 1.0
 	who.pause = who.numbers.pause
 	who.seen = 1.2
+	who.drawn = who.draw
+	who.draw = 0.0
+	who.drawing = false
 	_begin(who, who.numbers.throw, way.normalized(), clampf(far, 1.2, who.reach), false)
 	who.show_long = 0.0
 	thrown.emit(who)
@@ -331,6 +354,12 @@ func _do(who: BattleFighter, block: Dictionary, turn: int) -> void:
 			who.dash = float(block.get("seconds", who.reach / float(block.fly))) * more
 			who.dash_star = who.show_star
 			who.marks = 0
+		"leap":
+			who.leap_from = who.at
+			who.leap_to = arena.keep(who.at + way * maxf(3.5, who.show_far), BattleFighter.RADIUS)
+			who.leap_long = block.seconds
+			who.leap = who.leap_long
+			who.safe = maxf(who.safe, who.leap_long + 0.15)
 		"sweep":
 			who.sweep = 0.26
 			who.sweep_way = way
@@ -369,7 +398,7 @@ func _do(who: BattleFighter, block: Dictionary, turn: int) -> void:
 		"zone":
 			if not block.has("here"):
 				there = arena.keep_in(who.at + way * who.show_far, 0.5)
-			_pour(who, there, block, "flowers" if block.has("flowers") else "slush")
+			_pour(who, there, block, "flowers" if block.has("flowers") else block.get("look", "slush"))
 	block_done.emit(who, block, there)
 
 
@@ -384,6 +413,13 @@ func _shots(who: BattleFighter, block: Dictionary, turn: int) -> void:
 		return
 	var far: float = what.get("far", who.reach)
 	var fly: float = what.fly
+	var more := 1.0
+	if who.numbers.has("draw") and not who.show_star:
+		var draw: Dictionary = who.numbers.draw
+		far *= lerpf(1.0, draw.far, who.drawn)
+		fly *= lerpf(1.0, draw.fly, who.drawn)
+		more = lerpf(1.0, draw.damage, who.drawn)
+		way = way.rotated(random.randf_range(-1.0, 1.0) * float(draw.shake) * (1.0 - who.drawn))
 	var life := far / fly
 	if what.has("gain"):  # the time to fly so far while getting faster
 		life = (sqrt(fly * fly + 2.0 * float(what.gain) * far) - fly) / float(what.gain)
@@ -396,10 +432,13 @@ func _shots(who: BattleFighter, block: Dictionary, turn: int) -> void:
 		var hand := who.at + out * float(what.get("from", 0.4))
 		if block.has("beside"):
 			hand += way.orthogonal() * side * float(block.beside)
-			if arena.touched(hand, 0.1) != -1:
+			if block.has("herd"):
+				hand += way.orthogonal() * float(block.beside) / count * 0.5 * (turn % 2) - way * (0.8 * (i % 2) + 0.3 * (i % 3))  # no soldiers
+			elif arena.touched(hand, 0.1) != -1:
 				continue
 		var shot := _shoot(who, what, hand, out * fly, life)
 		shot.once = block.has("once")
+		shot.damage *= more
 		if what.get("way", "") == "boomerang":
 			shot.way = BattleShot.BOOMERANG
 			shot.to = who.at + out * far
@@ -428,7 +467,7 @@ func target(who: BattleFighter, reach: float) -> BattleFighter:
 
 ## Where the enemy will be when the snow gets there; part = how much of that is known, 0..1.
 func lead(who: BattleFighter, enemy: BattleFighter, part := 1.0) -> Vector2:
-	var time_ := who.at.distance_to(enemy.at) / who.fly
+	var time_ := who.at.distance_to(enemy.at) / who.fly / (lerpf(1.0, who.numbers.draw.fly, who.draw) if who.numbers.has("draw") else 1.0)
 	return enemy.at + enemy.velocity * time_ * part
 
 
@@ -568,6 +607,8 @@ func _fly(shot: BattleShot, delta: float) -> void:
 		_follow(shot, delta)
 	if shot.wave > 0.0:  # like a fish: from side to side
 		shot.at += shot.velocity.normalized().orthogonal() * cos(shot.age * 11.0) * 11.0 * shot.wave * delta
+	if shot.spec.has("trail") and shot.age > 0.05 and fmod(shot.age, shot.spec.trail.every) < delta and shot.way == BattleShot.STRAIGHT:
+		_pour(shot.owner, shot.at, shot.spec.trail, shot.spec.trail.look)
 	if shot.soft:
 		shot.velocity *= exp(-1.2 * delta)
 	if shot.roll:
@@ -578,7 +619,7 @@ func _fly(shot: BattleShot, delta: float) -> void:
 		for who in fighters:  # takes everybody along
 			if shot.marks & (1 << who.index) and who.playing() and who.at.distance_squared_to(shot.at) < pow(shot.radius + 0.6, 2):
 				who.push = shot.velocity * 0.95
-		if arena.outside(shot.at + shot.velocity.normalized() * 0.5):
+		if arena.outside(shot.at + shot.velocity.normalized() * 0.5) and shot.velocity.dot(shot.at) > 0.0:
 			t = 1.0
 	if t >= 1.0:
 		_burst(shot)
@@ -719,6 +760,8 @@ func _pour(who: BattleFighter, at: Vector2, what: Dictionary, look: String) -> v
 		zone.long = what.seconds
 		zone.damage = what.get("damage", 0.0)
 		zone.heal = what.get("heal", 0.0)
+		zone.fast = what.get("fast", 0.0)
+		zone.slip = what.get("slip", 0.0)
 		zone.look = look
 		return
 
@@ -731,7 +774,12 @@ func _puddle(zone: Zone, delta: float) -> void:
 	for who in fighters:
 		if not who.playing() or who.at.distance_squared_to(zone.at) > zone.radius * zone.radius:
 			continue
-		if who.team != zone.team:
+		if zone.slip > 0.0:  # dust: friends run, the others slide
+			if who.team == zone.team:
+				who.fast = maxf(who.fast, zone.fast)
+			elif who.safe <= 0.0:
+				who.slip = maxf(who.slip, zone.slip)
+		elif who.team != zone.team:
 			if who.safe <= 0.0:
 				who.slow = maxf(who.slow, 0.3)
 				who.health -= zone.damage * delta
@@ -768,6 +816,10 @@ func _cover(who: BattleFighter, by: BattleFighter) -> void:
 	who.dash = 0.0
 	who.frozen = 0.0
 	who.fast = 0.0
+	who.slip = 0.0
+	who.leap = 0.0
+	who.draw = 0.0
+	who.drawing = false
 	who.hidden = 0.0
 	who.safe = 0.0
 	who.slow = 0.0

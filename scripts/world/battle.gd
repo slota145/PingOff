@@ -40,6 +40,8 @@ var _effects: BattleEffects
 var _shows: BattleShows
 var _aim: BattleAim
 var _age := 0.0
+var _dust := 0.0
+var _hoof := 0
 var _noted := 0.0
 var _shake := 0.0
 var _look := Vector2.ZERO
@@ -337,6 +339,9 @@ func _play(delta: float) -> void:
 	var me := battle.fighters[0]
 	var pad := hud.pad
 	me.want = pad.stick
+	me.drawing = me.numbers.has("draw") and pad.aiming and not pad.aims_star and me.can_throw()
+	if me.drawing and pad.aim != Vector2.ZERO:
+		me.facing = pad.aim.normalized()
 	_moved = _moved or pad.stick != Vector2.ZERO
 	if not _wanted.is_empty():
 		_wanted.left -= delta
@@ -353,7 +358,7 @@ func _play(delta: float) -> void:
 	# the finger is aiming
 	if pad.aiming and pad.aim != Vector2.ZERO and me.playing():
 		var how := BattleStyles.star_aim(me.species) if pad.aims_star else str(me.numbers.aim)
-		var reach := 8.5 if pad.aims_star else me.reach
+		var reach := 8.5 if pad.aims_star else me.far()
 		if pad.aims_star and how in ["around", "dash"]:
 			reach = me.star_reach if how == "around" else 6.0
 		_aim.draw(how, me.at, pad.aim, clampf(pad.aim.length() * reach, 1.2, reach), reach, pad.aims_star)
@@ -365,6 +370,15 @@ func _play(delta: float) -> void:
 	hud.hint(not Save.battle.seen, _moved, _threw)
 	if _moved and _threw and not Save.battle.seen:
 		Save.battle.seen = true
+	_dust += delta
+	if _dust > 0.045:  # snow under the hooves
+		_dust = 0.0
+		for i in BattleRound.SHOTS:
+			_hoof = (_hoof + 1) % BattleRound.SHOTS
+			var deer := battle.shots[_hoof]
+			if deer.alive and deer.look == "deer":
+				_effects.puff(Vector3(deer.at.x, 0.1, deer.at.y), Color("#f4faff"), 0.10, 3.0, 0.5, false, 50.0, Vector3(-deer.velocity.x, 7.0, -deer.velocity.y))
+				break
 	_noted += delta
 	if _noted > NOTE:
 		_note()
@@ -415,8 +429,8 @@ static func _color(who: BattleFighter) -> Color:
 
 func _on_thrown(who: BattleFighter) -> void:
 	actors[who.index].thrown()
-	var pitch := {"cannon": 0.7, "rocket": 0.9, "mop": 0.9, "drone": 1.6, "roller": 0.75}.get(who.style, 1.15) as float
-	var clip: String = {"cannon": "cannon", "rocket": "boost", "mop": "scrub", "drone": "beep", "frost": "glide"}.get(who.style, "throw")
+	var pitch := {"cannon": 0.7, "rocket": 0.9, "mop": 0.9, "drone": 1.6, "roller": 0.75, "antlers": 0.8, "bow": 1.35, "stardust": 1.4}.get(who.style, 1.15) as float
+	var clip: String = {"cannon": "cannon", "rocket": "boost", "mop": "scrub", "drone": "beep", "frost": "glide", "antlers": "glide", "stardust": "crystal"}.get(who.style, "throw")
 	_effects.sound(clip, (-12.0 if who.index == 0 else -19.0) + _near(who.at), pitch * randf_range(0.94, 1.08))
 
 
@@ -425,7 +439,7 @@ func _on_star(who: BattleFighter) -> void:
 	_shows.begin(who)
 	_effects.ring(who.at, 2.6, Color("#ffd23c"), 0.6)
 	_effects.puff(Vector3(who.at.x, 0.8, who.at.y), Color("#ffe14d"), 0.08, 5.0, 0.7, true, 90.0)
-	_effects.sound({"olek": "star_olek", "ola": "star_ola"}.get(who.species, "power"), (-5.0 if who.index == 0 else -12.0) + _near(who.at))
+	_effects.sound({"olek": "star_olek", "ola": "star_ola", "daniel": "horn"}.get(who.species, "power"), (-5.0 if who.index == 0 else -12.0) + _near(who.at))
 	if who.index == 0:
 		_shake = maxf(_shake, 0.5)
 
@@ -442,6 +456,15 @@ func _on_phone_won() -> void:
 func _on_block(who: BattleFighter, block: Dictionary, at: Vector2) -> void:
 	var color := _color(who)
 	match block.do:
+		"leap":
+			_shows.lay_rainbow(who)
+			_effects.sound("pet_ponycorn", -5.0 + _near(who.at), 1.1)
+			_effects.sound("rise", -11.0 + _near(who.at), 1.2)
+		"zone":
+			if block.get("look", "") == "grove":
+				_shows.grow_tree(who, at, block.seconds)
+				_effects.ring(at, block.radius, Color("#8df0a6"), 0.7)
+				_effects.sound("choir", -10.0 + _near(at), 1.2)
 		"boom":
 			_effects.ring(who.at, block.radius, Color("#bfeaff") if block.has("freeze") else color.lightened(0.3), 0.4)
 			_effects.puff(Vector3(who.at.x, 0.2, who.at.y), Color("#eaf6ff"), 0.13, 6.0, 0.6, true, 88.0)
@@ -469,6 +492,9 @@ func _on_block(who: BattleFighter, block: Dictionary, at: Vector2) -> void:
 			else:
 				_effects.sound("jump", -17.0 + _near(at), 1.3, 90)
 		"shots":
+			if block.has("herd"):
+				_effects.sound("rumble", -7.0 + _near(who.at), 1.3)
+				_shake = maxf(_shake, 0.6)
 			if block.has("times"):
 				_effects.sound({"lava": "roar", "dragon": "roar", "firefighter": "shower", "pirate": "cannon"}.get(who.species, "jump"), -14.0 + _near(who.at), randf_range(1.0, 1.4), 110)
 
@@ -499,6 +525,10 @@ func _on_splat(shot: BattleShot, big: float) -> void:
 			color = [Color("#7fe3ff"), Color("#ff9ecb"), Color("#ffe27a")][shot.born % 3]
 		"rainbow", "arc", "party":
 			color = Color.from_hsv(fmod(shot.born * 0.17, 1.0), 0.45, 1.0)
+		"icearrow":
+			color = Color("#a8e6ff")
+		"comet":
+			color = [Color("#ff9dbd"), Color("#ffd54f"), Color("#7fe0ae"), Color("#7fbcff"), Color("#c39bff")][shot.born % 5]
 	if shot.owner.level >= 5 and shot.look == "snow":
 		color = BattleFlying.tail_color(shot.owner).lightened(0.4)
 	_effects.puff(Vector3(shot.at.x, shot.height * 0.6 + 0.1, shot.at.y), color, 0.06 + 0.02 * big, 2.6 + big, 0.45, big > 0.9, 75.0)

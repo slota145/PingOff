@@ -141,12 +141,20 @@ func nearest(reach: float) -> BattleFighter:
 
 func _attack() -> void:
 	var reach := who.reach
+	if who.numbers.has("draw"):
+		reach *= 1.3
 	var enemy := nearest(reach * lerpf(1.1, 0.95, skill))
 	if enemy == null or not who.can_throw():
+		who.drawing = false
 		_throw_in = 0.15
 		return
 	if not who.numbers.aim == "spot" and skill > 0.35 and not round_.arena.clear(who.at, enemy.at):
 		_throw_in = 0.25
+		who.drawing = false
+		return
+	if who.numbers.has("draw") and not who.drawing:  # takes aim for a moment
+		who.drawing = true
+		_throw_in = maxf(0.15, round_.random.randf_range(0.25, 0.85) * (who.at.distance_to(enemy.at) / reach + 0.25) * float(who.numbers.draw.seconds))
 		return
 	var aim := round_.lead(who, enemy, skill)
 	var way := (aim - who.at).rotated(round_.random.randfn(0.0, lerpf(0.30, 0.05, skill)))

@@ -36,6 +36,9 @@ const LOOKS: Dictionary[String, Array] = {
 	"chick": ["", 0.3, "stand", ["#ffffff"]],
 	"moon": ["", 0.3, "tumble", ["#ffffff"]],
 	"coin": ["", 0.3, "tumble", ["#ffffff"]],
+	"icearrow": ["", 0.3, "arrow", ["#ffffff"]],
+	"comet": ["", 0.3, "wheel", ["#ff9dbd", "#ffd54f", "#7fe0ae", "#7fbcff", "#c39bff"]],
+	"deer": ["", 0.40, "gallop", ["#ffffff", "#ffe9cf", "#e9d3bd"]],
 }
 static var _made: Dictionary[String, Mesh] = {}
 
@@ -77,6 +80,17 @@ static func _merge(model: Node3D) -> ArrayMesh:
 static func _own(look: String) -> ArrayMesh:
 	var parts: Array[Array] = []
 	match look:
+		"deer":
+			return _deer()
+		"comet":
+			return star_shape(0.42, 0.13)
+		"icearrow":  # flies along +Z, a snowflake is its tip
+			parts = [[_box(0.075, 0.075, 0.95), Vector3(0, 0, -0.12), Vector3.ONE, Color("#8fdcff")], [_box(0.30, 0.03, 0.22), Vector3(0, 0, -0.52), Vector3.ONE, Color("#ffffff")], [_box(0.03, 0.30, 0.22), Vector3(0, 0, -0.52), Vector3.ONE, Color("#dff5ff")],
+				[_ball(0.12), Vector3(0, 0, 0.42), Vector3.ONE, Color("#ffffff")]]
+			for i in 6:
+				var out := Vector3(sin(i * TAU / 6.0), cos(i * TAU / 6.0), 0)
+				for k in 3:
+					parts.append([_ball(0.055 if k < 2 else 0.075), Vector3(0, 0, 0.42) + out * (0.13 + 0.10 * k), Vector3.ONE, Color("#eafaff") if k < 2 else Color("#a8e6ff")])
 		"arc", "water":
 			parts = [[_ball(0.3), Vector3.ZERO, Vector3.ONE, Color.WHITE]]
 		"seed":
@@ -116,7 +130,62 @@ static func _own(look: String) -> ArrayMesh:
 				parts.append([_ball(0.075), at, Vector3.ONE, Color("#cdbd84")])
 		"coin":
 			parts = [[_round(0.3, 0.08), Vector3.ZERO, Vector3.ONE, Color("#f0a21e")], [_round(0.24, 0.1), Vector3.ZERO, Vector3.ONE, Color("#ffd84d")]]
-	return put_together(parts, look in ["fire", "arc", "note"], look == "fire")
+	return put_together(parts, look in ["fire", "arc", "note", "icearrow"], look == "fire")
+
+
+## A thick five-pointed star standing in the X-Y plane: white, brighter in the middle.
+static func star_shape(wide: float, thick: float) -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 10:
+		var a := i * TAU / 10.0
+		var b := (i + 1) * TAU / 10.0
+		var from := Vector3(sin(a), cos(a), 0) * wide * (1.0 if i % 2 == 0 else 0.52)
+		var to := Vector3(sin(b), cos(b), 0) * wide * (0.52 if i % 2 == 0 else 1.0)
+		for side: float in [1.0, -1.0]:
+			var middle := Vector3(0, 0, thick * side)
+			for one: Array in [[middle, Color.WHITE], [from if side > 0.0 else to, Color(0.90, 0.90, 0.90)], [to if side > 0.0 else from, Color(0.90, 0.90, 0.90)]]:
+				tool.set_color(one[1])
+				tool.set_normal(Vector3(0, 0, side))
+				tool.add_vertex(one[0])
+	var out := tool.commit()
+	var look := paint(true)
+	look.cull_mode = BaseMaterial3D.CULL_DISABLED
+	out.surface_set_material(0, look)
+	return out
+
+
+## Shining dust on the ground, radius 1: a pale patch with little flat stars in all colours of the rainbow.
+static func dust() -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 20:
+		for one: Array in [[Vector2.ZERO, 0.62], [Vector2.from_angle(i * TAU / 20.0), 0.0], [Vector2.from_angle((i + 1) * TAU / 20.0), 0.0]]:
+			tool.set_color(Color(1.0, 0.62, 0.90, one[1]))
+			tool.add_vertex(Vector3((one[0] as Vector2).x, 0, (one[0] as Vector2).y) * 1.15)
+	for i in 16:
+		var at := Vector2.from_angle(i * 2.4) * sqrt((i + 0.6) / 16.0) * 0.95
+		var big := 0.15 + 0.07 * ((i * 7) % 4)
+		var color := Color(["#fff3a0", "#ffffff", "#ff8fc0", "#8fd0ff", "#a8f0c0", "#c9a2ff"][i % 6] as String)
+		for k in 10:
+			for corner: int in [-1, k, k + 1]:
+				var out := Vector2.ZERO if corner < 0 else Vector2.from_angle(corner * TAU / 10.0 + i) * big * (1.0 if corner % 2 == 0 else 0.45)
+				tool.set_color(color)
+				tool.add_vertex(Vector3(at.x + out.x, 0.02, at.y + out.y))
+	return tool.commit()
+
+
+## The reindeer of the pets, all in one piece; a shader moves its legs.
+static func _deer() -> ArrayMesh:
+	var model: Node3D = (load("res://assets/models/pets/reindeer.glb") as PackedScene).instantiate()
+	for name_: String in ["ShutL", "ShutR"]:
+		model.find_child(name_, true, false).free()
+	var out := _merge(model)
+	var look := ShaderMaterial.new()
+	look.shader = load("res://assets/shaders/battle_deer.gdshader")
+	for i in out.get_surface_count():
+		out.surface_set_material(i, look)
+	return out
 
 
 ## parts: [mesh, place, scale, colour].

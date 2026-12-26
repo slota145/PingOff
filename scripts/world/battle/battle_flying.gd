@@ -17,6 +17,8 @@ var _shadows: MultiMesh
 var _tails: MultiMesh
 var _fish: MultiMesh
 var _halos: MultiMesh
+var _disc: ArrayMesh
+var _dust: ArrayMesh
 var _pools: Array[MeshInstance3D] = []
 var _pool_looks: Dictionary[String, StandardMaterial3D] = {}
 var _time := 0.0
@@ -29,12 +31,15 @@ func show_round(battle: BattleRound) -> void:
 	_tails = _many(_tail_mesh(), BattleRound.SHOTS, BattleMeshes.film(Color.WHITE))
 	_fish = _many(BattleMeshes._merge(BattleModel.make("fish")), BattleRound.FISHES)
 	_halos = _many(BattleMeshes.disc(0.62, 0.16, 24), BattleRound.FISHES, BattleMeshes.film(Color(1.0, 0.80, 0.16, 0.9)))
+	for look: String in ["dust", "grove"]:
+		_pool_looks[look] = BattleMeshes.film({"dust": Color(1, 1, 1, 1), "grove": Color(0.45, 0.95, 0.62, 0.45)}[look])
 	for look: String in ["potion", "slush", "flowers"]:
 		_pool_looks[look] = BattleMeshes.film({"potion": Color(0.62, 0.36, 0.95, 0.5), "slush": Color(0.35, 0.62, 0.98, 0.42), "flowers": Color(1.0, 0.55, 0.75, 0.42)}[look])
-	var pool := BattleMeshes.disc(0.0, 0.1, 26)
+	_disc = BattleMeshes.disc(0.0, 0.1, 26)
+	_dust = BattleMeshes.dust()
 	for i in BattleRound.ZONES:
 		var one := MeshInstance3D.new()
-		one.mesh = pool
+		one.mesh = _disc
 		one.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		one.hide()
 		add_child(one)
@@ -104,7 +109,7 @@ func _process(delta: float) -> void:
 		var number := _count[look]
 		_count[look] = number + 1
 		var info: Array = BattleMeshes.LOOKS[look]
-		var at := Vector3(shot.at.x, shot.height, shot.at.y)
+		var at := Vector3(shot.at.x, shot.height if info[2] != "gallop" else 0.16 * absf(sin(shot.age * 8.5 + shot.born)), shot.at.y)
 		var way := Vector3(shot.velocity.x, 0, shot.velocity.y)
 		var size := shot.radius / float(info[1]) * (1.12 if shot.radius < 0.5 else 1.0) * minf(1.0, 0.35 + shot.age * 9.0)
 		many.set_instance_transform(number, Transform3D(_turned(info[2], shot, way).scaled(Vector3.ONE * size), at))
@@ -128,7 +133,7 @@ func _process(delta: float) -> void:
 			var basis_ := Basis.looking_at(-fly.normalized(), Vector3.UP if absf(fly.normalized().y) < 0.98 else Vector3.RIGHT)
 			var long := minf(fly.length() * 0.13, 0.25 + shot.age * fly.length())
 			_tails.set_instance_transform(tails, Transform3D(basis_ * Basis.from_scale(Vector3(shot.radius * 0.9, shot.radius * 0.9, long)), at))
-			_tails.set_instance_color(tails, tail_color(shot.owner))
+			_tails.set_instance_color(tails, tail_color(shot.owner) if look != "comet" else tint.lightened(0.2))
 			tails += 1
 	for look in _count:
 		_balls[look].visible_instance_count = _count[look]
@@ -141,6 +146,7 @@ func _process(delta: float) -> void:
 		if zone.alive:
 			if _pools[i].material_override != _pool_looks[zone.look]:
 				_pools[i].material_override = _pool_looks[zone.look]
+				_pools[i].mesh = _dust if zone.look == "dust" else _disc
 			var wide := zone.radius * minf(1.0, (zone.long - zone.left) * 5.0) * minf(1.0, zone.left * 3.0) * (1.0 + 0.02 * sin(_time * 6.0 + i))
 			_pools[i].transform = Transform3D(Basis.from_scale(Vector3(maxf(wide, 0.01), 1, maxf(wide, 0.01))), Vector3(zone.at.x, 0.05 + i * 0.002, zone.at.y))
 
@@ -163,6 +169,12 @@ func _turned(how: String, shot: BattleShot, way: Vector3) -> Basis:
 			return Basis(Vector3.RIGHT, 0.25) * Basis(Vector3.UP, shot.age * 15.0 + shot.born)
 		"tumble":
 			return Basis(Vector3(0.7, 0.3, 0.65).normalized(), shot.age * 9.0 + shot.born)
+		"arrow":  # nose first, from the sky nose down
+			return Basis(Vector3.UP, shot.born * 1.3) * Basis(Vector3.RIGHT, PI / 2.0) if shot.fall else Basis.looking_at(-way.normalized() if way.length_squared() > 0.01 else Vector3.FORWARD) * Basis(Vector3.BACK, shot.age * 9.0)
+		"wheel":  # to the camera, turning like a wheel
+			return Basis(Vector3.RIGHT, -0.75) * Basis(Vector3.BACK, shot.age * 8.0 + shot.born)
+		"gallop":
+			return Basis(Vector3.UP, atan2(way.x, way.z)) * Basis(Vector3.RIGHT, 0.20 * sin(shot.age * 17.0 + shot.born * 2.0))
 		"square":
 			return Basis(Vector3.UP, 0.0)
 		"stand":

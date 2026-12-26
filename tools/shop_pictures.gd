@@ -212,6 +212,7 @@ func _battle() -> void:
 	await _take(Vector3.ZERO, box.size.y * 0.95, 0.1, "res://assets/ui/throw_mop.png", true)
 	turn.queue_free()
 	_view.remove_child(turn)
+	await _battle_forest()
 	for i in range(1, 10):
 		if not ResourceLoader.exists("res://assets/models/battle/arena_%d.glb" % i):
 			break
@@ -220,6 +221,82 @@ func _battle() -> void:
 		await _take(Vector3(-7.0, 0.5, -1.5), 14.5, 0.75, "res://assets/ui/battle_arena_%d.png" % i)
 		land.queue_free()
 		_view.remove_child(land)
+
+
+## Antlers with snow, a bow with an ice arrow, a star with its dust.
+func _battle_forest() -> void:
+	var meshes: GDScript = load("res://scripts/world/battle/battle_meshes.gd")
+	var set_ := Node3D.new()
+	_view.add_child(set_)
+	var who: Node3D = (load("res://assets/models/penguin_daniel.glb") as PackedScene).instantiate()
+	set_.add_child(who)
+	for part: MeshInstance3D in who.find_children("*", "MeshInstance3D", true, false):
+		for i in part.mesh.get_surface_count():
+			(part.mesh.surface_get_material(i) as StandardMaterial3D).vertex_color_use_as_albedo = true
+	var head := who.find_child("Head", true, false) as Node3D
+	head.reparent(set_)
+	who.queue_free()
+	head.position = Vector3.ZERO
+	head.rotation = Vector3(0.55, 0.45, 0.0)
+	for one: Array in [[0.62, 0.05, 0.15], [0.80, 0.34, 0.11], [0.74, -0.24, 0.12], [-0.66, -0.12, 0.10], [0.52, 0.62, 0.08]]:
+		var ball := _battle_part(set_, meshes.of("snow"), Vector3(one[0], one[1], 0.4))
+		ball.scale = Vector3.ONE * float(one[2]) / 0.25
+	await _take(Vector3(0.06, 0.36, 0), 1.75, 0.15, "res://assets/ui/throw_antlers.png", true)
+	set_.queue_free()
+	_view.remove_child(set_)
+	var bow := Node3D.new()
+	_view.add_child(bow)
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color("#8a5a30")
+	var string_ := StandardMaterial3D.new()
+	string_.albedo_color = Color("#e8f4ff")
+	for i in 14:  # a bent bow in the X-Y plane, open to the left
+		var a := lerpf(-1.15, 1.15, i / 13.0)
+		var piece := _battle_part(bow, SphereMesh.new(), Vector3(cos(a) * 0.62 - 0.32, sin(a) * 0.66, 0))
+		piece.scale = Vector3(0.13, 0.19, 0.13) * (1.15 - 0.35 * absf(a))
+		piece.rotation.z = a
+		piece.material_override = wood
+	for side: float in [-1.0, 1.0]:
+		var end := Vector3(cos(1.15) * 0.62 - 0.32, sin(1.15) * 0.66 * side, 0)
+		var hand := Vector3(-0.55, 0, 0)
+		var line := CylinderMesh.new()
+		line.top_radius = 0.018
+		line.bottom_radius = 0.018
+		line.height = end.distance_to(hand)
+		var thread := _battle_part(bow, line, (end + hand) / 2.0)
+		thread.rotation.z = Vector2(end.x - hand.x, end.y - hand.y).angle() - PI / 2.0
+		thread.material_override = string_
+	var arrow := _battle_part(bow, meshes.of("icearrow"), Vector3(0.05, 0, 0.05))
+	arrow.rotation.y = PI / 2.0 - 0.45
+	arrow.scale = Vector3.ONE * 1.25
+	bow.rotation.z = 0.6
+	await _take(Vector3.ZERO, 1.75, 0.1, "res://assets/ui/throw_bow.png", true)
+	bow.queue_free()
+	_view.remove_child(bow)
+	var stars := Node3D.new()
+	_view.add_child(stars)
+	for one: Array in [[0.28, 0.22, 1.45, "#ffd54f"], [-0.30, -0.12, 0.62, "#ff9dbd"], [-0.52, -0.42, 0.48, "#7fbcff"], [-0.18, -0.50, 0.42, "#7fe0ae"], [-0.66, -0.08, 0.36, "#c39bff"]]:
+		var star := _battle_part(stars, meshes.star_shape(0.42, 0.13), Vector3(one[0], one[1], 0))
+		star.scale = Vector3.ONE * float(one[2])
+		star.rotation.z = float(one[0]) * 1.2
+		var paint := StandardMaterial3D.new()
+		paint.vertex_color_use_as_albedo = true
+		paint.albedo_color = Color(one[3] as String)
+		paint.cull_mode = BaseMaterial3D.CULL_DISABLED
+		paint.emission_enabled = true
+		paint.emission = paint.albedo_color * 0.45
+		star.material_override = paint
+	await _take(Vector3(0.0, 0.02, 0), 1.75, 0.1, "res://assets/ui/throw_stardust.png", true)
+	stars.queue_free()
+	_view.remove_child(stars)
+
+
+func _battle_part(to: Node3D, mesh: Mesh, at: Vector3) -> MeshInstance3D:
+	var one := MeshInstance3D.new()
+	one.mesh = mesh
+	one.position = at
+	to.add_child(one)
+	return one
 
 
 func _powers() -> void:

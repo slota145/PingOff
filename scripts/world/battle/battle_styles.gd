@@ -44,21 +44,36 @@ const ALL: Dictionary[String, Dictionary] = {
 		"throw": [{"do": "shots", "times": 2, "every": 0.13, "shot": {"look": "gold", "fly": 13.0, "size": 0.23, "damage": 1.25}}]},
 	"drone": {"snow": 8.0, "speed": 4.3, "load": 1.75, "pause": 0.36, "range": 8.6, "aim": "line",
 		"throw": [{"do": "shots", "shot": {"look": "cursor", "fly": 8.6, "size": 0.28, "damage": 2.0, "turn": 3.0}}]},
+	"antlers": {"snow": 9.0, "speed": 4.2, "load": 1.65, "pause": 0.42, "range": 6.0, "aim": "charge",
+		"throw": [{"do": "dash", "fly": 9.5, "seconds": 0.30, "damage": 1.0, "push": 6.0, "wide": 1.05, "charge": true},
+			{"do": "shots", "at": 0.30, "count": 5, "spread": 0.80, "shot": {"look": "snow", "fly": 11.0, "size": 0.24, "damage": 0.75, "far": 3.4, "from": 0.6}}]},
+	"bow": {"snow": 8.5, "speed": 4.2, "load": 1.1, "pause": 0.32, "range": 7.8, "aim": "line", "draw": {"seconds": 0.75, "far": 1.55, "fly": 1.45, "damage": 1.6, "shake": 0.05},
+		"throw": [{"do": "shots", "shot": {"look": "icearrow", "fly": 13.5, "size": 0.30, "damage": 2.3, "slow": 0.5}}]},
+	"stardust": {"snow": 8.5, "speed": 4.2, "load": 1.2, "pause": 0.36, "range": 8.0, "aim": "line",
+		"throw": [{"do": "shots", "shot": {"look": "comet", "fly": 12.0, "size": 0.32, "damage": 2.0, "trail": {"every": 0.06, "radius": 0.6, "seconds": 2.4, "fast": 0.6, "slip": 0.6, "look": "dust"}}}]},
 	"mop": {"snow": 8.0, "speed": 4.1, "load": 2.1, "pause": 0.40, "range": 4.6, "aim": "cone",
 		"throw": [{"do": "sweep", "radius": 2.4, "angle": 1.1, "damage": 1.25, "push": 5.0},
 			{"do": "shots", "count": 3, "spread": 0.7, "shot": {"look": "suds", "fly": 10.0, "size": 0.24, "damage": 0.75, "from": 1.2}}]},
 }
+
+## More for the throws of the forest: a dash with "charge" runs upright with lowered antlers; draw = the bow: held for so many seconds the arrow flies
+## farther, faster and hits harder (times), shake = how far a quick shot may miss; trail = small puddles on the way (fast: friends run, slip: enemies slide).
 
 ## The star shows. need = snow to hit before the star shines. Blocks as above and:
 ##   times and every = again and again, at = begins after so many seconds,
 ##   rain: snowballs fall into a circle (area) around the aimed place (here = around the penguin; grid = in neat columns),
 ##   boom: everybody within radius (damage, push, slow, freeze), orbit: circle around the penguin (count, seconds, wide),
 ##   dash: slides, steered (seconds, fly; clean = heals friends, turns snowballs back), sweep: the mop,
+##   leap: over a rainbow to the aimed place, nobody can hit it there; herd = a row of animals from behind the penguin,
 ##   heal, shield, fast: friends within radius (snow or seconds), hide: nobody sees it (seconds), magnet: the fish come (radius), zone: a puddle
 const STARS: Dictionary[String, Dictionary] = {
 	"olek": {"need": 11.0, "blocks": [{"do": "rain", "at": 0.35, "times": 16, "every": 0.1, "area": 2.2, "grid": true, "shot": {"look": "pixel", "fly": 9.5, "size": 0.36, "damage": 1.0, "splash": 0.95, "fall": true}}]},
 	"ola": {"need": 12.0, "blocks": [{"do": "dash", "seconds": 2.1, "fly": 6.0, "damage": 1.5, "push": 8.0, "wide": 1.5, "clean": true}, {"do": "heal", "radius": 2.2, "snow": 0.6, "times": 5, "every": 0.5}]},
 
+	"daniel": {"need": 9.5, "blocks": [{"do": "shots", "at": 0.45, "times": 2, "every": 0.24, "count": 4, "beside": 5.6, "herd": true, "once": true, "shot": {"look": "deer", "fly": 9.0, "size": 0.62, "damage": 2.5, "heavy": true, "far": 19.0, "from": -1.6}}]},
+	"krzychu": {"need": 8.5, "blocks": [{"do": "zone", "at": 0.85, "radius": 2.7, "seconds": 4.2, "damage": 0.35, "heal": 0.9, "look": "grove"}, {"do": "rain", "at": 0.3, "times": 15, "every": 0.1, "area": 2.7, "shot": {"look": "icearrow", "fly": 9.5, "size": 0.34, "damage": 0.9, "splash": 1.1, "slow": 0.5, "fall": true}}]},
+	"unicorn": {"need": 8.0, "blocks": [{"do": "leap", "seconds": 1.25}, {"do": "rain", "at": 0.12, "here": true, "times": 9, "every": 0.12, "area": 1.1, "shot": {"look": "comet", "fly": 9.5, "size": 0.34, "damage": 1.5, "splash": 1.25, "fall": true}},
+		{"do": "boom", "at": 1.27, "radius": 2.7, "damage": 1.5, "push": 7.0}]},
 	"kaniek": {"need": 9.0, "blocks": [{"do": "shots", "times": 11, "every": 0.115, "wobble": 0.13, "shot": {"look": "heart", "fly": 14.5, "size": 0.26, "damage": 1.0}}, {"do": "heal", "radius": 4.0, "snow": 2.0}]},
 	"gentoo": {"need": 9.0, "blocks": [{"do": "shots", "times": 3, "every": 0.32, "count": 6, "beside": 3.4, "shot": {"look": "snow", "fly": 9.5, "size": 0.26, "damage": 1.5}}]},
 	"rockhopper": {"need": 9.0, "blocks": [{"do": "shots", "times": 3, "every": 0.3, "count": 9, "ring": true, "shot": {"look": "note", "fly": 10.0, "size": 0.26, "damage": 1.5}}]},
@@ -103,13 +118,15 @@ const SLOWER := 0.55
 static func seconds(species: String) -> float:
 	var out := 0.35
 	for block: Dictionary in STARS[species].blocks:
-		out = maxf(out, float(block.get("at", 0.0)) + maxf(float(block.get("every", 0.0)) * (int(block.get("times", 1)) - 1), float(block.get("seconds", 0.0)) if block.do in ["dash"] else 0.0) + 0.15)
+		out = maxf(out, float(block.get("at", 0.0)) + maxf(float(block.get("every", 0.0)) * (int(block.get("times", 1)) - 1), float(block.get("seconds", 0.0)) if block.do in ["dash", "leap"] else 0.0) + 0.15)
 	return out
 
 
 ## What the finger draws for the star of this species, and how far it reaches.
 static func star_aim(species: String) -> String:
 	for block: Dictionary in STARS[species].blocks:
+		if block.do == "leap":
+			return "spot"
 		if block.do == "rain" and not block.has("here"):
 			return "spot"
 	for block: Dictionary in STARS[species].blocks:

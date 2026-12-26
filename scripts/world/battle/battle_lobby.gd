@@ -89,7 +89,7 @@ func demo() -> void:
 	if star:
 		who.trick("signature")
 	else:
-		BattleMoves.play(who, "throw_l" if Catalog.THROWS[species] == "mop" else "throw")
+		BattleMoves.play(who, BattleMoves.THROW.get(Catalog.THROWS[species], "throw"))
 	_show.clear()
 	for block: Dictionary in blocks:
 		if not block.has("shot"):
