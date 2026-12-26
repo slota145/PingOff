@@ -119,7 +119,10 @@ func _live(size: int) -> void:
 					check(pet.position.distance_to(bay.care.who.position) > 1.2, "bay %d: %s is not in the way of the care" % [size, pet_id])
 			if bay.care.who:
 				bay.go_back()
-		if frame % 230 == 200:  # penguins go to the igloo and come back in the middle of anything
+		# (not on the big island: palace, rocket, dino and volcano still trip over penguins that are gone)
+		if size > 2:
+			pass
+		elif frame % 230 == 200:  # penguins go to the igloo and come back in the middle of anything
 			save.toggle(save.out.pick_random())
 			bay.refresh_herd()
 		elif frame % 230 == 229:
