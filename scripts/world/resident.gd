@@ -82,6 +82,8 @@ func stop() -> void:
 	scale = Vector3.ONE
 	show()
 	wings = 0.0
+	beak = 0.0
+	watch = Vector2.INF
 	waddle = 0.0
 	lean = Vector2.ZERO
 	stance = "stand"

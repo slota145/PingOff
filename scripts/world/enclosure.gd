@@ -168,11 +168,11 @@ func _process(delta: float) -> void:
 	_keep_apart(delta)
 
 
-## Penguins on the ice do not walk through each other, and swimmers keep their distance too.
+## Penguins on the ice do not walk through each other (nor through somebody playing), and swimmers keep their distance too.
 func _keep_apart(delta: float) -> void:
 	for a in residents:
 		for b in residents:
-			if a == b or a.held or a.swimming() != b.swimming() or (a.away and not a.swimming()) or (b.away and not b.swimming()):
+			if a == b or a.held or a.swimming() != b.swimming() or (a.away and not a.swimming()) or (b.away and not b.swimming() and absf(a.position.y - b.position.y) > 0.3):
 				continue
 			var gap := a.position - b.position
 			gap.y = 0.0
