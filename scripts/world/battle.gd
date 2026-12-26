@@ -363,7 +363,7 @@ func _throw(me: BattleFighter, star: bool, way: Vector2) -> bool:
 func _move_camera(delta: float) -> void:
 	var size := battle.arena.size
 	var me := battle.fighters[0]
-	var goal := me.at + me.velocity * 0.25
+	var goal := me.at + me.velocity * 0.25 + Vector2(0.7, 0.9)  # the thumbs cover the lower corners
 	var far := FAR
 	if state in ["over", "card"]:
 		goal = _winners_place() + Vector2(0, 0.4)

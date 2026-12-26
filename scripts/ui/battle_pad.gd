@@ -173,14 +173,14 @@ func _draw() -> void:
 	# throwing: three pieces of the ring are three snowballs
 	var middle := throw_at() + Vector2(sin(time * 60.0) * 7.0 * _kick, 0)
 	var held := aiming and not aims_star
-	draw_circle(middle, THROW + 9.0, Color(0.10, 0.27, 0.48, 0.55), true, -1.0, true)
+	draw_circle(middle, THROW + 9.0, Color(0.10, 0.27, 0.48, 0.30), true, -1.0, true)
 	for i in 3:
 		var full := clampf(_drawn_ammo - i, 0.0, 1.0)
 		var a := -PI / 2.0 + i * TAU / 3.0 + 0.07
 		draw_arc(middle, THROW, a, a + TAU / 3.0 - 0.14, 16, Color(1, 1, 1, 0.25), 13.0, true)
 		if full > 0.02:
 			draw_arc(middle, THROW, a, a + (TAU / 3.0 - 0.14) * full, 16, Color("#ffffff") if full >= 1.0 else Color("#8fcbff"), 13.0, true)
-	draw_circle(middle, THROW - 10.0, Color("#bfe2fb") if _drawn_ammo >= 1.0 else Color("#93aec6"), true, -1.0, true)
+	draw_circle(middle, THROW - 10.0, Color(0.75, 0.89, 0.98, 0.62) if _drawn_ammo >= 1.0 else Color(0.58, 0.68, 0.78, 0.55), true, -1.0, true)
 	var small := 0.92 if held else 1.0
 	var shade := Color.WHITE if _drawn_ammo >= 1.0 else Color(0.75, 0.82, 0.9)
 	_put(_picture if _picture else _throw, middle, 128.0 * small, shade)
@@ -190,11 +190,11 @@ func _draw() -> void:
 	middle = star_at()
 	var ready := star >= 1.0
 	var beat := 1.0 + (0.06 * sin(time * 7.0) if ready else 0.0) + _shine * 0.4
-	draw_circle(middle, (STAR + 8.0) * beat, Color(0.10, 0.27, 0.48, 0.55) if not ready else Color(1.0, 0.78, 0.15, 0.65), true, -1.0, true)
+	draw_circle(middle, (STAR + 8.0) * beat, Color(0.10, 0.27, 0.48, 0.28) if not ready else Color(1.0, 0.78, 0.15, 0.65), true, -1.0, true)
 	draw_arc(middle, STAR, 0, TAU, 40, Color(1, 1, 1, 0.25), 11.0, true)
 	if star > 0.01:
 		draw_arc(middle, STAR, -PI / 2.0, -PI / 2.0 + TAU * minf(star, 1.0), 40, Color("#ffd23c"), 11.0, true)
-	draw_circle(middle, STAR - 9.0, Color("#fff3c4") if ready else Color("#a9c3da"), true, -1.0, true)
+	draw_circle(middle, STAR - 9.0, Color("#fff3c4") if ready else Color(0.66, 0.76, 0.85, 0.5), true, -1.0, true)
 	_put(STAR_SIGN, middle, 98.0 * beat, Color.WHITE if ready else Color(0.62, 0.70, 0.80, 0.8))
 	if aiming and aims_star:
 		_knob(middle, STAR)

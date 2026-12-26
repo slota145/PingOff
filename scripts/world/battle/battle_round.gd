@@ -807,6 +807,9 @@ func _fish(delta: float) -> void:
 			_mirror = to
 		else:
 			_mirror = Vector2.INF
+		var gap := team_fish(0) - team_fish(1)
+		if absi(gap) >= 4 and to.x * gap > 0.0:  # a little help for the team that is behind
+			to.x = 2.0 * arena.hole.x - to.x
 		_jump_out(arena.hole, arena.keep(to, 0.5), 0.9, 2.4)
 	for one in fishes:
 		if not one.alive:

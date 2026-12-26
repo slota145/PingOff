@@ -2,17 +2,27 @@ extends RefCounted
 ## The work of battle_balance.gd (its own file: autoloads exist only after the start).
 
 const STEP := 1.0 / 30.0
-var arena := BattleArena.new()
+## All arenas in turn, or one: -- 60 species 11 2.
+var arenas: Array[BattleArena] = []
+var _turn := 0
+var arena: BattleArena:
+	get:
+		_turn += 1
+		return arenas[_turn % arenas.size()]
 var all: Array[String] = []
 
 
-func run(rounds: int, what: String) -> void:
+func run(rounds: int, what: String, only := 0) -> void:
+	for number in BattleArena.numbers():
+		if only in [0, number]:
+			arenas.append(BattleArena.new(number))
 	all.assign(Catalog.THROWS.keys())
 	if what in ["all", "species"]:
 		_against(rounds)
 	if what in ["all", "child"]:
-		for level: float in [0.0, 3.0, 6.0, 9.0, 12.0]:
-			_child(rounds * 4, level)
+		for little: bool in [true, false]:
+			for level: float in [0.0, 2.0, 5.0, 8.0]:
+				_child(rounds * 4, level, little)
 		_career(rounds)
 
 
@@ -72,7 +82,10 @@ func _play(battle: BattleRound) -> void:
 
 
 ## A child: runs straight to the nearest fish, taps the button now and then, and the star when it shines.
+## little: stands still half of the time looking around and taps seldom.
 class Child:
+	var little := false
+	var dream := 0.0
 	var tap := 1.0
 	var way := PackedVector2Array()
 	var think := 0.0
@@ -94,9 +107,15 @@ class Child:
 		while step < way.size() and who.at.distance_squared_to(way[step]) < 0.16:
 			step += 1
 		who.want = (way[step] - who.at).normalized() if step < way.size() else Vector2.ZERO
+		if little:
+			dream -= delta
+			if dream < -1.4:
+				dream = randf_range(0.8, 2.0)
+			if dream > 0.0:
+				who.want = Vector2.ZERO
 		tap -= delta
 		if tap <= 0.0:
-			tap = randf_range(0.7, 1.6)
+			tap = randf_range(1.6, 3.6) if little else randf_range(0.7, 1.6)
 			var aim := battle.easy_aim(who, who.star >= 1.0)
 			if who.star >= 1.0:
 				battle.use_star(who, aim, aim.length())
@@ -104,31 +123,32 @@ class Child:
 				battle.throw(who, aim, aim.length())
 
 
-func one_child(species: String, level: float) -> BattleRound:
+func one_child(species: String, level: float, little := false) -> BattleRound:
 	var others: Array[String] = all.duplicate()
 	others.erase(species)
 	others.shuffle()
 	var battle := BattleRound.new(arena, [species, others[0], others[1]], others.slice(2, 5), Catalog.battle_skill(level), Catalog.BATTLE_FRIENDS)
 	var child := Child.new()
+	child.little = little
 	while not battle.over and battle.time < 240.0:
 		child.play(battle, STEP)
 		battle.step(STEP)
 	return battle
 
 
-func _child(rounds: int, level: float) -> void:
+func _child(rounds: int, level: float, little: bool) -> void:
 	var won := 0
 	var fish := 0
 	var falls := 0
 	var time := 0.0
 	for turn in rounds:
-		var battle := one_child(all[turn % all.size()], level)
+		var battle := one_child(all[turn % all.size()], level, little)
 		won += int(battle.winner == 0)
 		fish += battle.fighters[0].taken
 		falls += battle.fighters[0].falls
 		time += battle.time
 		battle.close()
-	print("a child, level %2.0f: wins %d%%, %.1f fish, %.1f times a snowman, %.0f s" % [level, 100 * won / rounds, float(fish) / rounds, float(falls) / rounds, time / rounds])
+	print(("a little child" if little else "a child") + ", level %2.0f: wins %d%%, %.1f fish, %.1f times a snowman, %.0f s" % [level, 100 * won / rounds, float(fish) / rounds, float(falls) / rounds, time / rounds])
 
 
 ## Rounds one after another with the level going up and down.
@@ -139,7 +159,7 @@ func _career(rounds: int) -> void:
 	levels.resize(20)
 	var children := maxi(8, rounds / 3)
 	for turn in children:
-		var level := 0.0
+		var level: float = Save._known_battle(null).level
 		for i in 20:
 			var battle := one_child(all.pick_random(), level)
 			wins[i] += int(battle.winner == 0)

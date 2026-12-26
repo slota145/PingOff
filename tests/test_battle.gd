@@ -1,0 +1,289 @@
+extends "res://tests/test_base.gd"
+## The snowball battle: rules, thumbs, leaving in the middle of everything, coins, levels, medals and the cup road.
+
+var _finger := Vector2.ZERO
+
+
+func run() -> void:
+	_tables()
+	_rules()
+	_saving()
+	await _scene()
+	await _all_stars()
+	await _leaving()
+
+
+func _tables() -> void:
+	var styles: Dictionary = load("res://scripts/world/battle/battle_styles.gd").ALL
+	var stars: Dictionary = load("res://scripts/world/battle/battle_styles.gd").STARS
+	var catalog: GDScript = load("res://scripts/core/catalog.gd")
+	var meshes: GDScript = load("res://scripts/world/battle/battle_meshes.gd")
+	var ok := true
+	for species: String in catalog.RARITY:
+		ok = ok and catalog.THROWS.has(species) and styles.has(catalog.THROWS[species]) and stars.has(species)
+		ok = ok and ResourceLoader.exists("res://assets/ui/throw_%s.png" % catalog.THROWS[species])
+		for block: Dictionary in styles[catalog.THROWS[species]].throw + stars[species].blocks:
+			if block.has("shot"):
+				ok = ok and meshes.of(block.shot.look) != null
+	check(ok, "every penguin has a way of throwing, a star and pictures of both")
+	check(styles.size() >= 14, "many ways of throwing (%d)" % styles.size())
+	check(catalog.THROWS.olek == "drone" and catalog.THROWS.ola == "mop" and catalog.THROWS.values().count("drone") == 1 and catalog.THROWS.values().count("mop") == 1, "olek and ola throw like nobody else")
+	var before := 0
+	ok = true
+	for i in 30:
+		var step: Dictionary = catalog.battle_step(i)
+		ok = ok and int(step.cups) > before
+		before = step.cups
+	check(ok, "the cup road goes on and on")
+
+
+func _rules() -> void:
+	var arenas: GDScript = load("res://scripts/world/battle/battle_arena.gd")
+	var rounds: GDScript = load("res://scripts/world/battle/battle_round.gd")
+	for number: int in arenas.numbers():
+		var arena: Object = arenas.new(number)
+		var battle: Object = rounds.new(arena, ["olek", "ola", "robot"], ["dragon", "king", "wizard"], 0.6, 0.6, false, 5)
+		var fine := true
+		while not battle.over and battle.time < 240.0:
+			battle.step(1.0 / 30.0)
+			for who: Object in battle.fighters:
+				fine = fine and arena.keep(who.at, 0.3).distance_to(who.at) < 0.25 and is_finite(who.at.x)
+		check(battle.over and battle.winner in [0, 1] and battle.time < 200.0, "arena %d: the round ends (%.0f s)" % [number, battle.time])
+		check(fine, "arena %d: nobody walks through walls or water" % number)
+		battle.close()
+	var arena: Object = arenas.new(1)
+	var battle: Object = rounds.new(arena, ["kaniek", "blue", "king"], ["emperor", "chef", "ice"], 0.0, 0.0, true, 1)
+	battle.bots.clear()
+	var me: Object = battle.fighters[0]
+	var enemy: Object = battle.fighters[3]
+	me.at = Vector2(-3, 1.8)
+	enemy.at = Vector2(1.5, 2.6)
+	var to: Vector2 = battle.easy_aim(me)
+	check(battle.throw(me, to, to.length()) and me.ammo < 2.5, "a tap throws at the nearest enemy")
+	for i in 30:
+		battle.step(1.0 / 30.0)
+	check(enemy.health < enemy.most and me.star > 0.0, "the snowball hits and charges the star")
+	enemy.fish = 3
+	enemy.health = 0.5
+	battle._strike(enemy, 2.0, Vector2.RIGHT, 1.0, me, true)
+	check(not enemy.playing() and enemy.fish == 1, "without hearts it is a snowman and drops half of its fish")
+	for i in 100:
+		battle.step(1.0 / 30.0)
+	check(enemy.playing() and enemy.health == enemy.most, "the snowman shakes the snow off")
+	me.fish = 10
+	battle.step(1.0 / 30.0)
+	check(battle.over and battle.winner == 0, "ten fish win")
+	battle.close()
+
+
+func _saving() -> void:
+	save.penguins.assign(["kaniek", "emperor", "blue"])
+	save.coins = 100
+	var before: Dictionary = save.battle_day("2031-01-01").duplicate()
+	check(before.who in save.penguins and int(before.left) == 3, "a penguin of the day")
+	check(save.battle_day("2031-01-02").who != before.who, "another one tomorrow")
+	save.battle.day = {"day": save.date(), "who": "blue", "left": 3}
+	var got: Dictionary = save.battle_over("kaniek", true, 4)
+	check(got.coins == 25 + 4 + 20 and got.first and got.medal == 1 and save.battle.cups == 1, "first round: coins, bonus, bronze, a cup")
+	got = save.battle_over("kaniek", false, 30)
+	check(got.coins == 12 + 10 and not got.first and save.battle.cups == 1, "a lost round pays too and takes nothing away")
+	for i in 2:
+		save.battle_over("kaniek", true, 0)
+	check(save.battle_medal("kaniek") == 2 and save.battle_tried() == 1, "silver after three won rounds")
+	got = save.battle_over("blue", true, 0)
+	check(got.coins == 70 and got.double, "the penguin of the day brings twice as many")
+	save.coins = 95
+	check(save.buy_battle_level("kaniek") and save.coins == 65 and save.battle_of("kaniek")[2] == 2, "a level is bought")
+	check(save.buy_battle_level("kaniek") and not save.buy_battle_level("kaniek") and save.coins == 5, "not without coins")
+	check(not save.buy_battle_level("dragon"), "not for a penguin in an egg")
+	save.battle.cups = 6
+	save.coins = 0
+	check(save.road_take().coins == 20 and save.coins == 20, "the road: coins")
+	check(save.road_take().look == "melon" and save.battle.look == "melon" and save.battle_looks() == ["melon"], "the road: a funny snowball")
+	save.eggs = 3
+	check(save.egg_price() > 0 and save.road_take().egg == 1 and save.egg_price() == 0, "the road: a free egg")
+	var coins: int = save.coins
+	check(not save.buy_egg().is_empty() and save.coins == coins and save.egg_price() > 0, "the free egg opens once")
+	check(save.road_take().is_empty(), "the next reward waits")
+	check(save.battle_arenas() == [1], "one arena at the beginning")
+	save.battle.cups = 21
+	for i in 3:
+		save.road_take()
+	check(save.battle_arenas() == [1, 2, 3], "more arenas from the road")
+	save.save_game()
+	var copy: Dictionary = save.battle.duplicate(true)
+	save.load_game()
+	check(int(save.battle.cups) == 21 and save.battle.road == copy.road and save.battle_of("kaniek") == copy.penguins.kaniek and save.battle.look == copy.look, "everything is there after a restart")
+	var broken: Dictionary = save._known_battle({"cups": -4, "road": 9, "level": "x", "look": "poo", "penguins": {"kaniek": [1], "blue": ["a", 2.0, 99], "zebra": [1, 1, 1]}, "day": {"day": 4}, "gifts": NAN})
+	check(broken.cups == 0 and broken.road == 0 and broken.look == "" and broken.penguins == {"blue": [0, 2, 5]} and broken.day == {} and broken.gifts == 0, "a broken save is repaired")
+	check(save._known_battle("nothing").cups == 0 and save._known_battle({}).penguins == {}, "an old save starts at the beginning")
+
+
+func _open() -> Node:
+	change_scene_to_file(game.BATTLE)
+	await wait_frames(3)
+	return current_scene
+
+
+func _touch(finger: int, at: Vector2, down: bool) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = finger
+	event.position = root.get_final_transform() * at
+	event.pressed = down
+	Input.parse_input_event(event)
+
+
+func _drag(finger: int, at: Vector2) -> void:
+	var event := InputEventScreenDrag.new()
+	event.index = finger
+	event.position = root.get_final_transform() * at
+	Input.parse_input_event(event)
+
+
+func _scene() -> void:
+	save.penguins.assign(["kaniek", "emperor", "blue", "ola", "olek"])
+	save.battle = save._known_battle(null)
+	save.coins = 200
+	(load("res://scripts/world/battle.gd") as GDScript).set("favourite", "")
+	var scene := await _open()
+	check(scene.state == "choose" and scene.team[0] == "olek", "olek comes first")
+	scene.other(1)
+	check(scene.team[0] == "ola" and not "ola" in scene.team.slice(1), "then ola, never twice")
+	await wait_frames(4)
+	scene.lobby.demo()
+	scene.lobby.demo()
+	scene.hud._choose.find_child("Upgrade", true, false).pressed.emit()
+	check(save.battle_of("ola")[2] == 2 and save.coins == 170, "the button buys a level")
+	await wait_frames(50)
+	scene.hud._open("all")
+	await wait_frames(3)
+	var card: Button = scene.hud._window.find_child("emperor", true, false)
+	card.pressed.emit()
+	await wait_frames(3)
+	check(scene.team[0] == "emperor", "chosen from all penguins")
+	save.battle.cups = 1
+	scene.hud._open("road")
+	await wait_frames(3)
+	(scene.hud._window.find_child("Step0", true, false) as Button).pressed.emit()
+	await wait_frames(3)
+	check(save.battle.road == 1 and save.coins == 190, "a reward is taken from the road")
+	check(scene.hud.close_window(), "back closes the window first")
+	await wait_frames(3)
+	scene.choose("kaniek")
+	scene.go()
+	scene.go()
+	await wait_frames(30)
+	check(scene.state in ["ready", "play"] and scene.battle != null and scene.actors.size() == 6, "the round begins")
+	while scene.state == "ready":
+		await process_frame
+	var me: Object = scene.battle.fighters[0]
+	scene.battle.bots.clear()
+	var from: Vector2 = me.at
+	var pad: Control = scene.hud.pad
+	var place := pad.get_global_transform_with_canvas()
+	_touch(0, place * Vector2(250, 400), true)
+	await wait_frames(2)
+	_drag(0, place * Vector2(340, 400))
+	await wait_frames(20)
+	check(pad.stick.x > 0.9 and me.at.x > from.x + 0.6, "the left thumb walks")
+	_touch(1, place * pad.throw_at(), true)
+	await wait_frames(1)
+	_touch(1, place * pad.throw_at(), false)
+	await wait_frames(2)
+	check(me.ammo < 2.5, "the right thumb throws at once while the left one walks")
+	check(save.battle.seen, "the hand has done its work")
+	await wait_frames(20)
+	_touch(1, place * pad.throw_at(), true)
+	await wait_frames(1)
+	_drag(1, place * (pad.throw_at() + Vector2(0, -90)))
+	await wait_frames(2)
+	check(pad.aiming and scene._aim.visible, "dragging aims")
+	_touch(1, place * (pad.throw_at() + Vector2(0, -90)), false)
+	await wait_frames(2)
+	check(me.facing.y < -0.9, "and throws there")
+	me.star = 1.0
+	await wait_frames(20)
+	_touch(1, place * pad.star_at(), true)
+	await wait_frames(1)
+	_touch(1, place * pad.star_at(), false)
+	await wait_frames(3)
+	check(me.stars == 1, "the star shines and works")
+	_touch(0, place * Vector2(340, 400), false)
+	await wait_frames(2)
+	check(pad.stick == Vector2.ZERO, "the thumb is gone")
+	for who: Object in scene.battle.fighters.slice(1):
+		scene.battle._strike(who, 99.0, Vector2.RIGHT, 1.0, me, false)
+	await wait_frames(4)
+	check(scene.actors[3]._snowman.visible, "snowmen stand there")
+	var coins: int = save.coins
+	me.taken = 5
+	me.fish = 10
+	await wait_frames(3)
+	check(scene.state == "over" and save.coins >= coins + 50, "won: the coins are saved at once")
+	await wait_frames(120)
+	check(scene.state == "card" and scene.hud._card != null, "the card shows them")
+	(scene.hud._card.find_child("Again", true, false) as Button).pressed.emit()
+	await wait_frames(30)
+	check(scene.state == "ready" and scene.battle.fighters[0].species == "kaniek", "again with one tap")
+	while scene.state == "ready":
+		await process_frame
+	scene.battle.fighters[4].fish = 10
+	await wait_frames(100)
+	(scene.hud._card.find_child("Other", true, false) as Button).pressed.emit()
+	await wait_frames(40)
+	check(scene.state == "choose" and is_instance_valid(scene.lobby), "another penguin")
+
+
+## Every star show with its pictures, on every arena.
+func _all_stars() -> void:
+	var scene := current_scene
+	var all: Array = load("res://scripts/core/catalog.gd").THROWS.keys()
+	var arenas: Array = load("res://scripts/world/battle/battle_arena.gd").numbers()
+	var used := 0
+	for i in all.size() / 6:
+		scene.team.assign(all.slice(i * 6, i * 6 + 3))
+		scene.start(i, arenas[i % arenas.size()])
+		scene._age = 9.0
+		await wait_frames(2)
+		var orange: Array = all.slice(i * 6 + 3, i * 6 + 6)
+		for turn in 2:
+			if turn == 1:  # the other three change places with them
+				scene.team.assign(orange)
+				scene.start(i, arenas[(i + 1) % arenas.size()])
+				scene._age = 9.0
+				await wait_frames(2)
+			for who: Object in scene.battle.fighters.slice(0, 3):
+				who.star = 1.0
+				var to: Vector2 = scene.battle.easy_aim(who, true)
+				used += int(scene.battle.use_star(who, to, to.length()))
+				scene.battle.throw(who, to, to.length())
+			await wait_frames(75)
+	check(used == all.size(), "all %d stars have been shown" % used)
+
+
+## Going home at the worst moments.
+func _leaving() -> void:
+	for moment: String in ["choose", "curtain", "ready", "star", "over", "card"]:
+		var scene := await _open()
+		if moment != "choose":
+			scene.go()
+			await wait_frames(4)
+		if moment not in ["choose", "curtain"]:
+			await wait_frames(20)
+		if moment in ["star", "over", "card"]:
+			scene._age = 9.0
+			await wait_frames(3)
+			for who: Object in scene.battle.fighters:
+				who.star = 1.0
+				scene.battle.use_star(who, Vector2.RIGHT, 4.0)
+			scene.battle.fighters[0].taken = 3
+			await wait_frames(8)
+		if moment in ["over", "card"]:
+			scene.battle.fighters[0].fish = 10
+			await wait_frames(6 if moment == "over" else 80)
+		var coins: int = save.coins
+		scene.go_back()
+		await wait_frames(4)
+		check(current_scene != scene and current_scene.name != "Battle", "home from: " + moment)
+		if moment == "star":
+			check(save.coins == coins + 3 and save.ride == 0, "the fish caught so far are paid")

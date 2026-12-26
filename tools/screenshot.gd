@@ -561,15 +561,15 @@ func _battle(out: String, game: Node, what: String) -> void:
 	await process_frame
 	var scene := current_scene
 	if what in ["choose", "lobby"]:
-		await _shot(out, "11_battle_choose", 50)
+		await _ride_shot(out, "11_battle_choose", 50)
 		scene.choose("king")
 		scene.lobby._turn = 1
-		await _shot(out, "11_battle_choose_star", 60)
+		await _ride_shot(out, "11_battle_choose_star", 60)
 		scene.hud._open("all")
-		await _shot(out, "11_battle_all", 8)
+		await _ride_shot(out, "11_battle_all", 8)
 		scene.hud.close_window()
 		scene.hud._open("road")
-		await _shot(out, "11_battle_road", 12)
+		await _ride_shot(out, "11_battle_road", 12)
 		scene.hud.close_window()
 		if what == "lobby":
 			return
@@ -578,14 +578,14 @@ func _battle(out: String, game: Node, what: String) -> void:
 	await process_frame
 	scene.start(7, 1)
 	if what == "":
-		await _shot(out, "11_battle_start", 56)
+		await _ride_shot(out, "11_battle_start", 56)
 	else:
 		scene._age = 9.0
 	var me: Object = scene.battle.fighters[0]
 	var helper: Object = load("res://scripts/world/battle/battle_bot.gd").new(scene.battle, me, 0.5)
 	var number := 0
 	for i in 700:
-		RenderingServer.render_loop_enabled = false
+		root.disable_3d = true  # as on the slide: only the pictures are drawn
 		helper.step(1.0 / 30.0)
 		scene.hud.pad.stick = me.want
 		await process_frame
@@ -593,21 +593,21 @@ func _battle(out: String, game: Node, what: String) -> void:
 			break
 		if i in [90, 240, 420] and what == "":
 			number += 1
-			await _shot(out, "11_battle_play_%d" % number, 0)
+			await _ride_shot(out, "11_battle_play_%d" % number, 0)
 		if i == 150:
 			me.star = 1.0
 			me.snowman = 0.0
 			scene.battle.use_star(me, scene.battle.easy_aim(me, true), 4.0)
 			for k in 4:
-				await _shot(out, "11_battle_star_%s_%d" % [species, k + 1], 14)
+				await _ride_shot(out, "11_battle_star_%s_%d" % [species, k + 1], 14)
 			if what != "":
 				return
 	scene.hud.pad.aiming = true
 	scene.hud.pad.aim = Vector2(0.7, -0.3)
 	scene.hud.pad.stick = Vector2(0.4, 0.5)
-	await _shot(out, "11_battle_aim", 2)
+	await _ride_shot(out, "11_battle_aim", 2)
 	scene.hud.pad.let_go()
 	if scene.state == "play":
 		scene.battle.fighters[1].fish = 12
-	await _shot(out, "11_battle_over", 36)
-	await _shot(out, "11_battle_card", 60)
+	await _ride_shot(out, "11_battle_over", 36)
+	await _ride_shot(out, "11_battle_card", 60)
