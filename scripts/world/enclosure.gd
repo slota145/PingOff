@@ -89,6 +89,7 @@ func _ready() -> void:
 	hud.treasure_pressed.connect(func() -> void: treasure.show_place())
 	hud.tool_chosen.connect(_on_tool_chosen)
 	hud.fish_dragged.connect(_on_fish)
+	hud.wear_chosen.connect(_on_wear)
 	hud.back_pressed.connect(go_back)
 	hud.egg_pressed.connect(open_egg)
 	hud.slide_pressed.connect(open_slide)
@@ -855,6 +856,52 @@ func egg_finished() -> void:
 	hud.set_show(false)
 	move_camera(rest_view(), 34.0)
 	refresh_herd()
+
+
+## A thing from an egg finds its place: somebody puts it on, an animal jumps out, a decoration lands.
+func new_thing(id: String) -> void:
+	match Catalog.THINGS[id].kind:
+		"wear":
+			var who := _model_for(id)
+			if who:
+				if not id in Save.worn(who.species):
+					Save.toggle_wear(who.species, id)
+				redress(who.species)
+				start_care(who, "hand")
+				hud.open_wardrobe(true)
+		"pet":
+			refresh_pets(id)
+		"decor":
+			building = true
+			hud.set_show(true)
+			look_at_place(decor.place_of(id).x)
+			await get_tree().create_timer(0.7, false).timeout
+			decor.arrive(id)
+			await get_tree().create_timer(2.0, false).timeout
+			_built()
+			decor.play(id)
+
+
+## Who tries new clothes on: Kaniek first of all, then somebody with nothing in that place yet.
+func _model_for(id: String) -> Resident:
+	var able := residents.filter(func(who: Resident) -> bool: return Wear.fits(who.species, id) and not who.away)
+	var free := able.filter(func(who: Resident) -> bool:
+		return Save.worn(who.species).all(func(other: String) -> bool: return Catalog.THINGS[other].slot != Catalog.THINGS[id].slot))
+	return free[0] if not free.is_empty() else able[0] if not able.is_empty() else null
+
+
+## Tapped in the wardrobe: on or off.
+func _on_wear(id: String) -> void:
+	var who := care.who
+	if who == null:
+		return
+	Save.toggle_wear(who.species, id)
+	redress(who.species)
+	var on := id in Save.worn(who.species)
+	Sounds.play(self, "power" if on else "click", -8.0, 1.2)
+	if on:
+		drops(who.position + Vector3(0, who.tall() * 0.7, 0.3), 16, 80.0, 2.4, Color("#ffe58a"))
+		who.trick(["admire", "spin", "hop", "wave"].pick_random())
 
 
 func start_care(who: Resident, tool: String) -> void:

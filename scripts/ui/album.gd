@@ -1,13 +1,13 @@
 class_name Album
 extends Screen
 ## All penguins of the game: the player's own, and the shadows of those still waiting in eggs. Tapping a penguin
-## sends it to sleep in the igloo or calls it back to the bay. The other page: things from the daily treasures.
+## sends it to sleep in the igloo or calls it back to the bay. The other pages: things from eggs and from the daily treasures.
 
 signal changed
 
 const COLUMNS := 7
 
-## "penguins" or "finds".
+## "penguins", "things" or "finds".
 var page := "penguins"
 var _grid: GridContainer
 var _count: Label
@@ -38,7 +38,7 @@ func _ready() -> void:
 	back.icon = load("res://assets/icons/back.svg")
 	back.pressed.connect(go_back)
 	top.add_child(back)
-	var tabs := make_tabs({"penguins": "ALBUM_PENGUINS", "finds": "ALBUM_FINDS"}, page, func(chosen: String) -> void:
+	var tabs := make_tabs({"penguins": "ALBUM_PENGUINS", "things": "ALBUM_THINGS", "finds": "ALBUM_FINDS"}, page, func(chosen: String) -> void:
 		page = chosen
 		_scroll.scroll_vertical = 0
 		_fill())
@@ -69,10 +69,15 @@ func _fill() -> void:
 	for card in _grid.get_children():
 		card.queue_free()
 		_grid.remove_child(card)
+	if page == "things":
+		_count.text = "%d / %d" % [Save.things.size(), Catalog.THINGS.size()]
+		for id in Catalog.THINGS:
+			_grid.add_child(_find_card(id, "thing", id in Save.things, Catalog.COLORS[Catalog.THINGS[id].rarity]))
+		return
 	if page == "finds":
 		_count.text = "%d / %d" % [Save.finds.size(), Catalog.FINDS.size()]
 		for thing in Catalog.FINDS:
-			_grid.add_child(_find_card(thing))
+			_grid.add_child(_find_card(thing, "find", thing in Save.finds, Color("#ffb52e")))
 		return
 	_count.text = "%d / %d" % [Save.penguins.size(), Catalog.RARITY.size()]
 	for species: String in Catalog.RARITY:
@@ -145,8 +150,7 @@ func _card(species: String) -> Button:
 	return card
 
 
-func _find_card(thing: String) -> Button:
-	var owned := thing in Save.finds
+func _find_card(thing: String, sort: String, owned: bool, color: Color) -> Button:
 	var card := Button.new()
 	card.name = thing
 	card.custom_minimum_size = Vector2(148, 232)
@@ -156,10 +160,10 @@ func _find_card(thing: String) -> Button:
 	look.bg_color = Color("#fff3d6") if owned else Color("#c9d6e2")
 	look.set_corner_radius_all(24)
 	look.set_border_width_all(6)
-	look.border_color = Color("#ffb52e") if owned else Color("#9fb4c8")
+	look.border_color = color if owned else Color("#9fb4c8")
 	for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
 		card.add_theme_stylebox_override(state, look)
-	var picture := Hud.picture_of(load(Hud.ART % ("find_" + thing)), 100)
+	var picture := Hud.picture_of(load(Hud.ART % (sort + "_" + thing)), 100)
 	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	picture.offset_left = 8
 	picture.offset_right = -8
@@ -169,7 +173,7 @@ func _find_card(thing: String) -> Button:
 		picture.modulate = Color(0.10, 0.18, 0.32, 0.75)
 	card.add_child(picture)
 	var title := Label.new()
-	title.text = "FIND_" + thing.to_upper() if owned else "?"
+	title.text = (sort + "_" + thing).to_upper() if owned else "?"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_override("font", load("res://ui/fonts/baloo2_800.ttf"))
 	title.add_theme_font_size_override("font_size", 27)

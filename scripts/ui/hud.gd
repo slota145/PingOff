@@ -7,6 +7,7 @@ signal tool_chosen(tool: String)
 signal fish_dragged(at: Vector2, held: bool)
 signal back_pressed
 signal egg_pressed
+signal wear_chosen(id: String)
 signal herd_changed
 signal slide_pressed
 signal bay_bought
@@ -25,6 +26,10 @@ const ART := "res://assets/ui/%s.png"
 const SNOW_OFF := Color(0.45, 0.58, 0.72, 0.45)
 
 var _root: Control
+## Clothes of the player, shown instead of the tools in the close-up.
+var _wardrobe: ScrollContainer
+var _wear: TextureButton
+var _dressing := ""
 var _coin_bar: CoinBar
 var _back: TextureButton
 var _tools: Dictionary[String, TextureButton] = {}
@@ -149,6 +154,21 @@ func _ready() -> void:
 		row.add_child(button)
 		_tools[tool] = button
 	_tools["fish"].gui_input.connect(_on_fish_input)
+
+	_wear = button_of("button_wear", 138)
+	_wear.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	_wear.position = Vector2(-138, -60)
+	_wear.pressed.connect(func() -> void: open_wardrobe(not _wardrobe.visible))
+	_wear.hide()
+	area.add_child(_wear)
+	_wardrobe = ScrollContainer.new()
+	_wardrobe.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_wardrobe.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	_wardrobe.scroll_deadzone = 16
+	_wardrobe.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_wardrobe.offset_top = -150
+	_wardrobe.hide()
+	area.add_child(_wardrobe)
 
 	_name_box = PanelContainer.new()
 	_name_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -290,6 +310,9 @@ func set_care(who: Resident) -> void:
 	_daily.visible = who == null
 	_map.visible = who == null
 	_calm = who == null
+	_dressing = who.species if who else ""
+	_wear.visible = who != null and Save.things.any(func(id: String) -> bool: return Catalog.THINGS[id].kind == "wear")
+	open_wardrobe(false)
 	_refresh_price()
 	_back.texture_normal = load(ART % ("button_back" if who else "button_home"))
 	if who:
@@ -298,6 +321,56 @@ func set_care(who: Resident) -> void:
 	else:
 		show_tool("")
 		hide_tool()
+
+
+## The clothes slide in instead of the tools (or out again).
+func open_wardrobe(open: bool) -> void:
+	_wardrobe.visible = open
+	_row.visible = not open
+	_wear.modulate = Color("#ffe9a8") if open else Color.WHITE
+	if open:
+		hide_tool()
+		_fill_wardrobe()
+
+
+func _fill_wardrobe() -> void:
+	for old in _wardrobe.get_children():
+		_wardrobe.remove_child(old)
+		old.queue_free()
+	var row := HBoxContainer.new()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.mouse_filter = Control.MOUSE_FILTER_PASS
+	row.add_theme_constant_override("separation", 14)
+	_wardrobe.add_child(row)
+	for id in Save.owned("wear"):
+		if not Wear.fits(_dressing, id):
+			continue
+		var on := id in Save.worn(_dressing)
+		var card := Button.new()
+		card.name = id
+		card.custom_minimum_size = Vector2(136, 136)
+		card.mouse_filter = Control.MOUSE_FILTER_PASS
+		var look := StyleBoxFlat.new()
+		look.bg_color = Color("#fff3d6") if on else Color("#eaf7ff")
+		look.set_corner_radius_all(30)
+		look.set_border_width_all(7)
+		look.border_color = Color("#ffb52e") if on else Color("#8fc4e6")
+		for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
+			card.add_theme_stylebox_override(state, look)
+		var picture := picture_of(load(ART % ("thing_" + id)), 100)
+		picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
+		card.add_child(picture)
+		if on:
+			var tick := picture_of(load("res://assets/icons/check.svg"), 44)
+			tick.position = Vector2(88, 4)
+			card.add_child(tick)
+		card.pressed.connect(func() -> void:
+			wear_chosen.emit(id)
+			var place := _wardrobe.scroll_horizontal
+			_fill_wardrobe.call_deferred()
+			_wardrobe.set_deferred.call_deferred("scroll_horizontal", place))
+		row.add_child(card)
 
 
 func refresh_love(who: Resident) -> void:
@@ -362,6 +435,8 @@ func hide_tool() -> void:
 func set_show(on: bool) -> void:
 	for part: Control in [_row, _gear, _back, _egg, _album, _slide, _shop, _daily, _map]:
 		part.visible = not on
+	_wear.hide()
+	_wardrobe.hide()
 	_calm = not on
 	if not on:
 		hide_tool()
@@ -424,6 +499,12 @@ func show_snow(again: int, up: bool) -> void:
 	strip.offset_bottom = -22
 	if up:
 		_sticker("SNOW_%d" % Catalog.snow(again))
+
+
+## The card of a thing from an egg.
+func show_thing(id: String, done: Callable) -> void:
+	var rarity: int = Catalog.THINGS[id].rarity
+	_make_card("THING_" + id.to_upper(), Catalog.COLORS[rarity].lerp(Color.WHITE, 0.35), rarity + 1, true, done, "FIND_NEW")
 
 
 ## The card of a thing from the treasure.

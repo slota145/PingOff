@@ -157,7 +157,15 @@ Młody zebrał wszystkie pingwiny w 5–10 minut, bo jajko nie dawało powtórek
   1. własny obrazek zostawiany na śniegu (`scripts/world/tracks.gd`, rysuje `tools/ui/make_tracks.py`),
   2. wielki numer: pingwin rośnie, tryskają jego obrazki, a sąsiedzi się cieszą (`penguin.gd`, `_big_number()`),
   3. maluch, który chodzi za swoim pingwinem i powtarza jego numery (`scripts/world/mini.gd`).
-- **Następne:** ubranka, zwierzaki i ozdoby, razem w około co czwartym jajku. Czekają na obrazki (prompty 16a–16c).
+
+### Rzeczy z jajek (wersja 0.11.0)
+
+- **Ustalone z autorem:** ubranka, zwierzaki i ozdoby według jego obrazków (`docs/references/things_*.jpg`), razem 33 rzeczy.
+- Rzecz jest w około co czwartym jajku, najpóźniej w szóstym z rzędu, każda tylko raz (`Catalog.THINGS`, `THING_ODDS`). Potem z jajek
+  wychodzą już same pingwiny, dopóki nie dojdą nowe rzeczy (prompty 17a–17f).
+- **Ubranka** nosi każdy pingwin, któremu pasują, i kilka naraz może mieć to samo. Po jednym na głowie, twarzy, szyi i plecach.
+  Przebiera się w opiece z bliska, przycisk z cylindrem. Nowe ubranko ktoś zakłada od razu po otwarciu jajka.
+- **Zwierzaki** mieszkają w zatoce wszystkie naraz i żyją po swojemu. **Ozdoby** same stają na stałych miejscach.
 
 ### Wielka wyspa (wersja 0.9.0)
 

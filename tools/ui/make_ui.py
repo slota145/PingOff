@@ -174,7 +174,7 @@ if __name__ == "__main__":
     part = slide[y:y + art.shape[0], x:x + art.shape[1]]
     part[..., :3] = part[..., :3] * (1 - a) + art[..., :3] * a
     save("button_slide", slide.astype(np.uint8))
-    for name, file, tall in (("button_shop", "build/shop_art.png", 150), ("button_powers", "assets/ui/shop_turbo.png", 170)):  # from tools/shop_pictures.gd
+    for name, file, tall in (("button_shop", "build/shop_art.png", 150), ("button_powers", "assets/ui/shop_turbo.png", 170), ("button_wear", "assets/ui/thing_tophat.png", 128)):  # from tools/shop_pictures.gd
         art = cv2.imread(os.path.join(ROOT, file), cv2.IMREAD_UNCHANGED)
         x, y, w, h = cv2.boundingRect((art[..., 3] > 8).astype(np.uint8))
         art = cv2.resize(art[y:y + h, x:x + w], (round(tall * w / h), tall), interpolation=cv2.INTER_AREA)

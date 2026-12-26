@@ -214,3 +214,41 @@ Reference sheet for a cute 3D mobile game about penguins. Same soft, rounded, to
 ```text
 Reference sheet for a cute 3D mobile game about penguins on a snowy island. Same soft, rounded, toy-like 3D style as the attached picture. 10 island decorations in a clean 5 x 2 grid on a plain light blue background, each alone, 3/4 view, nothing overlapping: snowman with a scarf, ice penguin statue, string of colorful lights between two poles, row of little flags, snow lantern with a candle, wooden fish sign without text, campfire with logs, giant snowflake, ice arch, mailbox covered with snow. Chunky simple shapes, few details, bright clean colors, smooth matte material, no text, no logos, no watermark.
 ```
+
+Prompty 17a–17f: kolejne rzeczy do jajek, na życzenie autora. Załącz obrazek z naszymi pingwinami.
+
+## 17a. Ubranka 2: przebieranki
+
+```text
+Reference sheet for a cute 3D mobile game about penguins. Same soft, rounded, toy-like 3D style as the attached picture. 15 wearable accessories for penguins, laid out in a clean 5 x 3 grid on a plain light blue background, each item shown alone, without a penguin, in 3/4 view, same scale, evenly lit, nothing overlapping: cowboy hat, viking helmet with horns, knight helmet with a red feather, sailor cap, construction helmet, straw sun hat, funny round clown nose, big fake moustache, heart-shaped pink glasses, monocle on a chain, small red cape, ladybug wings, quiver-like fish basket worn on the back, golden medal on a ribbon, small bell on a collar. Chunky simple shapes, few details, bright clean colors, smooth matte material, no text, no logos, no watermark.
+```
+
+## 17b. Ubranka 3: zwierzęce i słodkie
+
+```text
+Reference sheet for a cute 3D mobile game about penguins. Same soft, rounded, toy-like 3D style as the attached picture. 15 wearable accessories for penguins, laid out in a clean 5 x 3 grid on a plain light blue background, each item shown alone, without a penguin, in 3/4 view, same scale, evenly lit, nothing overlapping: bunny ears headband, cat ears headband, reindeer antlers headband, frog hat, shark fin strapped to the back, turtle shell backpack, unicorn horn headband, bee antennae headband, ice cream cone hat, donut-shaped swim ring, fluffy earmuffs, bobble hat with stripes, small umbrella hat, bead necklace, rainbow scarf. Chunky simple shapes, few details, bright clean colors, smooth matte material, no text, no logos, no watermark.
+```
+
+## 17c. Zwierzaki 2
+
+```text
+Reference sheet for a cute 3D mobile game about penguins. Same soft, rounded, toy-like 3D style as the attached picture. 8 small animal friends in a clean 4 x 2 grid on a plain light blue background, full body, 3/4 view, big shiny friendly eyes, nothing overlapping: baby walrus with tiny tusks, narwhal with a spiral horn, snowy owl, white arctic hare, baby reindeer, pink jellyfish, orange starfish with a face, dolphin. Chunky simple shapes, few details, bright clean colors, smooth matte material, no text, no logos, no watermark.
+```
+
+## 17d. Zwierzaki 3: bajkowe
+
+```text
+Reference sheet for a cute 3D mobile game about penguins. Same soft, rounded, toy-like 3D style as the attached picture. 8 small magical animal friends in a clean 4 x 2 grid on a plain light blue background, full body, 3/4 view, big shiny friendly eyes, nothing overlapping: tiny yeti, baby woolly mammoth, small ice dragon, snow bunny made of snow, little cloud with a face, baby unicorn, friendly small sea monster with a long neck, glowing firefly. Chunky simple shapes, few details, bright clean colors, smooth matte material, no text, no logos, no watermark.
+```
+
+## 17e. Ozdoby 2
+
+```text
+Reference sheet for a cute 3D mobile game about penguins on a snowy island. Same soft, rounded, toy-like 3D style as the attached picture. 10 island decorations in a clean 5 x 2 grid on a plain light blue background, each alone, 3/4 view, nothing overlapping: wooden bench with snow on it, small ice fountain, pile of colorful presents, wooden sled, hot chocolate stand with a big mug, snow fort wall, giant colorful pinwheel, wooden birdhouse on a post, treasure chest full of fish, small hot air balloon on a rope. Chunky simple shapes, few details, bright clean colors, smooth matte material, no text, no logos, no watermark.
+```
+
+## 17f. Ozdoby 3
+
+```text
+Reference sheet for a cute 3D mobile game about penguins on a snowy island. Same soft, rounded, toy-like 3D style as the attached picture. 10 island decorations in a clean 5 x 2 grid on a plain light blue background, each alone, 3/4 view, nothing overlapping: big gramophone, disco ball on a pole, garden gnome with a fish, wind chimes made of icicles, giant lollipop, penguin-shaped balloon, telescope on a tripod, small windmill, wooden totem with penguin faces, glowing mushroom lamps. Chunky simple shapes, few details, bright clean colors, smooth matte material, no text, no logos, no watermark.
+```

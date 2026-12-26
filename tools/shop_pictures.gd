@@ -33,6 +33,10 @@ func _run() -> void:
 	_camera = Camera3D.new()
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_view.add_child(_camera)
+	if "things" in only:
+		await _things()
+		quit()
+		return
 	if "places" in only:
 		await _places()
 		quit()
@@ -65,6 +69,25 @@ func _run() -> void:
 		land.queue_free()
 		_view.remove_child(land)
 	quit()
+
+
+## Clothes, animals and decorations from eggs: assets/ui/thing_<id>.png (then tools/ui/make_ui.py for the button of the wardrobe).
+func _things() -> void:
+	var egg: GDScript = load("res://scripts/world/egg_show.gd")
+	var things: Dictionary = load("res://scripts/core/catalog.gd").THINGS
+	for id: String in things:
+		var model: Node3D = egg.thing_model(id)
+		var box: AABB = egg.box_of(model)
+		var turn := Node3D.new()
+		turn.add_child(model)
+		model.position = -box.get_center()
+		_view.add_child(turn)
+		var back: bool = things[id].get("slot", "") == "back"
+		turn.rotation.y = PI + 0.4 if back else 0.4
+		var wide := maxf(box.size.y * 1.1, Vector2(box.size.x, box.size.z * 0.5).length() * 1.08)
+		await _take(Vector3.ZERO, wide, 0.25, "res://assets/ui/thing_%s.png" % id, true)
+		turn.queue_free()
+		_view.remove_child(turn)
 
 
 ## The places of the big island, like in the pictures of the author: from the front and the left.

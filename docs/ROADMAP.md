@@ -52,10 +52,11 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
 - [ ] Próba na telefonie: płynność przy pełnej wyspie, wygoda przesuwania widoku i mapy, czy ceny nie są za wysokie
 - [x] **0.10.0 Śnieżne gwiazdki:** powtórki ulepszają pingwiny (ślady, wielki numer, maluch), mniejsze szanse na rzadkie, bez monet za powtórki
 - [ ] Próba na telefonie: czy tempo zbierania jest dobre, płynność z wieloma maluchami
-- [ ] **0.11.0 Ubranka w jajkach:** około 15 rzeczy dla dowolnego pingwina (prompt 16a)
-- [ ] **0.12.0 Zwierzaki i ozdoby w jajkach** (prompty 16b i 16c)
-- [ ] **0.13.0 Album zdjęć:** aparat i śmieszne scenki do złapania
-- [ ] **0.14.0 Lodowy dom:** wielkie igloo, do którego się wchodzi; meble za monety, gracz sam je ustawia, a pingwiny ich używają
+- [x] **0.11.0 Niespodzianki w jajkach:** 15 ubranek, 8 zwierzaków i 10 ozdób (prompty 16a–16c)
+- [ ] Próba na telefonie: płynność z ośmioma zwierzakami i ubranymi pingwinami
+- [ ] **Następne rzeczy do jajek** (prompty 17a–17f, czekają na obrazki)
+- [ ] **0.12.0 Album zdjęć:** aparat i śmieszne scenki do złapania
+- [ ] **0.13.0 Lodowy dom:** wielkie igloo, do którego się wchodzi; meble za monety, gracz sam je ustawia, a pingwiny ich używają
 
 Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, które rośnie dzięki opiece.
 

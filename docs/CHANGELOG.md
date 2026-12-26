@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.11.0 – Niespodzianki w jajkach!
+
+- **W jajkach są już nie tylko pingwiny!** Znajdziesz 33 nowe rzeczy.
+- **Ubranka:** okulary, czapki, plecak, skrzydła, nawet odrzutowiec! Stuknij pingwina, potem cylinder, i przebieraj.
+- **Zwierzaki:** krab, foczka, miś, lisek, wieloryb i inne. Zamieszkają w zatoce. Stuknij je!
+- **Ozdoby:** bałwan, ognisko, lampki, lodowa brama. Każda coś robi, gdy ją stukniesz.
+- Wszystkie rzeczy są w albumie.
+
 ## 0.10.0 – Śnieżne gwiazdki!
 
 - **Znowu ten sam pingwin w jajku? Super!** Teraz dostaje za to śnieżne gwiazdki.

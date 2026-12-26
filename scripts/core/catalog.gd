@@ -84,6 +84,34 @@ const THINGS: Dictionary[String, Dictionary] = {
 	"arch": {"kind": "decor", "rarity": LEGENDARY},
 }
 const KINDS: Array[String] = ["wear", "pet", "decor"]
+## Chance in percent that there is a thing in the egg and not a penguin, and at the latest how many eggs in a row have none.
+const THING_ODDS := 25
+const THING_PATIENCE := 6
+
+
+## A thing for this egg, or "" when a penguin is in it. plain = eggs without a thing in a row.
+static func roll_thing(have: Array[String], plain: int, eggs: int, random := RandomNumberGenerator.new()) -> String:
+	if eggs == 0 or have.size() >= THINGS.size() or (plain + 1 < THING_PATIENCE and random.randi_range(1, 100) > THING_ODDS):
+		return ""
+	var rarity := COMMON
+	var left := random.randi_range(1, 100)
+	for i in ODDS.size():
+		rarity = i
+		left -= ODDS[i]
+		if left <= 0:
+			break
+	# the nearest rarity that still has something new
+	var best: Array[String] = []
+	var nearest := 99
+	for id in THINGS:
+		var far := absi(int(THINGS[id].rarity) - rarity)
+		if id in have or far > nearest:
+			continue
+		if far < nearest:
+			best.clear()
+			nearest = far
+		best.append(id)
+	return best[random.randi_range(0, best.size() - 1)]
 
 
 static func things(kind: String) -> Array[String]:
