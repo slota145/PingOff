@@ -502,5 +502,47 @@
   "back": "#5d6572",
   "belly": "#fbf0de",
   "top": 1.67
+ },
+ "vampire": {
+  "body": [
+   0.42,
+   0.52,
+   0.17
+  ],
+  "full": 0.8,
+  "head": 0.372,
+  "head_full": 0.92,
+  "head_z": 1.265,
+  "back": "#38344c",
+  "belly": "#ecdff3",
+  "top": 1.76
+ },
+ "viking": {
+  "body": [
+   0.545,
+   0.5,
+   0.13
+  ],
+  "full": 0.7,
+  "head": 0.385,
+  "head_full": 0.92,
+  "head_z": 1.17,
+  "back": "#5f6d7c",
+  "belly": "#f4e3c5",
+  "top": 1.92
+ },
+ "bee": {
+  "body": [
+   0.4,
+   0.4,
+   0.14
+  ],
+  "full": 0.76,
+  "head": 0.362,
+  "head_full": 0.92,
+  "head_z": 0.925,
+  "back": "#37302e",
+  "belly": "#f7c33b",
+  "top": 1.56
  }
 }

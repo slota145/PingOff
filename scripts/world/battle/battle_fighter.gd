@@ -41,6 +41,8 @@ var slow := 0.0
 var fast := 0.0
 var hidden := 0.0
 var frozen := 0.0
+## Staggers about: it does not go quite where it wants to.
+var dizzy := 0.0
 ## Seen in the bush because it has just thrown or been hit.
 var seen := 0.0
 var pause := 0.0
@@ -119,6 +121,11 @@ func _init(index_: int, team_: int, species_: String, level_ := 1) -> void:
 
 func playing() -> bool:
 	return snowman <= 0.0
+
+
+## High above the walls (a cloud of bats): nothing can hit it.
+func flying() -> bool:
+	return dash > 0.0 and dash_block.has("over")
 
 
 func can_throw() -> bool:

@@ -548,6 +548,9 @@ func _apply(delta: float) -> void:
 		var flicker := 0.09 * sin(_time * 11.0) + 0.06 * sin(_time * 17.3)
 		var high := maxf(0.2, 1.0 + flicker + _c[PenguinMove.Channel.FLAME])
 		node.basis = Basis.from_scale(Vector3(1.0 + 0.25 * (high - 1.0) - flicker * 0.5, high, 1.0 + 0.25 * (high - 1.0) - flicker * 0.5))
+		if node.name.begins_with("FlameBuzz"):  # wings of a bee: they whirr, now and then and always when it moves
+			var whirr := maxf(clampf(_c[PenguinMove.Channel.FLAME] * 1.2, 0.0, 0.42), maxf(0.36 * maxf(_waddle, _swim), 0.30 * smoothstep(0.55, 0.8, sin(_time * 0.9)))) * (1.0 - 0.8 * _nap)
+			node.basis = Basis(Vector3.UP, sin(_time * 78.0) * whirr * (1.0 if node.name.ends_with("L") else -1.0))
 	for i in _holds.size():
 		_holds[i].visible = _belly + _swim + _float + _lie < 0.35
 		var wing := 0 if _holds[i].get_parent() == _wing[0] else 1

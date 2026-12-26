@@ -41,6 +41,8 @@ func _run() -> void:
 		await _house()
 		quit()
 		return
+	if "battle" in only or "night" in only:
+		await _night()
 	if "battle" in only:
 		await _battle()
 		quit()
@@ -160,6 +162,18 @@ func _places() -> void:
 		await _take(Vector3(0, top * 0.36, -0.2), maxf(6.9, 4.7 + top * 0.86), 0.55, "res://assets/ui/shop_%s.png" % file.get_basename())
 		land.queue_free()
 		_view.remove_child(land)
+
+
+## Snowballs of the vampire, the viking and the bee.
+func _night() -> void:
+	var model: GDScript = load("res://scripts/world/battle/battle_model.gd")
+	for one: Array in [["snowbat", "bat", 0.15, 0.0, 0.86], ["snowshield", "disc", 0.0, 1.05, 1.06], ["honeyball", "honey", 0.3, 0.1, 0.47]]:
+		var ball: Node3D = model.make(one[0])
+		ball.rotation = Vector3(one[3], one[2], 0)
+		_view.add_child(ball)
+		await _take(Vector3(0, 0.03 if one[1] == "bat" else 0.0, 0), one[4], 0.25, "res://assets/ui/throw_%s.png" % one[1], true)
+		ball.queue_free()
+		_view.remove_child(ball)
 
 
 ## The snowball battle: ways of throwing that are not in the picture of the author, and the arenas of the cup road.

@@ -415,8 +415,8 @@ static func _color(who: BattleFighter) -> Color:
 
 func _on_thrown(who: BattleFighter) -> void:
 	actors[who.index].thrown()
-	var pitch := {"cannon": 0.7, "rocket": 0.9, "mop": 0.9, "drone": 1.6, "roller": 0.75}.get(who.style, 1.15) as float
-	var clip: String = {"cannon": "cannon", "rocket": "boost", "mop": "scrub", "drone": "beep", "frost": "glide"}.get(who.style, "throw")
+	var pitch := {"cannon": 0.7, "rocket": 0.9, "mop": 0.9, "drone": 1.6, "roller": 0.75, "bat": 1.7, "disc": 0.7, "honey": 0.9}.get(who.style, 1.15) as float
+	var clip: String = {"cannon": "cannon", "rocket": "boost", "mop": "scrub", "drone": "beep", "frost": "glide", "bat": "jump", "disc": "glide"}.get(who.style, "throw")
 	_effects.sound(clip, (-12.0 if who.index == 0 else -19.0) + _near(who.at), pitch * randf_range(0.94, 1.08))
 
 
@@ -495,6 +495,10 @@ func _on_splat(shot: BattleShot, big: float) -> void:
 			color = Color("#ffd84d")
 		"bottle":
 			color = Color("#b58bff")
+		"honey", "bee":
+			color = Color("#ffbe3a")
+		"bat":
+			color = Color("#c3b5f2")
 		"pixel":
 			color = [Color("#7fe3ff"), Color("#ff9ecb"), Color("#ffe27a")][shot.born % 3]
 		"rainbow", "arc", "party":

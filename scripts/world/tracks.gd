@@ -9,6 +9,7 @@ const LIFE := 14.0
 const STEP := 0.52
 const PICTURES := preload("res://assets/ui/tracks.png")
 const CELLS := 6
+static var rows := PICTURES.get_height() * CELLS / PICTURES.get_width()
 
 var enclosure: Enclosure
 var _next := 0
@@ -25,6 +26,7 @@ func _ready() -> void:
 	_look = ShaderMaterial.new()
 	_look.shader = load("res://assets/shaders/tracks.gdshader")
 	_look.set_shader_parameter("pictures", PICTURES)
+	_look.set_shader_parameter("cells", Vector2(CELLS, rows))
 	_look.set_shader_parameter("life", LIFE)
 	quad.material = _look
 	multimesh = MultiMesh.new()
@@ -89,8 +91,8 @@ static func fountain(parent: Node3D, species: String, at: Vector3, amount: int, 
 	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	look.albedo_texture = PICTURES
 	var cell := number(species)
-	look.uv1_scale = Vector3(1.0 / CELLS, 1.0 / CELLS, 1.0)
-	look.uv1_offset = Vector3(cell % CELLS, cell / CELLS, 0) / CELLS
+	look.uv1_scale = Vector3(1.0 / CELLS, 1.0 / rows, 1.0)
+	look.uv1_offset = Vector3(float(cell % CELLS) / CELLS, float(cell / CELLS) / rows, 0)
 	quad.material = look
 	burst.mesh = quad
 	burst.amount = amount

@@ -1,5 +1,5 @@
 """Draws the tracks penguins leave on the snow: one small picture for every species, in the order of Catalog.RARITY.
-python3 tools/ui/make_tracks.py -> assets/ui/tracks.png (6 x 6 cells)"""
+python3 tools/ui/make_tracks.py -> assets/ui/tracks.png (6 in a row)"""
 import math
 import os
 import re
@@ -215,6 +215,41 @@ def butterfly(d, c, light):
     ball(d, 0, 0, 0.1, "#5b4a6b", 0.62)
 
 
+def bat(d, c, eye):
+    for s in (-1, 1):
+        poly(d, [(0, 0.05), (s * 0.35, 0.55), (s * 0.98, 0.62), (s * 0.86, -0.15), (s * 0.62, 0.08), (s * 0.45, -0.32), (s * 0.24, -0.08), (0, -0.45)], c)
+        poly(d, [(s * 0.04, 0.3), (s * 0.24, 0.78), (s * 0.34, 0.2)], c)
+    ball(d, 0, 0.1, 0.36, c)
+    for s in (-1, 1):
+        ball(d, s * 0.14, 0.16, 0.09, "#ffffff")
+        ball(d, s * 0.14, 0.15, 0.045, "#2a2238")
+    poly(d, [(-0.14, -0.02), (-0.04, -0.02), (-0.09, -0.15)], "#ffffff")
+    poly(d, [(0.14, -0.02), (0.04, -0.02), (0.09, -0.15)], "#ffffff")
+
+
+def longship(d, wood, red, light):
+    poly(d, [(-0.95, -0.15), (-0.55, -0.72), (0.5, -0.72), (0.9, -0.1), (0.9, 0.35), (0.72, 0.35), (0.7, -0.15)], wood)
+    ball(d, 0.8, 0.38, 0.17, wood)
+    line(d, [(0, -0.2), (0, 0.9)], "#6b4226", 0.09)
+    poly(d, [(-0.6, 0.8), (0.5, 0.8), (0.62, 0.08), (-0.72, 0.08)], light)
+    for x in (-0.42, 0.02, 0.38):
+        poly(d, [(x - 0.07, 0.8), (x + 0.09, 0.8), (x + 0.12, 0.08), (x - 0.1, 0.08)], red)
+    for x in (-0.45, 0.0, 0.45):
+        ball(d, x, -0.33, 0.17, light)
+        ball(d, x, -0.33, 0.07, red)
+
+
+def little_bee(d, c, dark, wing):
+    ball(d, -0.2, 0.5, 0.3, wing, 0.42)
+    ball(d, 0.25, 0.5, 0.28, wing, 0.4)
+    ball(d, 0, -0.12, 0.82, c, 0.56)
+    for x, h in ((-0.32, 0.5), (0.06, 0.55)):
+        poly(d, [(x - 0.1, -0.12 + h), (x + 0.1, -0.12 + h), (x + 0.1, -0.12 - h), (x - 0.1, -0.12 - h)], dark)
+    ball(d, 0.52, 0.02, 0.09, dark)
+    line(d, [(0.5, 0.35), (0.62, 0.68)], dark, 0.07)
+    ball(d, 0.64, 0.72, 0.09, dark)
+
+
 TRACKS = {
     "kaniek": (heart, "#ef4456"), "emperor": (gem, "#3d64c8", "#86a6f2"), "rockhopper": (bolt, "#ffb81f"), "chick": (feather, "#a9a3a0"),
     "blue": (bubbles, "#6db9f5"), "gentoo": (foot, "#f28a2e"), "chubby": (cookie, "#d99a55", "#6b3f2a"), "adelie": (fish, "#4d93c9"),
@@ -226,11 +261,12 @@ TRACKS = {
     "husky": (paw, "#5d7fa3"), "rich": (coin, "#ffcf4a", "#d9922a"),
     "ice": (flake, "#55cdf0"), "rainbow": (rainbow,), "gold": (star, "#e0a020"), "lava": (flame, "#ee5a24", "#ffd03b"), "robot": (gear, "#8795a8"),
     "olek": (balloon, "#f0554f"), "king": (crown, "#f0b429", "#d63a55"), "dragon": (flame, "#3f9f5c", "#c9f06a"), "ola": (butterfly, "#b57be8", "#ffe08a"),
+    "vampire": (bat, "#4b3f78", "#e34a55"), "viking": (longship, "#9a5f34", "#e6584a", "#fff3dc"), "bee": (little_bee, "#ffc93b", "#3a312e", "#cfeaff"),
 }
 
 if __name__ == "__main__":
     with open(os.path.join(ROOT, "scripts/core/catalog.gd")) as f:
-        order = re.findall(r'"(\w+)": (?:COMMON|RARE|EPIC|LEGENDARY|COSMIC)', f.read())
+        order = re.findall(r'"(\w+)": (?:COMMON|RARE|EPIC|LEGENDARY|COSMIC)', f.read().split("const PITCH")[0])
     rows = math.ceil(len(order) / COLUMNS)
     sheet = Image.new("RGBA", (CELL * COLUMNS, CELL * rows))
     for i, species in enumerate(order):

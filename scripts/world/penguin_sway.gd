@@ -24,6 +24,8 @@ var _away := 0.45
 var _side := 0.45
 ## How far its own weight may pull it away from the body.
 var _droop := 0.22
+## A plait of a beard: so long. It slides over the chest when the head is bowed, and lies on the ground before a penguin on its belly.
+var _plait := 0.0
 var _last := Vector3.INF
 var _velocity := Vector3.ZERO
 var _push := Vector3.ZERO
@@ -50,6 +52,9 @@ func _init(what: Node3D) -> void:
 		_droop = 0.15 if what.name.begins_with("SwayCape") else 0.22
 		_away = 1.15 if what.name.begins_with("SwayCape") else 0.95
 		_side = 0.30 if what.name.begins_with("SwayCape") else 0.55
+		if what.name.begins_with("SwayPlait"):
+			_plait = -box.position.y
+			_away = 1.35
 
 
 ## After the pose of the penguin has been set. top = the penguin itself.
@@ -84,6 +89,12 @@ func move(delta: float, top: Node3D) -> void:
 		# lying down it does not hang through the ground
 		var hang := turn * Vector3.DOWN
 		goal = _limit(Vector2(atan2(-hang.z, maxf(-hang.y, 0.2)), atan2(hang.x, maxf(-hang.y, 0.2))), _droop)
+		if _plait > 0.0:
+			goal = _limit(Vector2(atan2(-hang.z, maxf(-hang.y, 0.2)), 0.0) * 1.7, 1.0)
+			var size := top.global_basis.y.length()
+			var room := (at.y - top.global_position.y) / size - 0.05
+			if room < _plait:
+				goal = Vector2(-_out.y, _out.x) * acos(clampf(room / _plait, 0.0, 1.0))
 		goal += Vector2(-pull.z, pull.x)
 	step(goal + spread(turning), delta)
 	node.transform = Transform3D(Basis.from_euler(Vector3(angle.x, 0, angle.y)) * _rest.basis, _rest.origin)
