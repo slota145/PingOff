@@ -28,6 +28,9 @@ var _model: Node3D
 var _waiting := 0.0
 var _loops: Dictionary[AudioStreamPlayer, float] = {}
 var _time := 0.0
+## Parts that may cast shadows, and those that do now.
+var _shady: Array[MeshInstance3D] = []
+var _casting: Array[MeshInstance3D] = []
 
 
 static func make(what: String, bay: Enclosure) -> Place:
@@ -47,6 +50,10 @@ func _ready() -> void:
 	paint(_model)
 	add_child(_model)
 	_build()
+	for mesh: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
+		if mesh.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_shady.append(mesh)
 
 
 ## Colours painted on the points of the model show only when the material is told so.
@@ -63,6 +70,8 @@ func _process(delta: float) -> void:
 	var far := position.distance_to(enclosure.looking_at())
 	seen = far < 17.0
 	_model.visible = far < 30.0
+	if (far < 11.5) == _casting.is_empty():  # shadows cost a second drawing: only for the land in the middle
+		_shade(far < 11.5)
 	for player in _loops:
 		player.volume_db = _loops[player] - maxf(0.0, far - 7.0) * 3.0
 		player.stream_paused = far > 20.0
@@ -73,6 +82,19 @@ func _process(delta: float) -> void:
 
 func _build() -> void:
 	pass
+
+
+func _shade(on: bool) -> void:
+	if not on:
+		for mesh in _casting:
+			if is_instance_valid(mesh):
+				mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_casting.clear()
+		return
+	for mesh in _shady:
+		if is_instance_valid(mesh):
+			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			_casting.append(mesh)
 
 
 func _live(_delta: float) -> void:

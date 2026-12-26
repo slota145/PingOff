@@ -334,7 +334,7 @@ func _island(out: String, game: Node) -> void:
 	await process_frame
 	await process_frame
 	var bay := current_scene
-	await _shot(out, "30_island_bay", 200)
+	await _shot(out, "30_island_bay", 40)
 	bay.hud._open_map()
 	await _shot(out, "30_island_map", 6)
 	bay.hud.close_window()
@@ -344,7 +344,7 @@ func _island(out: String, game: Node) -> void:
 		place._model.show()
 	bay.set_process(false)
 	bay.camera.fov = 40.0
-	bay.camera.look_at_from_position(Vector3(0, 62, 62), Vector3(0, 0, 3))
+	bay.camera.look_at_from_position(Vector3(0, 46, 62), Vector3(0, 0, 3))
 	await _shot(out, "30_island_all", 4)
 
 

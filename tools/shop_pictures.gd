@@ -69,6 +69,16 @@ func _run() -> void:
 
 ## The places of the big island, like in the pictures of the author: from the front and the left.
 func _places() -> void:
+	var bay: Node3D = (load("res://assets/models/enclosure_2.glb") as PackedScene).instantiate()
+	for mesh: MeshInstance3D in bay.find_children("*", "MeshInstance3D"):
+		for i in mesh.mesh.get_surface_count():
+			var look := mesh.mesh.surface_get_material(i) as StandardMaterial3D
+			if look.resource_name.begins_with("paint") or look.resource_name.begins_with("island"):
+				look.vertex_color_use_as_albedo = true
+	_view.add_child(bay)
+	await _take(Vector3(0, 0, 0.3), 18.0, 0.6, "res://assets/ui/shop_map_bay.png")
+	bay.queue_free()
+	_view.remove_child(bay)
 	for file in DirAccess.get_files_at("res://assets/models/places"):
 		if not file.ends_with(".glb") or file == "bridge.glb":
 			continue
@@ -80,6 +90,14 @@ func _places() -> void:
 					look.vertex_color_use_as_albedo = true
 		_view.add_child(land)
 		land.rotation.y = 0.3
+		var chute := land.find_child("Chute") as Node3D
+		if chute:
+			chute.hide()  # it opens only in the air
+		var bow := land.find_child("Rainbow") as MeshInstance3D
+		if bow:
+			var colors := ShaderMaterial.new()
+			colors.shader = load("res://assets/shaders/rainbow.gdshader")
+			bow.material_override = colors
 		var box := AABB()
 		for mesh: MeshInstance3D in land.find_children("*", "MeshInstance3D"):
 			box = box.merge(mesh.global_transform * mesh.get_aabb())

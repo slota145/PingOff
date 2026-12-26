@@ -73,7 +73,7 @@ func _put(board: Control, id: String, at: Vector2, size_: Vector2) -> void:
 	look.border_color = Color.WHITE if owned else Color("#ff9a2e") if next else Color("#74bfd6")
 	for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
 		card.add_theme_stylebox_override(state, look)
-	var picture := "bay_%d" % clampi(Save.bay, 1, 2) if id == "bay" else id
+	var picture := "map_bay" if id == "bay" else id
 	var art := Hud.picture_of(load(Shop.PICTURE % picture), 60)
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	art.offset_left = 6

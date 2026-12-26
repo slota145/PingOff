@@ -54,7 +54,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	super(delta)
-	bubble.visible = wish != "" and not held and wishes_shown
+	bubble.visible = wish != "" and not held and wishes_shown and (not away or swimming())
 	bubble.position = Vector3(0, tall() + 0.62 + sin(_time * 3.0) * 0.05, 0)
 	if held:
 		return
