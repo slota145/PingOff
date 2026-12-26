@@ -1,0 +1,7 @@
+.godot/
+build/
+*.tmp
+.DS_Store
+build_info.json
+translations/*.translation
+__pycache__/

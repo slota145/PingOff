@@ -1,0 +1,105 @@
+# Wypingwiniaj! – projekt gry
+
+## Ustalone
+
+- Gra 3D na telefon, zabawna i wciągająca, dla dziecka, które kocha pingwiny.
+- Hodujesz pingwiny i patrzysz, co wyprawiają. Musi być na co patrzeć.
+- Zajmujesz się nimi bezpośrednio: czeszesz, myjesz, głaszczesz.
+- Otwierasz jajka: im rzadszy pingwin, tym większe widowisko.
+- Minigierki z pingwinami dają pieniążki na jajka i zagrody.
+- W menu jest aktualizacja gry przez GitHub.
+
+Wszystko poniżej to **propozycje**, dopóki autor ich nie zatwierdzi.
+
+## Pętla gry
+
+1. Zaglądasz do zagrody i widzisz, co pingwiny znowu nawyrabiały.
+2. Głaszczesz, myjesz, czeszesz, karmisz. Szczęśliwe pingwiny przynoszą **rybki** (pieniążki).
+3. Dorabiasz w minigierce.
+4. Kupujesz jajko i otwierasz je. TADAM!
+5. Nowy pingwin poznaje stado. Robi się ciasno, więc powiększasz zagrodę. I od nowa.
+
+## Zasady
+
+- **Tylko rybki z gry.** Żadnych prawdziwych pieniędzy, reklam ani odliczania, które straszy.
+- **Pingwin nigdy nie umiera i nie ucieka.** Zaniedbany najwyżej strzela focha tyłem do kamery.
+- **Jajko zawsze cieszy.** Powtórka zamienia się w piórka na czapki i ozdoby, a po kilku słabszych jajkach
+  rzadkie jest gwarantowane.
+- Da się grać 3 minuty i da się grać pół godziny.
+
+## Pingwiny
+
+Jeden model i jeden szkielet. Gatunki różnią się kolorem, proporcjami, czubem i dodatkami, więc nowy pingwin powstaje
+szybko, a każda nowa animacja od razu działa u wszystkich.
+
+| Rzadkość | Przykłady |
+| --- | --- |
+| Zwykły | białooki, cesarski, mały niebieski |
+| Rzadki | skalny z szalonym czubem, pingwin w szaliku |
+| Epicki | pirat, kucharz, astronauta |
+| Legendarny | lodowy z kryształu, tęczowy, złoty |
+| **WYPINGWINISTY** | kosmiczny z galaktyką na brzuchu, Król Pingwin |
+
+Każdy dostaje imię i **charakter**: śpioch, łobuz, głodomór, tancerz, strachajło. Charakter zmienia zachowanie.
+Pisklę rośnie dzięki opiece: pisklę, młodziak, dorosły.
+
+### Co wyprawiają (żeby było co oglądać)
+
+- Sami: ślizg na brzuchu, potknięcie, otrząsanie z wody, drzemka na stojąco, taniec, pogoń za płatkiem śniegu.
+- Razem: kradzież rybki i pościg, wręczanie kamyka na znak przyjaźni, tulenie się w kupie na mrozie, domino,
+  kolejka do wody, w której ostatni spycha pierwszego.
+- Z przedmiotami: zjeżdżalnia, trampolina, piłka, bałwan, radio.
+- Rzadkie scenki (np. pingwin z walizką) trafiają do **Pingwinopedii** jako zdjęcia do zebrania.
+
+## Opieka
+
+Bliska kamera na jednego pingwina i narzędzie w palcu.
+
+- **Głaskanie:** mruży oczy, przechyla się do palca. Każdy ma ulubione miejsce.
+- **Mycie:** piana rośnie pod palcem, potem prysznic i otrząsanie, które chlapie na ekran.
+- **Czesanie:** napuszony kłębek stopniowo robi się gładki, a czub można ułożyć.
+
+Do tego wibracje telefonu i dźwięki.
+
+## Otwieranie jajka
+
+1. Jajko spada i wbija się w śnieg. Podskakuje, a w środku coś się rusza.
+2. Trzy stuknięcia. Przy każdym pęka i **może awansować** na wyższą rzadkość: nowy kolor blasku, wyższy dźwięk.
+3. Cisza na pół sekundy. Widać tylko oczy w pęknięciu.
+4. Wybuch skorupek i wejście pingwina.
+
+| Rzadkość | Widowisko |
+| --- | --- |
+| Zwykły | puf śniegu, „kwak!”, pingwin się przewraca |
+| Rzadki | niebieskie światło, konfetti, obrót |
+| Epicki | trzęsie się ekran, fajerwerki, wejście z rekwizytem |
+| Legendarny | robi się noc, zorza, chór, złoty deszcz |
+| WYPINGWINISTY | całe stado robi szpaler i falę, jajko startuje jak rakieta |
+
+Własne jajka i własny styl: bez grafik i dźwięków z innych gier.
+
+## Minigierki
+
+1. **Zjazd na brzuchu:** przechylasz telefon lub przesuwasz palcem, zbierasz rybki, omijasz bałwany. Robimy ją pierwszą.
+2. **Wędkowanie:** łapiesz ryby, omijasz stary but.
+3. **Wieża pingwinów:** układasz je jeden na drugim, aż wszystko runie.
+4. **Kręgle:** pingwin jest kulą. Kręgle też są pingwinami.
+
+Grasz własnymi pingwinami, więc wyklute z jajka cudo od razu się przydaje.
+
+## Zagrody
+
+Lodowa zatoka na start, potem śnieżny las z gorącym źródłem, plaża, wesołe miasteczko i baza na Księżycu.
+Zagrodę można powiększać i ustawiać w niej zabawki, a każda zabawka odblokowuje nowe wygłupy.
+
+## Wygląd
+
+Krągłe, zabawkowe 3D, duże głowy, miękkie światło, śnieg z niebieskim cieniem. Ekran w poziomie.
+Modele mają mało detali, żeby stado płynnie działało na telefonie.
+
+## Aktualizacje
+
+Updater z Fun of War: GitHub buduje grę po zmianie na `main`, a menu pobiera małą paczkę zamiast całej aplikacji.
+Pełny APK jest potrzebny tylko przy zmianie Godota, uprawnień lub ikony.
+Wszystkie APK muszą mieć ten sam podpis, inaczej trzeba odinstalować grę i **przepadają zapisane pingwiny**.
+Zapis gry ma numer wersji i kopię zapasową od pierwszego wydania.
