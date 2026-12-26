@@ -1,21 +1,23 @@
 """The snowball battle (docs/references/battle_arena.jpg): assets/models/battle/. arena_1.glb is everything that never moves (nodes Ground, Walls,
-Water), arena_1.json what the game must know about it: see arena_file(). What moves is in battle_props.py.
+Water), arena_1.json what the game must know about it: see write(). What moves is in battle_props.py.
 Places here are written like in the game: (x, z), x right, z towards the camera; turns are degrees round the vertical axis (rotation_degrees.y).
 Both teams have the same arena: everything in the lists of the left half is mirrored.
-tools/blender/build.sh arena.py, only some: "arena.py arena_1"."""
+tools/blender/build.sh arena.py; the other arenas are made of the same pieces: arena_2.py, arena_3.py."""
 import json
 import math
 import os
 import random
 import sys
 
+import bmesh
 import bpy
 import numpy as np
-from mathutils import Matrix, Vector  # noqa: F401
+from mathutils import Matrix, Vector
+from mathutils.geometry import delaunay_2d_cdt
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import shapes  # noqa: E402
-from furniture_kit import (ball, blob, box, dye, finish, look, made, marker, mesh_of, mix, place, ring, rope, sheet, slab, stick, turned)  # noqa: E402
+from furniture_kit import (ball, blob, box, dye, finish, look, made, mesh_of, mix, place, ring, rope, sheet, slab, stick, turned)  # noqa: E402
 from shapes import export, material, reset  # noqa: E402
 
 TAU = 2 * math.pi
@@ -30,13 +32,20 @@ TEAM = {"blue": ("#2f7fd0", "#1f5fa8", "#5aa5ea"), "orange": ("#f0782a", "#c4561
 A, B = 13.0, 8.5                                   # the walkable oval
 HOLE = 1.95                                        # with its rim
 FORT = {"at": (-11.0, -4.5), "size": 4.0, "turn": 46.0, "high": 2.7}
-FENCES = [((-6.42, -1.85), (-6.80, -0.70)), ((-6.80, -0.70), (-6.62, 0.50)), ((-10.35, 2.85), (-8.3, 2.1))]
+FENCES = [((-6.42, -1.85), (-6.80, -0.70)), ((-6.80, -0.70), (-6.64, 0.40)), ((-10.35, 2.85), (-8.5, 2.2))]
 CRATE = {"at": (-7.35, -5.9), "size": 1.4, "turn": 14.0}
 DRIFTS = [(-3.75, -3.85, 1.15, 1.2), (-3.6, 4.3, 1.25, 1.1)]     # x, z, radius, height
 PILES = [(-11.9, -0.75, 0.75, 4), (-4.95, 5.25, 0.5, 3)]         # x, z, radius, balls along the edge
 BUSHES = [(-3.4, -6.7, 1.15), (-10.3, 4.35, 1.25), (0.0, 5.9, 1.2)]
 PUDDLES = [(0.0, -5.5, 1.35), (-4.9, 0.75, 0.85), (-7.0, 5.05, 1.2)]
+SMALL = [(1.75, -4.6, 0.33), (-8.55, 5.9, 0.35), (8.55, 5.9, 0.35), (-3.7, 0.0, 0.26), (3.7, 0.0, 0.26)]
+PATHS = [(-7.4, -1.9, -4.9, -2.0, -2.7, -1.7), (-8.0, 1.0, -6.0, 2.4, -3.0, 2.0), (-6.2, 4.0, -5.9, 3.0, -5.9, 2.4)]  # foot prints: bent lines of three points
+ICY = (DEEP, "#74bcd6", "#9adbe6", "#b4e8ee", "#ffffff")          # a puddle from its shore to the middle, streaks
+STONES = [(-2.18, 0.72, 0.21), (-1.85, 1.42, 0.10), (1.72, -1.72, 0.22), (1.95, 1.15, 0.34), (2.45, 0.62, 0.12), (1.20, 1.95, 0.20),
+          (-12.35, 1.7, 0.24), (-12.0, 2.15, 0.14), (12.35, 1.7, 0.24), (12.0, 2.15, 0.14), (-1.4, -8.05, 0.22), (1.9, -7.95, 0.18)]
 SPAWNS = [(-8.5, -2.1), (-7.7, -3.5), (-9.7, -0.7)]
+# where the snow is a little blue: x, z, radius, how much (both halves). The other arenas put their own here.
+SPOTS = [(*FORT["at"], 2.35, 0.40)] + [(*q[:3], 0.32) for q in DRIFTS + PILES] + [(*CRATE["at"], 0.9, 0.32)]
 GATE = (-8.9, -6.3)                                # the hole in the front wall, x from .. to
 
 
@@ -132,7 +141,8 @@ def in_fort(s):
     return math.dist((abs(x), -y), (-FORT["at"][0], FORT["at"][1])) < FORT["size"] * 0.5
 
 
-def wall():
+def wall(biscuit=None):
+    """biscuit(a, b, height) -> parts: something else for the blocks beside the gates in the front."""
     rnd = random.Random(4)
     parts = []
     low, high = along(-GATE[1]), along(-GATE[0])       # the right gate (the line comes to it first)
@@ -145,11 +155,16 @@ def wall():
             if in_fort((a + b) / 2) and in_fort(a) and in_fort(b):
                 continue
             h = tall((a + b) / 2)
+            if biscuit and s0 == low and (a == s0 or b == s1):
+                parts += biscuit(a, b, h)
+                continue
             parts.append(block(a + 0.02, b - 0.02, h * 0.42, h, 0.10, 1.10, rnd))
             parts.append(cap(a + 0.03, b - 0.03, h, 0.10, 1.10, rnd))
         n = max(1, round((s1 - s0) / 1.75))
         for k in range(n):
             a, b = s0 + (s1 - s0) * k / n, s0 + (s1 - s0) * (k + 1) / n
+            if biscuit and s0 == low and (k in (0, n - 1)):
+                continue
             if not (in_fort(a) and in_fort(b)):
                 parts.append(block(a + 0.02, b - 0.02, -0.12, tall((a + b) / 2) * 0.42 - 0.01, 0.04, 1.16, rnd))
     return parts
@@ -171,39 +186,73 @@ def shade_at(x, z):
     out = outside(x, z)
     s = 0.12 + 0.22 * noise(x * 0.75 + 3, z * 0.95)
     s += 0.50 * smooth(-1.1, 0.1, out) * (1 - smooth(1.2, 3.4, out))
-    fx, fz = FORT["at"]
-    s += 0.40 * (1 - smooth(1.9, 3.5, math.dist((abs(x), z), (-fx, fz))))
-    for q in [(d[0], d[1], d[2]) for d in DRIFTS] + [(p[0], p[1], p[2]) for p in PILES] + [(*CRATE["at"], 0.9)]:
-        s += 0.32 * (1 - smooth(q[2] * 0.8, q[2] * 1.6, math.dist((-abs(x), z), q[:2])))
+    for px, pz, r, much in SPOTS:
+        s += much * (1 - smooth(r * 0.8, r * 1.55, math.dist((-abs(x), z), (px, pz))))
     return s
 
 
-def ground():
+def ground(puddles, small, shores=(), paths=PATHS, colors=ICY, hollow=True):
+    """The snow; shores = closed lines, inside the first and outside the others is water. The hole in the middle only without them."""
     def lines(half, step):
         n = math.ceil(half / step)
         q = [half * k / n for k in range(n + 1)]
         while q[-1] < 75:
             q.append(q[-1] + (q[-1] - q[-2]) * 1.5)
         return [-k for k in reversed(q[1:])] + q
-    xs, zs = lines(15.2, 0.90), lines(11.0, 0.85)
+    xs, zs = lines(15.2, 1.1 if shores else 0.90), lines(11.0, 1.0 if shores else 0.85)
+    if shores:
+        o = cut_snow([(x, z) for z in zs for x in xs], shores)
+        return [o] + [q for x, z, r in puddles for q in puddle(x, z, r, colors=colors)] + [q for x, z, r in small for q in puddle(x, z, r, 12, colors)] + steps(paths)
     v = [up(x, z, height(x, z)) for z in zs for x in xs]
     f, w = [], len(xs)
     for j in range(len(zs) - 1):
         for i in range(w - 1):
-            if min(math.hypot(x, z) for x in xs[i:i + 2] for z in zs[j:j + 2]) > 1.60:
+            if min(math.hypot(x, z) for x in xs[i:i + 2] for z in zs[j:j + 2]) > 1.60 or not hollow:
                 f.append((j * w + i, (j + 1) * w + i, (j + 1) * w + i + 1, j * w + i + 1))
     o = mesh_of("snow", v, f, look(FLOOR))
     parts = [dye(o, lambda p, n, c: mix(c, SHADE, shade_at(p.x, -p.y)))]
-    for x, z, r in both(PUDDLES):
-        parts += puddle(x, z, r)
-    for x, z, r in ((-2.0, -5.0, 0.0), (1.75, -4.6, 0.33), (-8.55, 5.9, 0.35), (8.55, 5.9, 0.35), (-3.7, 0.0, 0.26), (3.7, 0.0, 0.26)):
-        if r:
-            parts += puddle(x, z, r, 12)
-    parts += steps()
-    return parts
+    for x, z, r in puddles:
+        parts += puddle(x, z, r, colors=colors)
+    for x, z, r in small:
+        parts += puddle(x, z, r, 12, colors)
+    return parts + steps(paths)
 
 
-def puddle(x, z, r, around=22):
+def cut_snow(points, shores):
+    """The snow with holes for water: its triangles follow the shores."""
+    lines = [np.array(q) for q in shores]
+    far = [q for q in points if min(float(np.min(np.hypot(*(line - q).T))) for line in lines) > 0.40]
+    v = [Vector(q) for q in far]
+    edges = []
+    for line in lines:
+        n = len(v)
+        v += [Vector(q) for q in line]
+        edges += [(n + k, n + (k + 1) % len(line)) for k in range(len(line))]
+    v2, _e, faces, *_rest = delaunay_2d_cdt(v, edges, [], 0, 1e-5)
+    f = []
+    for q in faces:
+        m = sum((v2[k] for k in q), Vector((0, 0))) / len(q)
+        if not wet(m.x, m.y, shores):
+            f.append(tuple(q))
+    o = mesh_of("snow", [up(q.x, q.y, height(q.x, q.y)) for q in v2], f, look(FLOOR))
+    if sum(p.normal.z for p in o.data.polygons) < 0:
+        o.data.flip_normals()
+    return dye(o, lambda p, n, c: mix(c, SHADE, shade_at(p.x, -p.y)))
+
+
+def inside(x, z, line):
+    odd = False
+    for (ax, az), (bx, bz) in zip(line, line[1:] + line[:1]):
+        if (az > z) != (bz > z) and x < (bx - ax) * (z - az) / (bz - az) + ax:
+            odd = not odd
+    return odd
+
+
+def wet(x, z, shores):
+    return inside(x, z, shores[0]) and not any(inside(x, z, q) for q in shores[1:])
+
+
+def puddle(x, z, r, around=22, colors=ICY):
     """Ice lying in a soft hollow; the walkable snow is at 0, so it is only painted deep."""
     k = random.Random(round(x * 10) ** 2 + round(z * 10))
     p1, p2 = k.uniform(0, TAU), k.uniform(0, TAU)
@@ -212,8 +261,8 @@ def puddle(x, z, r, around=22):
         m = q * (1 + 0.10 * math.sin(2 * a + p1) + 0.09 * math.sin(3 * a + p2) + 0.05 * math.sin(5 * a + p1))
         return x + r * 1.06 * m * math.cos(a), z + r * 0.92 * m * math.sin(a)
     out = []
-    for name, rows, kind in (("rim", ((1.20, 0.010, SNOW), (1.05, 0.040, "#ffffff"), (0.96, 0.018, DEEP)), "soft"),
-                             ("ice", ((0.98, 0.022, "#74bcd6"), (0.78, 0.022, "#9adbe6"), (0.0, 0.022, "#b4e8ee")), "shine")):
+    for name, rows, kind in (("rim", ((1.20, 0.010, SNOW), (1.05, 0.040, "#ffffff"), (0.96, 0.018, colors[0])), "soft"),
+                             ("ice", ((0.98, 0.022, colors[1]), (0.78, 0.022, colors[2]), (0.0, 0.022, colors[3])), "shine")):
         v, c = [], []
         for q, h, colour in rows:
             for i in range(around):
@@ -221,7 +270,7 @@ def puddle(x, z, r, around=22):
                 v.append(up(px, pz, h if q < 1.1 else height(px, pz) + 0.002))
                 now = mix(FLOOR, SHADE, shade_at(px, pz)) if q > 1.1 else mix(colour, colour, 0)
                 if name == "ice" and 0.5 < q < 0.9 and math.sin(3.2 * (px - x) / r + 2.0 * (pz - z) / r + p1) > 0.8:
-                    now = mix(now, "#ffffff", 0.55)
+                    now = mix(now, colors[4], 0.55)
                 c.append(now)
         f = [(j * around + i, (j + 1) * around + i, (j + 1) * around + (i + 1) % around, j * around + (i + 1) % around) for j in range(len(rows) - 1) for i in range(around)]
         o = mesh_of(name, v, f, look(SNOW, kind))
@@ -232,10 +281,10 @@ def puddle(x, z, r, around=22):
     return out
 
 
-def steps():
+def steps(paths):
     """Little foot prints between the bases and the hole."""
     out = []
-    for path in both([(-7.4, -1.9, -4.9, -2.0, -2.7, -1.7), (-8.0, 1.0, -6.0, 2.4, -3.0, 2.0), (-6.2, 4.0, -5.9, 3.0, -5.9, 2.4)]):
+    for path in both(paths):
         side = 1 if path[0] < 0 else -1
         pts = [np.array((side * abs(path[k]), path[k + 1])) for k in (0, 2, 4)]
         n = max(3, int(math.dist(pts[0], pts[2]) / 0.42))
@@ -322,11 +371,9 @@ def water():
     return w
 
 
-def stones():
+def stones(spots=STONES):
     out = []
     rnd = random.Random(8)
-    spots = [(-2.18, 0.72, 0.21), (-1.85, 1.42, 0.10), (1.72, -1.72, 0.22), (1.95, 1.15, 0.34), (2.45, 0.62, 0.12), (1.20, 1.95, 0.20),
-             (-12.35, 1.7, 0.24), (-12.0, 2.15, 0.14), (12.35, 1.7, 0.24), (12.0, 2.15, 0.14), (-1.4, -8.05, 0.22), (1.9, -7.95, 0.18)]
     for x, z, r in spots:
         v = blob("s", (r * 1.15, r * 0.95, r * 0.72), (0, 0, 0), look("#8f9db0"), around=7, rings=5)
         for p in v.data.vertices:
@@ -341,7 +388,7 @@ def stones():
 
 # --- what stands on it ---
 
-def fort(team):
+def fort(team, skin=None):
     """A snow castle; the door is a niche. Modelled looking to -Y, the team is on its flags and banners."""
     half, high = FORT["size"] / 2, FORT["high"]
     n = 40
@@ -373,6 +420,9 @@ def fort(team):
         if p.z > high - 0.32 and math.hypot(p.x, p.y) < half * 0.98 and abs(p.x) < half * 0.72 and abs(p.y) < half * 0.72:
             return mix(SNOW, SHADE, 0.55)
         return base(p, q, mix(c, SHADE, 0.25))
+    if skin:  # of gingerbread: arena_3.py
+        parts = skin(o, shade, half, high, team)
+        return in_place(parts + banners(team, half), team)
     parts = [dye(o, shade)]
     # a soft roll of snow round the door
     line = [(-0.86, -half * 1.02, 0.0), (-0.86, -half * 0.965, 1.1)] + [(0.86 * math.cos(a), -half * 0.945, 1.15 + 0.80 * math.sin(a)) for a in np.linspace(math.pi, 0, 7)[1:-1]] + [(0.86, -half * 0.965, 1.1), (0.86, -half * 1.02, 0.0)]
@@ -389,7 +439,15 @@ def fort(team):
             if p.co.z > high + 0.2:
                 p.co.x, p.co.y = x + (p.co.x - x) * 0.92, y + (p.co.y - y) * 0.92
         parts.append(dye(b, snow_shade(high - 0.3, high + 0.45, 0.02)))
-    # banners on a string, on the front and on the side that the camera sees
+    # snow at the foot
+    for x, y, r in ((-1.45, -half * 1.02, 0.55), (1.5, -half * 1.03, 0.5)):
+        parts.append(dye(blob("foot", (r, r * 0.75, r * 0.5), (x, y, 0), look(SNOW), around=10, rings=6), snow_shade(0.0, 0.35)))
+    return in_place(parts + banners(team, half), team)
+
+
+def banners(team, half):
+    """On a string, on the front and on the side that the camera sees."""
+    parts = []
     main, dark, light = TEAM[team]
     see = -1 if team == "blue" else 1
     for turn, xs in ((0.0, (-1.30, 1.30)), (see * math.pi / 2, (-1.05, 0.0, 1.05))):
@@ -405,9 +463,11 @@ def fort(team):
         for b in more:
             b.data.transform(spin)
         parts += more
-    # snow at the foot
-    for x, y, r in ((-1.45, -half * 1.02, 0.55), (1.5, -half * 1.03, 0.5)):
-        parts.append(dye(blob("foot", (r, r * 0.75, r * 0.5), (x, y, 0), look(SNOW), around=10, rings=6), snow_shade(0.0, 0.35)))
+    return parts
+
+
+def in_place(parts, team):
+    """From the middle of the arena, looking to -Y, to the place of the fort."""
     side = -1 if team == "blue" else 1
     for o in parts:
         dye(o)
@@ -483,12 +543,12 @@ def pile(x, z, r, count, around=7, rings=4):
     return out
 
 
-def gate(side):
+def gate(side, sweet=False):
     """Two posts with a rope in the gap of the front wall."""
     a, b = (edge(along(-side * GATE[k]) + (0.38 if (k == 1) == (side < 0) else -0.38), 0.6) for k in (0, 1))
     parts = []
     for p in (a, b):
-        o = turned([(0.215, -0.1), (0.20, 0.5), (0.19, 1.22), (0.17, 1.26)], p, WOOD, around=9)
+        o = candy([p, (p[0], p[1], 1.26)], 0.205) if sweet else turned([(0.215, -0.1), (0.20, 0.5), (0.19, 1.22), (0.17, 1.26)], p, WOOD, around=9)
         parts.append(dye(o, lambda q, n, c: mix(mix(c, WOOD_DARK, 0.5 * (1 - q.z / 1.2)), WOOD_LIGHT, 0.35 * (math.sin(9 * math.atan2(n.y, n.x)) > 0))))
         parts.append(dye(blob("cap", (0.25, 0.25, 0.15), (p[0], p[1], 1.30), look(SNOW), around=10, rings=6), snow_shade(1.18, 1.36)))
         parts.append(dye(blob("foot", (0.42, 0.36, 0.15), (p[0], p[1], 0.0), look(SNOW), around=10, rings=4), snow_shade(0, 0.12)))
@@ -504,6 +564,35 @@ def gate(side):
     return parts + [o]
 
 
+def candy(points, radius, turns=2.6, around=10, colors=("#fdf6f2", "#e23b44"), rows=None, wide=2):
+    """A cane with red and white stripes that wind round it."""
+    pts = [np.array(q, float) for q in points]
+    along_ = np.concatenate([[0.0], np.cumsum([np.linalg.norm(b - a) for a, b in zip(pts, pts[1:])])])
+    rows = rows or max(3, round(along_[-1] / (radius * 1.1)))
+    at = [np.array([np.interp(t, along_, [q[k] for q in pts]) for k in range(3)]) for t in np.linspace(0, along_[-1], rows + 1)]
+    v, f = [], []
+    for i, p in enumerate(at):
+        d = at[min(i + 1, rows)] - at[max(i - 1, 0)]
+        d /= np.linalg.norm(d)
+        side = np.cross(d, (0, 1.0, 0.02))
+        side /= np.linalg.norm(side)
+        top = np.cross(side, d)
+        for k in range(around):
+            a = TAU * (k + i) / around  # one step further in every row: the faces run round like the stripes
+            v.append(tuple(p + (side * math.cos(a) + top * math.sin(a)) * radius))
+    for i in range(rows):
+        for k in range(around):
+            m = (k + 1) % around
+            f.append([i * around + k, i * around + m, (i + 1) * around + m, (i + 1) * around + k])
+    f += [list(range(around)), [rows * around + k for k in range(around)][::-1]]
+    f = shapes._outwards(v, f)
+    o = mesh_of("candy", v, f, look(colors[0], "shine"))
+    o.data.materials.append(look(colors[1], "shine"))
+    for n, p in enumerate(o.data.polygons):
+        p.material_index = int(n < rows * around and n % around // wide % 2)
+    return dye(o, lambda p, n, c: mix(c, "#7a3a5a", 0.18 * max(0.0, 0.2 - n.z)))
+
+
 def outer():
     """Soft heaps and a few lumps outside."""
     out = []
@@ -513,8 +602,30 @@ def outer():
     return out
 
 
+SUN = (-0.413, -0.492, 0.766)  # where the light of scenes/battle.tscn comes from
+VIEWS = [SUN] + [(math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)) for a in np.radians((-52, -26, 0, 26, 52)) for e in np.radians((8, 30, 55, 82))]
+
+
+def trim(o):
+    """Takes away what neither the camera of the battle (it never turns, it always looks to the back) nor the sun can see."""
+    me = o.data
+    me.calc_normals_split()
+    views = np.array(VIEWS)
+    gone = [p.index for p in me.polygons if (views @ np.array(p.normal)).max() < -0.02]
+    lost = set(gone)
+    normals = [tuple(me.loops[k].normal) for p in me.polygons if p.index not in lost for k in p.loop_indices]
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.faces.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[bm.faces[k] for k in gone], context="FACES")
+    bm.to_mesh(me)
+    bm.free()
+    me.normals_split_custom_set(normals)
+    return o
+
+
 def arena_1():
-    made("Ground", ground() + hole())
+    trim(made("Ground", ground(both(PUDDLES), SMALL) + hole()))
     water()
     parts = wall() + stones() + outer()
     for side, team in ((-1, "blue"), (1, "orange")):
@@ -528,39 +639,64 @@ def arena_1():
         parts.append(heap(x, z, r, h, i))
     for p in both(PILES):
         parts += pile(*p)
-    made("Walls", parts)
+    trim(made("Walls", parts))
 
 
-def arena_file():
-    """arena_1.json. walls: boxes turned like nodes in the game (size = along its own x and z) and round ones. looks: [x, z, turn, scale, height] of the props."""
-    walls = []
-    for side, team in ((-1, "blue"), (1, "orange")):
-        k = -side
-        walls.append({"at": [k * FORT["at"][0], FORT["at"][1]], "size": [FORT["size"], FORT["size"]], "turn": k * FORT["turn"], "high": FORT["high"], "kind": "fort", "team": team})
-        for p, q in FENCES:
+def box_wall(p, q, thick, high, kind, team=None):
+    """A wall for the game from (x, z) to (x, z)."""
+    a, b = np.array(p), np.array(q)
+    d = b - a
+    turn = (math.degrees(math.atan2(-d[1], d[0])) + 90) % 180 - 90
+    out = {"at": [round(float(k), 3) for k in (a + b) / 2], "size": [round(float(np.linalg.norm(d)), 3), thick], "turn": round(turn, 2), "high": high, "kind": kind}
+    return {**out, "team": team} if team else out
+
+
+def fences_file(fences):
+    out = []
+    for k, team in ((1, "blue"), (-1, "orange")):
+        for p, q in fences:
             a, b = np.array((k * p[0], p[1])), np.array((k * q[0], q[1]))
-            m, d = (a + b) / 2, b - a
-            turn = math.degrees(math.atan2(-d[1], d[0]))
-            walls.append({"at": [round(float(m[0]), 3), round(float(m[1]), 3)], "size": [round(float(np.linalg.norm(d)) + 0.18, 3), 0.24], "turn": round((turn + 90) % 180 - 90, 2), "high": 1.1, "kind": "fence", "team": team})
-        walls.append({"at": [k * CRATE["at"][0], CRATE["at"][1]], "size": [CRATE["size"]] * 2, "turn": k * CRATE["turn"], "high": CRATE["size"], "kind": "crate"})
-    walls += [{"at": [x, z], "round": r, "high": h, "kind": "drift"} for x, z, r, h in both(DRIFTS)]
-    walls += [{"at": [x, z], "round": r, "high": 0.8, "kind": "pile"} for x, z, r, _n in both(PILES)]
-    looks = {"bush": [[x, z, (37 * i) % 360, round(r / 1.2, 3), 0.0] for i, (x, z, r) in enumerate(both(BUSHES))]}
+            d = (b - a) / np.linalg.norm(b - a) * 0.09
+            out.append(box_wall(a - d, b + d, 0.24, 1.1, "fence", team))
+    return out
+
+
+def forts_file():
+    return [{"at": [k * FORT["at"][0], FORT["at"][1]], "size": [FORT["size"]] * 2, "turn": k * FORT["turn"], "high": FORT["high"], "kind": "fort", "team": team}
+            for k, team in ((1, "blue"), (-1, "orange"))]
+
+
+def fort_flags():
     corner = FORT["size"] / 2 * 0.79
-    for team in TEAM:
-        looks["flag_" + team] = [[round(q, 3) for q in fort_spot(team, x, corner)] + [0.0, 1.0, FORT["high"] + 0.55] for x in (-corner, corner)]
+    return {"flag_" + team: [[round(q, 3) for q in fort_spot(team, x, corner)] + [0.0, 1.0, FORT["high"] + 0.55] for x in (-corner, corner)] for team in TEAM}
+
+
+def write(number, walls, bushes, puddles, spawns, looks, hole, water=()):
+    """arena_<number>.json. walls: boxes turned like nodes in the game (size = along its own x and z) and round ones; looks: [x, z, turn, scale, height]
+    of the props; water: polygons nobody walks on, bridges are the gaps between them."""
     data = {
         "edge": [[round(A * math.cos(a), 3), round(B * math.sin(a), 3)] for a in np.arange(48) * TAU / 48],
         "walls": walls,
-        "bushes": [{"at": [x, z], "round": r} for x, z, r in both(BUSHES)],
-        "puddles": [{"at": [x, z], "round": r} for x, z, r in both(PUDDLES)],
-        "hole": {"at": [0, 0], "round": HOLE},
-        "bases": {"blue": {"spawn": [list(p) for p in SPAWNS]}, "orange": {"spawn": [[-x, z] for x, z in SPAWNS]}},
+        "bushes": [{"at": [x, z], "round": r} for x, z, r in bushes],
+        "puddles": [{"at": [x, z], "round": r} for x, z, r in puddles],
+        "hole": {"at": [0, 0], "round": hole},
+        "bases": {"blue": {"spawn": [list(p) for p in spawns]}, "orange": {"spawn": [[-x, z] for x, z in spawns]}},
         "looks": looks,
     }
+    if water:
+        data["water"] = [[[round(float(x), 3), round(float(z), 3)] for x, z in q] for q in water]
     check(data)
-    with open(os.path.join(shapes.OUT, "battle/arena_1.json"), "w") as f:
+    with open(os.path.join(shapes.OUT, "battle/arena_%d.json" % number), "w") as f:
         f.write("{\n" + ",\n".join('"%s": %s' % (k, json.dumps(v)) for k, v in data.items()) + "\n}\n")
+
+
+def file_1():
+    walls = forts_file() + fences_file(FENCES)
+    walls += [{"at": [k * CRATE["at"][0], CRATE["at"][1]], "size": [CRATE["size"]] * 2, "turn": k * CRATE["turn"], "high": CRATE["size"], "kind": "crate"} for k in (1, -1)]
+    walls += [{"at": [x, z], "round": r, "high": h, "kind": "drift"} for x, z, r, h in both(DRIFTS)]
+    walls += [{"at": [x, z], "round": r, "high": 0.8, "kind": "pile"} for x, z, r, _n in both(PILES)]
+    looks = {"bush": [[x, z, (37 * i) % 360, round(r / 1.2, 3), 0.0] for i, (x, z, r) in enumerate(both(BUSHES))]}
+    write(1, walls, both(BUSHES), both(PUDDLES), SPAWNS, {**looks, **fort_flags()}, HOLE)
 
 
 def check(data):
@@ -576,12 +712,16 @@ def check(data):
                 a = math.radians(w["turn"])
                 u, v = abs(dx * math.cos(a) - dz * math.sin(a)) - w["size"][0] / 2, abs(dx * math.sin(a) + dz * math.cos(a)) - w["size"][1] / 2
                 d = min(d, math.hypot(max(u, 0), max(v, 0)) + min(max(u, v), 0))
+        for q in data.get("water", []):
+            near = min(math.dist((x, z), np.array(a) + (np.array(b) - a) * min(max(np.dot(np.array((x, z)) - a, np.array(b) - a) / max(math.dist(a, b) ** 2, 1e-9), 0), 1)) for a, b in zip(q, q[1:] + q[:1]))
+            d = min(d, -near if inside(x, z, q) else near + 0.15)
         return d
     step = 0.2
     room = {(i, j): free(i * step, j * step) for i in range(-65, 66) for j in range(-43, 44)}
 
     def reach(size):
-        todo, seen = [(0, 14)], {(0, 14)}
+        start = tuple(round(q / step) for q in data["bases"]["blue"]["spawn"][0])
+        todo, seen = [start], {start}
         while todo:
             i, j = todo.pop()
             for q in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
@@ -589,29 +729,27 @@ def check(data):
                     seen.add(q)
                     todo.append(q)
         return seen
-    small, wide = reach(0.5), reach(0.95)
+    small, wide = reach(0.5), reach(0.9)
     lost = [q for q, d in room.items() if d > 0.5 and q not in small]
     away = [q for q in small if not any(math.dist(q, w) * step < 1.6 for w in wide)]
     print("model check: %d places, %d cut off, %d only through narrow ways" % (len(small), len(lost), len(away)), [(round(i * step, 1), round(j * step, 1)) for i, j in (lost + away)[:6]])
     for team in data["bases"].values():
         for x, z in team["spawn"]:
-            assert free(x, z) > 0.6, ("spawn", x, z, free(x, z))
+            assert free(x, z) > 0.6 and (round(x / step), round(z / step)) in wide, ("spawn", x, z, free(x, z))
+    near = data["hole"]["round"] + 1.0
+    assert all((round(x / step), round(z / step)) in small for x, z in ((near, 0), (-near, 0), (0, near), (0, -near))), "the middle"
     for a in data["walls"]:
-        for b in ("at",):
-            assert any(math.dist((-a["at"][0], a["at"][1]), o["at"]) < 0.01 for o in data["walls"]), "not mirrored"
+        assert any(math.dist((-a["at"][0], a["at"][1]), o["at"]) < 0.01 for o in data["walls"]), "not mirrored"
 
 
 def main():
     names = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     os.makedirs(os.path.join(shapes.OUT, "battle"), exist_ok=True)
-    for piece in (arena_1,):
-        if names and piece.__name__ not in names:
-            continue
+    if not names or "arena_1" in names:
         reset()
-        piece()
-        export("battle/" + piece.__name__)
-        if piece is arena_1:
-            arena_file()
+        arena_1()
+        export("battle/arena_1")
+        file_1()
 
 
 if __name__ == "__main__":
