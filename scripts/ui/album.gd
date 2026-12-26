@@ -1,7 +1,8 @@
 class_name Album
 extends Screen
 ## All penguins of the game: the player's own, and the shadows of those still waiting in eggs. Tapping a penguin
-## sends it to sleep in the igloo or calls it back to the bay. The other pages: things from eggs and from the daily treasures.
+## sends it to sleep in the igloo or calls it back to the bay. The other pages: things from eggs (animals and decorations are put away and
+## taken out in the same way) and from the daily treasures.
 
 signal changed
 
@@ -12,6 +13,7 @@ var page := "penguins"
 var _grid: GridContainer
 var _count: Label
 var _scroll: ScrollContainer
+var _note: PanelContainer
 
 
 func _ready() -> void:
@@ -71,8 +73,12 @@ func _fill() -> void:
 		_grid.remove_child(card)
 	if page == "things":
 		_count.text = "%d / %d" % [Save.things.size(), Catalog.THINGS.size()]
+		var here := Save.out_things("pet") + Save.out_things("decor")
 		for id in Catalog.THINGS:
-			_grid.add_child(_find_card(id, "thing", id in Save.things, Catalog.COLORS[Catalog.THINGS[id].rarity]))
+			var card := _find_card(id, "thing", id in Save.things, Catalog.COLORS[Catalog.THINGS[id].rarity])
+			if id in Save.things and Catalog.THINGS[id].kind != "wear":
+				_mark_card(card, id in here)
+			_grid.add_child(card)
 		return
 	if page == "finds":
 		_count.text = "%d / %d" % [Save.finds.size(), Catalog.FINDS.size()]
@@ -164,6 +170,7 @@ func _find_card(thing: String, sort: String, owned: bool, color: Color) -> Butto
 	for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
 		card.add_theme_stylebox_override(state, look)
 	var picture := Hud.picture_of(load(Hud.ART % (sort + "_" + thing)), 100)
+	picture.name = "Picture"
 	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	picture.offset_left = 8
 	picture.offset_right = -8
@@ -176,13 +183,15 @@ func _find_card(thing: String, sort: String, owned: bool, color: Color) -> Butto
 	title.text = (sort + "_" + thing).to_upper() if owned else "?"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_override("font", load("res://ui/fonts/baloo2_800.ttf"))
-	title.add_theme_font_size_override("font_size", 27)
+	title.add_theme_font_size_override("font_size", 27 if tr(title.text).length() < 11 else 21)  # long names fit too
 	title.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	title.offset_top = -56
 	title.offset_bottom = -14
 	card.add_child(title)
 	card.pressed.connect(func() -> void:
-		if owned:
+		if owned and sort == "thing" and Catalog.THINGS[thing].kind != "wear":
+			_on_thing(thing)
+		elif owned:
 			Sounds.play(self, "power", -12.0, randf_range(0.9, 1.2))
 			card.scale = Vector2(1.12, 1.12)
 			card.create_tween().tween_property(card, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
@@ -196,6 +205,65 @@ func _on_card(species: String) -> void:
 	Sounds.play(self, "quack_1", -6.0, Catalog.PITCH[species])
 	changed.emit()
 	_fill.call_deferred()
+
+
+## Out in the bay or asleep, like the penguins.
+func _mark_card(card: Button, outside: bool) -> void:
+	(card.get_theme_stylebox("normal") as StyleBoxFlat).bg_color = Color("#d9f1fc") if outside else Color("#b9cfe3")
+	if outside:
+		return
+	(card.get_node("Picture") as Control).modulate = Color(0.62, 0.72, 0.92)
+	card.add_child(_zzz(Vector2(78, 4)))
+
+
+func _zzz(at: Vector2) -> Label:
+	var sleep := Label.new()
+	sleep.text = "Zzz"
+	Hud.outlined(sleep, 34)
+	sleep.position = at
+	sleep.rotation = 0.15
+	return sleep
+
+
+func _on_thing(id: String) -> void:
+	var gone := Save.toggle_thing(id)
+	var out := id in Save.out_things(Catalog.THINGS[id].kind)
+	Sounds.play(self, "power" if out else "click", -10.0, 1.2 if out else 0.8)
+	changed.emit()
+	_fill.call_deferred()
+	if gone != "":
+		_tell(id, gone)
+
+
+## The bay is full: a little note shows who came and who went to sleep for it.
+func _tell(came: String, gone: String) -> void:
+	if is_instance_valid(_note):
+		_note.queue_free()
+	var note := PanelContainer.new()
+	_note = note
+	note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var row := HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 22)
+	note.add_child(row)
+	row.add_child(Hud.picture_of(load(Hud.ART % ("thing_" + came)), 128))
+	var arrow := Hud.picture_of(load("res://assets/icons/back.svg"), 60)  # it points from the one that came to the one that went
+	arrow.flip_h = true
+	row.add_child(arrow)
+	var sleeper := Hud.picture_of(load(Hud.ART % ("thing_" + gone)), 128)
+	sleeper.modulate = Color(0.62, 0.72, 0.92)
+	sleeper.add_child(_zzz(Vector2(70, -14)))
+	row.add_child(sleeper)
+	add_child(note)
+	note.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 24)
+	note.pivot_offset = note.size / 2.0
+	note.scale = Vector2.ONE * 0.6
+	Sounds.play(self, "coo", -12.0, 0.8)
+	var show_ := note.create_tween()
+	show_.tween_property(note, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	show_.tween_interval(2.2)
+	show_.tween_property(note, "modulate:a", 0.0, 0.4)
+	show_.tween_callback(note.queue_free)
 
 
 func go_back() -> void:
