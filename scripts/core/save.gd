@@ -10,7 +10,10 @@ signal task_done(kind: String)
 const VERSION := 1
 
 var path := "user://save.json"
-var coins := 0
+var coins := 0:
+	set(value):  # whoever changes it, the plate on the screen always knows
+		coins = value
+		coins_changed.emit(value)
 ## How many times the player took care of each penguin (by species).
 var love: Dictionary[String, int] = {}
 ## Penguins the player has, in the order they came.
@@ -49,7 +52,6 @@ var sorry := false
 
 func add_coins(count: int) -> void:
 	coins += count
-	coins_changed.emit(coins)
 
 
 func add_love(species: String) -> void:

@@ -8,6 +8,7 @@ func run() -> void:
 	await wait_frames(5)
 	await _quick(current_scene)
 	await _present()
+	await _plate()
 
 
 ## Leaving the close-up while the penguin is still jumping there, and its special trick on the button with the star.
@@ -42,3 +43,29 @@ func _present() -> void:
 			change_scene_to_file(game.ENCLOSURE)
 			await wait_frames(6)
 		check(save.coins == before + (save.SORRY if eggs else 0), "a present of %d coins after %d eggs" % [save.coins - before, eggs])
+
+
+## The plate always shows the real number of coins, also just after buying an egg or a toy.
+func _plate() -> void:
+	save.coins = 0
+	save.eggs = 3
+	change_scene_to_file(game.ENCLOSURE)
+	await wait_frames(6)
+	var bay := current_scene
+	var number: Label = bay.hud._coin_bar._number
+	save.add_coins(120)
+	check(number.text == "120", "120 on the plate")
+	bay.open_egg()
+	check(save.coins == 70 and number.text == "70", "an egg bought: %s on the plate, %d in the money box" % [number.text, save.coins])
+	while not bay.egg.done:
+		if bay.egg.ready_to_tap:
+			bay.egg.tap()
+		await process_frame
+	bay.egg.finish()
+	await wait_frames(30)
+	save.coins = 1000
+	save.buy_toy("radio")
+	check(number.text == str(save.coins) and save.coins < 1000, "a toy bought: %s" % number.text)
+	save.coins = 49
+	bay.open_egg()
+	check(number.text == "49" and not bay.egg.active, "49 is too few and looks so (%s, %s)" % [number.text, bay.egg.active])
