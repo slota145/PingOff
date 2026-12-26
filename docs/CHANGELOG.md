@@ -8,6 +8,10 @@
 - **Ozdoby:** bałwan, ognisko, lampki, lodowa brama. Każda coś robi, gdy ją stukniesz.
 - Wszystkie rzeczy są w albumie.
 
+## 0.10.3 – Spokojny sen w igloo
+
+- **Możesz wysłać pingwina do igloo nawet w środku zabawy.** Gra się od tego nie wyłączy.
+
 ## 0.10.2 – Licznik monet
 
 - **Licznik monet pokazuje prawdę.** Po kupieniu jajka od razu widać, ile monet zostało.

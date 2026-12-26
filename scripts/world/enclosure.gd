@@ -25,6 +25,8 @@ var tracks: Tracks
 var minis: Array[Mini] = []
 var pets: Array[Pet] = []
 var decor: Decor
+## Penguins in the igloo that have been in the bay today.
+var _asleep: Dictionary[String, Resident] = {}
 ## The camera goes along with this penguin (out of the cannon).
 var follow: Resident
 ## Something is just arriving from the shop: no touching.
@@ -140,6 +142,16 @@ func _show_shore() -> void:
 
 
 func _add(species: String, at: Vector3) -> Resident:
+	if _asleep.has(species):
+		var back := _asleep[species]
+		_asleep.erase(species)
+		back.process_mode = Node.PROCESS_MODE_INHERIT
+		back.position = at
+		back.show()
+		back.snow = Save.snow(species)
+		Wear.dress(back, Save.worn(species))
+		residents.append(back)
+		return back
 	var who := Resident.new()
 	who.species = species
 	who.pitch = Catalog.PITCH[species]
@@ -161,6 +173,8 @@ func refresh_snow() -> void:
 		if not is_instance_valid(mini.who) or not mini.who in residents:
 			drops(mini.position + Vector3(0, 0.3, 0), 20)
 			minis.erase(mini)
+			if is_instance_valid(mini.who):
+				mini.who.mini = null
 			mini.queue_free()
 	for who in residents:
 		who.snow = Save.snow(who.species)
@@ -223,14 +237,27 @@ func resident(species: String) -> Resident:
 
 
 ## Penguins sent to the igloo disappear in a cloud of snow, invited ones come out of one.
+## Out of sight, but never deleted while the bay lives: a toy, a place or a friend may still remember it, and on a phone touching a deleted
+## penguin closes the whole game.
+func _to_igloo(who: Resident) -> void:
+	residents.erase(who)
+	who.stop()
+	who.make_wish("")
+	who.held = false
+	who.bubble.hide()
+	who.hide()
+	who.position = Vector3(0, -60, 0)
+	who.process_mode = Node.PROCESS_MODE_DISABLED
+	_asleep[who.species] = who
+
+
 func refresh_herd() -> void:
 	for who: Resident in residents.duplicate():
 		if not who.species in Save.out:
 			drops(who.position + Vector3(0, 0.6, 0), 40)
 			if who == _slide_user:
 				_slide_user = null
-			residents.erase(who)
-			who.queue_free()
+			_to_igloo(who)
 	for species in Save.out:
 		if resident(species) == null:
 			var who := _add(species, _free_place(randi() % 2))
