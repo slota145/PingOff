@@ -43,7 +43,13 @@ func _ready() -> void:
 	_grid.columns = COLUMNS
 	_grid.add_theme_constant_override("h_separation", 12)
 	_grid.add_theme_constant_override("v_separation", 12)
-	box.add_child(_grid)
+	var scroll := ScrollContainer.new()  # two rows and a bit of the third, so that it is clear that there are more
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	scroll.custom_minimum_size = Vector2(COLUMNS * 160 - 12, 540)
+	scroll.scroll_deadzone = 16
+	scroll.add_child(_grid)
+	box.add_child(scroll)
 	_fill()
 
 
@@ -62,6 +68,7 @@ func _card(species: String) -> Button:
 	var card := Button.new()
 	card.name = species
 	card.custom_minimum_size = Vector2(148, 232)
+	card.mouse_filter = Control.MOUSE_FILTER_PASS  # a finger may scroll over the cards
 	var look := StyleBoxFlat.new()
 	look.bg_color = Color("#d9f1fc") if owned and outside else Color("#b9cfe3") if owned else Color("#c9d6e2")
 	look.set_corner_radius_all(24)

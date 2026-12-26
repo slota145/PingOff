@@ -110,6 +110,12 @@ var _eye_rest: Array[Transform3D] = []
 var _happy_rest: Array[Transform3D] = []
 var _face := ""
 var _sways: Array[PenguinSway] = []
+# propellers, flames, and things held in a wing: node, how it rests, and for the last ones the wing
+var _spins: Array[Node3D] = []
+var _flames: Array[Node3D] = []
+var _holds: Array[Node3D] = []
+var _hold_rest: Array[Basis] = []
+var _spin_time := 0.0
 # the head follows the body a moment later
 var _late := Vector3.ZERO
 
@@ -150,6 +156,13 @@ func _ready() -> void:
 		_happy_rest.append(_happy[-1].transform)
 	for node: Node3D in model.find_children("Sway*", "Node3D", true, false):
 		_sways.append(PenguinSway.new(node))
+	for node: Node3D in model.find_children("Spin*", "Node3D", true, false):
+		_spins.append(node)
+	for node: Node3D in model.find_children("Flame*", "Node3D", true, false):
+		_flames.append(node)
+	for node: Node3D in model.find_children("Hold*", "Node3D", true, false):
+		_holds.append(node)
+		_hold_rest.append(node.basis)
 	for numbers: PackedFloat32Array in [_trick, _from, _c]:
 		numbers.resize(PenguinMove.Channel.COUNT)
 	_size = float(SHAPES[species]["head_z"]) / 1.2
@@ -231,7 +244,7 @@ func calm() -> void:
 	_from[PenguinMove.Channel.JAW] += beak
 	wings = 0.0
 	beak = 0.0
-	for turn: int in [PenguinMove.Channel.PITCH, PenguinMove.Channel.YAW, PenguinMove.Channel.ROLL]:
+	for turn: int in [PenguinMove.Channel.PITCH, PenguinMove.Channel.YAW, PenguinMove.Channel.ROLL, PenguinMove.Channel.SPIN]:
 		_from[turn] = wrapf(_from[turn], -PI, PI)
 	_fade_time = clampf(0.16 + 0.12 * (absf(_from[PenguinMove.Channel.PITCH]) + absf(_from[PenguinMove.Channel.YAW])), 0.16, 0.45)
 	_fade = 1.0
@@ -249,6 +262,9 @@ func _play(delta: float) -> void:
 		_move_time += delta
 		if _move.squeak >= 0.0 and before < _move.squeak and _move_time >= _move.squeak:
 			Sounds.play(self, "quack_2", -7.0, pitch * 1.45)
+		for event in _move.events:
+			if before <= event.when and _move_time > event.when:
+				_happen(event)
 		if _move_time >= _move.length:
 			_move = null
 			busy = false
@@ -261,6 +277,18 @@ func _play(delta: float) -> void:
 		var left := smoothstep(0.0, 1.0, _fade)
 		for i in _trick.size():
 			_trick[i] = lerpf(_trick[i], _from[i], left)
+
+
+func _happen(event: Dictionary) -> void:
+	if event.has("sound"):
+		Sounds.play(self, event.sound, event.volume, event.pitch)
+		return
+	var what: Dictionary = event.puff
+	var at: Vector3 = what.get("at", Vector3.ZERO)
+	if what.has("from"):
+		at = global_transform.affine_inverse() * (_parts[what.from].global_transform * at)
+	Puff.burst(self, at, what.get("amount", 12), what.get("spread", 40.0), what.get("speed", 3.0), what.get("color", Color.WHITE),
+		what.get("size", 0.05), what.get("time", 0.8), what.get("way", Vector3.UP), what.get("fall", -9.0))
 
 
 # --- walking, lying, swimming ---
@@ -430,6 +458,18 @@ func _apply(delta: float) -> void:
 		rest = _foot_rest[i]
 		_foot[i].transform = Transform3D(rest.basis * Basis(Vector3.RIGHT, _c[foot + 3]),
 			rest.origin + Vector3(side * _c[foot], _c[foot + 1] + maxf(0.0, sin(_c[foot + 3])) * 0.10, _c[foot + 2]))
+	_spin_time += delta * (1.5 + 9.0 * _waddle + 14.0 * _belly)
+	for node in _spins:
+		node.basis = Basis(Vector3.UP, _spin_time + _c[PenguinMove.Channel.SPIN])
+	for node in _flames:
+		var flicker := 0.09 * sin(_time * 11.0) + 0.06 * sin(_time * 17.3)
+		var high := maxf(0.2, 1.0 + flicker + _c[PenguinMove.Channel.FLAME])
+		node.basis = Basis.from_scale(Vector3(1.0 + 0.25 * (high - 1.0) - flicker * 0.5, high, 1.0 + 0.25 * (high - 1.0) - flicker * 0.5))
+	for i in _holds.size():
+		_holds[i].visible = _belly + _swim + _float < 0.35
+		var wing := 0 if _holds[i].get_parent() == _wing[0] else 1
+		var upright := _wing[wing].basis.inverse() * torso * _wing_rest[wing].basis * _hold_rest[i]
+		_holds[i].basis = Basis(upright.get_rotation_quaternion().slerp(_hold_rest[i].get_rotation_quaternion(), clampf(_c[PenguinMove.Channel.GRIP], 0.0, 1.0)))
 	_jaw.transform = Transform3D(Basis(Vector3.RIGHT, minf(_c[PenguinMove.Channel.JAW], 1.3) * 0.55) * _jaw_rest.basis, _jaw_rest.origin)
 	_show_face()
 

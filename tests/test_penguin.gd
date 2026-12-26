@@ -13,6 +13,11 @@ func run() -> void:
 	root.add_child(_stage)
 	var tricks: Array = (load("res://scripts/world/penguin_tricks.gd") as GDScript).get_script_constant_map()["ALL"]
 	var species: Array = (load("res://scripts/core/catalog.gd") as GDScript).get_script_constant_map()["RARITY"].keys()
+	if not OS.get_cmdline_user_args().is_empty():  # only these: godot ... -s res://tests/test_penguin.gd -- dino ninja
+		for who: String in OS.get_cmdline_user_args():
+			_every_trick(who, tricks)
+			_cut_off(who, tricks)
+		return
 	check(tricks.has("signature") and tricks.size() >= 14, "%d tricks" % tricks.size())
 	for who: String in species:
 		_every_trick(who, tricks)

@@ -14,6 +14,9 @@ enum Channel {
 	FOOT_LX, FOOT_LY, FOOT_LZ, FOOT_LP,  ## feet: outwards, up, forward, toes down
 	FOOT_RX, FOOT_RY, FOOT_RZ, FOOT_RP,
 	JAW, JOY, SHUT,  ## beak open, laughing eyes, closed eyes (above a half)
+	SPIN,  ## parts called Spin... (a propeller): the angle; use whole turns, they are not turned back
+	FLAME,  ## parts called Flame...: 1 = twice as high
+	GRIP,  ## things in a wing (Hold...): 0 = stay upright, 1 = turn with the wing
 	COUNT
 }
 enum { SMOOTH, OUT, IN, BACK, BOUNCE, ELASTIC, LINEAR }
@@ -31,12 +34,15 @@ const NAMES: Dictionary[String, Array] = {
 	"lx": [Channel.FOOT_LX], "ly": [Channel.FOOT_LY], "lz": [Channel.FOOT_LZ], "lp": [Channel.FOOT_LP],
 	"rx": [Channel.FOOT_RX], "ry": [Channel.FOOT_RY], "rz": [Channel.FOOT_RZ], "rp": [Channel.FOOT_RP],
 	"jaw": [Channel.JAW], "joy": [Channel.JOY], "shut": [Channel.SHUT],
+	"spin": [Channel.SPIN], "flame": [Channel.FLAME], "grip": [Channel.GRIP],
 }
 
 ## Length of the whole trick in seconds.
 var length := 0.0
 ## A little squeak at this moment (a sneeze); below zero = silent.
 var squeak := -1.0
+## Things that happen at a moment: {"when": seconds, "puff": {...}} or {"when": seconds, "sound": name, "volume": dB, "pitch": height}.
+var events: Array[Dictionary] = []
 
 var _now := 0.0
 var _begin := 0.0
@@ -61,6 +67,20 @@ func also(delay: float, time: float, pose: Dictionary, curve := SMOOTH) -> Pengu
 	return self
 
 
+## Drops, sparks, coins thrown some seconds after the last key pose began. what (all optional): "from" = a part of the penguin
+## ("Head", "Jaw", "WingR", "Body"; default: the ground between the feet), "at" = a place in the space of that part (in metres),
+## "color", "amount", "size", "speed", "spread" (degrees), "time", "way" (direction in the space of the penguin), "fall" (gravity, < 0 = down).
+func puff(delay: float, what: Dictionary) -> PenguinMove:
+	events.append({"when": _begin + delay, "puff": what})
+	return self
+
+
+## A sound from assets/sounds, some seconds after the last key pose began.
+func sound(delay: float, what: String, volume := -8.0, pitch := 1.0) -> PenguinMove:
+	events.append({"when": _begin + delay, "sound": what, "volume": volume, "pitch": pitch})
+	return self
+
+
 func wait(time: float) -> PenguinMove:
 	_now += time
 	length = maxf(length, _now)
@@ -72,7 +92,7 @@ func rest(time: float, curve := SMOOTH) -> PenguinMove:
 	_now = maxf(_now, length)
 	for i in _used.size():
 		var last := _end(_tracks[i])
-		var goal := snappedf(last, TAU) if _used[i] in [Channel.PITCH, Channel.YAW, Channel.ROLL] else 0.0
+		var goal := snappedf(last, TAU) if _used[i] in [Channel.PITCH, Channel.YAW, Channel.ROLL, Channel.SPIN] else 0.0
 		if not is_equal_approx(last, goal):
 			_tracks[i].append_array([_now, time, last, goal, curve])
 	_now += time

@@ -1,7 +1,8 @@
 """The common skeleton of all penguins. A species (tools/blender/species/*.py) is a dictionary, see DEFAULTS, plus functions
 that paint it and dress it. Every penguin has the same moving parts under the same names, so scripts/world/penguin.gd moves
 all of them: Body, Head, EyeL/R, HappyL/R, Jaw, WingL/R, FootL/R. Things that dangle (scarf ends, a pompom, a cape) can be
-extra parts called Sway<Something> (see Penguin.sway): the game swings them round their origin.
+extra parts called Sway<Something> (see Penguin.sway): the game swings them round their origin. More such parts: Spin...
+(a propeller), Flame... (flickers) and Hold... (a thing in a wing, stays upright), see Penguin.spin, flame and hold.
 Blender axes: Z up, the penguin looks towards -Y (+Z in Godot), its left wing is at +X. Units: metres.
 """
 import math
@@ -23,7 +24,7 @@ DEFAULTS = dict(
     beak=(0.125, 0.170, 0.075), beak_at=0.455,         # half width, length, half height; height v on the head
     beak_color="#f7a030", jaw_color="#dd7a1c",
     foot_color="#f59a2c", foot=1.0,
-    wing=0.64, wing_wide=0.140, wing_out=0.78,         # length, half width, angle from the body
+    wing=0.64, wing_wide=0.140, wing_out=0.78,         # length, half width, angle from the body; wing_out=(L, R): different
     tail_long=0.20, neck=0.92,           # the tail that grows out of the back; width of the neck / head; tail_long=0: a plain egg
     tail=0,                               # a separate spike instead
     light_arcs=False,                     # white closed eyes for penguins with a dark face
@@ -170,11 +171,32 @@ class Penguin:
 
     def sway(self, name, part, pivot, objects):
         """A dangling thing: objects are modelled round (0, 0, 0) = the pivot, a place in the space of the part."""
+        return self._loose("Sway" + name, part, pivot, objects)
+
+    def spin(self, name, part, pivot, objects):
+        """Turns round its own Z axis (the game: slowly all the time, quickly in tricks, channel "spin")."""
+        return self._loose("Spin" + name, part, pivot, objects)
+
+    def flame(self, name, part, pivot, objects):
+        """Flickers: the game stretches it up from the pivot (channel "flame")."""
+        return self._loose("Flame" + name, part, pivot, objects)
+
+    def hold(self, name, tag, at, objects):
+        """A thing held in the wing "L" (at -X, on the left of a front view) or "R": modelled round (0, 0, 0) = the place where
+        it is held, as it should look in the rest pose (upright!); at = the place in the space of the wing (hangs along -Z).
+        The game keeps it upright when the wing moves (channel "grip" = 1: it turns with the wing) and hides it when the
+        penguin swims or slides."""
+        thing = self._loose("Hold" + name, "Wing" + tag, at, objects)
+        thing.rotation_euler = self.parts["Wing" + tag].rotation_euler.to_matrix().inverted().to_euler()
+        return thing
+
+    def _loose(self, name, part, pivot, objects):
         first = objects[0]
         join(first, objects[1:])
-        first.name = "Sway" + name
+        first.name = name
         first.location = pivot
         parent(first, self.parts[part])
+        return first
 
 
 def flipper(p, s, side, tag):
@@ -196,7 +218,8 @@ def flipper(p, s, side, tag):
     top = 0.75
     place = egg_point(math.pi / 2 * side, top, *p.body_shape)
     wing.location = (place[0] - side * 0.035, 0.0, p.body_z + place[2])
-    wing.rotation_euler = (0, -s["wing_out"] * side, 0)
+    out = s["wing_out"] if isinstance(s["wing_out"], float) else s["wing_out"][0 if tag == "L" else 1]
+    wing.rotation_euler = (0, -out * side, 0)
     p.parts["Wing" + tag] = wing
     parent(wing, p.root)
 

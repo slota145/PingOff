@@ -6,6 +6,9 @@ extends RefCounted
 const ALL: Array[String] = ["hop", "flap", "spin", "wobble", "shake", "dance", "flop",
 	"stretch", "scratch", "preen", "sneeze", "slip", "wave", "admire", "signature"]
 
+## More signature tricks; each file knows some species.
+const FAMILIES: Array[String] = ["faces", "heroes", "wild", "matter", "friends"]
+
 static var _made: Dictionary[String, PenguinMove] = {}
 
 
@@ -54,7 +57,11 @@ static func _make(m: PenguinMove, what: String, species: String, shape: Dictiona
 				"ice": _pirouette(m, size)
 				"rainbow": _disco(m, size)
 				"king": _royal(m, size)
-				_: _dance(m, size)
+				_:
+					for family in FAMILIES:
+						if (load("res://scripts/world/tricks/%s.gd" % family) as GDScript).call("make", m, species, size, body):
+							return true
+					_dance(m, size)
 		_:
 			return false
 	return true
