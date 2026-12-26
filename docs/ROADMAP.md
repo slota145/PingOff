@@ -33,6 +33,7 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
 - [x] Sklep, pięć zabawek i dwa powiększenia zatoki (wersja 0.6.0)
 - [x] 22 nowe pingwiny według arkuszy autora (0.7.0, prompty 13a–13d i 14a–14d)
 - [ ] Cząsteczek i Mopsik: czekają na arkusz (prompt 14c)
+- [ ] Nowi pingwini 3: Anioł, Diablik, Rycerz, Daniel, Krzychu i propozycje Jednorożec, Wampirek, Wiking, Pszczółka (prompty 21a–21c)
 - [ ] Charaktery, więcej wspólnych wygłupów
 - [ ] Próba na telefonie: płynność przy 14 pingwinach
 
