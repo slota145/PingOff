@@ -1,5 +1,14 @@
 # Co nowego
 
+## 0.13.0 – Lodowy domek!
+
+- **Wejdź do igloo!** W środku jest domek dla Twoich pingwinów.
+- **55 mebli:** pianino, wanna z kaczką, basen z piłeczkami, kolejka i latający dywan. Stuknij każdy!
+- **Kupuj pokoje:** kuchnię, łazienkę i pokój zabaw.
+- **Urządzaj po swojemu:** przesuwaj meble i zmieniaj ściany oraz podłogi.
+- **Lista gier:** stuknij duży przycisk na dole. Trzy gry śpią jeszcze pod lodem. Jakie?
+- **Lodowe okienka** i nowe przyciski. Czerwona kropka mówi: tu jest coś nowego!
+
 ## 0.12.0 – 66 nowych rzeczy w jajkach!
 
 - **30 ubranek:** kapelusz kowboja, hełm rycerza, uszy królika, wąsy, a nawet koło-pączek!
