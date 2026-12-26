@@ -548,9 +548,7 @@ def gate(side, sweet=False):
     a, b = (edge(along(-side * GATE[k]) + (0.38 if (k == 1) == (side < 0) else -0.38), 0.6) for k in (0, 1))
     parts = []
     for p in (a, b):
-        o = turned([(0.215, -0.1), (0.20, 0.5), (0.19, 1.22), (0.17, 1.26)], p, WOOD, around=9)
-        if sweet:
-            o = candy([p, (p[0], p[1], 1.26)], 0.205)
+        o = candy([p, (p[0], p[1], 1.26)], 0.205) if sweet else turned([(0.215, -0.1), (0.20, 0.5), (0.19, 1.22), (0.17, 1.26)], p, WOOD, around=9)
         parts.append(dye(o, lambda q, n, c: mix(mix(c, WOOD_DARK, 0.5 * (1 - q.z / 1.2)), WOOD_LIGHT, 0.35 * (math.sin(9 * math.atan2(n.y, n.x)) > 0))))
         parts.append(dye(blob("cap", (0.25, 0.25, 0.15), (p[0], p[1], 1.30), look(SNOW), around=10, rings=6), snow_shade(1.18, 1.36)))
         parts.append(dye(blob("foot", (0.42, 0.36, 0.15), (p[0], p[1], 0.0), look(SNOW), around=10, rings=4), snow_shade(0, 0.12)))
