@@ -54,40 +54,42 @@ def pivoted(o, at):
 
 # --- necks ---
 
-def scarf():
-    red, yellow, seam = material("red", RED, 0.9), material("yellow", YELLOW, 0.9), material("seam", "#b5322f", 0.9)
-    around = 32
+def scarf(colors=(RED, YELLOW), around=32, stripe=2, knot_bands=(1, 1, 0, 0, 1, 1), fringe=("#b5322f", RED), long=1.0):
+    """Colours go round in stripes of `stripe` pieces; the ends begin with the first colour (the back one with the second)."""
+    dyes = [material("dye%d" % i, c, 0.9) for i, c in enumerate(colors)]
+    seams = [material("seam%d" % i, c, 0.9) for i, c in enumerate(fringe)]
+    count = len(dyes)
 
     def ring(u, v):  # v goes round the neck
         a, c = TAU * v, TAU * u
         soft = 1 + 0.05 * math.sin(3 * a + 1) + 0.04 * math.sin(5 * a)
         return on_pole(a, 0.030 + power(math.cos(c), 0.75) * 0.052 * soft, power(math.sin(c), 0.8) * 0.082 * soft + 0.004 * math.sin(4 * a))
-    o = sheet("ring", ring, 10, around, red, closed=True)
-    striped(o, [yellow], lambda f: (f.index // 10) // 2 % 2)
+    o = sheet("ring", ring, 10, around, dyes[0], closed=True)
+    striped(o, dyes[1:], lambda f: (f.index // 10) // stripe % count)
     at = 0.34  # the angle of the knot
 
     def knot(u, v):  # a loop of cloth laid over the ring
         c, s = math.cos(TAU * u), math.sin(TAU * u)
         t = math.pi * (0.10 + 0.85 * v)
         return on_pole(at + power(c, 0.6) * (0.225 + 0.03 * v), 0.030 + math.sin(t) * 0.066 + s * 0.022, 0.100 * math.cos(t) + s * 0.01)
-    k = striped(sheet("knot", knot, 10, 6, yellow, closed=True, caps=True), [red], lambda f: 1 if f.index // 10 in (2, 3) else 0)
+    k = striped(sheet("knot", knot, 10, 6, dyes[0], closed=True, caps=True), dyes[1:], lambda f: knot_bands[min(f.index // 10, 5)])
     one("Fold", [o, k])
     # two ends: the front one longer, with fringes
     pivot = on_pole(at, 0.050, -0.045)
-    for name, turn, long, out, first in (("A", at + 0.03, 0.325, 0.058, 0), ("B", at - 0.18, 0.260, 0.022, 1)):
-        rows = 8
+    for name, turn, reach, out, first in (("A", at + 0.03, 0.325 * long, 0.058, 0), ("B", at - 0.18, 0.260 * long, 0.022, 1)):
+        rows = 8 if count == 2 else 2 * count - 2
 
         def end(u, v):
             c, s = math.cos(TAU * u), math.sin(TAU * u)
             a = turn + power(c, 0.6) * (0.225 + 0.035 * v) + (0.05 if first == 0 else -0.10) * v
-            return on_pole(a, out + 0.018 * math.sin(math.pi * v) + power(s, 0.8) * 0.016, -0.030 - long * v)
-        cloth = sheet("end", end, 10, rows, red, closed=True, caps=True)
-        parts = [striped(cloth, [yellow], lambda f: 0 if len(f.vertices) > 4 else (f.index // 10 // 2 + first) % 2)]
+            return on_pole(a, out + 0.018 * math.sin(math.pi * v) + power(s, 0.8) * 0.016, -0.030 - reach * v)
+        cloth = sheet("end", end, 10, rows, dyes[0], closed=True, caps=True)
+        parts = [striped(cloth, dyes[1:], lambda f: 0 if len(f.vertices) > 4 else (f.index // 10 // 2 + first) % count)]
         for i in range(5):
             x = (i - 2) / 2
             a = turn + x * 0.205 + (0.05 if first == 0 else -0.10)
-            top = on_pole(a, out, -0.030 - long + 0.006)
-            parts.append(tube("fringe", [top, top + (0.004 * x, 0, -0.026), top + (0.010 * x, 0.002 * (i % 2), -0.052)], [0.0125, 0.014, 0.009], seam if i % 2 else red, around=5, steps=1))
+            top = on_pole(a, out, -0.030 - reach + 0.006)
+            parts.append(tube("fringe", [top, top + (0.004 * x, 0, -0.026), top + (0.010 * x, 0.002 * (i % 2), -0.052)], [0.0125, 0.014, 0.009], seams[(i + 1) % len(seams)], around=5, steps=1))
         pivoted(one("SwayEnd" + name, parts), pivot)
 
 
@@ -199,14 +201,14 @@ def pad(name, wide, high, deep, mat, at=(0, 0, 0), arch=0.62, inward=0.0, around
     return sheet(name, point, around, 6, mat, closed=True)
 
 
-def straps(color, low_color, wide=0.030):
+def straps(color, low_color, wide=0.030, lift=0.007):
     """Two straps from the back over the shoulders, down the chest and back under the wings."""
     soft, web = material("strap", color, 0.85), material("webbing", low_color, 0.85)
     parts = []
     for side in (-1, 1):
         upper = [(2.95, 0.280), (2.55, 0.340), (2.10, 0.375), (1.60, 0.385), (1.20, 0.370), (0.95, 0.330), (0.84, 0.27), (0.82, 0.195)]
         lower = [(0.82, 0.205), (0.90, 0.13), (1.12, 0.075), (1.50, 0.045), (2.00, 0.035), (2.45, 0.035), (2.72, 0.045)]
-        for line, mat, w, out, around in ((upper, soft, wide, 0.014, 5), (lower, web, wide * 0.55, 0.007, 4)):
+        for line, mat, w, out, around in ((upper, soft, wide, 0.014, 5), (lower, web, wide * 0.55, lift, 4)):
             pts = [on_pole(side * a, out, z) for a, z in line]
             fine = []
             for i in range(len(pts) - 1):
@@ -380,8 +382,15 @@ def fairy():
 
 
 THINGS = {"scarf": scarf, "bowtie": bowtie, "lei": lei, "backpack": backpack, "jetpack": jetpack, "wings": fairy}
-os.makedirs(os.path.join(OUT, "wear"), exist_ok=True)
-for thing in sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else THINGS:
-    reset()
-    THINGS[thing]()
-    export("wear/" + thing)
+
+
+def build(things):
+    os.makedirs(os.path.join(OUT, "wear"), exist_ok=True)
+    for thing in sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else things:
+        reset()
+        things[thing]()
+        export("wear/" + thing)
+
+
+if __name__ == "__main__":
+    build(THINGS)
