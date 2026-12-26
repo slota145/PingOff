@@ -380,7 +380,8 @@ Character turnaround sheet for 3D modeling, square 1:1, a clean 3x3 grid. Three 
 
 ## 22. Ikony ataków i supermocy
 
-Do każdego promptu dołącz `docs/references/battle_icons.jpg`. Niebieskie medaliony to ataki, złote to supermoce. Kolejność pod nagłówkiem
+Obrazki już są: `docs/references/battle_attacks_1–3.jpg` i `battle_powers_1–4.jpg` (22a–22g po kolei), wycina je
+`tools/ui/make_ui.py medals`. Do każdego promptu dołącz `docs/references/battle_icons.jpg`. Niebieskie medaliony to ataki, złote to supermoce. Kolejność pod nagłówkiem
 mówi, który obrazek jest czyj. Olek, Ola, Pirat, Tęczuś, Arbuzik i Bogacz mają już obrazki ataków w grze.
 
 ### 22a. Ataki 1

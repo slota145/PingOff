@@ -140,6 +140,36 @@ def battle_pictures():
     SRC, K = before
 
 
+MEDALS = {  # 4 in a row, 3 rows; "power:" from there on the golden ones
+    "attacks_1": "kaniek emperor rockhopper chick blue gentoo chubby adelie chef sleepy goofy propeller",
+    "attacks_2": "beanie hawaii firefighter diver dino bottle astronaut ninja wizard hero alchemist husky",
+    "attacks_3": "gold lava robot king ice dragon angel devil knight daniel krzychu unicorn",
+    "powers_1": "vampire viking bee power: angel devil knight daniel krzychu unicorn vampire viking bee",
+    "powers_2": "power: olek ola kaniek emperor rockhopper chick blue gentoo chubby adelie chef sleepy",
+    "powers_3": "power: goofy propeller beanie hawaii firefighter diver dino watermelon bottle pirate astronaut ninja",
+    "powers_4": "power: wizard hero alchemist husky rich ice rainbow gold lava robot king dragon",
+}
+
+
+def medals():
+    """A round picture of the attack and of the super power of every penguin, from the sheets battle_attacks_*, battle_powers_*."""
+    r, size = 190, 192
+    for sheet, words in MEDALS.items():
+        art = cv2.imread(os.path.join(ROOT, "docs/references/battle_%s.jpg" % sheet))
+        kind, i = "attack", 0
+        for word in words.split():
+            if word == "power:":
+                kind = "power"
+                continue
+            x, y = 331 + i % 4 * 446, 305 + i // 4 * 446
+            i += 1
+            part = cv2.resize(art[y - r:y + r, x - r:x + r], (size, size), interpolation=cv2.INTER_AREA)
+            ys, xs = np.mgrid[0:size, 0:size] - (size - 1) / 2
+            alpha = np.clip((187.5 / r) * size / 2 - np.hypot(xs, ys) + 0.5, 0, 1)
+            save("%s_%s" % (kind, word), np.dstack([part, (alpha * 255).astype(np.uint8)]))
+        assert i == 12, sheet
+
+
 def app_icon():
     art = cv2.imread(os.path.join(ROOT, "docs/references/icon.jpg"))
     assets = os.path.join(ROOT, "assets")
@@ -440,10 +470,11 @@ def ice():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] in (["house"], ["ice"], ["battle"]):
-        {"house": house_buttons, "ice": ice, "battle": battle_pictures}[sys.argv[1]]()
+    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"]):
+        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals}[sys.argv[1]]()
         sys.exit()
     battle_pictures()
+    medals()
     TOOLS = {"hand": (527, 850, 738, 1075), "sponge": (772, 850, 984, 1075), "brush": (1017, 850, 1229, 1075), "fish": (1261, 850, 1473, 1075)}
     for tool, box in TOOLS.items():
         save("button_" + tool, cut(box, 220))

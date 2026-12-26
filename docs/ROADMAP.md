@@ -65,7 +65,9 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
 - [x] **0.14.0 Śnieżna bitwa:** 3 na 3 na trzech arenach, tryb „Zbieraj rybki”, 17 stylów rzucania, 36 supermocy, ulepszenia, medale
   i droga pucharów, przeciwnikami steruje komputer. Później: nowe areny, hokej, „ostatni na krze”
 - [x] Próba bitwy na telefonie: autor zagrał i jest zachwycony
-- [ ] **Własny atak i supermoc każdego pingwina** (decyzja autora), po nowych pingwinach; lista w `docs/GDD.md`
+- [ ] **Własny atak i supermoc każdego pingwina** (decyzja autora), po nowych pingwinach; lista w `docs/GDD.md`.
+  Ikony gotowe: `assets/ui/attack_<gatunek>.png` i `power_<gatunek>.png` (45 supermocy, 39 ataków; Olek, Ola, Pirat, Tęczuś, Arbuzik
+  i Bogacz używają na razie `throw_*`). Supermoce mają na arenie wyglądać jak na swoich ikonach
 - [ ] **Album zdjęć:** aparat i śmieszne scenki do złapania
 
 Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, które rośnie dzięki opiece.
