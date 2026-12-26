@@ -252,3 +252,49 @@ Reference sheet for a cute 3D mobile game about penguins on a snowy island. Same
 ```text
 Reference sheet for a cute 3D mobile game about penguins on a snowy island. Same soft, rounded, toy-like 3D style as the attached picture. 10 island decorations in a clean 5 x 2 grid on a plain light blue background, each alone, 3/4 view, nothing overlapping: big gramophone, disco ball on a pole, garden gnome with a fish, wind chimes made of icicles, giant lollipop, penguin-shaped balloon, telescope on a tripod, small windmill, wooden totem with penguin faces, glowing mushroom lamps. Chunky simple shapes, few details, bright clean colors, smooth matte material, no text, no logos, no watermark.
 ```
+
+## 18a. Lodowy domek
+
+Gotowe: `docs/references/igloo_house.jpg`. **Do promptów 18b–18h dołącz ten obrazek.** Najważniejsze są 18b–18d (meble), potem 18h i pokoje.
+
+## 18b. Meble 1: sypialnia i salon
+
+```text
+Reference sheet for a cute 3D mobile game about penguins living in an ice igloo house. Same soft, rounded, toy-like 3D style, colors and proportions as the attached picture. 15 pieces of furniture in a clean 5 x 3 grid on a plain light blue background, each alone, 3/4 view from slightly above, nothing overlapping: bunk bed with a ladder, bed shaped like a boat, hammock on a wooden frame, big cushion nest, wardrobe with a scarf hanging out, armchair with a fish pattern, rocking chair, bookshelf with colorful books, old TV with an antenna, fireplace made of ice blocks with a warm fire, piano, big aquarium with small fish, round fluffy rug, floor lamp shaped like a jellyfish, grandfather clock with a penguin. Chunky simple shapes, few details, bright clean colors, smooth matte material, no text, no logos, no watermark.
+```
+
+## 18c. Meble 2: kuchnia i łazienka
+
+```text
+Reference sheet for a cute 3D mobile game about penguins living in an ice igloo house. Same soft, rounded, toy-like 3D style, colors and proportions as the attached picture. 15 pieces of furniture in a clean 5 x 3 grid on a plain light blue background, each alone, 3/4 view from slightly above, nothing overlapping: stove with a pot of soup, kitchen sink with bubbles, table with four stools, big pancake machine, popcorn machine, ice cream machine, shelf full of fish jars, toaster with fish-shaped toast, cake on a stand, shower with a curtain, small toilet with a penguin seat, washbasin with a mirror, washing machine full of colorful socks, towel rack, giant rubber duck. Chunky simple shapes, few details, bright clean colors, smooth matte material, no text, no logos, no watermark.
+```
+
+## 18d. Meble 3: pokój zabaw
+
+```text
+Reference sheet for a cute 3D mobile game about penguins living in an ice igloo house. Same soft, rounded, toy-like 3D style, colors and proportions as the attached picture. 15 pieces of furniture in a clean 5 x 3 grid on a plain light blue background, each alone, 3/4 view from slightly above, nothing overlapping: trampoline, ball pit full of colorful balls, small indoor slide, rocking horse shaped like a seal, train set on a round track, drum kit, dollhouse shaped like an igloo, tower of building blocks, toy chest, arcade machine, tent made of blankets with fairy lights, giant teddy penguin, swing hanging from a frame, easel with a painting of a fish, table football. Chunky simple shapes, few details, bright clean colors, smooth matte material, no text, no logos, no watermark.
+```
+
+## 18e. Kuchnia
+
+```text
+Cute 3D mobile game about penguins, inside of an ice igloo house. Same style, same camera, same round cutaway room with ice block walls and low front wall as the attached picture, but a different room: a cozy kitchen with a mint stove and a steaming pot, sink with bubbles, long wooden table with stools, shelves full of fish jars and colorful bowls, mint fridge, pancake machine, checkered floor, two chubby penguins cooking, one with a chef hat. Soft rounded shapes, bright cheerful colors, clean simple forms easy to model in 3D, no text, no UI, no watermark, 16:9.
+```
+
+## 18f. Łazienka
+
+```text
+Cute 3D mobile game about penguins, inside of an ice igloo house. Same style, same camera, same round cutaway room with ice block walls and low front wall as the attached picture, but a different room: a cheerful bathroom with a big bubble bath, shower with a striped curtain, washbasin with a round mirror, washing machine, towels, giant rubber duck, blue and white tiled floor with small puddles, two chubby penguins splashing in the foam. Soft rounded shapes, bright cheerful colors, clean simple forms easy to model in 3D, no text, no UI, no watermark, 16:9.
+```
+
+## 18g. Pokój zabaw
+
+```text
+Cute 3D mobile game about penguins, inside of an ice igloo house. Same style, same camera, same round cutaway room with ice block walls and low front wall as the attached picture, but a different room: a colorful playroom with a ball pit, small slide, trampoline, blanket tent with fairy lights, train set on a round track, toy chest, drum kit, soft puzzle-piece floor, garlands of little flags, two chubby penguins jumping and playing. Soft rounded shapes, bright cheerful colors, clean simple forms easy to model in 3D, no text, no UI, no watermark, 16:9.
+```
+
+## 18h. Tapety i podłogi
+
+```text
+Reference sheet for a cute 3D mobile game about penguins. Same soft, cheerful style as the attached picture. 16 square pattern samples in a clean 4 x 4 grid on a plain light blue background, flat front view, evenly lit, simple repeating patterns that can be tiled, nothing overlapping. Upper two rows, wall patterns: ice blocks, wooden planks, small fish, snowflakes, colorful stripes, night sky with stars, underwater waves with bubbles, rainbow clouds. Lower two rows, floor patterns: wooden boards, checkered tiles, blue and white tiles, soft puzzle pieces, green carpet, fluffy white carpet, smooth ice, sand with shells. Big simple shapes, few details, bright clean colors, no text, no logos, no watermark.
+```
