@@ -27,6 +27,9 @@ const OWN: Dictionary[String, Dictionary] = {
 	"astronaut": {"back": {"cloth": ["orange", "grey", "shell", "back", "dark", "ear"], "behind": 0.30}},
 	"ola": {"back": {"still": ["SwayCapeHair"], "nodes": ["SwayBowL", "SwayBowR"]}},
 	"dragon": {"back": {"nodes": ["FlameWingL", "FlameWingR"]}},
+	"vampire": {"neck": {"cloth": ["bow", "bow_fold"]}, "back": {"nodes": ["SwayCape"]}, "cape": {"cloth": ["cape", "cape_inside", "collar_red", "collar_edge"]}},
+	"viking": {"belly": {"cloth": ["belt", "belt_edge", "gold"]}, "cape": {"cloth": ["fur", "fur_dark", "fur_light"]}},
+	"bee": {"back": {"nodes": ["FlameBuzzL", "FlameBuzzR"]}},
 }
 ## What does not count as the skin, because things go under it.
 const LOOSE: Dictionary[String, Array] = {"diver": ["ring", "ring_white"]}
@@ -385,7 +388,7 @@ static func _on_body(body: Body, kind: String, p: Vector3, size: float, out: flo
 	at += Vector2(1.0, lean).normalized() * thick
 	return Transform3D(Basis(Vector3(cos(a), 0, -sin(a)), atan(-lean)), Vector3(sin(a) * at.x, at.y, cos(a) * at.x))
 ## No room at all: a beard over a bow tie, a swimming ring or a furry tail under the flames.
-const NEVER: Dictionary[String, Array] = {"wizard": ["bowtie"], "diver": ["jetpack"], "husky": ["jetpack"]}
+const NEVER: Dictionary[String, Array] = {"wizard": ["bowtie"], "diver": ["jetpack"], "husky": ["jetpack"], "viking": ["bowtie"], "vampire": ["bowtie"]}
 ## Their hood or helmet hangs over the fold: it counts as the head.
 const HOODS: Array[String] = ["dino", "astronaut"]
 

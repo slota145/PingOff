@@ -9,7 +9,7 @@ const PROPS: Dictionary[String, Array] = {
 	"king": ["iglooshield", 2.6, 0.9, 1.0],
 	"robot": ["iglooshield", 0.0, 1.0, 1.0],
 	"gold": ["iglooshield", 1.6, 0.9, 1.0],
-	"viking": ["longship", 0.0, 0.92, 0.0],
+	"viking": ["longship", 0.0, 1.1, 0.0],
 }
 
 ## The game on the big phone is won.
@@ -145,9 +145,9 @@ func _flutter(who: BattleFighter, delta: float) -> void:
 	for i in CLOUD:
 		var turn := i * 2.4 + _time * (5.0 + i % 3)
 		var tall := (i + 0.5) / CLOUD * 2.0 - 1.0
-		var wide := sqrt(1.0 - tall * tall) * (0.72 + 0.15 * sin(_time * 6.0 + i)) * (0.3 + 0.7 * smoothstep(0.0, 0.25, age)) + apart * 2.4
-		var at := Vector3(who.at.x + cos(turn) * wide, 0.8 + up * 1.5 + tall * 0.55 + apart * 1.3 + 0.1 * sin(_time * 9.0 + i * 1.7), who.at.y + sin(turn) * wide * 0.8)
-		many.set_instance_transform(i, Transform3D(BattleFlying.flap(_time + i * 0.19, way).scaled(Vector3.ONE * (1.0 + 0.25 * sin(i * 5.0)) * 1.05 * (1.0 - apart)), at))
+		var wide := sqrt(1.0 - tall * tall) * (1.0 + 0.18 * sin(_time * 6.0 + i)) * (0.3 + 0.7 * smoothstep(0.0, 0.25, age)) + apart * 2.4
+		var at := Vector3(who.at.x + cos(turn) * wide, 0.8 + up * 1.5 + tall * 0.75 + apart * 1.3 + 0.1 * sin(_time * 9.0 + i * 1.7), who.at.y + sin(turn) * wide * 0.8)
+		many.set_instance_transform(i, Transform3D(BattleFlying.flap(_time + i * 0.19, way).scaled(Vector3.ONE * (1.0 + 0.25 * sin(i * 5.0)) * 1.35 * (1.0 - apart)), at))
 
 
 func _sail(who: BattleFighter, delta: float) -> void:

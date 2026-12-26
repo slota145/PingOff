@@ -69,6 +69,9 @@ const OWN: Dictionary[String, Dictionary] = {
 	"bottle": {"head": ["cap", "hole", "cap_dark"]},
 	"alchemist": {"face": ["leather", "brass_dark", "brass", "dark_glass", "glint"], "head": ["leather", "brass_dark", "brass", "dark_glass", "glint"]},
 	"propeller": {"head": ["stripe", "cuff", "rod", "PropellerAxis"]},
+	"vampire": {"partyhat": ["tuft"], "tophat": ["tuft"], "umbrella": ["tuft"]},
+	"viking": {"head": ["steel", "steel_dark", "rivet", "horn", "horn_tip"]},
+	"bee": {"head": ["SwayFeelerL", "SwayFeelerR"]},
 }
 ## Corrections. For the face: lift, out, skin (metres), size (times), inside (the strap goes under a hood or
 ## hair, no loose ends). For the head: r (radius of what the hat rests on), up, front (metres), wide, tall, size (times), nod, roll. Inside the name of a thing: only for that one.

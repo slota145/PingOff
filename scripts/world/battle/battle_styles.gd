@@ -10,7 +10,7 @@ extends RefCounted
 ##   grow (radius at the end), bounce (times), splash (radius where it ends), leave (a puddle: radius, seconds), split (into how many),
 ##   chain (leaps to so many others), wave (metres from side to side), turn (follows, radians in a second), pierce (flies on through penguins),
 ##   heavy (through walls, takes penguins along), gain (gets faster), slow and freeze (seconds), dizzy (seconds of staggering about),
-##   fetch (a heart flies home and heals so much), smash (snowballs of the others break on it)
+##   fetch (a heart flies home and heals so much), smash (snowballs of the others break on it), over (flies over the walls)
 
 const ALL: Dictionary[String, Dictionary] = {
 	"ball": {"snow": 8.0, "speed": 4.1, "load": 1.1, "pause": 0.28, "range": 8.8, "aim": "line",
@@ -48,12 +48,12 @@ const ALL: Dictionary[String, Dictionary] = {
 	"mop": {"snow": 8.0, "speed": 4.1, "load": 2.1, "pause": 0.40, "range": 4.6, "aim": "cone",
 		"throw": [{"do": "sweep", "radius": 2.4, "angle": 1.1, "damage": 1.25, "push": 5.0},
 			{"do": "shots", "count": 3, "spread": 0.7, "shot": {"look": "suds", "fly": 10.0, "size": 0.24, "damage": 0.75, "from": 1.2}}]},
-	"bat": {"snow": 8.0, "speed": 4.2, "load": 1.7, "pause": 0.40, "range": 7.6, "aim": "fan",
-		"throw": [{"do": "shots", "count": 3, "spread": 0.55, "shot": {"look": "bat", "fly": 7.6, "size": 0.24, "damage": 0.7, "wave": 0.35, "turn": 1.3, "fetch": 0.25}}]},
+	"bat": {"snow": 8.0, "speed": 4.2, "load": 1.85, "pause": 0.40, "range": 7.6, "aim": "fan",
+		"throw": [{"do": "shots", "count": 3, "spread": 0.55, "shot": {"look": "bat", "fly": 7.6, "size": 0.24, "damage": 0.62, "wave": 0.35, "turn": 1.3, "fetch": 0.25}}]},
 	"disc": {"snow": 9.0, "speed": 3.8, "load": 2.3, "pause": 0.55, "range": 8.6, "aim": "line",
 		"throw": [{"do": "shots", "shot": {"look": "disc", "fly": 9.0, "size": 0.5, "damage": 2.0, "push": 7.0, "pierce": true, "smash": true}}]},
-	"honey": {"snow": 8.0, "speed": 4.2, "load": 1.6, "pause": 0.38, "range": 8.0, "aim": "line",
-		"throw": [{"do": "shots", "shot": {"look": "honey", "fly": 11.0, "size": 0.27, "damage": 1.75, "slow": 1.2, "leave": {"radius": 1.15, "seconds": 3.0, "damage": 0.15, "stick": 0.8, "look": "honey"}}}]},
+	"honey": {"snow": 8.0, "speed": 4.2, "load": 1.65, "pause": 0.38, "range": 8.0, "aim": "line",
+		"throw": [{"do": "shots", "shot": {"look": "honey", "fly": 11.0, "size": 0.27, "damage": 1.6, "slow": 1.0, "leave": {"radius": 1.15, "seconds": 2.8, "damage": 0.15, "stick": 0.8, "look": "honey"}}}]},
 }
 
 ## The star shows. need = snow to hit before the star shines. Blocks as above and:
@@ -102,9 +102,9 @@ const STARS: Dictionary[String, Dictionary] = {
 	"gold": {"need": 9.0, "blocks": [{"do": "shots", "shot": {"look": "gold", "fly": 8.0, "size": 0.7, "grow": 1.25, "damage": 2.5, "heavy": true, "roll": true, "far": 18.0}}, {"do": "shield", "radius": 3.0, "seconds": 1.5}]},
 	"rich": {"need": 9.0, "blocks": [{"do": "rain", "times": 14, "every": 0.09, "area": 2.4, "shot": {"look": "coin", "fly": 9.5, "size": 0.32, "damage": 1.0, "splash": 1.0, "fall": true}}, {"do": "magnet", "radius": 6.0}]},
 	"king": {"need": 9.0, "blocks": [{"do": "shield", "radius": 5.0, "seconds": 2.6}, {"do": "heal", "radius": 5.0, "snow": 3.0}, {"do": "shots", "times": 2, "every": 0.4, "count": 10, "ring": true, "shot": {"look": "star", "fly": 10.0, "size": 0.27, "damage": 1.5, "far": 7.0}}]},
-	"vampire": {"need": 9.0, "blocks": [{"do": "dash", "seconds": 1.7, "fly": 7.5, "damage": 0.0, "push": 0.0, "over": true, "land": {"do": "boom", "radius": 3.0, "damage": 2.0, "push": 4.0, "slow": 2.5, "dizzy": 2.5}}]},
+	"vampire": {"need": 9.0, "blocks": [{"do": "dash", "seconds": 1.7, "fly": 7.5, "damage": 0.0, "push": 0.0, "over": true, "land": {"do": "boom", "radius": 3.0, "damage": 1.75, "push": 4.0, "slow": 2.0, "dizzy": 2.5}}]},
 	"viking": {"need": 9.0, "blocks": [{"do": "dash", "seconds": 2.2, "fly": 8.5, "damage": 2.0, "push": 10.0, "wide": 1.35, "ride": true}]},
-	"bee": {"need": 9.0, "blocks": [{"do": "shots", "times": 8, "every": 0.12, "wobble": 0.9, "shot": {"look": "bee", "fly": 7.5, "size": 0.25, "damage": 0.75, "wave": 0.25, "turn": 5.0, "chain": 1, "dizzy": 1.0, "slow": 1.0, "far": 14.0}}]},
+	"bee": {"need": 9.0, "blocks": [{"do": "shots", "times": 12, "every": 0.07, "wobble": 1.1, "shot": {"look": "bee", "fly": 7.0, "size": 0.27, "damage": 0.5, "over": true, "wave": 0.25, "turn": 5.0, "chain": 1, "dizzy": 1.0, "slow": 1.0, "far": 14.0}}]},
 }
 ## Slow seconds and damage per second in a puddle of snow slush; how much slower.
 const SLOWER := 0.55

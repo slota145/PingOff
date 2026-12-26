@@ -597,7 +597,7 @@ func _fly(shot: BattleShot, delta: float) -> void:
 	if t >= 1.0:
 		_burst(shot)
 		return
-	if not shot.heavy:
+	if not shot.heavy and not (shot.spec.has("over") and not arena.outside(shot.at)):
 		var wall := arena.touched(shot.at, minf(shot.radius, 0.3) * 0.8)
 		if wall != -1:
 			if shot.bounce > 0:

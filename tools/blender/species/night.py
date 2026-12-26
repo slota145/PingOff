@@ -134,7 +134,7 @@ def viking_helmet(p):
     p.add("Head", sheet("rim", rim, 8, 36, dark, closed=True))
 
     def rivet(at, d, r=0.0165):
-        p.add("Head", blob("rivet", (r, r, r), at, light, around=7, rings=4))
+        p.add("Head", blob("rivet", (r, r, r), at, light, around=6, rings=3))
     for i in range(12):
         a = TAU * (i + 0.5) / 12
         q = hat.at(a, 0, 0.048)
@@ -151,7 +151,7 @@ def viking_helmet(p):
                 if turn == 0.0:
                     q = dome(a, e, 0.014)
                     rivet(q, unit(q - hat.start), 0.014)
-    p.add("Head", blob("knob", (0.030, 0.030, 0.026), dome(0, 1.55, 0.020), light, around=12))
+    p.add("Head", blob("knob", (0.030, 0.030, 0.026), dome(0, 1.55, 0.020), light, around=8, rings=5))
     # the guard over the nose
     start = hat.at(0, -half * 0.6, 0.044)
     low = p.at("Head", 0, 0.530, 0.026)
@@ -236,7 +236,7 @@ def viking(p):
 
     def place(a, down, out):
         return faces.skin(p, a, -down, out)
-    p.add("Body", *(fringe(place, lambda a, more=more: height(a) + more * (1 + 0.9 * max(0.0, -math.cos(a)) ** 6), long, out, teeth, mat, seed)
+    p.add("Body", *(fringe(place, lambda a, more=more: height(a) + more * (1 + 0.3 * max(0.0, -math.cos(a)) ** 6), long, out, teeth, mat, seed)
                     for seed, (more, long, out, teeth, mat) in enumerate(((0.120, 0.170, 0.070, 24, deep), (0.055, 0.165, 0.100, 23, brown), (-0.010, 0.140, 0.108, 21, light), (-0.060, 0.115, 0.080, 19, brown)))))
     viking_helmet(p)
     viking_beard(p)
@@ -249,8 +249,8 @@ def viking(p):
     at = place(0, z, 0.030)
 
     def frame(k):
-        return [at + (power(math.cos(t), 0.45) * 0.098 * k, 0.012 * math.cos(t) ** 2, power(math.sin(t), 0.45) * 0.080 * k) for t in np.linspace(0, TAU, 28, endpoint=False)]
-    p.add("Body", tube("buckle", frame(1.0), 0.0175, gold, 8, 1, 1.0, closed=True, up=(0, 1, 0)), tube("pin", [at + (-0.098, -0.012, 0), at + (0, -0.026, 0), at + (0.070, -0.012, 0)], [0.013, 0.012, 0.010], gold, 7, 3))
+        return [at + (power(math.cos(t), 0.45) * 0.098 * k, 0.012 * math.cos(t) ** 2, power(math.sin(t), 0.45) * 0.080 * k) for t in np.linspace(0, TAU, 24, endpoint=False)]
+    p.add("Body", tube("buckle", frame(1.0), 0.0175, gold, 6, 1, 1.0, closed=True, up=(0, 1, 0)), tube("pin", [at + (-0.098, -0.012, 0), at + (0, -0.026, 0), at + (0.070, -0.012, 0)], [0.013, 0.012, 0.010], gold, 6, 2))
     for a in (-0.62, -0.44, 0.40, 0.56):
         q = place(a, level(a), 0.024)
         p.add("Body", button("hole", q, unit((q[0], q[1], 0)), 0.010, 0.004, edge, 8))
