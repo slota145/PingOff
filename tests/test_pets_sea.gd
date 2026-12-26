@@ -155,6 +155,7 @@ func _egg(size: int) -> void:
 	bay.egg.start({"species": bay.residents[0].species, "rarity": 0, "new": false, "again": 1, "up": false})
 	var hides := 0
 	var longest := 0
+	var who := ""
 	for frame in 900:
 		await _look()
 		if bay.egg.ready_to_tap and frame % 9 == 0:
@@ -163,10 +164,12 @@ func _egg(size: int) -> void:
 			var pet := _pet(id)
 			return pet.position.y > -0.4 and bay.egg.blocks(pet.position) and absf(pet.position.x - bay.egg.position.x) < 1.3 and not pet.leaping())
 		hides = hides + 1 if blocked else 0
-		longest = maxi(longest, hides)
+		if hides > longest:
+			longest = hides
+			who = ", ".join(IDS.filter(func(id: String) -> bool: return bay.egg.blocks(_pet(id).position)))
 		if bay.egg.done:
 			break
-	check(longest < 75, "bay %d: nobody hides the egg (%.1f s)" % [size, longest / 30.0])
+	check(longest < 75, "bay %d: nobody hides the egg (%.1f s %s)" % [size, longest / 30.0, who])
 	bay.go_back()
 	await wait_frames(20)
 

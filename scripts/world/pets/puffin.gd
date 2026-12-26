@@ -28,6 +28,8 @@ var _hop := 0.0
 var _flap := 0.0
 var _preen := 0.0
 var _clap := 0.0
+## Whether an egg was being opened in the last frame of flying.
+var _egg_on := false
 
 
 func setup() -> void:
@@ -180,7 +182,7 @@ func _take_off(round_: bool, to := Vector3.INF, loop := false) -> void:
 		_path.add_point(points[i], -along, along)
 	_long = _path.get_baked_length()
 	_gone = 0.0
-	_pace = 1.0
+	_pace = clampf(_pace, 1.0, 3.6) if _doing == Doing.FLY else 1.0
 	_doing = Doing.FLY
 	sound("glide", -20.0, 1.7)
 	if not unseen and from.y < 0.3:
@@ -193,6 +195,10 @@ func _taken(there: Vector3) -> bool:
 
 
 func _fly(delta: float) -> void:
+	if enclosure.egg.active != _egg_on:
+		_egg_on = enclosure.egg.active
+		if _egg_on:  # no more tricks in front of the egg
+			_take_off(false, _free_place())
 	var left := _long - _gone
 	_pace = move_toward(_pace, clampf(left * 1.9, 0.7, 3.6), delta * (4.0 if left > 1.6 else 9.0))
 	_gone += _pace * delta
