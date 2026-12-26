@@ -147,6 +147,14 @@ Ustalone z autorem: jest sklep i powiększanie zagrody. Reszta to propozycje. Li
 - Każda stoi w stałym miejscu, żeby dziecko nie musiało niczego ustawiać. Pingwiny bawią się same, a stuknięcie od razu kogoś woła.
 - Widok przesuwa się palcem lub strzałkami. Zakup to małe widowisko: ląd wynurza się z morza, zabawka spada z nieba.
 
+### Kolekcja po pierwszym graniu
+
+- **Ustalone:** jajka nie drożeją i wychodzą z nich tylko pingwiny.
+- **Kłopot:** cała kolekcja z jajek (32 pingwiny) to około 54 jajka, czyli 1850 monet netto, a dobry zjazd daje około 300.
+  Młody zebrał wszystkie w 5–10 minut.
+- **Propozycje, czekają na autora:** złote wersje za powtórki (trzy takie same), pisklęta, które dorastają dzięki opiece,
+  tajni mieszkańcy miejsc na wyspie.
+
 ### Wielka wyspa (wersja 0.9.0)
 
 Ustalone z autorem: około 20 powiększeń, coraz droższych, ta lista miejsc i ich wygląd (`docs/references/island*.jpg`).
