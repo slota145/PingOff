@@ -70,7 +70,7 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   musi tam mieć swój), wielki numer w `penguin.gd`, maluchy `scripts/world/mini.gd`. Zrzut: `snow`.
 - Rzeczy z jajek: `Catalog.THINGS`, `Save.things` i `Save.dress`. Ubranka: `scripts/world/wear.gd` (`wear_head.gd`, `wear_body.gd`: jak leżą na
   każdym gatunku; nowy pingwin: sprawdź `tools/wear_sheet.gd`), zwierzaki: `scripts/world/pet.gd` i `pets/<id>.gd`, ozdoby: `scripts/world/decor.gd`. Modele:
-  `tools/blender/wear_*.py`, `pets_*.py`, `decor.py`. Obrazki: `tools/shop_pictures.gd -- things`. Zrzut: `things`.
+  `tools/blender/wear_*.py`, `pets_*.py`, `decor*.py`. Ile naraz w zatoce: limity `Catalog.THING_ROOM`, wybór gracza `Save.away_things`. Obrazki: `tools/shop_pictures.gd -- things`. Zrzut: `things`.
 - Zjazd: `scenes/slide.tscn`, `scripts/world/slide.gd` (jazda), `slide_track.gd` (trasa bez końca, rośnie w `follow(s)`: s = metry w dół, u = w bok, poziomy w `KINDS`), `scripts/ui/slide_hud.gd`,
   rekwizyty `tools/blender/slide.py`.
 - Moce na zjeździe: `Catalog.POWERS`, `slide.gd` (część „powers”), podwodny świat `slide_deep.gd`, kupowanie w `shop.gd` (strona `slide`).

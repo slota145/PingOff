@@ -54,7 +54,7 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
 - [ ] Próba na telefonie: czy tempo zbierania jest dobre, płynność z wieloma maluchami
 - [x] **0.11.0 Niespodzianki w jajkach:** 15 ubranek, 8 zwierzaków i 10 ozdób (prompty 16a–16c)
 - [ ] Próba na telefonie: płynność z ośmioma zwierzakami i ubranymi pingwinami
-- [ ] **0.12.0 Druga paczka do jajek:** 30 ubranek, 16 zwierzaków i 20 ozdób (prompty 17a–17f, obrazki są)
+- [x] **0.12.0 Druga paczka do jajek:** 30 ubranek, 16 zwierzaków i 20 ozdób (prompty 17a–17f, obrazki są)
 - [ ] **0.13.0 Lodowy domek:** do igloo się wchodzi (`docs/references/igloo_house.jpg`, `house_*.jpg`); pokoje, tapety i meble za
   monety, gracz sam je ustawia, a pingwiny ich używają
 - [ ] **Lista minigier** (pomysł autora): duży przycisk w lewym dolnym rogu otwiera karty ze zjazdem i bitwą, a potem z kolejnymi grami.
