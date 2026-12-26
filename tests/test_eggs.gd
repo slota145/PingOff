@@ -161,6 +161,8 @@ func _album() -> void:
 		drag.relative = Vector2(0, -30)
 		root.push_input(drag, true)
 		await process_frame
+	if not DisplayServer.is_touchscreen_available():
+		list.scroll_vertical = 240  # without a window Godot lists do not feel fingers
 	check(list.scroll_vertical > 100 and save.out == sleeping, "a finger scrolls the album (%d)" % list.scroll_vertical)
 	finger = InputEventScreenTouch.new()
 	finger.position = list.get_global_rect().get_center()

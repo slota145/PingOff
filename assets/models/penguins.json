@@ -194,5 +194,313 @@
   "back": "#38345a",
   "belly": "#f3e6cd",
   "top": 2.08
+ },
+ "adelie": {
+  "body": [
+   0.405,
+   0.46,
+   0.17
+  ],
+  "full": 0.72,
+  "head": 0.4,
+  "head_full": 0.92,
+  "head_z": 1.12,
+  "back": "#33353c",
+  "belly": "#f8f3ea",
+  "top": 1.6
+ },
+ "chef": {
+  "body": [
+   0.475,
+   0.48,
+   0.2
+  ],
+  "full": 0.76,
+  "head": 0.375,
+  "head_full": 0.92,
+  "head_z": 1.18,
+  "back": "#3a4150",
+  "belly": "#e9dccf",
+  "top": 1.8
+ },
+ "sleepy": {
+  "body": [
+   0.49,
+   0.53,
+   0.24
+  ],
+  "full": 0.76,
+  "head": 0.385,
+  "head_full": 0.92,
+  "head_z": 1.11,
+  "back": "#a59cac",
+  "belly": "#f1dfbf",
+  "top": 1.6
+ },
+ "rich": {
+  "body": [
+   0.545,
+   0.52,
+   0.22
+  ],
+  "full": 0.74,
+  "head": 0.42,
+  "head_full": 0.92,
+  "head_z": 1.24,
+  "back": "#3a3d54",
+  "belly": "#f3e0c4",
+  "top": 1.72
+ },
+ "goofy": {
+  "body": [
+   0.455,
+   0.66,
+   0.36
+  ],
+  "full": 0.9,
+  "head": 0.365,
+  "head_full": 0.92,
+  "head_z": 1.35,
+  "back": "#5a728a",
+  "belly": "#f5e6cb",
+  "top": 1.87
+ },
+ "firefighter": {
+  "body": [
+   0.475,
+   0.49,
+   0.15
+  ],
+  "full": 0.72,
+  "head": 0.425,
+  "head_full": 0.92,
+  "head_z": 1.19,
+  "back": "#363b47",
+  "belly": "#f8ecd6",
+  "top": 1.82
+ },
+ "ninja": {
+  "body": [
+   0.37,
+   0.43,
+   0.14
+  ],
+  "full": 0.8,
+  "head": 0.365,
+  "head_full": 0.92,
+  "head_z": 1.055,
+  "back": "#3b4456",
+  "belly": "#f8ecd6",
+  "top": 1.43
+ },
+ "wizard": {
+  "body": [
+   0.515,
+   0.56,
+   0.26
+  ],
+  "full": 0.8,
+  "head": 0.39,
+  "head_full": 0.92,
+  "head_z": 1.33,
+  "back": "#474b60",
+  "belly": "#f8ecd6",
+  "top": 2.03
+ },
+ "hero": {
+  "body": [
+   0.48,
+   0.54,
+   -0.12
+  ],
+  "full": 0.6,
+  "head": 0.365,
+  "head_full": 0.92,
+  "head_z": 1.335,
+  "back": "#3f455b",
+  "belly": "#f8ecd6",
+  "top": 1.7
+ },
+ "dino": {
+  "body": [
+   0.335,
+   0.345,
+   0.17
+  ],
+  "full": 0.78,
+  "head": 0.312,
+  "head_full": 0.92,
+  "head_z": 0.85,
+  "back": "#74ab55",
+  "belly": "#c3d886",
+  "top": 1.3
+ },
+ "diver": {
+  "body": [
+   0.445,
+   0.44,
+   0.2
+  ],
+  "full": 0.74,
+  "head": 0.385,
+  "head_full": 0.92,
+  "head_z": 1.07,
+  "back": "#434a5b",
+  "belly": "#f8eedb",
+  "top": 1.6
+ },
+ "dragon": {
+  "body": [
+   0.55,
+   0.56,
+   0.15
+  ],
+  "full": 0.74,
+  "head": 0.43,
+  "head_full": 0.92,
+  "head_z": 1.39,
+  "back": "#387f52",
+  "belly": "#f0cf78",
+  "top": 1.98
+ },
+ "husky": {
+  "body": [
+   0.435,
+   0.465,
+   0.16
+  ],
+  "full": 0.72,
+  "head": 0.41,
+  "head_full": 0.92,
+  "head_z": 1.115,
+  "back": "#83868c",
+  "belly": "#fbf5ec",
+  "top": 1.64
+ },
+ "gold": {
+  "body": [
+   0.415,
+   0.535,
+   0.2
+  ],
+  "full": 0.8,
+  "head": 0.365,
+  "head_full": 0.92,
+  "head_z": 1.33,
+  "back": "#e2a136",
+  "belly": "#f8dc92",
+  "top": 1.76
+ },
+ "lava": {
+  "body": [
+   0.475,
+   0.46,
+   0.16
+  ],
+  "full": 0.74,
+  "head": 0.415,
+  "head_full": 0.92,
+  "head_z": 1.13,
+  "back": "#665858",
+  "belly": "#e2561a",
+  "top": 1.86
+ },
+ "robot": {
+  "body": [
+   0.425,
+   0.375,
+   0.13
+  ],
+  "full": 0.56,
+  "head": 0.425,
+  "head_full": 0.5,
+  "head_z": 1.165,
+  "back": "#efece6",
+  "belly": "#f5ead2",
+  "top": 1.76
+ },
+ "watermelon": {
+  "body": [
+   0.56,
+   0.56,
+   0.1
+  ],
+  "full": 0.8,
+  "head": 0.47,
+  "head_full": 0.82,
+  "head_z": 1.03,
+  "back": "#83b847",
+  "belly": "#ef545a",
+  "top": 1.76
+ },
+ "bottle": {
+  "body": [
+   0.365,
+   0.47,
+   0.02
+  ],
+  "full": 0.36,
+  "head": 0.36,
+  "head_full": 0.4,
+  "head_z": 1.2,
+  "back": "#35b39c",
+  "belly": "#9ed5ec",
+  "top": 1.93
+ },
+ "olek": {
+  "body": [
+   0.315,
+   0.355,
+   0.16
+  ],
+  "full": 0.8,
+  "head": 0.35,
+  "head_full": 0.86,
+  "head_z": 0.86,
+  "back": "#33446b",
+  "belly": "#fbf0de",
+  "top": 1.26
+ },
+ "alchemist": {
+  "body": [
+   0.335,
+   0.53,
+   0.22
+  ],
+  "full": 0.86,
+  "head": 0.345,
+  "head_full": 0.92,
+  "head_z": 1.25,
+  "back": "#3a4660",
+  "belly": "#f8eedb",
+  "top": 1.66
+ },
+ "propeller": {
+  "body": [
+   0.42,
+   0.475,
+   0.24
+  ],
+  "full": 0.8,
+  "head": 0.385,
+  "head_full": 0.88,
+  "head_z": 1.09,
+  "back": "#2fa3a4",
+  "belly": "#fbf1df",
+  "top": 1.78
+ },
+ "ola": {
+  "body": [
+   0.345,
+   0.53,
+   0.26
+  ],
+  "full": 0.88,
+  "head": 0.34,
+  "head_full": 0.92,
+  "head_z": 1.26,
+  "back": "#5d6572",
+  "belly": "#fbf0de",
+  "top": 1.67
  }
 }
