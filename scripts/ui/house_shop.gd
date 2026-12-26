@@ -108,7 +108,7 @@ func _card(what: String) -> Button:
 	var affordable := not owned and Save.coins >= price
 	var card := Button.new()
 	card.name = what
-	card.custom_minimum_size = Vector2(214, 200)
+	card.custom_minimum_size = Vector2(214, 186)
 	card.pivot_offset = card.custom_minimum_size / 2.0
 	card.mouse_filter = Control.MOUSE_FILTER_PASS
 	Ice.card(card, Ice.SKY if owned else Ice.PAPER, Ice.GREEN if owned else Color.TRANSPARENT)
@@ -117,7 +117,7 @@ func _card(what: String) -> Button:
 		var look := Save.look_of(house.room)
 		var here: bool = piece and Save.furniture[what].room == house.room or not piece and look[page] == what.get_slice("_", 1)
 		var tick := Hud.picture_of(load("res://assets/icons/check.svg"), 48)
-		tick.position = Vector2(83, 142)
+		tick.position = Vector2(83, 128)
 		tick.modulate.a = 1.0 if here else 0.55
 		card.add_child(tick)
 	else:

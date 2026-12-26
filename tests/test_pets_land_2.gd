@@ -26,19 +26,23 @@ func run() -> void:
 	change_scene_to_file(game.ENCLOSURE)
 	await wait_frames(5)
 	var bay := current_scene
-	check(bay.pets.size() == 14 and bay.pets.all(func(pet: Node3D) -> bool: return pet.has_method("nook") and pet.model.get_child_count() > 0), "fourteen friends live in the bay")
+	check(bay.pets.size() == 8 and bay.pets.all(func(pet: Node3D) -> bool: return pet.has_method("nook") and pet.model.get_child_count() > 0), "eight friends live in the small bay")
 	var start := _things(bay)
 	await _live(bay, 25)
 	check(_lost == 0, "a small bay: never off the land (%d)" % _lost)
 	while save.bay < 2:
 		save.bay += 1
+		save.away_things.clear()  # there is room for more
 		bay.grow()
 		await _live(bay, 9)
 		check(not bay.building, "the bay grows (%d)" % save.bay)
+	check(bay.pets.size() == 14, "all fourteen live in the big one")
 	save.toys.assign(catalog.TOYS.keys())
 	bay.toys.refresh()
 	save.out.assign(catalog.RARITY.keys().slice(0, 14))
 	bay.refresh_herd()
+	await _live(bay, 12)  # those who stood where a toy has just been put finish what they are doing and walk away
+	_lost = 0
 	_looks = 0
 	_inside = 0
 	_quiet = 0

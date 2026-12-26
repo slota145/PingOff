@@ -100,11 +100,13 @@ func _house() -> void:
 		if not file.ends_with(".glb") or file == "room.glb":
 			continue
 		var model: Node3D = furniture.load_model(file.get_basename())
-		var hidden := model.find_child("QuiltUp", true, false) as Node3D
-		if hidden:
+		for hidden: Node3D in model.find_children("QuiltUp*", "Node3D"):
 			hidden.hide()
 		for mesh: MeshInstance3D in model.find_children("Water*", "MeshInstance3D"):
 			mesh.hide()
+		for other: String in ["Art1", "Art2"]:  # the easel shows one picture
+			if model.find_child(other, true, false):
+				(model.find_child(other, true, false) as Node3D).hide()
 		_view.add_child(model)
 		model.rotation.y = 0.55
 		var box := AABB()

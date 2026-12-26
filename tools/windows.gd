@@ -94,9 +94,12 @@ func _house(game: Node) -> void:
 	await _shot("house", 20)
 	house.hud._open_shop()
 	await _shot("house_shop", 8)
-	house.hud._window.turn_to("wall")
-	await _shot("house_shop_wall", 5)
+	for page: String in ["kitchen", "bathroom", "playroom", "wall", "floor"]:
+		house.hud._window.turn_to(page)
+		await _shot("house_shop_" + page, 5)
 	house.hud.close_window()
+	for id: String in ["sofa", "fridge", "bath", "teddy", "piano", "arcade", "tent", "cake", "clock", "aquarium"]:
+		root.get_node("Save").furniture[id] = {"room": "", "x": 0.0, "z": 0.0, "turn": 0}
 	house.furnish.start()
 	house.furnish.choose("bedside")
 	house.furnish.put_away()

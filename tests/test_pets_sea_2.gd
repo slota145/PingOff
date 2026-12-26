@@ -6,6 +6,8 @@ const NEW: Array[String] = ["starfish", "walrus", "dolphin", "jellyfish", "narwh
 const BIG: Array[String] = ["dolphin", "narwhal", "seamonster"]
 const IDS: Array[String] = ["whale", "octopus", "puffin", "turtle", "starfish", "walrus", "dolphin", "jellyfish", "narwhal", "seamonster"]
 const MINUTE := 30 * 60
+## Those that are out: in the smallest bay only eight fit.
+var ids: Array[String] = []
 
 ## Counts the errors of scripts: in the game on the phone each of them would close it.
 class Errors extends Logger:
@@ -51,7 +53,9 @@ func _open(size: int) -> void:
 	save.bay = size
 	save.out.assign(catalog.RARITY.keys().slice(0, save.room()))
 	save.toys.assign(catalog.TOYS.keys().filter(func(toy: String) -> bool: return catalog.TOYS[toy].bay <= size))
-	save.things.assign(IDS)
+	ids.assign(IDS if size > 0 else IDS.slice(2))
+	save.away_things.clear()
+	save.things.assign(ids)
 	change_scene_to_file(game.ENCLOSURE)
 	await wait_frames(4)
 	bay = current_scene
@@ -90,7 +94,7 @@ func _look() -> void:
 	frames += 1
 	var swimmers: Array[Node3D] = []
 	var near := 0
-	for id in IDS:
+	for id in ids:
 		var pet := _pet(id)
 		lost += int(not pet.position.is_finite() or pet.position.length() > 20.0 or pet.position.y > 5.0)
 		if id == "whale" or (id in BIG and not pet.outer):
@@ -116,7 +120,7 @@ func _look() -> void:
 func _live(size: int) -> void:
 	seed(21 + size)
 	await _open(size)
-	check(bay.pets.filter(func(pet: Node3D) -> bool: return pet.id in IDS).size() == 10, "bay %d: all ten are here" % size)
+	check(bay.pets.filter(func(pet: Node3D) -> bool: return pet.id in ids).size() == ids.size(), "bay %d: all are here" % size)
 	var nodes: int = bay.get_child_count()
 	var was := {}
 	var gone := {}
@@ -126,7 +130,7 @@ func _live(size: int) -> void:
 	random.seed = size
 	for frame in 3 * MINUTE:
 		if random.randf() < 0.012:
-			_pet(IDS[random.randi() % 10]).poke()
+			_pet(ids[random.randi() % ids.size()]).poke()
 		if frame == 900:
 			for id in NEW:
 				_pet(id).poke()
@@ -151,7 +155,7 @@ func _live(size: int) -> void:
 		if frame in [1000, 3000]:
 			await _egg(size)
 		await _look()
-		for id in IDS:
+		for id in ids:
 			gone[id] = gone.get(id, 0.0) + (_pet(id).position.distance_to(was[id]) if was.has(id) else 0.0)
 			was[id] = _pet(id).position
 		for id in BIG:
@@ -165,7 +169,7 @@ func _live(size: int) -> void:
 	check(hidden.values().all(func(count: int) -> bool: return count < frames * 0.25), "bay %d: nobody hides under the water for long %s of %d" % [size, hidden, frames])
 	check(most_near <= 3, "bay %d: at most two big ones near, and one on its way (%d)" % [size, most_near])
 	check(turns.size() == 3, "bay %d: the big ones take turns %s" % [size, turns])
-	check(IDS.all(func(id: String) -> bool: return gone[id] > 3.0), "bay %d: everybody moves %s" % [size, gone.values().map(func(way: float) -> int: return int(way))])
+	check(ids.all(func(id: String) -> bool: return gone[id] > 3.0), "bay %d: everybody moves %s" % [size, gone.values().map(func(way: float) -> int: return int(way))])
 	await wait_frames(200)
 	check(bay.get_child_count() < nodes + 40, "bay %d: nothing is left behind (%d, %d)" % [size, nodes, bay.get_child_count()])
 
@@ -174,7 +178,7 @@ func _egg(size: int) -> void:
 	if bay.care.who:
 		bay.go_back()
 	await wait_frames(2)
-	for id in IDS:  # they were just tapped
+	for id in ids:  # they were just tapped
 		_pet(id).poke()
 	await wait_frames(20)
 	bay.hud.set_show(true)
@@ -186,7 +190,7 @@ func _egg(size: int) -> void:
 		await _look()
 		if bay.egg.ready_to_tap and frame % 9 == 0:
 			bay.egg.tap()
-		for id in IDS:
+		for id in ids:
 			var pet := _pet(id)
 			var blocked: bool = pet.position.y > -0.4 and bay.egg.blocks(pet.position) and absf(pet.position.x - bay.egg.position.x) < 1.3 and not pet.leaping()
 			hides[id] = hides.get(id, 0) + 1 if blocked else 0
@@ -231,7 +235,7 @@ func _leave(size: int) -> void:
 	for moment: int in [1, 8, 20, 35, 60]:
 		await _open(size)
 		for i in 2:
-			for id in IDS:
+			for id in ids:
 				_pet(id).poke()
 			if moment == 20:
 				for id in BIG:
@@ -240,7 +244,7 @@ func _leave(size: int) -> void:
 		save.out.assign(["king"])
 		bay.refresh_herd()
 		await wait_frames(3)
-		for id in IDS:
+		for id in ids:
 			_pet(id).poke()
 		await wait_frames(moment / 3)
 		change_scene_to_file(game.MAIN_MENU)
