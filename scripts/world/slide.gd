@@ -1,0 +1,468 @@
+class_name Slide
+extends Node3D
+## The belly slide (docs/references/slide.jpg): the penguin slides by itself, the player leads it left and right with a finger.
+## Nobody loses here: a snowman only goes BOOM, stops the penguin for a moment and shakes a few coins out.
+
+const TOP_SPEED := 12.5
+const BOOST_SPEED := 19.0
+const LOST := 5
+const FRIENDS := 5
+const HEART := 0.45  # the height the penguin turns somersaults round
+
+## Who slid last time: comes first again.
+static var favourite := "kaniek"
+
+@onready var camera: Camera3D = %Camera
+@onready var _sun: DirectionalLight3D = %Sun
+@onready var _sea: MeshInstance3D = %Sea
+@onready var _hud: SlideHud = %Hud
+
+## choose (who slides?), run, arrive (behind the finish), card.
+var state := "choose"
+var track: SlideTrack
+var runner: Penguin
+var coins := 0
+var s := 3.0
+var u := 0.0
+var height := 0.0
+var speed := 0.0
+## Where the finger leads, metres from the middle.
+var goal := 0.0
+var _climb := 0.0
+var _flying := false
+var _boost := 0.0
+var _swerve := 0.0
+var _rig: Node3D
+var _friends: Array[Penguin] = []
+var _seats: Array[int] = []
+var _next_seat := 0
+var _next_item := 0
+var _combo := 0
+var _combo_left := 0.0
+var _cheered := 0.0
+var _time := 0.0
+var _arrived := 0.0
+var _touched := false
+var _banked := false
+var _look := Vector3.ZERO
+var _wind: AudioStreamPlayer
+var _spray: CPUParticles3D
+var _shadow: MeshInstance3D
+
+
+func _ready() -> void:
+	Game.quality_changed.connect(_on_quality_changed)
+	_on_quality_changed()
+	track = SlideTrack.new()
+	add_child(track)
+	track.build(randi())
+	_rig = Node3D.new()
+	add_child(_rig)
+	_spray = CPUParticles3D.new()
+	_spray.mesh = Puff.ball(Color("#f4fbff"), 0.075)
+	_spray.amount = 60
+	_spray.lifetime = 0.55
+	_spray.direction = Vector3(0, 0.8, 1)
+	_spray.spread = 35.0
+	_spray.initial_velocity_min = 1.5
+	_spray.initial_velocity_max = 3.6
+	_spray.scale_amount_min = 0.4
+	_spray.scale_amount_max = 1.6
+	_spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_spray.emission_box_extents = Vector3(0.38, 0.02, 0.1)
+	_spray.emitting = false
+	add_child(_spray)
+	_shadow = MeshInstance3D.new()
+	_shadow.mesh = SlideTrack._shadow_mesh(0.75)
+	add_child(_shadow)
+	_wind = Sounds.loop(self, "glide", -60.0)
+	_wind.play()
+	_hud.back_pressed.connect(go_back)
+	_hud.go_pressed.connect(start)
+	_hud.other_pressed.connect(change_runner)
+	_hud.again_pressed.connect(func() -> void: get_tree().reload_current_scene())
+	if not favourite in Save.penguins:
+		favourite = Save.penguins[0]
+	_dress(favourite)
+	_look = _camera_goal()[1]
+	camera.position = _camera_goal()[0]
+
+
+## Puts the chosen penguin on the start, and its friends in the audience.
+func _dress(species: String) -> void:
+	if runner:
+		runner.queue_free()
+	runner = _penguin(species)
+	_rig.add_child(runner)
+	runner.position.y = -HEART
+	_hud.show_runner(species, Save.penguins.size() > 1)
+	for friend in _friends:
+		friend.queue_free()
+	_friends.clear()
+	_seats.clear()
+	_next_seat = 0
+	var others := Save.penguins.filter(func(who: String) -> bool: return who != species)
+	others.shuffle()
+	for who: String in others.slice(0, FRIENDS):
+		var friend := _penguin(who)
+		add_child(friend)
+		_friends.append(friend)
+		_seats.append(-1)
+		_sit(_friends.size() - 1)
+	_move_runner(0.0)
+
+
+static func _penguin(species: String) -> Penguin:
+	var who := Penguin.new()
+	who.species = species
+	who.playful = false
+	who.pitch = Catalog.PITCH[species]
+	return who
+
+
+func change_runner(step: int) -> void:
+	if state != "choose":
+		return
+	favourite = Save.penguins[posmod(Save.penguins.find(favourite) + step, Save.penguins.size())]
+	_dress(favourite)
+	Puff.burst(self, _rig.position, 24)
+	runner.trick("hop")
+	runner.quack()
+
+
+## Off we go: a hop round, onto the belly and down.
+func start() -> void:
+	if state != "choose":
+		return
+	state = "run"
+	speed = 3.0
+	_hud.set_running(track.treasure)
+	runner.quack()
+	Sounds.play(self, "jump", -8.0)
+	_climb = 4.0
+	_flying = true
+	_hud.hint(true)
+
+
+func _process(delta: float) -> void:
+	delta = minf(delta, 0.05)
+	_time += delta
+	match state:
+		"run":
+			_slide(delta)
+		"arrive", "card":
+			_brake(delta)
+	_move_runner(delta)
+	_watch_friends(delta)
+	_spin_coins()
+	var view := _camera_goal()
+	var quick := 1.0 - exp(-(9.0 if state == "run" and s > 14.0 else 2.6) * delta)
+	camera.position = camera.position.lerp(view[0], quick)
+	_look = _look.lerp(view[1], quick)
+	camera.look_at(_look)
+	camera.fov = lerpf(camera.fov, 74.0 if _boost > 0.0 else 58.0, 1.0 - exp(-5.0 * delta))
+	_sea.position = Vector3(0, _sea.position.y, camera.position.z - 60.0)
+	_wind.volume_db = lerpf(_wind.volume_db, -60.0 if speed < 1.0 else (-16.0 if _flying else -9.0), 1.0 - exp(-6.0 * delta))
+	_wind.pitch_scale = clampf(0.75 + speed / 40.0, 0.7, 1.3)
+
+
+# --- sliding ---
+
+func _slide(delta: float) -> void:
+	_boost = maxf(0.0, _boost - delta)
+	var wanted := BOOST_SPEED if _boost > 0.0 else lerpf(10.0, TOP_SPEED, s / track.finish)
+	speed = move_toward(speed, wanted, (22.0 if _boost > 0.0 else 9.0) * delta)
+	var arrows := Input.get_axis("ui_left", "ui_right")
+	if arrows != 0.0:
+		_touched = true
+		goal = clampf(u + arrows * 1.4, -_limit(), _limit())
+	var before := u
+	u = move_toward(u, lerpf(u, goal, 1.0 - exp(-9.0 * delta)), 8.0 * delta)
+	_swerve = lerpf(_swerve, (u - before) / maxf(delta, 0.001), 1.0 - exp(-10.0 * delta))
+	s += speed * delta
+	if _touched or s > 90.0:
+		_hud.hint(false)
+	_fly(delta)
+	_meet()
+	_combo_left -= delta
+	if _combo_left <= 0.0:
+		_combo = 0
+	_hud.set_progress(s / track.finish)
+	if s >= track.finish:
+		_finish()
+
+
+static func _limit() -> float:
+	return SlideTrack.HALF - 0.35
+
+
+## Up the ramp, off its end, and down again.
+func _fly(delta: float) -> void:
+	var ground := track.ramp_height(s, u)
+	if _flying:
+		_climb -= SlideTrack.GRAVITY * delta
+		height += _climb * delta
+		if height <= ground and _climb < 0.0:
+			_flying = false
+			height = ground
+			Puff.burst(self, _rig.position - Vector3(0, 0.3, 0), 26, 70.0, 3.2, Color("#f4fbff"), 0.09)
+			Sounds.play(self, "egg_land", -14.0, 1.4)
+			runner.eyes = "open"
+	elif ground < height - 0.25:  # the end of a ramp
+		_flying = true
+		_climb = speed * SlideTrack.launch()
+		runner.eyes = "happy"
+		runner.quack()
+		Sounds.play(self, "jump", -6.0, randf_range(0.95, 1.1))
+		var roll := create_tween()
+		var side := -1.0 if randf() < 0.5 else 1.0
+		roll.tween_method(func(t: float) -> void: _rig.set_meta("roll", t * TAU * side), 0.0, 1.0, 0.85).set_trans(Tween.TRANS_SINE)
+		_hud.shout("SLIDE_JUMP", Color("#7fe9ff"))
+	else:
+		height = lerpf(height, ground, 1.0 - exp(-25.0 * delta))
+
+
+func _meet() -> void:
+	while _next_item < track.items.size() and float(track.items[_next_item].s) < s - 3.0:
+		_next_item += 1
+	for i in range(_next_item, track.items.size()):
+		var item := track.items[i]
+		var ahead: float = float(item.s) - s
+		if ahead > 1.2:
+			break
+		if item.has("met"):
+			continue
+		var aside: float = absf(float(item.u) - u)
+		match item.kind:
+			"coin":  # generous: small fingers are not exact
+				if ahead > -1.0 and aside < 1.0 and absf(float(item.h) - height) < 1.3:
+					item["met"] = true
+					_collect(item)
+			"boost":
+				if ahead < 0.9 and ahead > -0.9 and aside < 1.35 and height < 0.4:
+					item["met"] = true
+					_boost = 1.5
+					runner.eyes = "happy"
+					Sounds.play(self, "boost", -5.0)
+					Puff.burst(self, _rig.position, 30, 60.0, 4.0, Color("#6ff5ff"), 0.07)
+					_hud.shout("SLIDE_FAST", Color("#ffe14d"))
+			"snowman":
+				if ahead < 0.7 and ahead > -0.7 and aside < 0.95 and height < 1.1:
+					item["met"] = true
+					_crash(item)
+
+
+func _collect(item: Dictionary) -> void:
+	coins += int(item.worth)
+	_combo = _combo + 1 if _combo_left > 0.0 else 0
+	_combo_left = 0.7
+	Sounds.play(self, "coin", -7.0, 1.0 + 0.06 * mini(_combo, 14))
+	var great := int(item.worth) > 1
+	if great:
+		Sounds.play(self, "success", -8.0)
+		_hud.shout("+%d" % item.worth, Color("#ffd23c"))
+	_hud.set_coins(coins)
+	var node: Node3D = item.node
+	Puff.burst(self, node.position, 14 if great else 7, 80.0, 2.6, Color("#ffd84d"), 0.05, 0.5)
+	var from := node.position
+	var jump := create_tween().set_parallel()
+	# along with the penguin, up and away
+	jump.tween_method(func(t: float) -> void: node.position = from.lerp(_rig.position + Vector3(0, 1.5, 0), t), 0.0, 1.0, 0.22)
+	jump.tween_property(node, "scale", Vector3.ONE * 0.05, 0.10).set_delay(0.14)
+	jump.chain().tween_callback(node.queue_free)
+
+
+func _crash(item: Dictionary) -> void:
+	var node: Node3D = item.node
+	Puff.burst(self, node.position + Vector3(0, 0.6, 0), 60, 75.0, 6.0, Color("#f4faff"), 0.15, 1.1)
+	Puff.burst(self, node.position + Vector3(0, 1.0, 0), 14, 60.0, 5.0, Color("#d5e8f8"), 0.26, 1.0)
+	node.queue_free()
+	_boost = 0.0
+	speed = 3.2
+	runner.quack()
+	runner.trick("wobble")
+	Sounds.play(self, "snow_boom", -2.0)
+	_hud.shout("SLIDE_BOOM", Color("#ff8a5c"), true)
+	var lost := mini(coins, LOST)
+	coins -= lost
+	_hud.set_coins(coins)
+	for i in lost:
+		var coin := MeshInstance3D.new()
+		coin.mesh = track.model("Coin")
+		add_child(coin)
+		var from := _rig.position
+		var away := Vector3((i - (lost - 1) / 2.0) * 1.3, 0, randf_range(-3.5, -1.5))
+		var fall := create_tween()
+		fall.tween_method(func(t: float) -> void:
+			coin.position = from + away * t + Vector3.UP * (sin(t * PI) * 2.4 - 0.6 * t)
+			coin.rotation.y = t * 14.0
+			coin.scale = Vector3.ONE * clampf((1.0 - t) * 4.0, 0.05, 1.0), 0.0, 1.0, 0.9)
+		fall.tween_callback(coin.queue_free)
+
+
+func _spin_coins() -> void:
+	for i in range(_next_item, track.items.size()):
+		var item := track.items[i]
+		if float(item.s) > s + 48.0:
+			break
+		if item.kind == "coin" and not item.has("met"):
+			(item.node as Node3D).rotation.y = 0.75 * sin(_time * 3.2 - float(item.s) * 0.35)  # the fish stays in sight
+
+
+# --- behind the finish ---
+
+func _finish() -> void:
+	state = "arrive"
+	_arrived = 0.0
+	_boost = 0.0
+	_hud.set_progress(1.0)
+	_hud.hint(false)
+	Sounds.play(self, "fanfare", -5.0)
+	Sounds.play(self, "cheer", -4.0)
+	Sounds.play(self, "confetti", -6.0)
+	for color: Color in [Color("#ff5f6d"), Color("#ffd23c"), Color("#5fd0ff"), Color("#8be36b")]:
+		Puff.burst(self, track.place(track.finish + 5.0, randf_range(-2.0, 2.0), 1.5), 26, 60.0, 9.0, color, 0.08, 1.8)
+	bank()
+
+
+## The coins go to the money box: also when the player leaves in the middle of the way.
+func bank() -> void:
+	if _banked:
+		return
+	_banked = true
+	_hud.hold_bank()
+	Save.add_coins(coins)
+	Save.save_game()
+
+
+func _brake(delta: float) -> void:
+	var before := _arrived
+	_arrived += delta
+	var way := 13.0
+	var time := 2.0 * way / 13.0
+	var t := clampf(_arrived / time, 0.0, 1.0)
+	s = track.finish + way * (1.0 - (1.0 - t) * (1.0 - t))
+	speed = 13.0 * (1.0 - t)
+	u = lerpf(u, 0.0, 1.0 - exp(-3.0 * delta))
+	_swerve = lerpf(_swerve, 0.0, 1.0 - exp(-6.0 * delta))
+	_fly(delta)
+	if before < time and _arrived >= time:
+		runner.eyes = "happy"
+		runner.quack()
+		runner.trick("dance")
+		for friend in _friends:
+			friend.trick(["hop", "dance", "flap"].pick_random())
+	if state == "arrive" and _arrived >= time + 1.7:
+		state = "card"
+		_hud.show_card(coins, stars(), camera.unproject_position(_rig.position + Vector3(0, 1.0, 0)))
+
+
+## One star for the ride, more for more coins.
+func stars() -> int:
+	var share := float(coins) / maxi(1, track.treasure)
+	return 3 if share >= 0.75 else 2 if share >= 0.40 else 1
+
+
+# --- everything that moves ---
+
+func _move_runner(delta: float) -> void:
+	var sliding := state == "run" and not (s < 5.0 and _climb > 0.0) or state == "arrive" and speed > 2.0
+	runner.stance = "belly" if sliding else "stand"
+	_rig.position = track.place(s, u, height + HEART)
+	var turned := PI if state != "choose" else 0.35
+	if state in ["arrive", "card"] and speed <= 2.0:
+		turned = 0.0
+	var facing := turned - track.heading(s) - (_swerve * 0.06 if sliding else 0.0)
+	var yaw := lerp_angle(_rig.get_meta("yaw", facing), facing, 1.0 - exp(-8.0 * delta))
+	_rig.set_meta("yaw", yaw)
+	var tilt := atan(track.slope(s))
+	if _flying:
+		tilt = clampf(_climb * 0.05, -0.35, 0.35)
+	elif track.ramp_height(s, u) > 0.05:
+		tilt += 0.32
+	tilt = lerpf(_rig.get_meta("tilt", 0.0), tilt if sliding else 0.0, 1.0 - exp(-12.0 * delta))
+	_rig.set_meta("tilt", tilt)
+	var roll: float = _rig.get_meta("roll", 0.0) if sliding else 0.0
+	# around the way of travel: first the roll, then up or down the hill, then the direction
+	_rig.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -tilt) * Basis(Vector3.BACK, -roll + (clampf(_swerve * 0.055, -0.4, 0.4) if sliding else 0.0))
+	if sliding:
+		runner.wings = lerpf(runner.wings, 0.95 if _flying else 0.55 + 0.12 * sin(_time * 9.0), 1.0 - exp(-8.0 * delta))
+	_shadow.visible = state != "choose"
+	_shadow.position = track.place(s, u, track.ramp_height(s, u) + 0.05)
+	_spray.emitting = sliding and not _flying and speed > 2.0
+	_spray.position = track.place(s - 0.45, u, 0.08)
+	_spray.direction = Vector3(-_swerve * 0.25, 0.8, 1).normalized()
+
+
+func _camera_goal() -> Array[Vector3]:
+	if state == "choose":
+		return [track.place(s - 4.6, 0.7, 2.0), track.place(s, 0.0, 0.85)]
+	if state in ["arrive", "card"]:
+		return [track.place(minf(s - 5.0, track.finish + 7.6), 0.0, 2.1), track.place(s, 0.0, 0.95)]
+	return [track.place(s - 4.5, u * 0.65, 2.75 + height * 0.5), track.place(s + 5.0, u * 0.5, 0.55 + height * 0.35)]
+
+
+## The audience: penguins the player has passed run ahead to the next free places.
+func _watch_friends(delta: float) -> void:
+	_cheered -= delta
+	for i in _friends.size():
+		var friend := _friends[i]
+		if _seats[i] < 0:
+			continue
+		var there: float = track.seats[_seats[i]].s
+		if there < s - 7.0:
+			_sit(i)
+			continue
+		var to := _rig.position - friend.position
+		friend.rotation.y = lerp_angle(friend.rotation.y, atan2(to.x, to.z), 1.0 - exp(-5.0 * delta))
+		if state != "choose" and there - s < 24.0:
+			friend.eyes = "happy"
+			if not friend.busy:
+				friend.trick(["hop", "flap", "hop", "dance"].pick_random())
+			if there - s < 9.0 and _cheered <= 0.0 and state == "run":
+				_cheered = 7.0
+				Sounds.play(self, "cheer", -10.0, randf_range(0.95, 1.1))
+		else:
+			friend.eyes = "open"
+
+
+func _sit(i: int) -> void:
+	# the last places, behind the finish, are for everybody: never skip past them
+	if _next_seat >= track.seats.size():
+		return
+	while track.seats.size() - _next_seat > _friends.size() and float(track.seats[_next_seat].s) < s + 12.0:
+		_next_seat += 1
+	_seats[i] = _next_seat
+	_friends[i].position = track.seat(track.seats[_next_seat])
+	_friends[i].rotation.y = 0.0
+	_next_seat += 1
+
+
+# --- the player ---
+
+## The penguin goes where the finger is.
+func _unhandled_input(event: InputEvent) -> void:
+	var at := -1.0
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+		at = (event as InputEventMouseButton).position.x
+	elif event is InputEventMouseMotion and (event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT:
+		at = (event as InputEventMouseMotion).position.x
+	if at < 0.0 or state != "run":
+		return
+	_touched = true
+	var wide := get_viewport().get_visible_rect().size.x
+	goal = clampf((at / wide - 0.5) * 2.0 / 0.62, -1.0, 1.0) * _limit()
+
+
+func go_back() -> void:
+	bank()
+	get_tree().change_scene_to_file(Game.ENCLOSURE)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		go_back()
+
+
+func _on_quality_changed() -> void:
+	_sun.shadow_enabled = Game.shadows()

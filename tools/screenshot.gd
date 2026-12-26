@@ -18,6 +18,10 @@ func _run() -> void:
 		await _eggs(out, game, args[2])
 		quit()
 		return
+	if args[2] == "slide":
+		await _slide(out, game)
+		quit()
+		return
 	if args[2] != "menu":
 		await _enclosure(out, game, args[2] == "care")
 		quit()
@@ -149,3 +153,59 @@ func _eggs(out: String, game: Node, part: String) -> void:
 			await _shot(out, "%s_%d" % [part, number], 0)
 			RenderingServer.render_loop_enabled = false
 	await _shot(out, part + "_card", 40)
+
+
+## The belly slide steered by the computer.
+func _slide(out: String, game: Node) -> void:
+	seed(4)
+	var save: Node = root.get_node("Save")
+	save.path = "user://screenshot_save_slide.json"
+	save.coins = 120
+	change_scene_to_file(game.SLIDE)
+	await process_frame
+	await process_frame
+	var ride := current_scene
+	await _shot(out, "10_slide_start", 30)
+	root.disable_3d = true  # not drawing at all would choke on the snow particles
+	ride.start()
+	var number := 0
+	var wanted := {}
+	for item: Dictionary in ride.track.items:
+		if item.kind != "coin" and not wanted.has(item.kind):
+			wanted[item.kind] = item
+	var crashed := false
+	while ride.state != "card":
+		var next: Dictionary = {}
+		for item: Dictionary in ride.track.items:
+			if item.s > ride.s + 0.5 and (item.kind == "coin" or (item.kind == "snowman" and not crashed and item.s < ride.s + 8.0)):
+				next = item
+				if item.kind == "snowman" or not crashed:
+					break
+				break
+		if not next.is_empty():
+			ride.goal = next.u
+		await process_frame
+		for kind: String in wanted.keys():
+			var close: float = {"ramp": -9.0, "boost": -1.0, "snowman": 6.0}[kind]
+			if ride.s > wanted[kind].s - close:
+				wanted.erase(kind)
+				number += 1
+				await _ride_shot(out, "10_slide_%d_%s" % [number, kind], 0)
+				if kind == "snowman":
+					ride.goal = 0.0
+		if ride.s > ride.track.finish - 9.0 and not crashed:
+			crashed = true
+			await _ride_shot(out, "10_slide_finish", 0)
+	await _ride_shot(out, "10_slide_card", 50)
+
+
+func _ride_shot(out: String, shot: String, frames: int) -> void:
+	for i in frames:
+		await process_frame
+	root.disable_3d = false
+	for i in 2:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(out.path_join(shot + ".png"))
+	root.disable_3d = true
+	print("saved %s" % shot)

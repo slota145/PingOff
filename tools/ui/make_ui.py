@@ -157,4 +157,20 @@ if __name__ == "__main__":
     part = album[y:y + face.shape[0], x:x + face.shape[1]]
     part[..., :3] = part[..., :3] * (1 - a) + face[..., :3] * a
     save("button_album", album.astype(np.uint8))
+    art = cv2.imread(os.path.join(ROOT, "build/slide_art.png"), cv2.IMREAD_UNCHANGED)  # from tools/portraits.gd too
+    x, y, w, h = cv2.boundingRect((art[..., 3] > 8).astype(np.uint8))
+    art = cv2.resize(art[y:y + h, x:x + w], (int(228), round(228 * h / w)), interpolation=cv2.INTER_AREA)
+    slide = cv2.resize(plain, None, fx=1.7, fy=1.7, interpolation=cv2.INTER_CUBIC).astype(float)
+    mid_y, mid_x = int(slide.shape[0] * 0.55), slide.shape[1] // 2
+    for k, (dy, long) in enumerate(((-34, 60), (4, 84), (42, 56))):  # wind behind the penguin
+        for colour, thick in (((107, 72, 38, 255), 13), ((255, 255, 255, 255), 6)):
+            layer = np.zeros(slide.shape, np.uint8)
+            cv2.line(layer, (slide.shape[1] - 44 - long, mid_y + dy), (slide.shape[1] - 44, mid_y + dy), colour, thick, cv2.LINE_AA)
+            m = layer[..., 3:] / 255
+            slide[..., :3] = slide[..., :3] * (1 - m) + np.array(colour[:3]) * m
+    y, x = mid_y - art.shape[0] // 2, mid_x - art.shape[1] // 2 - 8
+    a = art[..., 3:] / 255
+    part = slide[y:y + art.shape[0], x:x + art.shape[1]]
+    part[..., :3] = part[..., :3] * (1 - a) + art[..., :3] * a
+    save("button_slide", slide.astype(np.uint8))
     app_icon()

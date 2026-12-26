@@ -8,8 +8,8 @@ import wave
 import numpy as np
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/sounds")
-LOOPS = {"bay": 1.5, "scrub": 0.2, "brush": 0.2}  # seconds of cross-fade: these play round and round
-QUIET = {"bay": 0.05, "click": 0.10, "coin": 0.12}
+LOOPS = {"bay": 1.5, "scrub": 0.2, "brush": 0.2, "glide": 1.0}  # seconds of cross-fade: these play round and round
+QUIET = {"bay": 0.05, "click": 0.10, "coin": 0.12, "glide": 0.10}
 
 for name in sorted(os.listdir(sys.argv[1])):
     key = os.path.splitext(name)[0]

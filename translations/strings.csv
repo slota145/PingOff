@@ -19,6 +19,11 @@ NAME_RAINBOW,Tęczuś,Rainbow
 NAME_KING,Król,King
 EGG_NEW,NOWY!,NEW!
 EGG_HURRAY,Hura!,Hooray!
+SLIDE_GO,Jazda!,Go!
+SLIDE_AGAIN,Jeszcze raz,Again
+SLIDE_JUMP,Hop!,Hop!
+SLIDE_FAST,Turbo!,Turbo!
+SLIDE_BOOM,BUM!,BOOM!
 VERSION,Wersja %s,Version %s
 VERSION_BUILD,Wersja %s (%d),Version %s (%d)
 BACK,Wróć,Back

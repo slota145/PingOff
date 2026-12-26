@@ -39,22 +39,25 @@ Tytuł wymyślił on.
 
 ```bash
 tests/run_tests.sh                      # testy, przed każdym commitem
-tools/screenshot.sh [folder] [pl|en] [1600x720] ["menu enclosure care album egg_cosmic"]  # zrzuty -> build/screenshots; obejrzyj po zmianie wyglądu
+tools/screenshot.sh [folder] [pl|en] [1600x720] ["menu enclosure care album slide egg_cosmic"]  # zrzuty -> build/screenshots; obejrzyj po zmianie wyglądu
 tools/blender/build.sh [skrypt.py]      # modele z kodu -> assets/models/ (nie edytuj ich ręcznie)
 python3 tools/ui/make_ui.py             # przyciski i ikona wycięte z obrazków autora (docs/references/) -> assets/
 python3 tools/sounds/convert.py <wav>   # dźwięki z PixelLaba (w bibliotece autora: wyp_*) -> assets/sounds/
 tools/build.sh                          # APK i paczka aktualizacji -> build/
 ```
 
-- Pingwiny: `tools/blender/penguins.py` (słownik `SPECIES`). Każdy ma części o tych samych nazwach,
-  dlatego `scripts/world/penguin.gd` porusza wszystkimi. Menu: `scenes/main_menu.tscn`, tło `scenes/menu_bay.tscn`.
+- Pingwiny: `tools/blender/penguin_base.py` (wspólny szkielet) i `tools/blender/species/*.py` (słowniki `SPECIES`, wzór: `kaniek.py`).
+  Tylko wybrane: `tools/blender/build.sh "penguins.py kaniek king"`, porównanie z obrazkiem: `tools/turnaround.gd`.
+  Każdy ma części o tych samych nazwach, a `Sway*` (szalik, pompon, peleryna) dyndają, dlatego `scripts/world/penguin.gd` porusza wszystkimi. Menu: `scenes/main_menu.tscn`, tło `scenes/menu_bay.tscn`.
 - Zagroda: `scenes/enclosure.tscn`, `scripts/world/enclosure.gd` (plany, psoty, życzenia, nagrody), `resident.gd` (lista kroków
   pingwina), `care.gd` (opieka z bliska), `bay_map.gd` (gdzie wolno chodzić). Kształt wyspy, zjeżdżalni i mapa chodzenia
   powstają razem w `tools/blender/enclosure.py`. Rozmiary pingwinów gra czyta z
   `assets/models/penguins.json`, który zapisuje `penguins.py`.
 - Jajka: `scripts/core/catalog.gd` (rzadkości, szanse, ceny), `scripts/world/egg_show.gd` (widowisko), `tools/blender/eggs.py`.
   Wynik losuje i zapisuje `Save.buy_egg()` jeszcze przed widowiskiem. Album: `scripts/ui/album.gd`.
-- Nowy pingwin: `SPECIES` w `penguins.py`, `Catalog.RARITY` i `PITCH`, `NAME_*` w tłumaczeniach, potem `tools/portraits.gd`.
+- Zjazd: `scenes/slide.tscn`, `scripts/world/slide.gd` (jazda), `slide_track.gd` (losowa trasa: s = metry w dół, u = w bok), `scripts/ui/slide_hud.gd`,
+  rekwizyty `tools/blender/slide.py`.
+- Nowy pingwin: `SPECIES` w `tools/blender/species/`, `Catalog.RARITY` i `PITCH`, `NAME_*` w tłumaczeniach, potem `tools/portraits.gd`.
 - Ekran gry: `scripts/ui/hud.gd`. Postęp: `scripts/core/save.gd` (przy zmianie znaczenia danych podbij `VERSION`).
 
 ## Aktualizacje gry

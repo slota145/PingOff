@@ -15,157 +15,157 @@
  },
  "emperor": {
   "body": [
-   0.42,
-   0.72,
-   0.15
+   0.43,
+   0.77,
+   0.24
   ],
-  "full": 0.8,
-  "head": 0.33,
+  "full": 0.95,
+  "head": 0.295,
   "head_full": 0.92,
-  "head_z": 1.62,
-  "back": "#434959",
-  "belly": "#f8eedb",
-  "top": 1.9500000000000002
+  "head_z": 1.65,
+  "back": "#3b4250",
+  "belly": "#faefd8",
+  "top": 1.9449999999999998
  },
  "rockhopper": {
   "body": [
-   0.38,
-   0.46,
-   0.18
+   0.375,
+   0.5,
+   0.24
   ],
-  "full": 0.8,
-  "head": 0.33,
+  "full": 0.88,
+  "head": 0.305,
   "head_full": 0.92,
-  "head_z": 1.09,
-  "back": "#434959",
-  "belly": "#f8eedb",
-  "top": 1.4200000000000002
+  "head_z": 1.035,
+  "back": "#3b4250",
+  "belly": "#faefd8",
+  "top": 1.4
  },
  "chick": {
   "body": [
-   0.33,
-   0.34,
-   0.18
+   0.355,
+   0.335,
+   0.24
   ],
-  "full": 0.8,
-  "head": 0.32,
+  "full": 0.85,
+  "head": 0.335,
   "head_full": 0.92,
-  "head_z": 0.86,
-  "back": "#8d9096",
-  "belly": "#d5cdc6",
-  "top": 1.18
+  "head_z": 0.8,
+  "back": "#9b9894",
+  "belly": "#ddd2c5",
+  "top": 1.17
  },
  "gentoo": {
   "body": [
-   0.38,
-   0.58,
-   0.16
+   0.39,
+   0.63,
+   0.24
   ],
-  "full": 0.8,
-  "head": 0.31,
+  "full": 0.92,
+  "head": 0.285,
   "head_full": 0.92,
-  "head_z": 1.3,
-  "back": "#434959",
-  "belly": "#f8eedb",
-  "top": 1.61
+  "head_z": 1.33,
+  "back": "#3b4250",
+  "belly": "#faefd8",
+  "top": 1.615
  },
  "blue": {
   "body": [
-   0.36,
-   0.38,
-   0.2
+   0.365,
+   0.385,
+   0.18
   ],
-  "full": 0.8,
-  "head": 0.34,
+  "full": 0.72,
+  "head": 0.345,
   "head_full": 0.92,
-  "head_z": 0.95,
-  "back": "#3d6db5",
-  "belly": "#f8eedb",
-  "top": 1.29
+  "head_z": 0.885,
+  "back": "#41669f",
+  "belly": "#f3e8d6",
+  "top": 1.31
  },
  "chubby": {
   "body": [
-   0.56,
-   0.52,
-   0.24
+   0.585,
+   0.505,
+   0.25
   ],
-  "full": 0.8,
-  "head": 0.4,
+  "full": 0.74,
+  "head": 0.39,
   "head_full": 0.92,
-  "head_z": 1.18,
-  "back": "#6d4a55",
-  "belly": "#f8eedb",
-  "top": 1.58
+  "head_z": 1.13,
+  "back": "#6e4c57",
+  "belly": "#f0dfc2",
+  "top": 1.52
  },
  "rainbow": {
   "body": [
-   0.43,
-   0.49,
+   0.45,
+   0.435,
    0.2
   ],
-  "full": 0.8,
-  "head": 0.4,
+  "full": 0.72,
+  "head": 0.36,
   "head_full": 0.92,
-  "head_z": 1.2,
-  "back": "#f0838a",
-  "belly": "#f8eedb",
-  "top": 1.6
+  "head_z": 0.935,
+  "back": "#ec7f88",
+  "belly": "#f1e3d0",
+  "top": 1.5
  },
  "ice": {
   "body": [
-   0.42,
-   0.55,
-   0.18
+   0.4,
+   0.53,
+   0.16
   ],
-  "full": 0.8,
-  "head": 0.4,
+  "full": 0.7,
+  "head": 0.335,
   "head_full": 0.92,
-  "head_z": 1.28,
-  "back": "#7fd0dc",
-  "belly": "#eafaff",
-  "top": 1.6800000000000002
+  "head_z": 1.12,
+  "back": "#7dbcc8",
+  "belly": "#dcecf0",
+  "top": 1.68
  },
  "beanie": {
   "body": [
    0.43,
-   0.49,
-   0.2
+   0.46,
+   0.18
   ],
   "full": 0.8,
-  "head": 0.4,
+  "head": 0.405,
   "head_full": 0.92,
-  "head_z": 1.2,
+  "head_z": 1.1,
   "back": "#23788c",
   "belly": "#f8eedb",
-  "top": 1.6
+  "top": 1.82
  },
  "hawaii": {
   "body": [
-   0.41,
-   0.54,
+   0.42,
+   0.53,
    0.18
   ],
   "full": 0.8,
-  "head": 0.4,
+  "head": 0.375,
   "head_full": 0.92,
   "head_z": 1.27,
-  "back": "#434959",
+  "back": "#3f4453",
   "belly": "#f8eedb",
-  "top": 1.67
+  "top": 1.66
  },
  "pirate": {
   "body": [
-   0.48,
-   0.5,
-   0.18
+   0.49,
+   0.47,
+   0.16
   ],
   "full": 0.8,
-  "head": 0.4,
+  "head": 0.42,
   "head_full": 0.92,
-  "head_z": 1.2,
-  "back": "#434959",
+  "head_z": 1.14,
+  "back": "#404046",
   "belly": "#f8eedb",
-  "top": 1.6
+  "top": 1.76
  },
  "astronaut": {
   "body": [

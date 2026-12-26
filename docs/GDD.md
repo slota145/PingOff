@@ -95,7 +95,9 @@ Liczby są w `scripts/core/catalog.gd` i łatwo je zmienić.
 
 ## Minigierki
 
-1. **Zjazd na brzuchu:** przechylasz telefon lub przesuwasz palcem, zbierasz monety, omijasz bałwany. Robimy ją pierwszą.
+1. **Zjazd na brzuchu:** **gotowy (0.4.0).** Pingwin jedzie sam, a palec prowadzi go w lewo i w prawo.
+   Bałwan nie kończy zjazdu: robi śmieszne BUM i wytrąca najwyżej 5 monet (ustalone z autorem). Trasa jest za każdym razem inna.
+   Zjazd trwa około pół minuty i ma na trasie 60–100 monet, czyli zwykle wystarcza na jajko. Gwiazdki: 1 za sam zjazd, 2 od 40% monet, 3 od 75%.
 2. **Wędkowanie:** łapiesz ryby, omijasz stary but.
 3. **Wieża pingwinów:** układasz je jeden na drugim, aż wszystko runie.
 4. **Kręgle:** pingwin jest kulą. Kręgle też są pingwinami.

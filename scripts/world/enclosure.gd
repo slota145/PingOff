@@ -41,6 +41,7 @@ func _ready() -> void:
 	hud.tool_chosen.connect(_on_tool_chosen)
 	hud.back_pressed.connect(go_back)
 	hud.egg_pressed.connect(open_egg)
+	hud.slide_pressed.connect(open_slide)
 	hud.herd_changed.connect(refresh_herd)
 	hud.set_care(null)
 	var waves := Sounds.loop(self, "bay", -8.0)
@@ -324,6 +325,14 @@ func open_egg() -> void:
 	egg.start(prize)
 
 
+## The belly slide button.
+func open_slide() -> void:
+	if care.who != null or egg.active:
+		return
+	Save.save_game()
+	get_tree().change_scene_to_file(Game.SLIDE)
+
+
 ## Called by the show when the player has admired the new penguin.
 func egg_finished() -> void:
 	Resident.wishes_shown = true
@@ -405,32 +414,7 @@ func splash(at: Vector3) -> void:
 
 
 func drops(at: Vector3, amount: int, spread := 40.0, speed := 3.4, color := Color("#dff8ff")) -> void:
-	var burst := CPUParticles3D.new()
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.05
-	mesh.height = 0.1
-	mesh.radial_segments = 8
-	mesh.rings = 4
-	var look := StandardMaterial3D.new()
-	look.albedo_color = color
-	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mesh.material = look
-	burst.mesh = mesh
-	burst.amount = amount
-	burst.one_shot = true
-	burst.explosiveness = 0.95
-	burst.lifetime = 0.8
-	burst.direction = Vector3.UP
-	burst.spread = spread
-	burst.initial_velocity_min = speed * 0.5
-	burst.initial_velocity_max = speed
-	burst.gravity = Vector3(0, -9.0, 0)
-	burst.scale_amount_min = 0.5
-	burst.scale_amount_max = 1.3
-	burst.position = at
-	add_child(burst)
-	burst.emitting = true
-	burst.finished.connect(burst.queue_free)
+	Puff.burst(self, at, amount, spread, speed, color)
 
 
 func _on_quality_changed() -> void:

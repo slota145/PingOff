@@ -47,5 +47,23 @@ func _run() -> void:
 		picture.save_png("res://assets/ui/penguin_%s.png" % species)
 		view.remove_child(model)
 		model.queue_free()
+	# Kaniek on his belly, for the button of the slide (tools/ui/make_ui.py)
+	var slider: Node3D = (load("res://assets/models/penguin_kaniek.glb") as PackedScene).instantiate()
+	view.add_child(slider)
+	for part: String in ["EyeL", "EyeR"]:
+		(slider.find_child(part) as Node3D).hide()
+	(slider.find_child("Head") as Node3D).rotation.x = -0.95
+	(slider.find_child("Jaw") as Node3D).rotation.x = 0.4
+	(slider.find_child("WingL") as Node3D).rotate_z(-0.75)
+	(slider.find_child("WingR") as Node3D).rotate_z(0.75)
+	slider.basis = Basis(Vector3.UP, -0.75) * Basis(Vector3.RIGHT, 1.25)
+	view.size = Vector2i(800, 600)
+	camera.size = 2.0
+	camera.position = Vector3(-0.45, 1.6, 5)
+	camera.look_at(Vector3(-0.45, 0.25, 0))
+	for i in 3:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	view.get_texture().get_image().save_png("res://build/slide_art.png")
 	print("portraits: %d" % shapes.size())
 	quit()

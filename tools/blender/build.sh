@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 scripts=("$@")
-(( ${#scripts[@]} )) || scripts=(penguins.py scenery.py enclosure.py eggs.py)
+(( ${#scripts[@]} )) || scripts=(penguins.py scenery.py enclosure.py eggs.py slide.py)
 for script in "${scripts[@]}"; do
     read -r file names <<<"$script"
     # shellcheck disable=SC2086

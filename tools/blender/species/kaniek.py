@@ -11,7 +11,7 @@ def scarf(p):
     wool = material("scarf", "#d9433f", 0.9)
     fold = material("fold", "#b93333", 0.9)
     z = 0.945 - p.body_z  # between the head and the body
-    ring = [(0.335 * math.sin(a), -0.325 * math.cos(a), z + 0.02 * math.cos(2 * a) - 0.025 * math.cos(a)) for a in np.linspace(0, 2 * math.pi, 16, endpoint=False)]
+    ring = [(0.350 * math.sin(a), -0.325 * math.cos(a), z + 0.02 * math.cos(2 * a) - 0.025 * math.cos(a)) for a in np.linspace(0, 2 * math.pi, 16, endpoint=False)]
     p.add("Body", tube("scarf", ring, 0.082, wool, around=14, closed=True, wide=0.85),
           tube("fold", [(x * 1.20, y * 1.20, h - 0.012) for x, y, h in ring], 0.011, fold, around=6, closed=True))
     knot = (0.13, -0.385, z - 0.02)

@@ -8,6 +8,7 @@ import math
 
 import bpy
 import numpy as np
+from mathutils import Matrix
 
 from shapes import blob, egg_normal, egg_point, export, join, lathe, material, painted, parent, reset, rgb, sheet
 
@@ -23,7 +24,8 @@ DEFAULTS = dict(
     beak_color="#f7a030", jaw_color="#dd7a1c",
     foot_color="#f59a2c", foot=1.0,
     wing=0.64, wing_wide=0.140, wing_out=0.78,         # length, half width, angle from the body
-    tail=0.26,
+    tail_long=0.20, neck=0.92,           # the tail that grows out of the back; width of the neck / head; tail_long=0: a plain egg
+    tail=0,                               # a separate spike instead
     light_arcs=False,                     # white closed eyes for penguins with a dark face
     paint_body=None, paint_head=None,     # paint(p, a, v, spec) -> colours, see face_and_cap() and belly_and_back()
     dress=None,                           # dress(penguin): hats, clothes, feathers
@@ -74,6 +76,62 @@ def face_and_cap(p, a, v, s):
     return lay(c, "#f6a99b", oval(x, z, 0.62, -0.20, 0.17, 0.10, 0.16) * (p[..., 1] < 0) * 0.75)
 
 
+# --- the silhouette: soft shoulders instead of a thin neck, and a tail that grows out of the back ---
+
+def shaped(p, a, v):
+    """The skin of the body after shoulders and tail are pulled out of the egg (in the space of the body)."""
+    a, v = np.broadcast_arrays(np.asarray(a, float), np.asarray(v, float))
+    q = p.egg(a, v)
+    rad = np.hypot(q[..., 0], q[..., 1])
+    away = q[..., :2] / np.maximum(rad, 1e-6)[..., None]
+    # shoulders: from the widest place up to the neck, hidden in the head; less at the chin
+    low, high, wide = -0.05 * p.h, p.s["head_z"] - 0.42 * p.hr - p.body_z, p.hr * p.s["neck"]
+    top = p.h
+    u = np.clip((q[..., 2] - low) / (high - low), 0, 1)
+    start = np.linalg.norm(p.egg(math.pi / 2, math.acos(-low / p.h) / math.pi)[:2])
+    line = start + (wide - start) * (0.35 * u + 0.65 * u * u * (3 - 2 * u))
+    line = line * np.sqrt(np.clip(1 - ((q[..., 2] - high) / max(top - high, 0.01)).clip(0) ** 2, 0, 1))
+    line = line * np.hypot(away[..., 0], away[..., 1])
+    egg = np.hypot(q[..., 0], q[..., 1] / 0.92)
+    grow = np.where(q[..., 2] > low, np.maximum(line - egg, 0), 0) * (1 - np.clip(np.cos(a), 0, 1))
+    grow = grow - egg * 0.36 * np.clip(np.cos(a), 0, 1) ** 1.5 * u * u * (3 - 2 * u)  # room for the chin
+    # tail
+    off = np.abs(np.pi - np.abs(a))
+    long = p.s["tail_long"]
+    side = np.exp(-(off / 0.27) ** 2)
+    up = np.where(v > 0.235, np.clip(1 - (v - 0.235) / 0.30, 0, 1) ** 2.6, np.clip(1 - (0.235 - v) / 0.17, 0, 1) ** 0.9)
+    out = np.array(q)
+    out[..., 0] += away[..., 0] * grow
+    out[..., 1] += away[..., 1] * grow * 0.92 + long * side * up
+    return out
+
+
+def shaped_normal(p, a, v):
+    e = 0.012
+    n = np.cross(shaped(p, a + e, v) - shaped(p, a - e, v), shaped(p, a, np.minimum(v + e, 1)) - shaped(p, a, np.maximum(v - e, 0)))
+    return n / np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-9)
+
+
+def shape_body(p):
+    """Moves the points of the finished lathe, gives it smooth normals again and moves the wings to the new shoulders."""
+    mesh = p.parts["Body"].data
+    around, rings = 40, len(mesh.vertices) // 41 - 1
+    a = np.tile((np.arange(around + 1) / around - 0.5) * 2 * math.pi, rings + 1)
+    v = np.repeat(np.arange(rings + 1) / rings, around + 1)
+    mesh.vertices.foreach_set("co", shaped(p, a, v).ravel())
+    mesh.update()  # the custom normals are stored relative to the real ones
+    n = shaped_normal(p, a, v)
+    n[v == 0] = (0, 0, -1)
+    n[v == 1] = (0, 0, 1)
+    mesh.normals_split_custom_set_from_vertices(n.tolist())
+    mesh.update()
+    for side, tag in ((-1, "L"), (1, "R")):
+        wing = p.parts["Wing" + tag]
+        wing.data.transform(Matrix.Rotation(0.50 * side, 4, "Z"))  # shows a bit of the light inner side to the front
+        spot = shaped(p, math.pi / 2 * side, 0.70)
+        wing.location = (spot[0] - side * 0.045, 0.0, p.body_z + spot[2])
+
+
 class Penguin:
     """Passed to dress(): parts already built, and places on the skin."""
 
@@ -92,10 +150,18 @@ class Penguin:
     def at(self, part, a, v, out=0.0):
         """A place on the skin of "Body" or "Head", in the space of that part: a = angle from the front (+ = its left, +X),
         v = 0 (bottom) .. 1 (top), the same as in the paintings; out = metres above the skin."""
+        if part == "Body" and self.s["tail_long"]:
+            return shaped(self, a, v) + shaped_normal(self, a, v) * out
         shape = self.body_shape if part == "Body" else self.head_shape
         return egg_point(a, v, *shape) + egg_normal(a, v, *shape) * out
 
+    def egg(self, a, v):
+        """The body before shaped() pulls out the shoulders and the tail."""
+        return egg_point(a, v, *self.body_shape)
+
     def normal(self, part, a, v):
+        if part == "Body" and self.s["tail_long"]:
+            return shaped_normal(self, a, v)
         return egg_normal(a, v, *(self.body_shape if part == "Body" else self.head_shape))
 
     def add(self, part, *objects):
@@ -238,7 +304,7 @@ def build(name, species):
         parent(obj, p.root)
     back = material("back", s["back"])
     if s["tail"]:
-        at = p.at("Body", math.pi, 0.20, -0.06)
+        at = p.egg(math.pi, 0.20) - np.array((0, 0.06, 0))
         p.add("Body", blob("tail", (0.150, s["tail"], 0.105), at + np.array((0, s["tail"] * 0.30, 0.0)), back, rot=(0.10, 0, math.pi), taper=0.92, around=16))
     for side in (-1, 1):  # short legs, so that the feet hold on to the body
         p.add("Body", blob("leg", (0.090, 0.080, 0.11), (side * p.r * 0.48, -p.r * 0.20, -p.h + 0.050), material("leg", s.get("leg", s["belly"]))))
@@ -247,6 +313,8 @@ def build(name, species):
     for side, tag in ((-1, "L"), (1, "R")):
         flipper(p, s, side, tag)
         foot(p, s, side, tag)
+    if s["tail_long"]:
+        shape_body(p)
     if s["dress"]:
         s["dress"](p)
     for part in ("Body", "Head"):

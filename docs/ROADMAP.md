@@ -35,7 +35,7 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
 
 ## M4 – Pierwsza minigierka
 
-- [ ] Zjazd na brzuchu (autor potwierdził, czekamy na obrazek: prompt 12)
+- [x] Zjazd na brzuchu (wersja 0.4.0, według `docs/references/slide.jpg`)
 - [ ] Modele pingwinów według arkuszy autora (prompty 3a–3f)
 
 ## Później

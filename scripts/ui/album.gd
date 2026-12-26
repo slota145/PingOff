@@ -69,7 +69,7 @@ func _card(species: String) -> Button:
 	look.border_color = Catalog.COLORS[rarity]
 	for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
 		card.add_theme_stylebox_override(state, look)
-	var picture := Hud._picture(load(Hud.ART % ("penguin_" + species)), 100)
+	var picture := Hud.picture_of(load(Hud.ART % ("penguin_" + species)), 100)
 	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	picture.offset_left = 10
 	picture.offset_right = -10
@@ -97,12 +97,12 @@ func _card(species: String) -> Button:
 	stars.offset_top = -40
 	stars.offset_bottom = -12
 	for i in rarity + 1:
-		stars.add_child(Hud._picture(load("res://assets/icons/star.svg"), 26))
+		stars.add_child(Hud.picture_of(load("res://assets/icons/star.svg"), 26))
 	card.add_child(stars)
 	if owned and not outside:
 		var sleep := Label.new()
 		sleep.text = "Zzz"
-		Hud._outlined(sleep, 34)
+		Hud.outlined(sleep, 34)
 		sleep.position = Vector2(78, 4)
 		sleep.rotation = 0.15
 		card.add_child(sleep)

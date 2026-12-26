@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Screenshots of the game (tools/screenshot.gd) on Linux without a monitor (Xvfb + software Vulkan).
-# Usage: tools/screenshot.sh [output folder] [language pl|en] [size, e.g. 1600x720] [parts: "menu enclosure care album egg_common egg_rare egg_epic egg_legendary egg_cosmic"]
+# Usage: tools/screenshot.sh [output folder] [language pl|en] [size, e.g. 1600x720] [parts: "menu enclosure care album slide egg_common egg_rare egg_epic egg_legendary egg_cosmic"]
 set -euo pipefail
 project="$(cd "$(dirname "$0")/.." && pwd)"
 out="$(realpath -m "${1:-$project/build/screenshots}")"

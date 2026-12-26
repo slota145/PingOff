@@ -1,0 +1,28 @@
+shader_type spatial;
+// The track of the belly slide: vertex colours; where alpha is 1 it is ice with thin scratches and a shine, elsewhere snow.
+varying vec3 tint;
+varying float ice;
+
+void vertex() {
+	tint = COLOR.rgb;
+	ice = COLOR.a;
+}
+
+float scratch(vec2 p, float angle, float gap) {
+	vec2 q = vec2(p.x * cos(angle) - p.y * sin(angle), p.x * sin(angle) + p.y * cos(angle));
+	q.x += 0.10 * sin(q.y * 0.9);
+	float row = floor(q.x / gap);
+	float line = abs(fract(q.x / gap) - 0.5) * gap;
+	float piece = sin(q.y * 0.55 + row * 4.7) * sin(q.y * 0.23 + row * 2.3);
+	return smoothstep(0.030, 0.0, line) * smoothstep(0.35, 0.65, piece);
+}
+
+void fragment() {
+	// UV in metres: across and along the track
+	float lines = scratch(UV, 0.12, 0.85) + 0.7 * scratch(UV, -0.5, 1.9);
+	float cloudy = 0.5 + 0.5 * sin(UV.x * 1.3 + sin(UV.y * 0.31) * 2.0) * sin(UV.y * 0.42);
+	vec3 frozen = tint * (0.95 + 0.09 * cloudy) + lines * 0.16;
+	ALBEDO = mix(tint, frozen, ice);
+	ROUGHNESS = mix(0.95, 0.16, ice);
+	SPECULAR = mix(0.2, 0.5, ice);
+}

@@ -1,5 +1,12 @@
 # Co nowego
 
+## 0.4.0 – Zjazd na brzuchu!
+
+- **Zjazd na brzuchu!** Prowadź pingwina palcem, zbieraj monety, skacz i włączaj turbo. Uwaga na bałwany. BUM!
+- Zjeżdżasz każdym swoim pingwinem, a reszta ci kibicuje.
+- **Wszystkie pingwiny wyglądają ładniej.** Zobacz Króla i Lodka!
+- **Nowe wygłupy:** każdy pingwin ma swój własny popisowy numer.
+
 ## 0.3.0 – Jajka!
 
 - **Jajka!** Stuknij trzy razy i zobacz, kto się wykluje. Pierwsze jajko jest w prezencie.

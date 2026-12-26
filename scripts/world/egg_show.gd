@@ -217,10 +217,11 @@ func _cheer(trick: String, gap := 0.12, rounds := 1) -> void:
 	line.sort_custom(func(a: Resident, b: Resident) -> bool: return a.position.x < b.position.x)
 	var wave := create_tween()
 	for i in rounds:
-		for who: Resident in line:
+		for place in line.size():
 			wave.tween_callback(func() -> void:
-				who.eyes = "happy"
-				who.trick(trick))
+				if is_instance_valid(line[place]):  # the show may end sooner and send somebody to the igloo
+					line[place].eyes = "happy"
+					line[place].trick(trick))
 			wave.tween_interval(gap)
 		wave.tween_interval(0.35)
 

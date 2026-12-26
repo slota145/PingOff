@@ -6,14 +6,13 @@ signal tool_chosen(tool: String)
 signal back_pressed
 signal egg_pressed
 signal herd_changed
+signal slide_pressed
 
 const TOOLS: Array[String] = ["hand", "sponge", "brush", "fish"]
 const ART := "res://assets/ui/%s.png"
 
 var _root: Control
-var _coins: Label
-var _coin_bar: TextureRect
-var _coming := 0
+var _coin_bar: CoinBar
 var _back: TextureButton
 var _tools: Dictionary[String, TextureButton] = {}
 var _name_box: PanelContainer
@@ -27,6 +26,7 @@ var _gear: TextureButton
 var _egg: TextureButton
 var _price: PanelContainer
 var _album: TextureButton
+var _slide: TextureButton
 var _card: Control
 var _flash: ColorRect
 var _time := 0.0
@@ -45,40 +45,33 @@ func _ready() -> void:
 	area.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	safe.add_child(area)
 
-	_coin_bar = TextureRect.new()
-	_coin_bar.texture = load(ART % "coin_bar")
-	_coin_bar.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_coin_bar.size = Vector2(290, 117)
-	_coin_bar.pivot_offset = Vector2(56, 58)
-	_coin_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_coin_bar = CoinBar.new()
 	area.add_child(_coin_bar)
-	_coins = Label.new()
-	_coins.position = Vector2(116, 27)
-	_coins.size = Vector2(150, 68)
-	_coins.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_coins.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_outlined(_coins, 44)
-	_coin_bar.add_child(_coins)
 
-	var gear := _button("button_gear", 104)
+	var gear := button_of("button_gear", 104)
 	gear.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	gear.position = Vector2(-104, 0)
 	gear.pressed.connect(_open_options)
 	area.add_child(gear)
 	_gear = gear
-	_album = _button("button_album", 104)
+	_album = button_of("button_album", 104)
 	_album.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
-	_album.position = Vector2(0, 40)
+	_album.position = Vector2(0, -92)
 	_album.pressed.connect(_open_album)
 	area.add_child(_album)
-	_egg = _button("button_egg", 216)
+	_egg = button_of("button_egg", 216)
 	_egg.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	_egg.position = Vector2(-216, -250)
 	_egg.pressed.connect(egg_pressed.emit)
 	area.add_child(_egg)
-	_back = _button("button_home", 104)
+	_slide = button_of("button_slide", 176)
+	_slide.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_slide.position = Vector2(0, -190)
+	_slide.pressed.connect(slide_pressed.emit)
+	area.add_child(_slide)
+	_back = button_of("button_home", 104)
 	_back.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
-	_back.position = Vector2(0, -90)
+	_back.position = Vector2(0, -212)
 	_back.pressed.connect(back_pressed.emit)
 	area.add_child(_back)
 
@@ -91,7 +84,7 @@ func _ready() -> void:
 	area.add_child(row)
 	_row = row
 	for tool in TOOLS:
-		var button := _button("button_" + tool, 128)
+		var button := button_of("button_" + tool, 128)
 		button.pressed.connect(tool_chosen.emit.bind(tool))
 		row.add_child(button)
 		_tools[tool] = button
@@ -149,8 +142,6 @@ func _ready() -> void:
 	_flash.color = Color(1, 1, 1, 0)
 	_root.add_child(_flash)
 	_root.move_child(_flash, 0)
-	Save.coins_changed.connect(func(_all: int) -> void: _refresh_coins())
-	_refresh_coins()
 
 
 ## The egg calls when the player can afford it.
@@ -178,7 +169,7 @@ func _refresh_price() -> void:
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_price.add_child(line)
 	var free := Save.egg_price() == 0
-	line.add_child(_picture(load("res://assets/icons/gift.svg") if free else load(ART % "coin"), 44))
+	line.add_child(picture_of(load("res://assets/icons/gift.svg") if free else load(ART % "coin"), 44))
 	if not free:
 		var number := Label.new()
 		number.text = str(Save.egg_price())
@@ -190,7 +181,7 @@ func _refresh_price() -> void:
 	_price.position = Vector2((_egg.size.x - _price.size.x) / 2.0, _egg.size.y - _price.size.y * 0.86)
 
 
-static func _picture(texture: Texture2D, size: float) -> TextureRect:
+static func picture_of(texture: Texture2D, size: float) -> TextureRect:
 	var picture := TextureRect.new()
 	picture.texture = texture
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -200,7 +191,8 @@ static func _picture(texture: Texture2D, size: float) -> TextureRect:
 	return picture
 
 
-func _button(art: String, width: float) -> TextureButton:
+## A round button with a picture; it gives way under the finger.
+static func button_of(art: String, width: float) -> TextureButton:
 	var button := TextureButton.new()
 	button.texture_normal = load(ART % art)
 	button.ignore_texture_size = true
@@ -210,11 +202,11 @@ func _button(art: String, width: float) -> TextureButton:
 	button.pivot_offset = button.size / 2.0
 	button.button_down.connect(func() -> void: button.scale = Vector2(0.9, 0.9))
 	button.button_up.connect(func() -> void:
-		create_tween().tween_property(button, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
+		button.create_tween().tween_property(button, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
 	return button
 
 
-static func _outlined(label: Label, size: int) -> void:
+static func outlined(label: Label, size: int) -> void:
 	label.add_theme_font_override("font", load("res://ui/fonts/baloo2_800.ttf"))
 	label.add_theme_font_size_override("font_size", size)
 	label.add_theme_color_override("font_color", Color.WHITE)
@@ -227,6 +219,7 @@ func set_care(who: Resident) -> void:
 	_name_box.visible = who != null
 	_egg.visible = who == null
 	_album.visible = who == null
+	_slide.visible = who == null
 	_refresh_price()
 	_back.texture_normal = load(ART % ("button_back" if who else "button_home"))
 	if who:
@@ -264,7 +257,7 @@ func hide_tool() -> void:
 
 ## During the egg show there is nothing on the screen but the show.
 func set_show(on: bool) -> void:
-	for part: Control in [_row, _gear, _back, _egg, _album]:
+	for part: Control in [_row, _gear, _back, _egg, _album, _slide]:
 		part.visible = not on
 	if not on:
 		hide_tool()
@@ -276,9 +269,7 @@ func set_show(on: bool) -> void:
 ## Too few coins for an egg: the counter shakes its head.
 func too_poor() -> void:
 	Sounds.play(self, "quack_2", -8.0, 0.8)
-	var shake := create_tween()
-	for angle: float in [0.07, -0.07, 0.05, -0.05, 0.0]:
-		shake.tween_property(_coin_bar, "rotation", angle, 0.08)
+	_coin_bar.shake()
 
 
 func flash(color: Color, time := 0.5) -> void:
@@ -304,7 +295,7 @@ func show_card(species: String, rarity: int, fresh: bool, done: Callable) -> voi
 	stars.alignment = BoxContainer.ALIGNMENT_CENTER
 	top.add_child(stars)
 	for i in rarity + 1:
-		var star := _picture(load("res://assets/icons/star.svg"), 64)
+		var star := picture_of(load("res://assets/icons/star.svg"), 64)
 		star.pivot_offset = Vector2(32, 32)
 		star.scale = Vector2.ZERO
 		stars.add_child(star)
@@ -314,14 +305,14 @@ func show_card(species: String, rarity: int, fresh: bool, done: Callable) -> voi
 	var title := Label.new()
 	title.text = "NAME_" + species.to_upper()
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_outlined(title, 92)
+	outlined(title, 92)
 	title.add_theme_constant_override("outline_size", 26)
 	title.add_theme_color_override("font_color", Catalog.COLORS[rarity].lerp(Color.WHITE, 0.35))
 	top.add_child(title)
 	if fresh:
 		var sticker := Label.new()
 		sticker.text = "EGG_NEW"
-		_outlined(sticker, 54)
+		outlined(sticker, 54)
 		sticker.add_theme_color_override("font_color", Color("#ffe14d"))
 		sticker.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 		sticker.position += Vector2(210, -110)
@@ -340,39 +331,8 @@ func show_card(species: String, rarity: int, fresh: bool, done: Callable) -> voi
 	_card.add_child(button)
 
 
-## Coins jump out and fly into the counter one by one; the number grows as they arrive.
 func coins_from(at: Vector2, count: int) -> void:
-	_coming += count
-	_refresh_coins()
-	var pieces := mini(count, 30)  # a treasure: every coin stands for a few
-	var goal := _coin_bar.global_position + Vector2(56, 58)
-	for i in pieces:
-		var worth := count * (i + 1) / pieces - count * i / pieces
-		var coin := TextureRect.new()
-		coin.texture = load(ART % "coin")
-		coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		coin.size = Vector2(64, 64)
-		coin.pivot_offset = coin.size / 2.0
-		coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		coin.position = at - coin.size / 2.0
-		coin.scale = Vector2.ZERO
-		_root.add_child(coin)
-		var spread := at + Vector2.from_angle(randf() * TAU) * randf_range(70, 170) - coin.size / 2.0
-		var fly := create_tween()
-		fly.tween_property(coin, "scale", Vector2.ONE, 0.15).set_delay(i * 0.03)
-		fly.parallel().tween_property(coin, "position", spread, 0.4).set_delay(i * 0.03).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		fly.tween_property(coin, "position", goal - coin.size / 2.0, 0.45).set_delay(i * 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		fly.tween_callback(func() -> void:
-			coin.queue_free()
-			_coming -= worth
-			_refresh_coins()
-			Sounds.play(self, "coin", -10.0, 1.0 + 0.04 * i)
-			_coin_bar.scale = Vector2(1.10, 1.10)
-			create_tween().tween_property(_coin_bar, "scale", Vector2.ONE, 0.15))
-
-
-func _refresh_coins() -> void:
-	_coins.text = str(Save.coins - _coming)
+	_coin_bar.coins_from(_root, at, count)
 
 
 func _open_options() -> void:
