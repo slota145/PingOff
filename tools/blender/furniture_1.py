@@ -232,7 +232,7 @@ def bunkbed():
         parts.append(wooden(slab(arch(w - 0.05, low, high, top), y - 0.05, y + 0.05, WOOD, bevel=0.022, edge=LIGHT), "x", seed=low))
     body = made("Body", parts)
     side = []  # the ladder leans on the upper bed
-    foot, head = np.array((1.22, 0, 0.0)), np.array((0.80, 0, 1.94))
+    foot, head = np.array((1.06, 0, 0.0)), np.array((0.80, 0, 1.94))
     for y in (0.32, 0.86):
         side.append(beam([foot + (0, y, 0), head + (0, y, 0)], 0.075, 0.095, side=(0, 1, 0)))
         wooden(side[-1], "z", seed=y)
@@ -248,7 +248,7 @@ def bunkbed():
         for name, lump in (("Quilt", 0.0), ("QuiltUp", 0.70)):  # QuiltUp: with somebody inside
             bedding("%s%d" % (name, k), cover(lambda y: 0.70, -1.08, 0.36, z - 0.06, 0.23, lump), colors, (4, 5), "#f6e9d2", (0, 0, z + 0.1), bed)
         lie((0, 0.02, z + 0.13), 0, body)
-    stand((1.70, 0.59, 0), -PI / 2)
+    body.location.x = -0.12  # the middle of everything, with the ladder
 
 
 def boatbed():
@@ -318,7 +318,6 @@ def boatbed():
     for name, lump in (("Quilt", 0.0), ("QuiltUp", 0.68)):
         bedding(name, cover(lambda y: half(y) * 0.86, -1.22, 0.34, 0.56, 0.27, lump, 0.7), blues, (4, 5), "#c4e1f4", (0, 0, 0.62), body, "#33507e")
     lie((0, 0.0, 0.63), 0, body)
-    stand((1.35, 0.0, 0), -PI / 2)
 
 
 def hammock():
@@ -352,7 +351,7 @@ def hammock():
     swing = made("Cloth", parts, (0, 0, high), body)
     made("Pillow", pillow((0.66, 0, 0.98), (0.50, 0.70, 0.22), "#f6e9d2", (0, -0.62, 0), n=8), (0.66, 0, 0.9), swing)
     lie((0, 0, 0.67), -PI / 2, swing)
-    stand((0, -1.15, 0), PI)
+    stand((0, -1.45, 0), PI)
 
 
 def cushions():
@@ -393,7 +392,6 @@ def cushions():
         k += 1
     sit((0, -0.22, 0.40), 0, body)
     lie((0, -0.05, 0.42), 0, body)
-    stand((0, -1.65, 0), PI)
 
 
 def dark(color, much=0.72):
@@ -469,7 +467,7 @@ def wardrobe():
     for i, p in enumerate(o.data.polygons):
         p.material_index = (i // 8 // 2) % 3 if len(p.vertices) == 4 else 0
     made("Scarf", [o] + [stick((0.355 + 0.03 * k, -0.42, 1.03), (0.35 + 0.032 * k, -0.42, 0.94), 0.011, SCARF[k % 3], around=4) for k in range(6)], (0.44, -0.35, wave(0.44) - 0.12), right)
-    stand((0, -1.35, 0), PI)
+    stand((-0.95, -1.45, 0), PI - 0.55)
 
 
 def book(x, z, wide, high, color, lean=0.0, deep=0.36):
@@ -553,8 +551,8 @@ def bookshelf():
     small = [plank((x, 0, top + 0.02), (0.36, 0.20, 0.04), WOOD, 0.01), wooden(slab([(x + p, q + top) for p, q in arch(0.145, 0.03, 0.17, 0.33, 9)], -0.075, 0.075, WOOD, bevel=0.018, edge=LIGHT), "x")] + dial((x, -0.074, z), r, 0.012, 4)
     clock = made("Clock", small, (x, 0, top), body)
     hands((x, -0.086, z), r, 3, 0, clock)
-    stand((0, -1.05, 0), PI)
-    stand((0.9, -1.05, 0), PI)
+    stand((-0.55, -1.05, 0), PI)
+    stand((0.65, -1.05, 0), PI)
 
 
 # --- chairs ---
@@ -704,8 +702,8 @@ def tv():
         foot = np.array((s * 0.075, 0, 1.44))
         end = foot + (s * 0.30, 0, 0.52)
         made(name, [stick(foot, end, 0.022, "#8b95a3", "shine", 7, 0.014), knob(tuple(end), 0.048, "#a7b1be", "shine"), knob(tuple(foot), 0.035, "#8b95a3", "shine")], tuple(foot), body)
-    stand((-0.55, -1.75, 0), PI)
-    stand((0.55, -1.75, 0), PI)
+    stand((-1.10, -1.45, 0), PI - 0.75)
+    stand((1.10, -1.45, 0), PI + 0.75)
 
 
 # --- the fireplace of ice ---
@@ -787,8 +785,9 @@ def fireplace():
     for k, args in enumerate((((0.0, 0.0, 0.28), 0.27, 0.66, "#ffb23a", "#f4622c", 0.10), ((-0.19, 0.02, 0.28), 0.14, 0.40, "#ffb23a", "#f2702e", -0.07), ((0.20, 0.02, 0.28), 0.14, 0.44, "#ffb23a", "#f2702e", 0.06),
                               ((-0.02, -0.10, 0.28), 0.20, 0.44, "#ffe27a", "#ffa632", -0.05), ((0.02, -0.17, 0.28), 0.12, 0.27, "#fff6c4", "#ffd65a", 0.03))):
         flame("Flame%d" % k, *args)
-    stand((-0.55, -1.55, 0), PI)
-    stand((0.55, -1.55, 0), PI)
+    body.location.y = 0.06
+    stand((-1.05, -1.35, 0), PI - 0.80)
+    stand((1.05, -1.35, 0), PI + 0.80)
 
 
 # --- the piano ---
@@ -850,7 +849,7 @@ def piano():
         top.append(wooden(stick((0.25 * math.cos(a), -0.80 + 0.25 * math.sin(a), 0.0), (0.17 * math.cos(a), -0.80 + 0.17 * math.sin(a), 0.48), 0.042, WOOD, around=8, end=0.050), "z"))
     stool = made("Stool", top, (0, -0.80, 0))
     sit((0, -0.82, 0.56), PI, stool)
-    stand((1.35, -0.35, 0), -PI / 4)
+    stand((1.45, -0.55, 0), -PI / 4)
 
 
 # --- the aquarium ---
@@ -955,9 +954,9 @@ def aquarium():
     made("Glass", panes(z0 + 0.03, wl, "#3f9fd0", "#74cdea") + panes(wl, z1, "#c9eefa", "#e6f9ff"), (0, 0, z0), body)
     water = sheet("water", lambda u, v: ((2 * u - 1) * (x1 - 0.015), (2 * v - 1) * (y1 - 0.015), wl + 0.012 * math.sin(u * 9) * math.cos(v * 5)), 12, 6, look("#7fd6ee", "glass"), both=True)
     dye(water, lambda p, n, c: mix(c, "#f4fdff", 0.55 * max(0.0, math.sin(p.x * 8 + 5 * p.y)) ** 3))
-    made("Water", [clear(water, 0.8)], (0, 0, wl), body)
-    stand((0, -1.30, 0), PI)
-    stand((0.75, -1.30, 0), PI)
+    made("Surface", [clear(water, 0.8)], (0, 0, wl), body)
+    stand((-1.15, -1.05, 0), PI - 0.75)
+    stand((1.15, -1.05, 0), PI + 0.75)
 
 
 # --- the rug, the lamp, the clock ---
@@ -1052,7 +1051,7 @@ def jellylamp():
         o = rope(line, [0.040, 0.038, 0.034, 0.032, 0.034, 0.024], "#f2a3cc", "glow", around=7, steps=2, up=(-math.sin(a), math.cos(a), 0))
         dye(o, lambda p, m, c, long=long: mix(mix(c, "#ffd0e4", 0.5 * max(0.0, m.z * 0.5 - m.y * 0.5)), "#a9c6f0", max(0.0, min(1.0, (low + 0.05 - p.z) / long)) ** 1.6))
         made("Arm%d" % k, [o], (r * math.cos(a), r * math.sin(a), low + 0.10), bell)
-    stand((0, -0.95, 0), PI)
+    stand((-0.90, -0.75, 0), PI - 0.85)
 
 
 def clock():
@@ -1104,7 +1103,7 @@ def clock():
         o.data.transform(Matrix.Scale(1.15, 4))
         place(o, (0, -d - 0.036, 2.012))
     made("Penguin", bird, (0, -d - 0.032, 1.91), body)
-    stand((0, -1.0, 0), PI)
+    stand((-0.90, -1.05, 0), PI - 0.70)
 
 
 if __name__ == "__main__":
