@@ -248,8 +248,13 @@ func play() -> void:
 
 
 ## The way from the middle of the islet to the bridge on this side.
-func gate(side: String) -> Vector3:
-	return spot(_data.gates[side][0], _data.gates[side][1])
+## The way to a neighbour (or to the bay) begins here.
+func gate(to: String) -> Vector3:
+	return spot(_data.gates[to][0], _data.gates[to][1])
+
+
+func gates() -> Array:
+	return _data.gates.keys()
 
 
 func shore() -> PackedByteArray:

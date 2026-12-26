@@ -42,9 +42,12 @@ STUMPS = [(9.3, 0.9, 0.30), (10.0, 1.3, 0.24)] if LEVEL else []
 if LEVEL >= 2:
     PINES += [(-9.2, -3.2, 1.2), (-10.7, -3.3, 0.95), (-14.9, -1.9, 1.25), (-15.2, 1.9, 1.05)]
     LANTERNS += [(-9.7, -1.6), (-14.2, 2.4)]
-# where the bridges to the big island begin (scripts/core/catalog.gd: BAY_GATES): no fence and no trees there
-GATES = [(-9.9, -3.9), (1.35, -4.9), (11.6, -5.0), (-16.1, 0.4), (16.0, -0.6), (-12.0, 4.5), (-0.9, 5.2), (12.4, 2.8)] if LEVEL >= 2 else []
-PINES = [p for p in PINES if all(math.hypot(p[0] - x, p[1] - z) > 1.3 for x, z in GATES)]
+# where the bridges to the big island begin (assets/models/places/island.json): no fence and no trees there
+with open(os.path.join(OUT, "places/island.json")) as plan_file:
+    plan = json.load(plan_file)
+grown = {link[1] for link in plan["links"] if link[0] == "bay" and link[2]}  # here the neighbour is not over a bridge but on the same land
+GATES = [(x, z, 2.5 if name in grown else 1.25) for name, (_side, x, z) in plan["bay"].items()] if LEVEL >= 2 else []
+PINES = [p for p in PINES if all(math.hypot(p[0] - x, p[1] - z) > r + 0.05 for x, z, r in GATES)]
 OBSTACLES = [(HILL[0], HILL[1], 2.35), (-2.0, -1.2, 1.1), (HOLE[0], HOLE[1], 1.15), (IGLOO[0], IGLOO[1], 1.6 if LEVEL else 1.85), (6.9, -1.5, 0.75),
              (LANTERNS[0][0], LANTERNS[0][1], 0.5), (-6.7, 0.6, 0.6), (-6.7, 2.4, 0.7), (-3.6, 3.0, 0.45), (BALL[0], BALL[1], 0.55)]
 OBSTACLES += [(x, z, 0.45 * s) for x, z, s in PINES] + [(x, z, w) for x, z, w in STUMPS] + [(x, z, 0.4) for x, z in LANTERNS[1:]]
@@ -251,7 +254,7 @@ for i in range(len(arc)):
     q = np.array((x, z)) + n * 0.42
     if distance(q[0:1], q[1:2])[0] < 0:
         q = np.array((x, z)) - n * 0.42
-    if any(math.hypot(q[0] - gx_, q[1] - gz_) < 1.25 for gx_, gz_ in GATES):
+    if any(math.hypot(q[0] - gx_, q[1] - gz_) < r for gx_, gz_, r in GATES):
         continue
     if posts and np.hypot(*(q - posts[-1][:2])) < 1.15:
         continue
@@ -444,6 +447,7 @@ data = {
     "climb": [[round(float(x), 3), round(float(height(x, z)), 3), round(float(z), 3)] for x, z in climb],
 }
 if LEVEL >= 2:
+    data["outline"] = [[round(float(c), 3) for c in p] for p in SHORE]  # for island_plan.py
     data["spring"] = [SPRING[0], SPRING_Y, SPRING[1], SPRING[2]]
 with open(os.path.join(OUT, NAME + ".json"), "w") as out:
     json.dump(data, out, separators=(",", ":"))

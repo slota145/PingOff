@@ -1,21 +1,18 @@
 class_name Island
 extends Node3D
-## The big island: the places the player has bought (place.gd), the bridges between them and the ways over them.
+## The big island: the places the player has bought (place.gd), some grown together, some with bridges between them, and the ways.
 
-const STEPS: Dictionary[String, Vector2i] = {"w": Vector2i.LEFT, "e": Vector2i.RIGHT, "n": Vector2i.UP, "s": Vector2i.DOWN}
-const BACK: Dictionary[String, String] = {"w": "e", "e": "w", "n": "s", "s": "n"}
 ## How high the arch of a bridge is.
 const ARCH := 0.42
 ## The shore map of the whole island: points and metres.
-const SHORE := Vector2i(400, 200)
+const SHORE := Vector2i(408, 208)
 const DOT := 0.25
+const PATCH := 92  # tools/blender/place_base.py
 
 var enclosure: Enclosure
 var places: Dictionary[String, Place] = {}
-## Which place lies on this field of the board (Catalog.PLACES).
-var _board: Dictionary[Vector2i, String] = {}
 var _bridges: Dictionary[String, Node3D] = {}
-## Ways out: from ("bay0", "bay1" = the two banks, or a place) to a list of {to, out, in} (points on the snow at both ends of the bridge).
+## Ways out: from ("bay0", "bay1" = the two banks, or a place) to a list of {to, out, in, arch} (points on the snow at both ends of the bridge).
 var _doors: Dictionary[String, Array] = {}
 
 
@@ -28,7 +25,6 @@ func setup() -> void:
 func add(id: String) -> Place:
 	var place := Place.make(id, enclosure)
 	places[id] = place
-	_board[Catalog.PLACES[id]] = id
 	add_child(place)
 	return place
 
@@ -37,7 +33,14 @@ func add(id: String) -> Place:
 func at(where: Vector3) -> Place:
 	if absf(where.x) < 17.2 and absf(where.z) < 6.6:
 		return null
-	return places.get(_board.get(Vector2i(roundi(where.x / Catalog.PLACE_SIZE), roundi(where.z / Catalog.PLACE_SIZE)), ""))
+	var best: Place = null
+	var nearest := 12.0 ** 2
+	for id in places:
+		var far := Vector2(where.x - places[id].position.x, where.z - places[id].position.z).length_squared()
+		if far < nearest:
+			nearest = far
+			best = places[id]
+	return best
 
 
 func zone(where: Vector3) -> String:
@@ -54,43 +57,46 @@ func _map(zone_: String) -> BayMap:
 ## Builds the missing bridges and learns the ways.
 func refresh_ways() -> void:
 	_doors.clear()
-	for id in places:
-		var here := places[id]
-		for side: String in ["e", "s"]:
-			var other: String = _board.get(Catalog.PLACES[id] + STEPS[side], "")
-			if other != "":
-				_join(id, other, here.gate(side), places[other].gate(BACK[side]))
-		if Catalog.BAY_GATES.has(id):
-			var gate: Array = Catalog.BAY_GATES[id]
-			var edge := Vector3(gate[1].x, 0, gate[1].y)
-			var on_land := enclosure.map.free_near(edge)
-			_join("bay%d" % enclosure.map.land_at(on_land), id, on_land, here.gate(gate[0]))
+	for link: Array in Catalog.PLAN.links:
+		var from: String = link[0]
+		var to: String = link[1]
+		if not places.has(to) or (from != "bay" and not places.has(from)):
+			continue
+		if from == "bay":
+			var gate: Array = Catalog.PLAN.bay[to]
+			var on_land := enclosure.map.free_near(Vector3(gate[1], 0, gate[2]))
+			_join("bay%d" % enclosure.map.land_at(on_land), to, on_land, places[to].gate("bay"), link[2] == 1)
+		else:
+			_join(from, to, places[from].gate(to), places[to].gate(from), link[2] == 1)
 
 
-func _join(from: String, to: String, out: Vector3, in_: Vector3) -> void:
-	_open(from, to, out, in_)
-	_open(to, from, in_, out)
+func _join(from: String, to: String, out: Vector3, in_: Vector3, grown: bool) -> void:
+	_open(from, to, out, in_, grown)
+	_open(to, from, in_, out, grown)
+	if grown:
+		return
 	var name_ := "%s-%s" % [from if not from.begins_with("bay") else "bay", to]
 	if _bridges.has(name_):
 		return
-	var bridge: Node3D = (load("res://assets/models/places/bridge.glb") as PackedScene).instantiate()
-	Place.paint(bridge)
-	bridge.name = name_
 	# the ends of the way are inside the fences, the bridge itself reaches only a little over the edges
 	var way := out.direction_to(in_)
 	var a := out + way * 0.45
 	var b := in_ - way * 0.45
+	var long := a.distance_to(b)
+	var bridge: Node3D = (load("res://assets/models/places/%s.glb" % ("bridge" if long < 3.8 else "bridge_long")) as PackedScene).instantiate()
+	Place.paint(bridge)
+	bridge.name = name_
 	bridge.position = (a + b) / 2.0 + Vector3(0, 0.03, 0)
 	bridge.rotation.y = -atan2(b.z - a.z, b.x - a.x)
-	bridge.scale.x = a.distance_to(b) / 3.0
+	bridge.scale.x = long / (3.0 if long < 3.8 else 5.0)
 	add_child(bridge)
 	_bridges[name_] = bridge
 
 
-func _open(from: String, to: String, out: Vector3, in_: Vector3) -> void:
+func _open(from: String, to: String, out: Vector3, in_: Vector3, grown: bool) -> void:
 	if not _doors.has(from):
 		_doors[from] = []
-	_doors[from].append({"to": to, "out": out, "in": in_})
+	_doors[from].append({"to": to, "out": out, "in": in_, "arch": 0.0 if grown else ARCH})
 
 
 ## The bridges of a place, for the show when it is new.
@@ -146,7 +152,7 @@ func way(from: Vector3, to: Vector3) -> PackedVector3Array:
 		var b: Vector3 = hop.in - way_ * 0.45
 		for i in 9:
 			var t := i / 8.0
-			out.append(a.lerp(b, t) + Vector3(0, ARCH * sin(t * PI) + 0.05, 0))
+			out.append(a.lerp(b, t) + Vector3(0, hop.arch * sin(t * PI) + 0.05, 0))
 		now = hop.in
 		start = hop.to
 	out.append_array(_map(goal).way(now, to))
@@ -169,11 +175,11 @@ func shore() -> Texture2D:
 	var dots := sea.get_data()
 	for id in places:
 		var patch := places[id].shore()
-		var corner := Vector2i(roundi(places[id].position.x / DOT) - 34 + SHORE.x / 2, roundi(places[id].position.z / DOT) - 28 + SHORE.y / 2)
-		for y in 56:
+		var corner := Vector2i(roundi(places[id].position.x / DOT), roundi(places[id].position.z / DOT)) - Vector2i.ONE * (PATCH / 2) + SHORE / 2
+		for y in PATCH:
 			var row := (corner.y + y) * SHORE.x + corner.x
-			for x in 68:
-				var value := patch[y * 68 + x]
+			for x in PATCH:
+				var value := patch[y * PATCH + x]
 				if value > dots[row + x]:
 					dots[row + x] = value
 	return ImageTexture.create_from_image(Image.create_from_data(SHORE.x, SHORE.y, false, Image.FORMAT_L8, dots))

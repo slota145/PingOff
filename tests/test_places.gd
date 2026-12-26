@@ -29,7 +29,7 @@ func _one(id: String) -> void:
 	bay.island.refresh_ways()
 	bay._show_shore()
 	bay.show_place(id)
-	for side: String in ["n", "s", "e", "w"]:
+	for side: String in place.gates():
 		if not place.map.way(place.care_spot, place.gate(side)).size() > 0 or place.map.free_near(place.gate(side)).distance_to(place.gate(side)) > 0.5:
 			check(false, "%s: no way to the gate %s" % [id, side])
 	# everybody lives here now

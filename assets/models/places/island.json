@@ -1,0 +1,21 @@
+{
+"about": "The plan of the big island, for tools/blender/place_base.py and scripts/core/catalog.gd. middle: x and z of a place in quarters of a metre. links: 1 = grown together, 0 = a bridge. bay: which gate of the place looks at the bay, and the point on the edge of the bay.",
+"middle": {
+"lighthouse": [-12.5, -12.25], "wreck": [-25.25, -14.5], "waterfall": [1.25, -13.25], "rink": [-12.25, 12.75], "castle": [13.5, -12.75],
+"playground": [0.75, 13.75], "station": [-23.5, 0.75], "train": [13.25, 11.25], "ferris": [26.5, -14.5], "stage": [26.25, 12.5],
+"restaurant": [23.5, -0.5], "harbor": [-25.5, 13.0], "cave": [-37.25, 0.5], "beach": [-38.5, 13.75], "volcano": [-38.0, -12.0],
+"dino": [38.75, 13.25], "rocket": [36.75, 0.5], "palace": [39.5, -12.75]
+},
+"bay": {
+"lighthouse": ["s", -9.9, -3.9], "waterfall": ["s", 1.35, -4.9], "castle": ["s", 11.6, -5.0], "station": ["e", -16.1, 0.4],
+"restaurant": ["w", 16.0, -0.6], "rink": ["n", -12.0, 4.5], "playground": ["n", -0.9, 5.2], "train": ["n", 12.4, 2.8]
+},
+"links": [
+["bay", "lighthouse", 0], ["bay", "waterfall", 0], ["bay", "castle", 0], ["bay", "station", 1], ["bay", "restaurant", 1],
+["lighthouse", "waterfall", 0], ["playground", "train", 0], ["bay", "rink", 0], ["bay", "playground", 0], ["bay", "train", 0],
+["lighthouse", "wreck", 1], ["waterfall", "castle", 1], ["rink", "playground", 1], ["train", "stage", 1], ["castle", "ferris", 0],
+["rink", "harbor", 0], ["station", "harbor", 0], ["restaurant", "stage", 0], ["station", "cave", 0], ["harbor", "beach", 1],
+["cave", "beach", 0], ["cave", "volcano", 1], ["wreck", "volcano", 0], ["stage", "dino", 0], ["restaurant", "rocket", 0],
+["dino", "rocket", 1], ["ferris", "palace", 0], ["rocket", "palace", 0]
+]
+}

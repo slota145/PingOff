@@ -53,13 +53,8 @@ const PLACES: Dictionary[String, Vector2i] = {
 	"cave": Vector2i(-3, 0), "beach": Vector2i(-3, 1), "volcano": Vector2i(-3, -1),
 	"dino": Vector2i(3, 1), "rocket": Vector2i(3, 0), "palace": Vector2i(3, -1),
 }
-const PLACE_SIZE := 12.0
-## Where the bridges from the bay begin: the place, its gate, and the edge of the bay.
-const BAY_GATES: Dictionary[String, Array] = {
-	"lighthouse": ["s", Vector2(-9.9, -3.9)], "waterfall": ["s", Vector2(1.35, -4.9)], "castle": ["s", Vector2(11.6, -5.0)],
-	"station": ["e", Vector2(-16.1, 0.4)], "restaurant": ["w", Vector2(16.0, -0.6)],
-	"rink": ["n", Vector2(-12.0, 4.5)], "playground": ["n", Vector2(-0.9, 5.2)], "train": ["n", Vector2(12.4, 2.8)],
-}
+## Where the places really lie and how they are joined: the plan that also shapes the models (tools/blender/island_plan.py).
+static var PLAN: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/places/island.json"))
 ## Powers of the belly slide, bought and then made longer in the shop: price and seconds of every level.
 const POWERS: Dictionary[String, Dictionary] = {
 	"magnet": {"prices": [60, 120, 250, 450, 800], "seconds": [6.0, 8.0, 10.0, 13.0, 17.0]},
@@ -132,7 +127,7 @@ static func places(bay: int) -> Array[String]:
 
 
 static func place_middle(id: String) -> Vector3:
-	return Vector3(PLACES[id].x, 0, PLACES[id].y) * PLACE_SIZE
+	return Vector3(PLAN.middle[id][0], 0, PLAN.middle[id][1])
 
 
 ## What the shop calls the step to a bay of this size: bay_1, bay_2, then the names of the places.

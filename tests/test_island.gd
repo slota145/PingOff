@@ -12,14 +12,14 @@ func run() -> void:
 		cheap = cheap and Catalog.BAY_PRICE[i] > Catalog.BAY_PRICE[i - 1]
 	check(cheap, "each one dearer")
 	# every place touches the bay or an older one
-	var known: Array[Vector2i] = []
+	var known: Array[String] = []
 	var alone := ""
 	for id: String in Catalog.PLACES:
-		var at: Vector2i = Catalog.PLACES[id]
-		if not Catalog.BAY_GATES.has(id) and not known.any(func(other: Vector2i) -> bool: return (other - at).length_squared() == 1):
+		if not Catalog.PLAN.links.any(func(link: Array) -> bool: return id in link and (link[0] == "bay" or link[0] in known or (link[1] in known))):
 			alone = id
-		known.append(at)
+		known.append(id)
 	check(alone == "", "every new place can be reached %s" % alone)
+	check(Catalog.PLAN.middle.keys() == Catalog.PLACES.keys(), "the plan knows them in the same order")
 	var ready := 0
 	for id: String in Catalog.PLACES:
 		if not ResourceLoader.exists("res://scripts/world/places/%s.gd" % id):
@@ -93,7 +93,7 @@ func run() -> void:
 	for i in 30 * 60:
 		await process_frame
 		for one: Node3D in bay.residents:
-			if lost == "" and (not one.position.is_finite() or absf(one.position.x) > 43.0 or absf(one.position.z) > 18.5 or one.position.y > 12.0 or one.position.y < -1.6):
+			if lost == "" and (not one.position.is_finite() or absf(one.position.x) > 47.0 or absf(one.position.z) > 21.0 or one.position.y > 12.0 or one.position.y < -1.6):
 				lost = "%s %s %s" % [one.species, one.position, one.toy]
 	check(lost == "", "a minute of life, nobody got lost %s" % lost)
 	save.save_game()
