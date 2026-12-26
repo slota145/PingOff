@@ -30,8 +30,10 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
 
 ## M3 – Stado i zagroda
 
-- [ ] Charaktery, zabawki, więcej wspólnych wygłupów
-- [ ] Sklep, powiększanie zagrody
+- [x] Sklep, pięć zabawek i dwa powiększenia zatoki (wersja 0.6.0)
+- [ ] Nowe pingwiny według arkuszy autora (prompty 13a–13d)
+- [ ] Charaktery, więcej wspólnych wygłupów
+- [ ] Próba na telefonie: płynność przy 14 pingwinach
 
 ## M4 – Pierwsza minigierka
 

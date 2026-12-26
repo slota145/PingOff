@@ -173,4 +173,13 @@ if __name__ == "__main__":
     part = slide[y:y + art.shape[0], x:x + art.shape[1]]
     part[..., :3] = part[..., :3] * (1 - a) + art[..., :3] * a
     save("button_slide", slide.astype(np.uint8))
+    art = cv2.imread(os.path.join(ROOT, "build/shop_art.png"), cv2.IMREAD_UNCHANGED)  # from tools/shop_pictures.gd
+    x, y, w, h = cv2.boundingRect((art[..., 3] > 8).astype(np.uint8))
+    art = cv2.resize(art[y:y + h, x:x + w], (round(150 * w / h), 150), interpolation=cv2.INTER_AREA)
+    shop = cv2.resize(plain, None, fx=1.4, fy=1.4, interpolation=cv2.INTER_CUBIC).astype(float)
+    y, x = int(shop.shape[0] * 0.56) - art.shape[0] // 2, (shop.shape[1] - art.shape[1]) // 2
+    a = art[..., 3:] / 255
+    part = shop[y:y + art.shape[0], x:x + art.shape[1]]
+    part[..., :3] = part[..., :3] * (1 - a) + art[..., :3] * a
+    save("button_shop", shop.astype(np.uint8))
     app_icon()

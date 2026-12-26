@@ -63,7 +63,7 @@ func _saving() -> void:
 		if not species in save.penguins:
 			save.penguins.append(species)
 		save.let_out(species)
-	check(save.out.size() == save.ROOM and save.out[0] == "kaniek", "a full bay: %d penguins, Kaniek stays" % save.out.size())
+	check(save.out.size() == save.room() and save.out[0] == "kaniek", "a full bay: %d penguins, Kaniek stays" % save.out.size())
 	save.toggle("kaniek")
 	check(save.out[0] == "kaniek", "Kaniek cannot be sent away")
 	# the save of version 0.2.0 has no eggs yet

@@ -8,6 +8,7 @@ extends Penguin
 ##   trick: name
 ##   face: angle to turn to on the spot
 ##   call: Callable
+##   act: Callable(time, delta) -> true when finished: moves the penguin itself (toys)
 ## An empty list makes the penguin ask for a new plan (signal bored).
 
 signal bored(who: Resident)
@@ -25,6 +26,9 @@ var bubble: Sprite3D
 var away := false
 ## Something it holds in the beak: gone when it has to do something else.
 var carried: Node3D
+## The toy it plays with or goes to.
+var toy := ""
+var _acting := 0.0
 var _started := false
 var _left := 0.0
 var _index := 0
@@ -68,6 +72,9 @@ func stop() -> void:
 	calm()
 	_started = false
 	away = false
+	toy = ""
+	rotation.x = 0.0
+	wings = 0.0
 	waddle = 0.0
 	lean = Vector2.ZERO
 	stance = "stand"
@@ -121,6 +128,15 @@ func _do(step: Dictionary, delta: float) -> bool:
 		rotation.y += turn
 		waddle = 1.0 if absf(left - turn) > 0.02 else 0.0
 		return waddle == 0.0
+	if step.has("act"):
+		if first:
+			calm()
+			_acting = 0.0
+			waddle = 0.0
+			lean = Vector2.ZERO
+			stance = "stand"
+		_acting += delta
+		return (step.act as Callable).call(_acting, delta)
 	if step.has("call"):
 		(step.call as Callable).call()
 	return true

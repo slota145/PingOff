@@ -7,8 +7,6 @@ signal coins_changed(coins: int)
 
 ## Bump when the meaning of the data changes, and convert older saves in load_game().
 const VERSION := 1
-## More penguins than this do not fit in the bay.
-const ROOM := 8
 
 var path := "user://save.json"
 var coins := 0
@@ -23,6 +21,9 @@ var eggs := 0
 var dry: Array[int] = [0, 0, 0]
 ## Best results of the minigames ("slide": metres).
 var records: Dictionary[String, int] = {}
+## From the shop: how many times the bay has grown, and the toys.
+var bay := 0
+var toys: Array[String] = []
 
 
 func _ready() -> void:
@@ -66,11 +67,45 @@ func buy_egg() -> Dictionary:
 	return {"species": species, "rarity": rarity, "new": fresh, "coins": treasure}
 
 
+## More penguins than this do not fit in the bay.
+func room() -> int:
+	return Catalog.BAY_ROOM[bay]
+
+
+## The next piece of land; 0 = the bay cannot grow any more.
+func bay_price() -> int:
+	return Catalog.BAY_PRICE[bay] if bay < Catalog.BAY_PRICE.size() else 0
+
+
+## The bay grows, and the penguins from the igloo come out as long as there is room.
+func buy_bay() -> bool:
+	var price := bay_price()
+	if price == 0 or coins < price:
+		return false
+	bay += 1
+	for species in penguins:
+		if out.size() < room() and not species in out:
+			out.append(species)
+	add_coins(-price)
+	save_game()
+	return true
+
+
+func buy_toy(toy: String) -> bool:
+	var what: Dictionary = Catalog.TOYS[toy]
+	if toy in toys or what.bay > bay or coins < what.price:
+		return false
+	toys.append(toy)
+	add_coins(-int(what.price))
+	save_game()
+	return true
+
+
 ## Brings a penguin to the bay; when it is full, the one that has been there longest goes to sleep.
 func let_out(species: String) -> void:
 	if species in out:
 		return
-	while out.size() >= ROOM:
+	while out.size() >= room():
 		out.remove_at(1)
 	out.append(species)
 
@@ -91,7 +126,7 @@ func save_game() -> void:
 		push_warning("Cannot write the save")
 		return
 	file.store_string(JSON.stringify({"version": VERSION, "coins": coins, "love": love,
-		"penguins": penguins, "out": out, "eggs": eggs, "dry": dry, "records": records}))
+		"penguins": penguins, "out": out, "eggs": eggs, "dry": dry, "records": records, "bay": bay, "toys": toys}))
 	file.close()
 	if FileAccess.file_exists(path) and not _read(path).is_empty():
 		DirAccess.copy_absolute(path, path + ".copy")
@@ -113,9 +148,16 @@ func load_game() -> void:
 	if best is Dictionary:
 		for what: String in best:
 			records[what] = int(best[what])
+	bay = clampi(int(data.get("bay", 0)), 0, Catalog.BAY_PRICE.size())
+	toys.clear()
+	var bought: Variant = data.get("toys", [])
+	if bought is Array:
+		for toy: Variant in bought:
+			if toy is String and Catalog.TOYS.has(toy) and not toy in toys:
+				toys.append(toy)
 	penguins = _known(data.get("penguins", []), Catalog.STARTERS)
 	out = _known(data.get("out", Catalog.STARTERS), [Catalog.STARTERS[0]])
-	out = out.filter(func(species: String) -> bool: return species in penguins).slice(0, ROOM)
+	out = out.filter(func(species: String) -> bool: return species in penguins).slice(0, room())
 	eggs = maxi(0, int(data.get("eggs", 0)))
 	var counts: Variant = data.get("dry", [])
 	for i in dry.size():

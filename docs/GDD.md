@@ -91,7 +91,7 @@ Liczby są w `scripts/core/catalog.gd` i łatwo je zmienić.
 - Pech się kończy: rzadki lub lepszy najpóźniej w 4. jajku z rzędu, epicki w 10., legendarny w 30.
   Kto ma oba legendarne, zamiast kolejnego dostaje Króla. Cały album da się zebrać w najwyżej 90 jajkach.
 - Powtórka: znajomy pingwin schował się w jajku i oddaje skarb (25–500 monet, im rzadszy, tym więcej).
-- W zatoce mieści się 8 pingwinów, reszta śpi w igloo. Zamienia się je w albumie.
+- W zatoce mieści się 8 pingwinów (po powiększeniu 11 i 14), reszta śpi w igloo. Zamienia się je w albumie.
 
 ## Minigierki
 
@@ -110,6 +110,15 @@ Grasz własnymi pingwinami, więc wyklute z jajka cudo od razu się przydaje.
 
 Lodowa zatoka na start, potem śnieżny las z gorącym źródłem, plaża, wesołe miasteczko i baza na Księżycu.
 Zagrodę można powiększać i ustawiać w niej zabawki, a każda zabawka odblokowuje nowe wygłupy.
+
+### Sklep i powiększanie (wersja 0.6.0)
+
+Ustalone z autorem: jest sklep i powiększanie zagrody. Reszta to propozycje. Liczby są w `scripts/core/catalog.gd`.
+
+- Zatoka rośnie dwa razy: polana z choinkami (250 monet, 11 pingwinów), gorące źródło (600 monet, 14 pingwinów).
+- Zabawki: trampolina 100, radio 150, bańki 200, karuzela 350 (po pierwszym powiększeniu), armata 500 (po drugim).
+- Każda stoi w stałym miejscu, żeby dziecko nie musiało niczego ustawiać. Pingwiny bawią się same, a stuknięcie od razu kogoś woła.
+- Widok przesuwa się palcem lub strzałkami. Zakup to małe widowisko: ląd wynurza się z morza, zabawka spada z nieba.
 
 ## Wygląd
 

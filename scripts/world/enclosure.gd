@@ -14,10 +14,21 @@ const CARE_SPOT := Vector3(-2.3, 0, 1.0)
 @onready var hud: Hud = %Hud
 @onready var _sun: DirectionalLight3D = %Sun
 
-var map := BayMap.new()
+var map: BayMap
 var residents: Array[Resident] = []
 var care: Care
 var egg: EggShow
+var toys: Toys
+## The camera goes along with this penguin (out of the cannon).
+var follow: Resident
+## Something is just arriving from the shop: no touching.
+var building := false
+var _land: Node3D
+## Where the camera looks, left and right, and where it is going.
+var _pan := 0.0
+var _pan_goal := 0.0
+var _finger := Vector2.INF
+var _dragging := false
 var _camera_rest: Transform3D
 var _next_wish := 2.0
 var _next_prank := 14.0
@@ -30,9 +41,9 @@ func _ready() -> void:
 	Resident.wishes_shown = true
 	Game.quality_changed.connect(_on_quality_changed)
 	_on_quality_changed()
-	for mesh: MeshInstance3D in $Bay.find_children("*", "MeshInstance3D"):
-		if mesh.name == "Island":
-			(mesh.mesh.surface_get_material(0) as StandardMaterial3D).vertex_color_use_as_albedo = true
+	map = BayMap.new(Save.bay)
+	_land = _make_land()
+	_show_shore()
 	for i in Save.out.size():
 		_add(Save.out[i], map.random_place(1 if i % 2 == 0 else 0))
 	care = Care.new()
@@ -41,14 +52,37 @@ func _ready() -> void:
 	egg = EggShow.new()
 	egg.enclosure = self
 	add_child(egg)
+	toys = Toys.new()
+	toys.enclosure = self
+	add_child(toys)
 	hud.tool_chosen.connect(_on_tool_chosen)
 	hud.back_pressed.connect(go_back)
 	hud.egg_pressed.connect(open_egg)
 	hud.slide_pressed.connect(open_slide)
 	hud.herd_changed.connect(refresh_herd)
+	hud.bay_bought.connect(grow)
+	hud.toy_bought.connect(new_toy)
+	hud.toy_chosen.connect(show_toy)
+	hud.look_pressed.connect(look)
 	hud.set_care(null)
 	var waves := Sounds.loop(self, "bay", -8.0)
 	waves.play()
+
+
+## The model of the bay in its present size.
+func _make_land() -> Node3D:
+	var land: Node3D = (load(BayMap.file(Save.bay, ".glb")) as PackedScene).instantiate()
+	for mesh: MeshInstance3D in land.find_children("*", "MeshInstance3D"):
+		if mesh.name == "Island":
+			(mesh.mesh.surface_get_material(0) as StandardMaterial3D).vertex_color_use_as_albedo = true
+	add_child(land)
+	return land
+
+
+func _show_shore() -> void:
+	var water: ShaderMaterial = (($Sea as MeshInstance3D).mesh as PlaneMesh).material
+	water.set_shader_parameter("shore", load(BayMap.file(map.bay, "_shore.png")))
+	water.set_shader_parameter("size", map.shore_size)
 
 
 func _add(species: String, at: Vector3) -> Resident:
@@ -88,7 +122,8 @@ func refresh_herd() -> void:
 
 
 func _process(delta: float) -> void:
-	if egg.active:
+	_move_view(delta)
+	if egg.active or building:
 		return
 	_next_wish -= delta
 	if _next_wish <= 0.0:
@@ -121,12 +156,17 @@ func _keep_apart(delta: float) -> void:
 ## A bored penguin gets something to do.
 func plan(who: Resident) -> void:
 	who.away = false
+	who.toy = ""
 	if who == _slide_user:  # something stopped it on the way to the slide
 		_slide_user = null
 	if egg.active:
 		egg.join(who)
 		return
 	var land := map.land_at(who.position)
+	var toy := toys.tempting(land) if care.who == null else ""
+	if toy != "" and randf() < 0.35:
+		toys.invite(who, toy)
+		return
 	var roll := randf()
 	if roll < 0.34:
 		_walk_to(who, _free_place(land), "stand", 1.0)
@@ -194,7 +234,7 @@ func _in_water(who: Resident, out: int) -> void:
 	who.steps.append({"call": func() -> void: splash(who.position)})
 	var laps := PackedVector3Array()
 	for i in randi_range(2, 4):
-		laps.append(Vector3(randf_range(0.6, 2.7), map.water, randf_range(-0.1, 0.9)))
+		laps.append(Vector3(randf_range(map.laps.position.x, map.laps.end.x), map.water, randf_range(map.laps.position.y, map.laps.end.y)))
 	who.steps.append({"way": laps, "stance": "swim", "speed": 1.5})
 	if randf() < 0.6:
 		who.steps.append({"wait": randf_range(4.0, 8.0), "stance": "float", "eyes": "happy"})
@@ -208,7 +248,7 @@ func _in_water(who: Resident, out: int) -> void:
 
 
 func _free_friends() -> Array[Resident]:
-	return residents.filter(func(who: Resident) -> bool: return not who.away and not who.held)
+	return residents.filter(func(who: Resident) -> bool: return not who.away and not who.held and who.toy == "")
 
 
 ## One penguin runs away with a fish, another runs after it.
@@ -284,7 +324,7 @@ func push_into_water() -> bool:
 func _new_wish() -> void:
 	var wishing := residents.filter(func(who: Resident) -> bool: return who.wish != "").size()
 	var free := _free_friends().filter(func(who: Resident) -> bool: return who.wish == "")
-	if wishing >= (2 if residents.size() < 7 else 3) or free.is_empty():
+	if wishing >= (2 if residents.size() < 7 else 3 if residents.size() < 11 else 4) or free.is_empty():
 		return
 	# Kaniek asks first, and first of all for a caress
 	var who: Resident = residents[0] if Save.love.is_empty() and residents[0] in free else free.pick_random()
@@ -293,23 +333,159 @@ func _new_wish() -> void:
 
 # --- the player ---
 
+## A tap touches, a drag looks around the bay (when it has grown).
 func _unhandled_input(event: InputEvent) -> void:
-	if care.who != null or egg.active:
+	if care.who != null or egg.active or building:
+		_finger = Vector2.INF
 		return
 	var click := event as InputEventMouseButton
-	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
+	if click and click.button_index == MOUSE_BUTTON_LEFT:
+		if click.pressed:
+			_finger = click.position
+			_dragging = false
+		elif _finger != Vector2.INF:
+			_finger = Vector2.INF
+			if not _dragging:
+				tap(click.position)
+	var move := event as InputEventMouseMotion
+	if move and _finger != Vector2.INF:
+		_dragging = _dragging or move.position.distance_to(_finger) > 24.0
+		if _dragging:
+			follow = null
+			var metre := camera.unproject_position(Vector3(_pan + 1.0, 0, 0)).x - camera.unproject_position(Vector3(_pan, 0, 0)).x
+			_pan_goal = clampf(_pan_goal - move.relative.x / metre, _pan_limit(-1), _pan_limit(1))
+
+
+func tap(at: Vector2) -> void:
+	if toys.pop_at(camera, at):
 		return
-	var from := camera.project_ray_origin(click.position)
-	var direction := camera.project_ray_normal(click.position)
+	var from := camera.project_ray_origin(at)
+	var direction := camera.project_ray_normal(at)
 	var nearest: Resident = null
 	for who in residents:
+		if who.away and who.toy != "":  # let it play
+			continue
 		# the bubble counts too: children aim at it
-		var bubble := who.wish != "" and camera.unproject_position(who.bubble.global_position).distance_to(click.position) < 48.0
-		if (bubble or who.hit(camera, click.position) or not who.touch_point(from, direction).is_empty()) \
+		var bubble := who.wish != "" and camera.unproject_position(who.bubble.global_position).distance_to(at) < 48.0
+		if (bubble or who.hit(camera, at) or not who.touch_point(from, direction).is_empty()) \
 				and (nearest == null or who.position.z > nearest.position.z):
 			nearest = who
 	if nearest:
 		start_care(nearest, nearest.wish if nearest.wish != "" else "hand")
+		return
+	var toy := toys.at_point(camera, at)
+	if toy != "":
+		toys.play(toy)
+
+
+# --- looking around ---
+
+## How far the camera may go to the left (-1) or to the right (1).
+func _pan_limit(side: int) -> float:
+	return minf(0.0, map.left + 8.6) if side < 0 else maxf(0.0, map.right - 8.6)
+
+
+## The arrows at the edges of the screen: one bay further.
+func look(side: int) -> void:
+	follow = null
+	_pan_goal = clampf(_pan_goal + side * 8.0, _pan_limit(-1), _pan_limit(1))
+
+
+func rest_view() -> Transform3D:
+	return _camera_rest.translated(Vector3(_pan, 0, 0))
+
+
+func _move_view(delta: float) -> void:
+	hud.show_arrows(_pan_goal - _pan_limit(-1) > 1.5, _pan_limit(1) - _pan_goal > 1.5)
+	if care.who != null or egg.active or (_camera_tween and _camera_tween.is_running()):
+		return
+	if follow:
+		if is_instance_valid(follow) and follow.toy != "":
+			_pan_goal = clampf(follow.position.x, _pan_limit(-1), _pan_limit(1))
+		else:
+			follow = null
+	_pan = lerpf(_pan, _pan_goal, 1.0 - exp(-(4.0 if follow else 9.0) * delta))
+	camera.position.x = _camera_rest.origin.x + _pan
+
+
+# --- from the shop ---
+
+## A new piece of land comes out of the sea.
+func grow() -> void:
+	building = true
+	hud.set_show(true)
+	Resident.wishes_shown = false
+	var side := 1 if Save.bay == 1 else -1
+	var old := _land
+	_land = _make_land()  # inside the old one until it is up
+	_land.position.y = -3.6
+	var new_map := BayMap.new(Save.bay)
+	_pan_goal = side * 7.6
+	_pan = _pan_goal
+	var back := _camera_rest.translated(Vector3(_pan, 1.6, 2.4))
+	move_camera(back, 36.0, 1.1)
+	await get_tree().create_timer(1.0, false).timeout
+	Sounds.play(self, "rise", 0.0)
+	var up := create_tween()
+	up.tween_property(_land, "position:y", 0.0, 3.0).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	for i in 14:
+		var at := Vector3(side * randf_range(8.5, 16.0), 0, randf_range(-3.5, 3.2))
+		drops(Vector3(at.x, map.water + 0.2, at.z), 34, 35.0, 6.5)
+		camera.h_offset = randf_range(-0.07, 0.07)
+		camera.v_offset = randf_range(-0.07, 0.07)
+		await get_tree().create_timer(0.2, false).timeout
+	camera.h_offset = 0.0
+	camera.v_offset = 0.0
+	await get_tree().create_timer(0.25, false).timeout
+	map = new_map
+	_show_shore()
+	old.queue_free()
+	toys.refresh()
+	Sounds.play(self, "fanfare", -4.0)
+	Sounds.play(self, "cheer", -4.0)
+	for i in 10:
+		drops(Vector3(side * (8.5 + i * 0.8), 1.0, randf_range(-3.0, 2.0)), 22, 50.0, 8.0, Toys.NOTES[i % Toys.NOTES.size()])
+	refresh_herd()
+	# the bravest ones look at it at once
+	var brave := _free_friends()
+	brave.shuffle()
+	for who: Resident in brave.slice(0, 4):
+		who.stop()
+		var to := map.free_near(Vector3(side * randf_range(9.5, 13.0), 0, randf_range(-2.0, 1.8)))
+		who.steps.append({"jump": to, "high": 3.0, "time": 1.2})
+		who.steps.append({"face": randf_range(-0.3, 0.3)})
+		who.steps.append({"trick": ["dance", "hop", "flap", "spin"].pick_random()})
+	await get_tree().create_timer(3.0, false).timeout
+	_built()
+
+
+## A toy falls from the sky, and somebody tries it at once.
+func new_toy(toy: String) -> void:
+	building = true
+	hud.set_show(true)
+	_pan_goal = clampf(float(Catalog.TOYS[toy].at.x), _pan_limit(-1), _pan_limit(1))
+	await get_tree().create_timer(0.7, false).timeout
+	toys.drop(toy)
+	for who in residents:  # nobody stands where it falls
+		if not who.away and not map.is_free(who.position):
+			who.stop()
+			who.steps.append({"jump": map.free_near(who.position), "high": 0.8})
+	await get_tree().create_timer(1.7, false).timeout
+	_built()
+	toys.play(toy)
+
+
+func _built() -> void:
+	building = false
+	Resident.wishes_shown = true
+	hud.set_show(false)
+	move_camera(rest_view(), 34.0)
+
+
+## Tapped in the shop: where is it?
+func show_toy(toy: String) -> void:
+	_pan_goal = clampf(float(Catalog.TOYS[toy].at.x), _pan_limit(-1), _pan_limit(1))
+	toys.play(toy)
 
 
 ## A tool tapped with nobody chosen: goes to the penguin that wishes for it, or to Kaniek.
@@ -326,7 +502,7 @@ func _on_tool_chosen(tool: String) -> void:
 
 ## The big egg button.
 func open_egg() -> void:
-	if care.who != null or egg.active:
+	if care.who != null or egg.active or building:
 		return
 	var prize := Save.buy_egg()
 	if prize.is_empty():
@@ -339,7 +515,7 @@ func open_egg() -> void:
 
 ## The belly slide button.
 func open_slide() -> void:
-	if care.who != null or egg.active:
+	if care.who != null or egg.active or building:
 		return
 	Save.save_game()
 	get_tree().change_scene_to_file(Game.SLIDE)
@@ -349,11 +525,12 @@ func open_slide() -> void:
 func egg_finished() -> void:
 	Resident.wishes_shown = true
 	hud.set_show(false)
-	move_camera(_camera_rest, 34.0)
+	move_camera(rest_view(), 34.0)
 	refresh_herd()
 
 
 func start_care(who: Resident, tool: String) -> void:
+	follow = null
 	if who == _slide_user:
 		_slide_user = null
 	who.stop()
@@ -375,13 +552,15 @@ func start_care(who: Resident, tool: String) -> void:
 
 ## Android back button and the arrow: from care to the enclosure, from the enclosure to the menu.
 func go_back() -> void:
+	if building:
+		return
 	if egg.active:
 		egg.finish()
 	elif care.who != null:
 		care.finish()
 		Resident.wishes_shown = true
 		hud.set_care(null)
-		move_camera(_camera_rest, 34.0)
+		move_camera(rest_view(), 34.0)
 	else:
 		Save.save_game()
 		get_tree().change_scene_to_file(Game.MAIN_MENU)

@@ -1,5 +1,12 @@
 # Co nowego
 
+## 0.6.0 – Sklep i wielka zatoka!
+
+- **Sklep!** Kupuj zabawki za monety. Pingwiny same się nimi bawią, a ty możesz stuknąć i zobaczyć, co się stanie.
+- **Trampolina, radio, bańki, karuzela i armata.** Tak, armata strzela pingwinem!
+- **Zatoka może urosnąć!** Najpierw polana z choinkami, potem gorące źródło. Mieści się w niej nawet 14 pingwinów.
+- Przesuń palcem albo stuknij strzałkę, żeby zobaczyć całą zatokę.
+
 ## 0.5.0 – Zjazd bez końca!
 
 - **Zjazd nie ma końca!** Jedziesz coraz szybciej. Jak daleko dasz radę? Gra pamięta twój rekord.

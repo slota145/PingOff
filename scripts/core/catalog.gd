@@ -31,6 +31,19 @@ const PATIENCE: Array[int] = [4, 10, 30]
 const TREASURE: Array[int] = [25, 40, 80, 200, 500]
 
 
+## The shop. The bay grows in steps: price of each step and how many penguins fit in a bay of each size.
+const BAY_PRICE: Array[int] = [250, 600]
+const BAY_ROOM: Array[int] = [8, 11, 14]
+## Toys: price, the size of the bay they need, where they stand, radius and height in metres.
+const TOYS: Dictionary[String, Dictionary] = {
+	"trampoline": {"price": 100, "bay": 0, "at": Vector3(1.25, 0, 3.65), "radius": 0.9, "tall": 0.5},
+	"radio": {"price": 150, "bay": 0, "at": Vector3(-0.1, 0, -3.9), "radius": 0.65, "tall": 1.0},
+	"bubbles": {"price": 200, "bay": 0, "at": Vector3(2.1, 0, -3.8), "radius": 0.5, "tall": 1.0},
+	"carousel": {"price": 350, "bay": 1, "at": Vector3(11.9, 0, -0.9), "radius": 1.75, "tall": 3.2},
+	"cannon": {"price": 500, "bay": 2, "at": Vector3(-9.0, 0, 2.2), "radius": 0.95, "tall": 1.5},
+}
+
+
 ## The next penguin. dry = eggs opened since the last rare, epic and legendary (or better) one; eggs = opened so far.
 static func roll(owned: Array[String], dry: Array[int], eggs: int, random := RandomNumberGenerator.new()) -> String:
 	var rarity := COMMON

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Screenshots of the menu and the enclosure for checking the look without a phone. Run through tools/screenshot.sh.
-## Arguments after "--": <output folder> <language> <menu|enclosure|care|egg_<rarity>|album>.
+## Arguments after "--": <output folder> <language> <menu|enclosure|care|egg_<rarity>|album|shop0|shop1|shop2>.
 
 
 func _initialize() -> void:
@@ -20,6 +20,10 @@ func _run() -> void:
 		return
 	if args[2].begins_with("slide"):
 		await _slide(out, game, args[2].trim_prefix("slide").trim_prefix("_"))
+		quit()
+		return
+	if args[2].begins_with("shop"):
+		await _shop(out, game, int(args[2].trim_prefix("shop")))
 		quit()
 		return
 	if args[2] != "menu":
@@ -44,6 +48,51 @@ func _run() -> void:
 		menu.go_back()
 		await process_frame
 	quit()
+
+
+## shop0, shop1, shop2: the shop and all the toys in a bay of this size; shop1 and shop2 also show it growing.
+func _shop(out: String, game: Node, size: int) -> void:
+	seed(5)
+	var save: Node = root.get_node("Save")
+	save.path = "user://screenshot_save_shop%d.json" % size
+	save.coins = 1250
+	save.bay = maxi(0, size - 1)
+	for who: String in ["blue", "beanie", "pirate", "king", "chubby", "hawaii", "rainbow", "ice", "gentoo", "astronaut"]:
+		save.penguins.append(who)
+		save.let_out(who)
+	change_scene_to_file(game.ENCLOSURE)
+	await process_frame
+	await process_frame
+	var place := current_scene
+	root.disable_3d = true  # only the pictures are drawn
+	if size == 0:
+		place.hud._open_shop()
+		await _ride_shot(out, "20_shop", 6)
+		place.hud._window.go_back()
+	else:
+		save.buy_bay()
+		place.grow()
+		await _ride_shot(out, "21_grow_%d" % size, 95)
+		await _ride_shot(out, "21_grow_%d_done" % size, 60)
+		while place.building:
+			await process_frame
+		await _ride_shot(out, "21_grow_%d_later" % size, 60)
+	var toys: Array = [["trampoline", "radio", "bubbles"], ["carousel"], ["cannon"]][size]
+	for toy: String in toys:
+		save.buy_toy(toy)
+		place.new_toy(toy)
+		while place.building:
+			await process_frame
+		await _ride_shot(out, "22_%s" % toy, {"carousel": 130, "cannon": 74, "trampoline": 100}.get(toy, 80))
+		if toy == "cannon":
+			await _ride_shot(out, "22_cannon_flight", 24)
+			for who: Node in place.residents:
+				who.stop()
+			place._pan_goal = -7.6
+			place.toys.play("spring")
+			await _ride_shot(out, "22_spring", 110)
+		for who: Node in place.residents:
+			who.stop()
 
 
 func _shot(out: String, shot: String, frames: int) -> void:

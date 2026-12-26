@@ -2,7 +2,18 @@ class_name BayMap
 extends RefCounted
 ## Where penguins may go in the enclosure. The data comes from tools/blender/enclosure.py together with the model.
 
-const FILE := "res://assets/models/enclosure.json"
+## Data, model and shore of the bay of each size.
+const FILES := "res://assets/models/enclosure%s"
+
+## 0 = the first bay, 1 = with the meadow, 2 = with the hot spring too.
+var bay := 0
+var shore_size := 24.0
+## The ends of the land.
+var left := 0.0
+var right := 0.0
+var laps := Rect2()
+## The middle of the hot spring and (as the size) its radius; empty when there is none.
+var spring := AABB()
 
 var water := 0.0
 var slide: PackedVector3Array = []
@@ -17,8 +28,19 @@ var _heights: Array = []
 var _land: Array[Array] = []
 
 
-func _init() -> void:
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+static func file(size: int, ending: String) -> String:
+	return FILES % (("_%d" % size if size > 0 else "") + ending)
+
+
+func _init(size := 0) -> void:
+	bay = size
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file(size, ".json")))
+	shore_size = data.shore_size
+	left = data.left
+	right = data.right
+	laps = Rect2(data.laps[0], data.laps[2], data.laps[1] - data.laps[0], data.laps[3] - data.laps[2])
+	if data.has("spring"):
+		spring = AABB(Vector3(data.spring[0], data.spring[1], data.spring[2]), Vector3.ONE * float(data.spring[3]))
 	_cell = data.cell
 	_origin = Vector2(data.origin[0], data.origin[1])
 	water = data.water
@@ -36,7 +58,34 @@ func _init() -> void:
 		var ice := Vector3(bank[0][0], 0, bank[0][1])
 		ice.y = height_at(ice)
 		banks.append(PackedVector3Array([ice, Vector3(bank[1][0], water, bank[1][1])]))
-		_land.append(_flood(_nearest(ice)))
+	_find_land()
+
+
+func _find_land() -> void:
+	_land.clear()
+	for bank in banks:
+		_land.append(_flood(_nearest(bank[0])))
+
+
+## A toy stands here: penguins walk round it.
+func block(at: Vector3, radius: float) -> void:
+	for y in _grid.region.size.y:
+		for x in _grid.region.size.x:
+			if Vector2(_origin.x + x * _cell - at.x, _origin.y + y * _cell - at.z).length() < radius + 0.25:
+				_grid.set_point_solid(Vector2i(x, y))
+	_find_land()
+
+
+## The free place nearest to a point, on the land penguins can reach.
+func free_near(at: Vector3) -> Vector3:
+	var best := banks[0][0]
+	for land in _land:
+		for cell: Vector2i in land:
+			var place := Vector3(_origin.x + cell.x * _cell, at.y, _origin.y + cell.y * _cell)
+			if Vector2(place.x - at.x, place.z - at.z).length_squared() < Vector2(best.x - at.x, best.z - at.z).length_squared():
+				best = place
+	best.y = height_at(best)
+	return best
 
 
 static func _points(list: Array) -> PackedVector3Array:

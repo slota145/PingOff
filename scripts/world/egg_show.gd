@@ -199,9 +199,9 @@ func _gather() -> void:
 func join(who: Resident) -> void:
 	who.stop()
 	who.held = true
+	_crowd.append(who)  # also those without a seat: they watch from where they are
 	if _seats.is_empty():
 		return
-	_crowd.append(who)
 	var to: Vector3 = _seats.pop_front()
 	var from := who.position
 	var high := 0.6 + from.distance_to(to) * 0.22

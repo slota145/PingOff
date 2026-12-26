@@ -39,7 +39,7 @@ Tytuł wymyślił on.
 
 ```bash
 tests/run_tests.sh                      # testy, przed każdym commitem
-tools/screenshot.sh [folder] [pl|en] [1600x720] ["menu enclosure care album slide egg_cosmic"]  # zrzuty -> build/screenshots; obejrzyj po zmianie wyglądu
+tools/screenshot.sh [folder] [pl|en] [1600x720] ["menu enclosure care album slide egg_cosmic shop0 shop1 shop2"]  # zrzuty -> build/screenshots; obejrzyj po zmianie wyglądu
 tools/blender/build.sh [skrypt.py]      # modele z kodu -> assets/models/ (nie edytuj ich ręcznie)
 python3 tools/ui/make_ui.py             # przyciski i ikona wycięte z obrazków autora (docs/references/) -> assets/
 python3 tools/sounds/convert.py <wav>   # dźwięki z PixelLaba (w bibliotece autora: wyp_*) -> assets/sounds/
@@ -54,6 +54,9 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   pingwina), `care.gd` (opieka z bliska), `bay_map.gd` (gdzie wolno chodzić). Kształt wyspy, zjeżdżalni i mapa chodzenia
   powstają razem w `tools/blender/enclosure.py`. Rozmiary pingwinów gra czyta z
   `assets/models/penguins.json`, który zapisuje `penguins.py`.
+- Sklep: `scripts/ui/shop.gd`, ceny i miejsca zabawek w `Catalog.TOYS`, zabawa w `scripts/world/toys.gd` (krok `act` w `resident.gd`), modele
+  `tools/blender/toys.py`. Większe zatoki: `tools/blender/build.sh "enclosure.py 1"` i `"enclosure.py 2"` (po zmianie zbuduj wszystkie trzy).
+  Obrazki do sklepu: `tools/shop_pictures.gd`, potem `tools/ui/make_ui.py`.
 - Jajka: `scripts/core/catalog.gd` (rzadkości, szanse, ceny), `scripts/world/egg_show.gd` (widowisko), `tools/blender/eggs.py`.
   Wynik losuje i zapisuje `Save.buy_egg()` jeszcze przed widowiskiem. Album: `scripts/ui/album.gd`.
 - Zjazd: `scenes/slide.tscn`, `scripts/world/slide.gd` (jazda), `slide_track.gd` (trasa bez końca, rośnie w `follow(s)`: s = metry w dół, u = w bok, poziomy w `KINDS`), `scripts/ui/slide_hud.gd`,

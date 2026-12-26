@@ -7,6 +7,11 @@ signal back_pressed
 signal egg_pressed
 signal herd_changed
 signal slide_pressed
+signal bay_bought
+signal toy_bought(toy: String)
+signal toy_chosen(toy: String)
+## The arrows at the edges: -1 left, 1 right.
+signal look_pressed(side: int)
 
 const TOOLS: Array[String] = ["hand", "sponge", "brush", "fish"]
 const ART := "res://assets/ui/%s.png"
@@ -27,6 +32,9 @@ var _egg: TextureButton
 var _price: PanelContainer
 var _album: TextureButton
 var _slide: TextureButton
+var _shop: TextureButton
+var _arrows: Array[TextureButton] = []
+var _calm := true
 var _card: Control
 var _flash: ColorRect
 var _time := 0.0
@@ -69,6 +77,20 @@ func _ready() -> void:
 	_slide.position = Vector2(0, -190)
 	_slide.pressed.connect(slide_pressed.emit)
 	area.add_child(_slide)
+	_shop = button_of("button_shop", 138)
+	_shop.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_shop.position = Vector2(-138, 122)
+	_shop.pressed.connect(_open_shop)
+	area.add_child(_shop)
+	for side: int in [-1, 1]:
+		var arrow := button_of("button_back", 92)
+		arrow.flip_h = side > 0
+		arrow.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT if side < 0 else Control.PRESET_CENTER_RIGHT)
+		arrow.position = Vector2(126 if side < 0 else -92, -28)
+		arrow.pressed.connect(look_pressed.emit.bind(side))
+		arrow.hide()
+		area.add_child(arrow)
+		_arrows.append(arrow)
 	_back = button_of("button_home", 104)
 	_back.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
 	_back.position = Vector2(0, -212)
@@ -220,6 +242,8 @@ func set_care(who: Resident) -> void:
 	_egg.visible = who == null
 	_album.visible = who == null
 	_slide.visible = who == null
+	_shop.visible = who == null
+	_calm = who == null
 	_refresh_price()
 	_back.texture_normal = load(ART % ("button_back" if who else "button_home"))
 	if who:
@@ -257,13 +281,20 @@ func hide_tool() -> void:
 
 ## During the egg show there is nothing on the screen but the show.
 func set_show(on: bool) -> void:
-	for part: Control in [_row, _gear, _back, _egg, _album, _slide]:
+	for part: Control in [_row, _gear, _back, _egg, _album, _slide, _shop]:
 		part.visible = not on
+	_calm = not on
 	if not on:
 		hide_tool()
 		_refresh_price()
 		if is_instance_valid(_card):
 			_card.queue_free()
+
+
+## Where there is more of the bay to see.
+func show_arrows(left: bool, right: bool) -> void:
+	_arrows[0].visible = left and _calm
+	_arrows[1].visible = right and _calm
 
 
 ## Too few coins for an egg: the counter shakes its head.
@@ -347,7 +378,16 @@ func _open_album() -> void:
 	_root.add_child(_window)
 
 
-## Closes the settings or the album if they are open.
+func _open_shop() -> void:
+	var shop := Shop.new()
+	shop.bay_bought.connect(bay_bought.emit)
+	shop.toy_bought.connect(toy_bought.emit)
+	shop.toy_chosen.connect(toy_chosen.emit)
+	_window = shop
+	_root.add_child(_window)
+
+
+## Closes the settings, the album or the shop if they are open.
 func close_window() -> bool:
 	if not is_instance_valid(_window) or _window.is_queued_for_deletion():
 		return false
