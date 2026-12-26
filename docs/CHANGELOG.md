@@ -8,6 +8,13 @@
 - **Ozdoby:** bałwan, ognisko, lampki, lodowa brama. Każda coś robi, gdy ją stukniesz.
 - Wszystkie rzeczy są w albumie.
 
+## 0.10.1 – Pływanie naprawione!
+
+- **Gra już się nie wyłącza pod wodą.** Przepraszamy! Na zgodę masz w prezencie **500 monet**.
+- **Monety są bezpieczne:** gra zapisuje je już w trakcie zjazdu.
+- **Mniej przerębli:** po wyjściu z wody najpierw długo jedziesz po lodzie.
+- **Nowy przycisk z gwiazdką:** stuknij pingwina, potem gwiazdkę, a pokaże swój popisowy numer!
+
 ## 0.10.0 – Śnieżne gwiazdki!
 
 - **Znowu ten sam pingwin w jajku? Super!** Teraz dostaje za to śnieżne gwiazdki.

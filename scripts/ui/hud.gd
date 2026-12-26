@@ -8,6 +8,7 @@ signal fish_dragged(at: Vector2, held: bool)
 signal back_pressed
 signal egg_pressed
 signal wear_chosen(id: String)
+signal number_pressed
 signal herd_changed
 signal slide_pressed
 signal bay_bought
@@ -30,6 +31,8 @@ var _root: Control
 var _wardrobe: ScrollContainer
 var _wear: TextureButton
 var _dressing := ""
+## The special trick of the penguin in the close-up.
+var _number: TextureButton
 var _coin_bar: CoinBar
 var _back: TextureButton
 var _tools: Dictionary[String, TextureButton] = {}
@@ -169,6 +172,11 @@ func _ready() -> void:
 	_wardrobe.offset_top = -150
 	_wardrobe.hide()
 	area.add_child(_wardrobe)
+	_number = button_of("button_star", 138)
+	_number.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+	_number.position = Vector2(0, -60)
+	_number.pressed.connect(number_pressed.emit)
+	area.add_child(_number)
 
 	_name_box = PanelContainer.new()
 	_name_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -309,6 +317,7 @@ func set_care(who: Resident) -> void:
 	_shop.visible = who == null
 	_daily.visible = who == null
 	_map.visible = who == null
+	_number.visible = who != null
 	_calm = who == null
 	_dressing = who.species if who else ""
 	_wear.visible = who != null and Save.things.any(func(id: String) -> bool: return Catalog.THINGS[id].kind == "wear")
@@ -437,6 +446,7 @@ func set_show(on: bool) -> void:
 		part.visible = not on
 	_wear.hide()
 	_wardrobe.hide()
+	_number.hide()
 	_calm = not on
 	if not on:
 		hide_tool()

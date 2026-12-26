@@ -133,6 +133,9 @@ skarb dnia i zadania dnia. Reszta to propozycje. Liczby są w `scripts/core/cata
 
 - **Moce:** pojawiają się na trasie dopiero po kupieniu, co 4–5 odcinków, a drogę do nich pokazują monety. Pięć gwiazdek, każda
   wydłuża działanie. Magnes 60–800 monet (6–17 s), rakieta 100–1000 (3,5–9 s), przerębel 150–1200 (5–13 s). Razem 6730 monet.
+- Przeręble są rzadko (uwaga gracza): co najmniej 480 m od siebie, a po wyjściu z wody około 28 sekund bez następnej.
+- Monety ze zjazdu zapisują się co 3 sekundy, więc nie przepadną nawet, gdy gra się zamknie.
+- Popisowy numer pingwina można wywołać w opiece z bliska przyciskiem z gwiazdką (pomysł autora).
 - **Skarb:** jeden dziennie, w tym samym miejscu przez cały dzień. Śnieg ściera się palcem. W skrzyni 25–45 monet i nowe
   znalezisko; gdy gracz ma już wszystkie 12, dostaje 60–100 monet.
 - **Zadania:** dwa z opieki i jedno ze zjazdu, po 15–25 monet, a za komplet 40. Nic nie przepada na zawsze: nowe są codziennie, a za

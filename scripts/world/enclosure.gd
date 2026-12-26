@@ -99,9 +99,24 @@ func _ready() -> void:
 	hud.toy_chosen.connect(show_toy)
 	hud.look_pressed.connect(look)
 	hud.place_chosen.connect(show_place)
+	hud.number_pressed.connect(func() -> void: care.show_number())
 	hud.set_care(null)
+	if not Save.sorry:
+		_say_sorry()
 	var waves := Sounds.loop(self, "bay", -8.0)
 	waves.play()
+
+
+## Once, after the update: coins for those lost on the slide.
+func _say_sorry() -> void:
+	Save.sorry = true
+	if Save.eggs == 0:
+		return
+	Save.add_coins(Save.SORRY)
+	Save.save_game()
+	await get_tree().create_timer(1.2, false).timeout
+	Sounds.play(self, "success", -4.0)
+	hud.coins_from(get_viewport().get_visible_rect().size / 2.0, Save.SORRY)
 
 
 ## The model of the bay in its present size.

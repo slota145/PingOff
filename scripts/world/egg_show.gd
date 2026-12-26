@@ -571,7 +571,13 @@ func _thing_jumps() -> void:
 
 static func thing_model(id: String) -> Node3D:
 	var folder: String = {"wear": "wear", "pet": "pets", "decor": "decor"}[Catalog.THINGS[id].kind]
-	return (load("res://assets/models/%s/%s.glb" % [folder, id]) as PackedScene).instantiate()
+	var model: Node3D = (load("res://assets/models/%s/%s.glb" % [folder, id]) as PackedScene).instantiate()
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for i in mesh.mesh.get_surface_count():
+			var look := mesh.mesh.surface_get_material(i) as StandardMaterial3D
+			if look and look.resource_name in ["paint", "gauze"]:
+				look.vertex_color_use_as_albedo = true
+	return model
 
 
 ## The space a model takes, also before it is in the scene.
