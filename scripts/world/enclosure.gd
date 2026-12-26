@@ -20,6 +20,7 @@ var care: Care
 var egg: EggShow
 var toys: Toys
 var treasure: Treasure
+var island: Island
 ## The camera goes along with this penguin (out of the cannon).
 var follow: Resident
 ## Something is just arriving from the shop: no touching.
@@ -28,6 +29,9 @@ var _land: Node3D
 ## Where the camera looks, left and right, and where it is going.
 var _pan := 0.0
 var _pan_goal := 0.0
+## The same into the depth (z): the big island has three rows.
+var _deep := 0.0
+var _deep_goal := 0.0
 var _finger := Vector2.INF
 var _dragging := false
 var _camera_rest: Transform3D
@@ -47,9 +51,16 @@ func _ready() -> void:
 	_on_quality_changed()
 	map = BayMap.new(Save.bay)
 	_land = _make_land()
+	island = Island.new()
+	island.enclosure = self
+	add_child(island)
+	island.setup()
 	_show_shore()
 	for i in Save.out.size():
-		_add(Save.out[i], map.random_place(1 if i % 2 == 0 else 0))
+		var at := map.random_place(1 if i % 2 == 0 else 0)
+		if i > 0 and not island.places.is_empty() and randf() < 0.5:
+			at = (island.places.values().pick_random() as Place).map.random_place(0)
+		_add(Save.out[i], at)
 	care = Care.new()
 	care.enclosure = self
 	add_child(care)
@@ -74,6 +85,7 @@ func _ready() -> void:
 	hud.toy_bought.connect(new_toy)
 	hud.toy_chosen.connect(show_toy)
 	hud.look_pressed.connect(look)
+	hud.place_chosen.connect(show_place)
 	hud.set_care(null)
 	var waves := Sounds.loop(self, "bay", -8.0)
 	waves.play()
@@ -81,7 +93,7 @@ func _ready() -> void:
 
 ## The model of the bay in its present size.
 func _make_land() -> Node3D:
-	var land: Node3D = (load(BayMap.file(Save.bay, ".glb")) as PackedScene).instantiate()
+	var land: Node3D = (load(BayMap.file(mini(Save.bay, 2), ".glb")) as PackedScene).instantiate()
 	for mesh: MeshInstance3D in land.find_children("*", "MeshInstance3D"):
 		if mesh.name == "Island":
 			(mesh.mesh.surface_get_material(0) as StandardMaterial3D).vertex_color_use_as_albedo = true
@@ -91,8 +103,12 @@ func _make_land() -> Node3D:
 
 func _show_shore() -> void:
 	var water: ShaderMaterial = (($Sea as MeshInstance3D).mesh as PlaneMesh).material
-	water.set_shader_parameter("shore", load(BayMap.file(map.bay, "_shore.png")))
-	water.set_shader_parameter("size", map.shore_size)
+	if island.places.is_empty():
+		water.set_shader_parameter("shore", load(BayMap.file(map.bay, "_shore.png")))
+		water.set_shader_parameter("size", Vector2.ONE * map.shore_size)
+	else:
+		water.set_shader_parameter("shore", island.shore())
+		water.set_shader_parameter("size", Vector2(Island.SHORE) * Island.DOT)
 
 
 func _add(species: String, at: Vector3) -> Resident:
@@ -133,6 +149,9 @@ func refresh_herd() -> void:
 
 func _process(delta: float) -> void:
 	_move_view(delta)
+	var middle := looking_at()
+	for who in residents:
+		who.unseen = not island.places.is_empty() and not who.held and who.position.distance_to(middle) > 19.0
 	if egg.active or building:
 		return
 	_next_wish -= delta
@@ -169,8 +188,14 @@ func plan(who: Resident) -> void:
 	who.toy = ""
 	if who == _slide_user:  # something stopped it on the way to the slide
 		_slide_user = null
-	if egg.active:
+	if egg.active and island.at(who.position) == null:
 		egg.join(who)
+		return
+	var place := island.at(who.position)
+	if place:
+		_plan_in_place(who, place)
+		return
+	if randf() < 0.22 and _travel(who):
 		return
 	var land := map.land_at(who.position)
 	var toy := toys.tempting(land) if care.who == null else ""
@@ -196,6 +221,42 @@ func plan(who: Resident) -> void:
 		_swim(who, land, randi() % 2)
 
 
+## On the big island: play here, look round, or go somewhere else.
+func _plan_in_place(who: Resident, place: Place) -> void:
+	var roll := randf()
+	if roll < 0.45 and place.tempting():
+		place.invite(who)
+	elif roll < 0.60 and _travel(who):
+		pass
+	elif roll < 0.82:
+		var belly := randf() < 0.3
+		who.steps.append({"way": place.map.way(who.position, place.map.random_place(0)), "stance": "belly" if belly else "stand", "speed": 2.4 if belly else 1.0})
+		who.steps.append({"wait": randf_range(0.5, 2.5)})
+	elif roll < 0.94:
+		_show_off(who)
+	else:
+		who.steps.append({"wait": randf_range(6.0, 11.0), "stance": "nap", "eyes": "sleep"})
+		who.steps.append({"trick": "stretch"})
+
+
+## A walk to another place, or back to the bay. False = there is nowhere to go.
+func _travel(who: Resident) -> bool:
+	var goals := island.reachable(who.position)
+	if goals.is_empty():
+		return false
+	if island.at(who.position) and randf() < 0.4:  # home
+		var home := island.way(who.position, _free_place(randi() % 2))
+		if not home.is_empty():
+			who.steps.append({"way": home, "speed": 1.3})
+			return true
+	var place := island.places[goals[mini(randi() % goals.size(), randi() % goals.size())]]  # rather the near ones
+	who.steps.append({"way": island.way(who.position, place.map.random_place(0)), "speed": 1.3})
+	who.steps.append({"call": func() -> void:
+		if place.tempting() and randf() < 0.7:
+			place.invite(who)})
+	return true
+
+
 ## Shows the player something, mostly turned to him; or minds its own feathers.
 func _show_off(who: Resident) -> void:
 	var what: String = SHOWS.pick_random() if randf() < 0.65 else ALONE.pick_random()
@@ -206,7 +267,7 @@ func _show_off(who: Resident) -> void:
 
 
 func _walk_to(who: Resident, to: Vector3, stance: String, speed: float) -> void:
-	who.steps.append({"way": map.way(who.position, to), "stance": stance, "speed": speed})
+	who.steps.append({"way": island.way(who.position, to), "stance": stance, "speed": speed})
 
 
 func _free_place(land: int) -> Vector3:
@@ -257,8 +318,10 @@ func _in_water(who: Resident, out: int) -> void:
 	who.steps.append({"trick": "shake"})
 
 
-func _free_friends() -> Array[Resident]:
-	return residents.filter(func(who: Resident) -> bool: return not who.away and not who.held and who.toy == "")
+## Those in the bay with nothing better to do; with everywhere also those on the big island.
+func _free_friends(everywhere := false) -> Array[Resident]:
+	return residents.filter(func(who: Resident) -> bool:
+		return not who.away and not who.held and who.toy == "" and (everywhere or island.at(who.position) == null))
 
 
 ## One penguin runs away with a fish, another runs after it.
@@ -333,7 +396,7 @@ func push_into_water() -> bool:
 
 func _new_wish() -> void:
 	var wishing := residents.filter(func(who: Resident) -> bool: return who.wish != "").size()
-	var free := _free_friends().filter(func(who: Resident) -> bool: return who.wish == "")
+	var free := _free_friends(true).filter(func(who: Resident) -> bool: return who.wish == "")
 	if wishing >= (2 if residents.size() < 7 else 3 if residents.size() < 11 else 4) or free.is_empty():
 		return
 	# Kaniek asks first, and first of all for a caress
@@ -366,8 +429,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_dragging = _dragging or move.position.distance_to(_finger) > 24.0
 		if _dragging:
 			follow = null
-			var metre := camera.unproject_position(Vector3(_pan + 1.0, 0, 0)).x - camera.unproject_position(Vector3(_pan, 0, 0)).x
+			var metre := camera.unproject_position(Vector3(_pan + 1.0, 0, _deep)).x - camera.unproject_position(Vector3(_pan, 0, _deep)).x
 			_pan_goal = clampf(_pan_goal - move.relative.x / metre, _pan_limit(-1), _pan_limit(1))
+			_deep_goal = clampf(_deep_goal - move.relative.y / metre * 1.5, _deep_limit(-1), _deep_limit(1))
 
 
 func tap(at: Vector2) -> void:
@@ -393,13 +457,34 @@ func tap(at: Vector2) -> void:
 	var toy := toys.at_point(camera, at)
 	if toy != "":
 		toys.play(toy)
+		return
+	for id in island.places:
+		if island.places[id].hit(camera, at):
+			island.places[id].play()
+			return
 
 
 # --- looking around ---
 
 ## How far the camera may go to the left (-1) or to the right (1).
 func _pan_limit(side: int) -> float:
-	return minf(0.0, map.left + 8.6) if side < 0 else maxf(0.0, map.right - 8.6)
+	var end := minf(0.0, map.left + 8.6) if side < 0 else maxf(0.0, map.right - 8.6)
+	for id in island.places:
+		end = minf(end, island.places[id].position.x) if side < 0 else maxf(end, island.places[id].position.x)
+	return end
+
+
+## How far it may go to the back (-1) or to the front (1).
+func _deep_limit(side: int) -> float:
+	var end := 0.0
+	for id in island.places:
+		end = minf(end, island.places[id].position.z) if side < 0 else maxf(end, island.places[id].position.z)
+	return end
+
+
+## The point in the middle of the view.
+func looking_at() -> Vector3:
+	return Vector3(_pan, 0, _deep)
 
 
 ## The arrows at the edges of the screen: one bay further.
@@ -411,11 +496,19 @@ func look(side: int) -> void:
 ## The camera goes there.
 func look_at_place(x: float) -> void:
 	follow = null
+	_deep_goal = 0.0
 	_pan_goal = clampf(x, _pan_limit(-1), _pan_limit(1))
 
 
 func rest_view() -> Transform3D:
-	return _camera_rest.translated(Vector3(_pan, 0, 0))
+	# before something tall the camera steps back and looks up a little
+	var up := 0.0
+	for id in island.places:
+		var place := island.places[id]
+		var near := 1.0 - smoothstep(2.0, 9.0, Vector2(place.position.x - _pan, place.position.z - _deep).length())
+		up = maxf(up, near * clampf((place.tall - 3.0) / 4.0, 0.0, 1.0))
+	var there := _camera_rest.translated(Vector3(_pan, 0, _deep) + _camera_rest.basis.z * 2.8 * up)
+	return there.rotated_local(Vector3.RIGHT, deg_to_rad(5.5) * up)
 
 
 func _move_view(delta: float) -> void:
@@ -428,13 +521,68 @@ func _move_view(delta: float) -> void:
 		else:
 			follow = null
 	_pan = lerpf(_pan, _pan_goal, 1.0 - exp(-(4.0 if follow else 9.0) * delta))
-	camera.position.x = _camera_rest.origin.x + _pan
+	_deep = lerpf(_deep, _deep_goal, 1.0 - exp(-9.0 * delta))
+	camera.transform = rest_view()
 
 
 # --- from the shop ---
 
+## From the map: the camera flies there (over the whole island, but not for long).
+func show_place(id: String) -> void:
+	follow = null
+	var to := Catalog.place_middle(id) if id != "bay" else Vector3.ZERO
+	_pan_goal = clampf(to.x, _pan_limit(-1), _pan_limit(1))
+	_deep_goal = clampf(to.z, _deep_limit(-1), _deep_limit(1))
+
+
+## A new place of the big island comes out of the sea, and then its bridges.
+func _grow_place() -> void:
+	building = true
+	hud.set_show(true)
+	Resident.wishes_shown = false
+	var id := Catalog.step_name(Save.bay)
+	var place := island.add(id)
+	place.position.y = -9.0
+	show_place(id)
+	var middle := Catalog.place_middle(id)
+	move_camera(_camera_rest.translated(Vector3(middle.x, 1.6, middle.z + 2.4)), 36.0, 1.3)
+	await get_tree().create_timer(1.3, false).timeout
+	_pan = _pan_goal
+	_deep = _deep_goal
+	Sounds.play(self, "rise", 0.0)
+	var up := create_tween()
+	up.tween_property(place, "position:y", 0.0, 3.0).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	for i in 14:
+		var a := randf() * TAU
+		drops(middle + Vector3(cos(a) * 5.4, map.water + 0.2, sin(a) * 4.6), 34, 35.0, 6.5)
+		camera.h_offset = randf_range(-0.07, 0.07)
+		camera.v_offset = randf_range(-0.07, 0.07)
+		await get_tree().create_timer(0.2, false).timeout
+	camera.h_offset = 0.0
+	camera.v_offset = 0.0
+	await get_tree().create_timer(0.25, false).timeout
+	island.refresh_ways()
+	_show_shore()
+	for bridge in island.bridges_of(id):  # they fall into place one after another
+		var there := bridge.position
+		bridge.position.y += 5.0
+		bridge.create_tween().tween_property(bridge, "position", there, 0.5).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		Sounds.play(self, "egg_land", -10.0, 1.4)
+	Sounds.play(self, "fanfare", -4.0)
+	Sounds.play(self, "cheer", -4.0)
+	for i in 10:
+		drops(middle + Vector3(-4.0 + i * 0.9, 1.0, randf_range(1.0, 3.0)), 22, 50.0, 8.0, Toys.NOTES[i % Toys.NOTES.size()])
+	refresh_herd()
+	place.play()
+	await get_tree().create_timer(3.0, false).timeout
+	_built()
+
+
 ## A new piece of land comes out of the sea.
 func grow() -> void:
+	if Save.bay > 2:
+		_grow_place()
+		return
 	building = true
 	hud.set_show(true)
 	Resident.wishes_shown = false
@@ -445,6 +593,8 @@ func grow() -> void:
 	var new_map := BayMap.new(Save.bay)
 	_pan_goal = side * 7.6
 	_pan = _pan_goal
+	_deep_goal = 0.0
+	_deep = 0.0
 	var back := _camera_rest.translated(Vector3(_pan, 1.6, 2.4))
 	move_camera(back, 36.0, 1.1)
 	await get_tree().create_timer(1.0, false).timeout
@@ -487,7 +637,7 @@ func grow() -> void:
 func new_toy(toy: String) -> void:
 	building = true
 	hud.set_show(true)
-	_pan_goal = clampf(float(Catalog.TOYS[toy].at.x), _pan_limit(-1), _pan_limit(1))
+	look_at_place(Catalog.TOYS[toy].at.x)
 	await get_tree().create_timer(0.7, false).timeout
 	toys.drop(toy)
 	for who in residents:  # nobody stands where it falls
@@ -512,18 +662,21 @@ func _built() -> void:
 
 ## Tapped in the shop: where is it?
 func show_toy(toy: String) -> void:
-	_pan_goal = clampf(float(Catalog.TOYS[toy].at.x), _pan_limit(-1), _pan_limit(1))
+	look_at_place(Catalog.TOYS[toy].at.x)
 	toys.play(toy)
 
 
-## A tool tapped with nobody chosen: goes to the penguin that wishes for it, or to Kaniek.
+## A tool tapped with nobody chosen: goes to the penguin that wishes for it, or to Kaniek; on the big island to the nearest one.
 func _on_tool_chosen(tool: String) -> void:
 	if care.who != null:
 		care.choose(tool)
 		return
 	var who := residents[0]
+	var here := residents.filter(func(other: Resident) -> bool: return other.position.distance_to(looking_at()) < 8.0 and not other.away)
+	if not island.places.is_empty() and not here.is_empty() and not who in here:
+		who = here.pick_random()
 	for other in residents:
-		if other.wish == tool:
+		if other.wish == tool and (island.places.is_empty() or other in here):
 			who = other
 	start_care(who, tool)
 
@@ -616,17 +769,26 @@ func egg_finished() -> void:
 
 func start_care(who: Resident, tool: String) -> void:
 	follow = null
+	if not island.places.is_empty():  # afterwards the camera stays with it
+		var there := island.at(who.position)
+		show_place(there.id if there else "bay")
+		if there == null:
+			_pan_goal = clampf(who.position.x, _pan_limit(-1), _pan_limit(1))
+		_pan = _pan_goal
+		_deep = _deep_goal
 	if who == _slide_user:
 		_slide_user = null
 	who.stop()
 	who.quack()
+	var place := island.at(who.position)
+	var spot := place.care_spot if place else CARE_SPOT
+	if place == null:
+		spot.y = map.height_at(spot)
 	# the others make room with great leaps
 	for other in residents:
-		if other != who and not other.away and other.position.distance_to(CARE_SPOT) < 3.6:
+		if other != who and not other.away and other.position.distance_to(spot) < 3.6:
 			other.stop()
-			other.steps.append({"jump": map.random_place(0), "high": 2.2, "time": 0.9})
-	var spot := CARE_SPOT
-	spot.y = map.height_at(spot)
+			other.steps.append({"jump": place.map.random_place(0) if place else map.random_place(0), "high": 2.2, "time": 0.9})
 	care.start(who, spot, tool)
 	var far := 2.0 + who.tall() * 1.45
 	var at := spot + Vector3(0, who.tall() * 0.62 + 0.25, far)

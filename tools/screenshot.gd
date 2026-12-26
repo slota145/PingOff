@@ -18,6 +18,14 @@ func _run() -> void:
 		await _eggs(out, game, args[2])
 		quit()
 		return
+	if args[2].begins_with("place_"):
+		await _place(out, game, args[2].trim_prefix("place_"))
+		quit()
+		return
+	if args[2] == "island":
+		await _island(out, game)
+		quit()
+		return
 	if args[2] == "daily":
 		await _daily(out, game)
 		quit()
@@ -268,6 +276,75 @@ func _slide(out: String, game: Node, species: String) -> void:
 				break
 		await process_frame
 	await _ride_shot(out, "10_slide_card", 50)
+
+
+## One place of the big island: as the player sees it, close up, and four moments of the fun after a tap.
+func _place(out: String, game: Node, id: String) -> void:
+	seed(6)
+	var save: Node = root.get_node("Save")
+	save.path = "user://screenshot_save_place_%s.json" % id
+	save.bay = 2
+	for who: String in ["blue", "beanie", "pirate", "king", "chubby", "hawaii", "rainbow", "olek", "chef"]:
+		save.penguins.append(who)
+		save.let_out(who)
+	change_scene_to_file(game.ENCLOSURE)
+	await process_frame
+	await process_frame
+	var bay := current_scene
+	var place: Node3D = bay.island.add(id)
+	bay.island.refresh_ways()
+	bay._show_shore()
+	bay.show_place(id)
+	for i in bay.residents.size():
+		var who: Node3D = bay.residents[i]
+		who.stop()
+		who.position = place.map.random_place(0) if i < 7 else bay.map.random_place(0)
+	await _shot(out, "place_%s" % id, 60)
+	bay.hud.hide()
+	place.play()
+	for moment in 4:
+		await _shot(out, "place_%s_play%d" % [id, moment + 1], [50, 60, 80, 90][moment])
+	# close up, like in the picture of the author: from the left (the right side of the land looks at us) and from above
+	bay.set_process(false)
+	bay.camera.fov = 30.0
+	bay.camera.look_at_from_position(place.position + Vector3(-9.5, 11.0, 14.5), place.position + Vector3(0, 1.0, 0))
+	await _shot(out, "place_%s_model" % id, 2)
+
+
+## Everything there is so far, from the player's eyes, from far above, and the map.
+func _island(out: String, game: Node) -> void:
+	seed(6)
+	var save: Node = root.get_node("Save")
+	var catalog: GDScript = load("res://scripts/core/catalog.gd")
+	save.path = "user://screenshot_save_island.json"
+	save.coins = 4000
+	save.toys.assign(catalog.TOYS.keys())
+	save.bay = 2
+	for id: String in catalog.PLACES:
+		if not ResourceLoader.exists("res://scripts/world/places/%s.gd" % id):
+			break
+		save.bay += 1
+	for who: String in catalog.RARITY:
+		if not who in save.penguins:
+			save.penguins.append(who)
+			if save.out.size() < save.room():
+				save.out.append(who)
+	change_scene_to_file(game.ENCLOSURE)
+	await process_frame
+	await process_frame
+	var bay := current_scene
+	await _shot(out, "30_island_bay", 200)
+	bay.hud._open_map()
+	await _shot(out, "30_island_map", 6)
+	bay.hud.close_window()
+	bay.hud.hide()
+	for place: Node3D in bay.island.places.values():
+		place.set_process(false)
+		place._model.show()
+	bay.set_process(false)
+	bay.camera.fov = 40.0
+	bay.camera.look_at_from_position(Vector3(0, 62, 62), Vector3(0, 0, 3))
+	await _shot(out, "30_island_all", 4)
 
 
 ## The tasks of the day, the treasure in the bay and the page of treasures in the album.

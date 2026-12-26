@@ -42,6 +42,9 @@ STUMPS = [(9.3, 0.9, 0.30), (10.0, 1.3, 0.24)] if LEVEL else []
 if LEVEL >= 2:
     PINES += [(-9.2, -3.2, 1.2), (-10.7, -3.3, 0.95), (-14.9, -1.9, 1.25), (-15.2, 1.9, 1.05)]
     LANTERNS += [(-9.7, -1.6), (-14.2, 2.4)]
+# where the bridges to the big island begin (scripts/core/catalog.gd: BAY_GATES): no fence and no trees there
+GATES = [(-9.9, -3.9), (1.35, -4.9), (11.6, -5.0), (-16.1, 0.4), (16.0, -0.6), (-12.0, 4.5), (-0.9, 5.2), (12.4, 2.8)] if LEVEL >= 2 else []
+PINES = [p for p in PINES if all(math.hypot(p[0] - x, p[1] - z) > 1.3 for x, z in GATES)]
 OBSTACLES = [(HILL[0], HILL[1], 2.35), (-2.0, -1.2, 1.1), (HOLE[0], HOLE[1], 1.15), (IGLOO[0], IGLOO[1], 1.6 if LEVEL else 1.85), (6.9, -1.5, 0.75),
              (LANTERNS[0][0], LANTERNS[0][1], 0.5), (-6.7, 0.6, 0.6), (-6.7, 2.4, 0.7), (-3.6, 3.0, 0.45), (BALL[0], BALL[1], 0.55)]
 OBSTACLES += [(x, z, 0.45 * s) for x, z, s in PINES] + [(x, z, w) for x, z, w in STUMPS] + [(x, z, 0.4) for x, z in LANTERNS[1:]]
@@ -248,6 +251,8 @@ for i in range(len(arc)):
     q = np.array((x, z)) + n * 0.42
     if distance(q[0:1], q[1:2])[0] < 0:
         q = np.array((x, z)) - n * 0.42
+    if any(math.hypot(q[0] - gx_, q[1] - gz_) < 1.25 for gx_, gz_ in GATES):
+        continue
     if posts and np.hypot(*(q - posts[-1][:2])) < 1.15:
         continue
     posts.append((q[0], q[1], i))
@@ -378,7 +383,7 @@ floes = [(-9.9, 4.4, 0.7), (4.6, 5.2, 0.5), (-10.6, -3.6, 1.2), (9.6, 3.2, 0.8),
 if LEVEL >= 1:
     floes = floes[:3] + [(11.0, 5.4, 0.8), (18.6, -3.4, 1.1), (5.6, -7.2, 1.0), (-4.0, -7.6, 1.2), (12.5, -7.6, 1.2), (18.8, 2.2, 0.7)]
 if LEVEL >= 2:
-    floes = floes[1:2] + floes[3:] + [(-18.9, -2.6, 1.2), (-11.5, -7.0, 1.0), (-18.4, 3.6, 0.8)]
+    floes = [(-18.2, -6.2, 0.8), (18.0, -6.4, 0.9), (-18.0, 6.4, 0.7), (18.2, 6.2, 0.6), (5.9, 6.4, 0.5), (-5.8, -7.0, 0.8), (6.0, -7.2, 0.7), (-6.0, 6.8, 0.5)]  # between the places of the big island
 for x, z, s in floes:  # ice floes
     parts.append(blob("floe", (s, s * 0.7, 0.22), (x, -z, WATER_Y + 0.02), SNOW, around=9, rings=6))
     parts.append(blob("floe_ice", (s * 1.03, s * 0.74, 0.2), (x, -z, WATER_Y - 0.07), SLIDE_ICE, around=9, rings=6))

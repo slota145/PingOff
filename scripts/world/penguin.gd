@@ -47,6 +47,8 @@ var watch := Vector2.INF
 var wings := 0.0
 var beak := 0.0
 
+## Nobody can see it: only time goes by, no part moves (the phone has enough to do).
+var unseen := false
 ## Doing a trick.
 var busy := false
 var _parts: Dictionary[String, Node3D] = {}
@@ -178,6 +180,10 @@ func _process(delta: float) -> void:
 		if _next_trick <= 0.0:
 			trick(QUIET.pick_random())
 	_play(delta)
+	if unseen:
+		_walked_before = walked
+		_yaw_before = rotation.y
+		return
 	_c = _trick.duplicate()
 	_walk(delta)
 	_hold(delta)

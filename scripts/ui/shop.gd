@@ -65,7 +65,8 @@ func _fill() -> void:
 		for what: String in Catalog.POWERS:
 			_grid.add_child(_power_card(what))
 		return
-	_bay_card = _card("bay", "SHOP_BAY_%d" % mini(Save.bay + 1, 2), "bay_%d" % mini(Save.bay + 1, 2), Save.bay_price(), Save.bay_price() == 0, false)
+	var next := Catalog.step_name(mini(Save.bay + 1, Catalog.BAY_PRICE.size()))
+	_bay_card = _card("bay", ("SHOP_" if Save.bay < 2 else "PLACE_") + next.to_upper(), next, Save.bay_price(), Save.bay_price() == 0, false)
 	_grid.add_child(_bay_card)
 	for toy: String in Catalog.TOYS:
 		_grid.add_child(_card(toy, "SHOP_" + toy.to_upper(), toy, Catalog.TOYS[toy].price, toy in Save.toys, Catalog.TOYS[toy].bay > Save.bay))

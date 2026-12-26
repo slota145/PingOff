@@ -99,7 +99,7 @@ func power_seconds(what: String) -> float:
 
 ## More penguins than this do not fit in the bay.
 func room() -> int:
-	return Catalog.BAY_ROOM[bay]
+	return Catalog.BAY_ROOM[mini(bay, 2)] + maxi(0, bay - 1) / 2  # one more in every second place of the big island
 
 
 ## The next piece of land; 0 = the bay cannot grow any more.

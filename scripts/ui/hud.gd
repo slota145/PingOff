@@ -15,6 +15,8 @@ signal toy_chosen(toy: String)
 ## The arrows at the edges: -1 left, 1 right.
 signal look_pressed(side: int)
 signal treasure_pressed
+## From the map: a place of the big island, or "bay".
+signal place_chosen(id: String)
 
 const TOOLS: Array[String] = ["hand", "sponge", "brush", "fish"]
 const ART := "res://assets/ui/%s.png"
@@ -38,6 +40,7 @@ var _slide: TextureButton
 var _shop: TextureButton
 var _daily: TextureButton
 var _badge: Label
+var _map: TextureButton
 var _arrows: Array[TextureButton] = []
 var _calm := true
 var _fish_from := Vector2.INF
@@ -94,6 +97,11 @@ func _ready() -> void:
 	_daily.position = Vector2(0, 28)
 	_daily.pressed.connect(_open_daily)
 	area.add_child(_daily)
+	_map = button_of("button_map", 104)
+	_map.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_map.position = Vector2(-104, 284)
+	_map.pressed.connect(_open_map)
+	area.add_child(_map)
 	_badge = Label.new()
 	outlined(_badge, 34)
 	_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -113,7 +121,7 @@ func _ready() -> void:
 		var arrow := button_of("button_back", 92)
 		arrow.flip_h = side > 0
 		arrow.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT if side < 0 else Control.PRESET_CENTER_RIGHT)
-		arrow.position = Vector2(126 if side < 0 else -92, -28)
+		arrow.position = Vector2(126 if side < 0 else -236, -28)
 		arrow.pressed.connect(look_pressed.emit.bind(side))
 		arrow.hide()
 		area.add_child(arrow)
@@ -277,6 +285,7 @@ func set_care(who: Resident) -> void:
 	_slide.visible = who == null
 	_shop.visible = who == null
 	_daily.visible = who == null
+	_map.visible = who == null
 	_calm = who == null
 	_refresh_price()
 	_back.texture_normal = load(ART % ("button_back" if who else "button_home"))
@@ -348,7 +357,7 @@ func hide_tool() -> void:
 
 ## During the egg show there is nothing on the screen but the show.
 func set_show(on: bool) -> void:
-	for part: Control in [_row, _gear, _back, _egg, _album, _slide, _shop, _daily]:
+	for part: Control in [_row, _gear, _back, _egg, _album, _slide, _shop, _daily, _map]:
 		part.visible = not on
 	_calm = not on
 	if not on:
@@ -487,6 +496,14 @@ func _open_shop() -> void:
 	shop.toy_bought.connect(toy_bought.emit)
 	shop.toy_chosen.connect(toy_chosen.emit)
 	_window = shop
+	_root.add_child(_window)
+
+
+func _open_map() -> void:
+	var window := MapWindow.new()
+	window.place_chosen.connect(place_chosen.emit)
+	window.shop_wanted.connect(_open_shop)
+	_window = window
 	_root.add_child(_window)
 
 

@@ -78,7 +78,9 @@ func stop() -> void:
 	_started = false
 	away = false
 	toy = ""
-	rotation.x = 0.0
+	rotation = Vector3(0, rotation.y, 0)
+	scale = Vector3.ONE
+	show()
 	wings = 0.0
 	waddle = 0.0
 	lean = Vector2.ZERO

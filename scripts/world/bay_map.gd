@@ -5,7 +5,7 @@ extends RefCounted
 ## Data, model and shore of the bay of each size.
 const FILES := "res://assets/models/enclosure%s"
 
-## 0 = the first bay, 1 = with the meadow, 2 = with the hot spring too.
+## 0 = the first bay, 1 = with the meadow, 2 = with the hot spring too (the big island has a map for every place).
 var bay := 0
 var shore_size := 24.0
 ## The ends of the land.
@@ -32,21 +32,32 @@ static func file(size: int, ending: String) -> String:
 	return FILES % (("_%d" % size if size > 0 else "") + ending)
 
 
-func _init(size := 0) -> void:
-	bay = size
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(file(size, ".json")))
+## With other = the data of a place on the big island and its middle: a map of that place, in the coordinates of the whole world.
+func _init(size := 0, other := {}, middle := Vector3.ZERO) -> void:
+	bay = mini(size, 2)
+	var data: Dictionary = other if not other.is_empty() else JSON.parse_string(FileAccess.get_file_as_string(file(bay, ".json")))
+	_read_grid(data, middle)
+	if other.is_empty():
+		_read_bay(data)
+	_find_land()
+
+
+func _read_bay(data: Dictionary) -> void:
 	shore_size = data.shore_size
 	left = data.left
 	right = data.right
 	laps = Rect2(data.laps[0], data.laps[2], data.laps[1] - data.laps[0], data.laps[3] - data.laps[2])
 	if data.has("spring"):
 		spring = AABB(Vector3(data.spring[0], data.spring[1], data.spring[2]), Vector3.ONE * float(data.spring[3]))
-	_cell = data.cell
-	_origin = Vector2(data.origin[0], data.origin[1])
-	water = data.water
-	_heights = data.height
 	slide = _points(data.slide)
 	climb = _points(data.climb)
+
+
+func _read_grid(data: Dictionary, middle: Vector3) -> void:
+	_cell = data.cell
+	_origin = Vector2(data.origin[0] + middle.x, data.origin[1] + middle.z)
+	water = data.water
+	_heights = data.height
 	var rows: Array = data.free
 	_grid.region = Rect2i(0, 0, str(rows[0]).length(), rows.size())
 	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
@@ -55,10 +66,9 @@ func _init(size := 0) -> void:
 		for x in str(rows[y]).length():
 			_grid.set_point_solid(Vector2i(x, y), rows[y][x] == "0")
 	for bank: Array in data.banks:
-		var ice := Vector3(bank[0][0], 0, bank[0][1])
+		var ice := Vector3(bank[0][0], 0, bank[0][1]) + middle
 		ice.y = height_at(ice)
-		banks.append(PackedVector3Array([ice, Vector3(bank[1][0], water, bank[1][1])]))
-	_find_land()
+		banks.append(PackedVector3Array([ice, Vector3(bank[1][0] + middle.x, water, bank[1][1] + middle.z)]))
 
 
 func _find_land() -> void:

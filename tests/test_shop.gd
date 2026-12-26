@@ -59,7 +59,7 @@ func _paying() -> void:
 	save.load_game()
 	check(save.bay == 1 and save.toys == ["trampoline"], "the shop is in the saved game")
 	save.coins = 5000
-	check(save.buy_bay() and not save.buy_bay() and save.bay_price() == 0, "two sizes and no more")
+	check(save.buy_bay() and save.bay == 2 and save.bay_price() == 800, "then come the places of the big island")
 
 
 func _maps() -> void:

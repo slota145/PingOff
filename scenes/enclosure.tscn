@@ -18,7 +18,7 @@ shader_parameter/shore = ExtResource("4")
 
 [sub_resource type="PlaneMesh" id="sea"]
 material = SubResource("water")
-size = Vector2(90, 70)
+size = Vector2(170, 130)
 
 [node name="Enclosure" type="Node3D"]
 script = ExtResource("1")

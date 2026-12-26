@@ -190,7 +190,7 @@ static func _buzz(time: int) -> void:
 func _gather() -> void:
 	_seats = enclosure.map.seats(position, enclosure.residents.size())
 	_crowd.clear()
-	var guests := enclosure.residents.filter(func(who: Resident) -> bool: return not who.away and who != _star)
+	var guests := enclosure.residents.filter(func(who: Resident) -> bool: return not who.away and who != _star and enclosure.island.at(who.position) == null)
 	guests.sort_custom(func(a: Resident, b: Resident) -> bool: return a.tall() < b.tall())
 	for who: Resident in guests:
 		join(who)

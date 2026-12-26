@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode specular_schlick_ggx;
 // The sea round the enclosure: light turquoise by the ice, darker further away, soft moving ripples.
 uniform sampler2D shore : hint_default_black, filter_linear, repeat_disable;
-uniform float size = 24.0; // metres covered by the shore map
+uniform vec2 size = vec2(24.0); // metres covered by the shore map
 uniform vec3 deep : source_color = vec3(0.18, 0.63, 0.75);
 uniform vec3 shallow : source_color = vec3(0.36, 0.82, 0.86);
 uniform vec3 foam : source_color = vec3(0.86, 0.98, 1.0);
