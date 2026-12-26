@@ -467,6 +467,12 @@ func too_poor() -> void:
 	_coin_bar.shake()
 
 
+## All white, and it stays so: another scene comes.
+func flash_in(time: float) -> void:
+	_flash.color = Color(1, 1, 1, 0)
+	_flash.create_tween().tween_property(_flash, "color:a", 1.0, time)
+
+
 func flash(color: Color, time := 0.5) -> void:
 	_flash.color = color
 	create_tween().tween_property(_flash, "color:a", 0.0, time)
