@@ -282,10 +282,12 @@ const THROWS: Dictionary[String, String] = {
 ## They come first in the choice, and visit the player's team as guests before they are hatched.
 const BATTLE_STARS: Array[String] = ["olek", "ola"]
 ## Coins for a round won and lost, and for every fish the player has caught (up to so many).
-const BATTLE_COINS: Array[int] = [25, 12]
+const BATTLE_COINS: Array[int] = [60, 30]
 const BATTLE_FISH := 10
+const BATTLE_FISH_COINS := 4
 ## Opponents get better after a won round and easier after a lost one: levels 0..BATTLE_LEVELS.
 const BATTLE_LEVELS := 12.0
+const BATTLE_START := 1.5
 ## How well the friends play.
 const BATTLE_FRIENDS := 0.4
 ## Prices of the battle levels 2..5 of a penguin: snowballs come faster, one more heart, a bigger star, its own colours (BattleFighter).
@@ -316,3 +318,8 @@ static func battle_step(number: int) -> Dictionary:
 	if number < BATTLE_ROAD.size():
 		return BATTLE_ROAD[number]
 	return {"cups": int(BATTLE_ROAD[-1].cups) + (number - BATTLE_ROAD.size() + 1) * BATTLE_MORE.every, "coins": BATTLE_MORE.coins}
+
+
+## Coins for the fish the player has caught in a round.
+static func battle_fish(count: int) -> int:
+	return mini(count, BATTLE_FISH) * BATTLE_FISH_COINS

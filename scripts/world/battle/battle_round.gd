@@ -110,6 +110,16 @@ func close() -> void:
 	zones.clear()
 
 
+## Everything still flying falls apart: the round is over.
+func clear_air() -> void:
+	for shot in shots:
+		if shot.alive:
+			shot.alive = false
+			splat.emit(shot, shot.radius)
+	for zone in zones:
+		zone.alive = false
+
+
 func team_fish(team: int) -> int:
 	var sum := 0
 	for who in fighters:

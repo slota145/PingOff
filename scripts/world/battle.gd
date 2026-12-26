@@ -304,6 +304,7 @@ func _process(delta: float) -> void:
 				_bushes[i] = battle.fighters[i].bush
 				if _bushes[i] >= 0 or battle.fighters[i].velocity.length_squared() > 0.5:
 					_stage.rustle(battle.fighters[i].at)
+	_stage.see_through(battle.fighters[0].bush if state == "play" else -1)
 	_shows.move(step, battle.fighters)
 	_shake = maxf(0.0, _shake - delta * 2.6)
 	_move_camera(delta)
@@ -324,7 +325,7 @@ func _play(delta: float) -> void:
 				pad.refuse()
 			_wanted = {}
 	battle.step(delta)
-	if battle == null:
+	if state != "play":
 		return
 	# the finger is aiming
 	if pad.aiming and pad.aim != Vector2.ZERO and me.playing():
@@ -366,7 +367,7 @@ func _move_camera(delta: float) -> void:
 	var goal := me.at + me.velocity * 0.25 + Vector2(0.7, 0.9)  # the thumbs cover the lower corners
 	var far := FAR
 	if state in ["over", "card"]:
-		goal = _winners_place() + Vector2(0, 0.4)
+		goal = _winners_place() - Vector2(0, 1.5)  # the card is above them
 		far = 9.5
 	else:
 		goal = Vector2(clampf(goal.x, -size.x * 0.36, size.x * 0.36), clampf(goal.y, -size.y * 0.30, size.y * 0.22))
@@ -534,6 +535,7 @@ func _on_finished(winner: int) -> void:
 	_age = 0.0
 	_aim.hide()
 	hud.pad.let_go()
+	battle.clear_air()
 	var me := battle.fighters[0]
 	hud.score.show_state(battle.team_fish(0), battle.team_fish(1), ceili(battle.left()))
 	_banked = true
@@ -595,7 +597,7 @@ func _dance(delta: float) -> void:
 func _note() -> void:
 	_noted = 0.0
 	if state == "play" and battle and not _banked:
-		var count := mini(battle.fighters[0].taken, Catalog.BATTLE_FISH)
+		var count := Catalog.battle_fish(battle.fighters[0].taken)
 		if count != Save.ride:
 			Save.ride = count
 			Save.save_game()
@@ -608,5 +610,5 @@ func _bank() -> void:
 	_banked = true
 	Save.ride = 0
 	if battle and not battle.over and battle.fighters.size() > 0:
-		Save.add_coins(mini(battle.fighters[0].taken, Catalog.BATTLE_FISH))
+		Save.add_coins(Catalog.battle_fish(battle.fighters[0].taken))
 	Save.save_game()

@@ -4,6 +4,9 @@ extends Node3D
 
 var arena: BattleArena
 var _bushes: Array[Node3D] = []
+## The number of each bush in the rules, and which one the player is in.
+var _places := PackedInt32Array()
+var _thin := -1
 var _rustle := PackedFloat32Array()
 var _flags: Array[ShaderMaterial] = []
 var _time := 0.0
@@ -23,6 +26,7 @@ func build(number: int) -> void:
 			prop.scale = Vector3.ONE * float(place[3])
 			add_child(prop)
 			if arena.bush_at(Vector2(place[0], place[1])) >= 0:
+				_places.append(arena.bush_at(Vector2(place[0], place[1])))
 				_bushes.append(prop)
 				_rustle.append(0.0)
 			var cloth := prop.find_child("Cloth") as MeshInstance3D
@@ -42,6 +46,16 @@ func _process(delta: float) -> void:
 		if _rustle[i] > 0.0:
 			_rustle[i] = maxf(0.0, _rustle[i] - delta * 1.6)
 			_bushes[i].rotation.z = sin(_rustle[i] * 26.0) * 0.10 * _rustle[i]
+
+
+## The bush with the player in it is drawn thin.
+func see_through(number: int) -> void:
+	if number == _thin:
+		return
+	_thin = number
+	for i in _bushes.size():
+		for part: MeshInstance3D in _bushes[i].find_children("*", "MeshInstance3D", true, false):
+			part.transparency = 0.62 if _places[i] == number else 0.0
 
 
 ## Somebody goes in or out.

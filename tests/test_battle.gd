@@ -84,14 +84,14 @@ func _saving() -> void:
 	check(save.battle_day("2031-01-02").who != before.who, "another one tomorrow")
 	save.battle.day = {"day": save.date(), "who": "blue", "left": 3}
 	var got: Dictionary = save.battle_over("kaniek", true, 4)
-	check(got.coins == 25 + 4 + 20 and got.first and got.medal == 1 and save.battle.cups == 1, "first round: coins, bonus, bronze, a cup")
+	check(got.coins == 60 + 16 + 20 and got.first and got.medal == 1 and save.battle.cups == 1, "first round: coins, bonus, bronze, a cup")
 	got = save.battle_over("kaniek", false, 30)
-	check(got.coins == 12 + 10 and not got.first and save.battle.cups == 1, "a lost round pays too and takes nothing away")
+	check(got.coins == 30 + 40 and not got.first and save.battle.cups == 1, "a lost round pays too and takes nothing away")
 	for i in 2:
 		save.battle_over("kaniek", true, 0)
 	check(save.battle_medal("kaniek") == 2 and save.battle_tried() == 1, "silver after three won rounds")
 	got = save.battle_over("blue", true, 0)
-	check(got.coins == 70 and got.double, "the penguin of the day brings twice as many")
+	check(got.coins == 140 and got.double, "the penguin of the day brings twice as many")
 	save.coins = 95
 	check(save.buy_battle_level("kaniek") and save.coins == 65 and save.battle_of("kaniek")[2] == 2, "a level is bought")
 	check(save.buy_battle_level("kaniek") and not save.buy_battle_level("kaniek") and save.coins == 5, "not without coins")
@@ -219,7 +219,7 @@ func _scene() -> void:
 	me.taken = 5
 	me.fish = 10
 	await wait_frames(3)
-	check(scene.state == "over" and save.coins >= coins + 50, "won: the coins are saved at once")
+	check(scene.state == "over" and save.coins >= coins + 80, "won: the coins are saved at once")
 	await wait_frames(120)
 	check(scene.state == "card" and scene.hud._card != null, "the card shows them")
 	(scene.hud._card.find_child("Again", true, false) as Button).pressed.emit()
@@ -286,4 +286,4 @@ func _leaving() -> void:
 		await wait_frames(4)
 		check(current_scene != scene and current_scene.name != "Battle", "home from: " + moment)
 		if moment == "star":
-			check(save.coins == coins + 3 and save.ride == 0, "the fish caught so far are paid")
+			check(save.coins == coins + 12 and save.ride == 0, "the fish caught so far are paid")

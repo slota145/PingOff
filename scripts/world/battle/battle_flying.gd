@@ -109,7 +109,10 @@ func _process(delta: float) -> void:
 		var size := shot.radius / float(info[1]) * (1.12 if shot.radius < 0.5 else 1.0) * minf(1.0, 0.35 + shot.age * 9.0)
 		many.set_instance_transform(number, Transform3D(_turned(info[2], shot, way).scaled(Vector3.ONE * size), at))
 		var tints := _tint[look]
-		many.set_instance_color(number, tints[shot.born % tints.size()])
+		var tint: Color = tints[shot.born % tints.size()]
+		if shot.soft:  # a breath fades
+			tint.a = lerpf(0.95, 0.2, minf(1.0, shot.age / shot.life))
+		many.set_instance_color(number, tint)
 		var wide := shot.radius * (1.25 - 0.10 * minf(shot.height, 5.0))
 		_shadows.set_instance_transform(shadows, Transform3D(Basis.from_scale(Vector3(wide, 1, wide)), Vector3(at.x + 0.05, 0.045, at.z + 0.05)))
 		_shadows.set_instance_color(shadows, Color.WHITE)

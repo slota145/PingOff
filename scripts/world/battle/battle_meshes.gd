@@ -116,11 +116,11 @@ static func _own(look: String) -> ArrayMesh:
 				parts.append([_ball(0.075), at, Vector3.ONE, Color("#cdbd84")])
 		"coin":
 			parts = [[_round(0.3, 0.08), Vector3.ZERO, Vector3.ONE, Color("#f0a21e")], [_round(0.24, 0.1), Vector3.ZERO, Vector3.ONE, Color("#ffd84d")]]
-	return put_together(parts, look in ["fire", "arc", "note"])
+	return put_together(parts, look in ["fire", "arc", "note"], look == "fire")
 
 
 ## parts: [mesh, place, scale, colour].
-static func put_together(parts: Array[Array], glow := false) -> ArrayMesh:
+static func put_together(parts: Array[Array], glow := false, soft := false) -> ArrayMesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for one in parts:
@@ -135,6 +135,8 @@ static func put_together(parts: Array[Array], glow := false) -> ArrayMesh:
 			tool.add_vertex(points[i] * size + (one[1] as Vector3))
 	var out := tool.commit()
 	out.surface_set_material(0, paint(glow))
+	if soft:
+		(out.surface_get_material(0) as StandardMaterial3D).transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	return out
 
 

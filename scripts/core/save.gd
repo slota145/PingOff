@@ -291,7 +291,7 @@ func load_game() -> void:
 ## gifts: free eggs; look: the funny snowball chosen; penguins: {species: [rounds, wins, level]}; day: {day, who, left}}.
 static func _known_battle(saved: Variant) -> Dictionary:
 	var data: Dictionary = saved if saved is Dictionary else {}
-	var out_ := {"level": clampf(_number(data.get("level")), 0.0, Catalog.BATTLE_LEVELS), "seen": data.get("seen") is bool and data.seen, "look": "", "penguins": {}, "day": {}}
+	var out_ := {"level": clampf(_number(data.get("level", Catalog.BATTLE_START)), 0.0, Catalog.BATTLE_LEVELS), "seen": data.get("seen") is bool and data.seen, "look": "", "penguins": {}, "day": {}}
 	for what: String in ["cups", "rounds", "road", "gifts"]:
 		out_[what] = maxi(0, int(_number(data.get(what))))
 	var some: Variant = data.get("penguins")
@@ -316,7 +316,7 @@ static func _number(value: Variant) -> float:
 
 ## Opponents a bit better or easier next time.
 static func next_level(level: float, won: bool) -> float:
-	return clampf(level + (0.6 if won else -1.2), 0.0, Catalog.BATTLE_LEVELS)
+	return clampf(level + (0.5 if won else -1.5), 0.0, Catalog.BATTLE_LEVELS)
 
 
 ## [rounds, wins, level] of a penguin.
@@ -373,7 +373,7 @@ func battle_over(species: String, won: bool, fish: int) -> Dictionary:
 	battle.rounds += 1
 	battle.cups += int(won)
 	battle.level = next_level(battle.level, won)
-	var count := Catalog.BATTLE_COINS[0 if won else 1] + mini(fish, Catalog.BATTLE_FISH)
+	var count := Catalog.BATTLE_COINS[0 if won else 1] + Catalog.battle_fish(fish)
 	var double: bool = day.who == species and int(day.left) > 0
 	if double:
 		day.left = int(day.left) - 1
