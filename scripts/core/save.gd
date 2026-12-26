@@ -72,6 +72,21 @@ func add_coins(count: int) -> void:
 	coins += count
 
 
+## The secret word in the options (options.gd), for the author's tests: coins, and the whole album.
+func open_everything() -> void:
+	add_coins(9999)
+	for species: String in Catalog.RARITY:
+		if not species in penguins:
+			penguins.append(species)
+	for thing: String in Catalog.THINGS:
+		if not thing in things:
+			things.append(thing)
+	for find: String in Catalog.FINDS:
+		if not find in finds:
+			finds.append(find)
+	save_game()
+
+
 func add_love(species: String) -> void:
 	love[species] = love.get(species, 0) + 1
 

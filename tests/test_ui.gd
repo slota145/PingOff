@@ -25,6 +25,7 @@ func run() -> void:
 	await _ways()
 	await _games()
 	await _dots()
+	await _secret()
 
 
 func catalog() -> GDScript:
@@ -294,3 +295,33 @@ func _seen() -> void:
 	save.see_album()
 	save.load_game()
 	check(not save.album_news() and "hockey" in save.seen.games, "what has been seen is remembered")
+
+
+## The secret word in the options opens everything; another word does nothing.
+func _secret() -> void:
+	save.penguins.assign(["kaniek", "blue"])
+	save.things.assign([])
+	save.finds.assign([])
+	save.coins = 7
+	var bay := await _go("res://scenes/enclosure.tscn")
+	bay.hud._open_options()
+	await wait_frames(4)
+	var options: Control = bay.hud._window
+	for i in 4:
+		_tap(_middle(options._version))
+		await wait_frames(2)
+	check(options._secret == null, "four taps: nothing yet")
+	_tap(_middle(options._version))
+	await wait_frames(3)
+	check(options._secret != null and options.get_viewport_rect().encloses(options._secret.get_global_rect()), "the fifth opens the field")
+	options._secret.text = "Rynn"
+	options._secret.text_changed.emit("Rynn")
+	check(save.coins == 7 and save.penguins.size() == 2, "a wrong word does nothing")
+	options._secret.text_changed.emit("Rynna ")
+	await wait_frames(40)
+	check(save.coins == 10006 and save.penguins.size() == catalog().RARITY.size() and save.things.size() == catalog().THINGS.size()
+			and save.finds.size() == catalog().FINDS.size(), "the right one: coins and the whole album")
+	check(current_scene != bay and current_scene.scene_file_path.ends_with("enclosure.tscn"), "the bay is new, with everything in it")
+	save.coins = 0
+	save.load_game()
+	check(save.coins == 10006 and save.penguins.size() == catalog().RARITY.size(), "it is saved")

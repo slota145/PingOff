@@ -6,8 +6,14 @@ signal closed
 ## The way to the title screen; only the bay shows it.
 signal menu_pressed
 
+## For the author's tests: so many taps on the version number open a field for the secret word.
+const SECRET_TAPS := 5
+const SECRET := "rynna"
+
 ## Set before it is opened.
 var menu := false
+var _taps := 0
+var _secret: LineEdit
 
 @onready var _language: OptionButton = %Language
 @onready var _quality: OptionButton = %Quality
@@ -39,6 +45,10 @@ func _ready() -> void:
 	_volume.value_changed.connect(Game.set_volume)
 	_volume.drag_ended.connect(_on_volume_drag_ended)
 	_check.pressed.connect(Updater.check)
+	_version.mouse_filter = Control.MOUSE_FILTER_STOP
+	_version.custom_minimum_size.y = 56
+	_version.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_version.gui_input.connect(_on_version_input)
 	Updater.state_changed.connect(_refresh.unbind(1))
 	_refresh()
 
@@ -63,6 +73,40 @@ func _on_quality_selected(index: int) -> void:
 ## A click to hear how loud it is now.
 func _on_volume_drag_ended(_changed: bool) -> void:
 	Sounds.play(Game, "click", -6.0)
+
+
+func _on_version_input(event: InputEvent) -> void:
+	var tap := event as InputEventMouseButton
+	if tap == null or not tap.pressed or tap.button_index != MOUSE_BUTTON_LEFT or is_instance_valid(_secret):
+		return
+	_taps += 1
+	if _taps < SECRET_TAPS:
+		return
+	_taps = 0
+	_secret = LineEdit.new()
+	_secret.name = "Secret"
+	_secret.max_length = 12
+	_secret.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_secret.custom_minimum_size = Vector2(360, 84)
+	add_child(_secret)
+	_secret.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)  # above the keyboard of the phone
+	_secret.offset_top = 16
+	_secret.offset_bottom = 100
+	_secret.text_changed.connect(_on_secret_changed)
+	_secret.grab_focus()
+
+
+## No need to confirm: the right word works at once.
+func _on_secret_changed(text: String) -> void:
+	if text.strip_edges().to_lower() != SECRET:
+		return
+	_secret.release_focus()
+	_secret.queue_free()
+	_secret = null
+	Save.open_everything()
+	Sounds.play(Game, "fanfare", -6.0)
+	if menu:  # the bay as it is now, with everything in it
+		Game.go(Game.ENCLOSURE)
 
 
 func _refresh() -> void:
