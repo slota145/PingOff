@@ -145,11 +145,15 @@ static func order() -> Array[String]:
 
 
 func other(step: int) -> void:
+	if state != "choose" or not is_instance_valid(lobby):  # a late tap: the round has begun
+		return
 	var all := order()
 	choose(all[posmod(all.find(team[0]) + step, all.size())])
 
 
 func choose(species: String) -> void:
+	if state != "choose" or not is_instance_valid(lobby):  # a late tap: the round has begun
+		return
 	favourite = species
 	team[0] = species
 	if team[1] == "" or team[1] == species or team[2] == species or team[1] == team[2]:
@@ -177,12 +181,16 @@ func _pick_friends() -> void:
 
 
 func _new_friends() -> void:
+	if state != "choose" or not is_instance_valid(lobby):  # a late tap: the round has begun
+		return
 	_pick_friends()
 	lobby.set_team(team)
 	Sounds.play(self, "jump", -10.0, 1.2)
 
 
 func upgrade() -> void:
+	if state != "choose" or not is_instance_valid(lobby):  # a late tap: the round has begun
+		return
 	if not Save.buy_battle_level(team[0]):
 		if Save.battle_price(team[0]) > 0:
 			hud.too_poor()
@@ -209,6 +217,7 @@ func go() -> void:
 
 ## seed_ is for tests and pictures.
 func start(seed_ := randi(), arena := 0) -> void:
+	hud.close_window()
 	_bank()
 	_clear_field()
 	if is_instance_valid(lobby):
