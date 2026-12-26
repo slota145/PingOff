@@ -488,7 +488,7 @@ func go_back() -> void:
 		return
 	_gone = true
 	Save.save_game()
-	get_tree().change_scene_to_file(Game.ENCLOSURE)
+	Game.go(Game.ENCLOSURE)
 
 
 func _notification(what: int) -> void:

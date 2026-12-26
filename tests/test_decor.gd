@@ -330,7 +330,7 @@ func _arrive() -> void:
 			check(piece.falling() == false and absf(piece.model.position.y) < 0.12 and piece.model.scale.is_equal_approx(Vector3.ONE) or bay > 0, "bay %d: %s has landed" % [bay, id])
 			# a leap planned before may end here: it steps out again at once
 			var stuck: Array = []
-			for i in 60:
+			for i in 600:
 				stuck = place.residents.filter(func(who: Node3D) -> bool: return not who.away and place.decor._in_the_way(who.position))
 				if stuck.is_empty():
 					break

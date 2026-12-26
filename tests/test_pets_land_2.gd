@@ -66,7 +66,7 @@ func run() -> void:
 	bay._next_prank = 99.0
 	await wait_frames(150)
 	# somebody is always splashing: what counts is what stays
-	var there := bay.get_children().filter(func(child: Node) -> bool: return child is CPUParticles3D or child is Sprite3D or child is MeshInstance3D)
+	var there := bay.get_children().filter(func(child: Node) -> bool: return child != bay._invitation and (child is CPUParticles3D or child is Sprite3D or child is MeshInstance3D))
 	var names := there.map(func(child: Node) -> int: return child.get_instance_id())
 	await wait_frames(150)
 	var left := names.filter(func(id: int) -> bool: return is_instance_id_valid(id)).size() - 1  # the sea

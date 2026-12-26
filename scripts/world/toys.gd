@@ -172,6 +172,8 @@ func at_point(camera: Camera3D, point: Vector2) -> String:
 
 ## The player tapped the toy: it answers at once.
 func play(toy: String) -> void:
+	if not ready_toys.has(toy):  # the bay is too small for it
+		return
 	var model := ready_toys[toy]
 	if model:
 		var press := create_tween()

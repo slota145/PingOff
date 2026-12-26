@@ -807,7 +807,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func go_back() -> void:
 	bank()
-	get_tree().change_scene_to_file(Game.ENCLOSURE)
+	Game.go(Game.ENCLOSURE)
 
 
 func _notification(what: int) -> void:

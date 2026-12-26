@@ -678,7 +678,7 @@ func open_house() -> void:
 	move_camera(Transform3D(camera.basis, IGLOO + camera.basis.z * 4.6), camera.fov, 0.3)
 	await get_tree().create_timer(0.3, false).timeout
 	if is_inside_tree():
-		get_tree().change_scene_to_file(Game.HOUSE)
+		Game.go(Game.HOUSE)
 
 
 # --- looking around ---
@@ -974,7 +974,7 @@ func open_game(id: String) -> void:
 	if care.who != null or egg.active or building:
 		return
 	Save.save_game()
-	get_tree().change_scene_to_file(Catalog.GAMES[id].scene)
+	Game.go(Catalog.GAMES[id].scene)
 
 
 func open_slide() -> void:
@@ -1083,7 +1083,7 @@ func go_back() -> void:
 ## The button in the settings, and the back button of the phone.
 func to_menu() -> void:
 	Save.save_game()
-	get_tree().change_scene_to_file(Game.MAIN_MENU)
+	Game.go(Game.MAIN_MENU)
 
 
 func move_camera(to: Transform3D, fov: float, time := 0.8) -> void:
