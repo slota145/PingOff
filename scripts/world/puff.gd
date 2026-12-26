@@ -18,6 +18,7 @@ static func burst(parent: Node, at: Vector3, amount: int, spread := 40.0, speed 
 	drops.gravity = Vector3(0, fall, 0)
 	drops.scale_amount_min = 0.5
 	drops.scale_amount_max = 1.3
+	drops.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	drops.position = at  # before it enters the scene: the drops start at once
 	parent.add_child(drops)
 	drops.emitting = true

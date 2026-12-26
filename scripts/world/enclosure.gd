@@ -506,7 +506,7 @@ func rest_view() -> Transform3D:
 	for id in island.places:
 		var place := island.places[id]
 		var near := 1.0 - smoothstep(2.0, 9.0, Vector2(place.position.x - _pan, place.position.z - _deep).length())
-		up = maxf(up, near * clampf((place.tall - 3.0) / 4.0, 0.0, 1.0))
+		up = maxf(up, near * clampf((place.tall - 3.0) / 4.0, 0.0, 1.3))
 	var there := _camera_rest.translated(Vector3(_pan, 0, _deep) + _camera_rest.basis.z * 2.8 * up)
 	return there.rotated_local(Vector3.RIGHT, deg_to_rad(5.5) * up)
 

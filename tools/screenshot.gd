@@ -307,7 +307,8 @@ func _place(out: String, game: Node, id: String) -> void:
 	# close up, like in the picture of the author: from the left (the right side of the land looks at us) and from above
 	bay.set_process(false)
 	bay.camera.fov = 30.0
-	bay.camera.look_at_from_position(place.position + Vector3(-9.5, 11.0, 14.5), place.position + Vector3(0, 1.0, 0))
+	var back := maxf(1.0, place.tall / 5.0)
+	bay.camera.look_at_from_position(place.position + Vector3(-9.5, 11.0, 14.5) * back, place.position + Vector3(0, back, 0))
 	await _shot(out, "place_%s_model" % id, 2)
 
 
