@@ -97,6 +97,7 @@ Liczby są w `scripts/core/catalog.gd` i łatwo je zmienić.
   rybki z przerębla, wygrywa drużyna, która pierwsza ma 10. Trafiony pingwin zamienia się na chwilę w bałwanka i gubi rybki. Gatunki
   rzucają różnie, a superatakiem jest popisowy numer. Monety są za każdą rundę, także przegraną. Tylko własne pomysły i grafiki, nic z cudzych
   gier. Bez gry z obcymi przez internet.
+  Olek i Ola mają własne, wyjątkowe style i superataki; pozostałe gatunki też mają być jak najbardziej różne.
 - **Lodowy domek (następny po rzeczach z jajek):** stuknięcie igloo wpuszcza do środka. Pokoje dokupuje się za monety (salon z sypialnią, kuchnia,
   łazienka, pokój zabaw), meble gracz ustawia sam, a mieszkają tam i używają ich pingwiny, które nie są akurat w zatoce.
 

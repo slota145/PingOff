@@ -301,7 +301,7 @@ Reference sheet for a cute 3D mobile game about penguins. Same soft, cheerful st
 
 ## 19a. Śnieżna bitwa: arena
 
-Gotowe: `docs/references/battle_arena.jpg`. **Do promptów 19b–19f dołącz ten obrazek.** Najważniejsze: 19b i 19c.
+Wszystkie gotowe: `docs/references/battle_*.jpg` (areny 1–3, rzuty, ikony, wybór drużyny).
 
 ## 19b. Śnieżki i popisy
 

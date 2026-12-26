@@ -65,4 +65,5 @@ Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, k
 
 ## Później
 
+- [ ] Pomysł autora: „ostatni pingwin na krze”, duża wyspa, która się kurczy (po śnieżnej bitwie, z tych samych klocków)
 - [ ] Kolejne minigierki, zagrody, czapki, dorastanie piskląt
