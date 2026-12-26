@@ -147,6 +147,18 @@ Ustalone z autorem: jest sklep i powiększanie zagrody. Reszta to propozycje. Li
 - Każda stoi w stałym miejscu, żeby dziecko nie musiało niczego ustawiać. Pingwiny bawią się same, a stuknięcie od razu kogoś woła.
 - Widok przesuwa się palcem lub strzałkami. Zakup to małe widowisko: ląd wynurza się z morza, zabawka spada z nieba.
 
+### Wielka wyspa (wersja 0.9.0, w przygotowaniu)
+
+Ustalone z autorem: około 20 powiększeń, coraz droższych. Reszta to propozycje, lista miejsc czeka na uwagi autora.
+
+- Dwa powiększenia już są: 1. polana z choinkami, 2. gorące źródło.
+- Kolejne: 3. latarnia, 4. wrak, 5. wodospad, 6. lodowisko, 7. śniegowy zamek, 8. plac zabaw, 9. stacja polarna, 10. kolejka,
+  11. diabelski młyn, 12. scena, 13. rybna knajpka, 14. port, 15. kryształowa jaskinia, 16. ciepła plaża, 17. wulkan,
+  18. szkielet dinozaura, 19. rakieta, 20. pałac Króla.
+- W każdym miejscu pingwiny robią coś, czego nie robią nigdzie indziej.
+- Ceny rosną od około 800 do 3000 monet. Mapa z obrazkami przenosi od razu w wybrane miejsce.
+- Rysowana jest tylko widoczna część wyspy, żeby telefon dał radę.
+
 ## Wygląd
 
 Krągłe, zabawkowe 3D, duże głowy, miękkie światło, śnieg z niebieskim cieniem. Ekran w poziomie.
