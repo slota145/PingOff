@@ -1,0 +1,612 @@
+class_name Battle
+extends Node3D
+## The snowball battle, three penguins against three: this scene shows what the rules (battle_round.gd) decide and passes on the thumbs.
+## First the team is chosen (battle_lobby.gd), then comes a round, then coins, cups and "again".
+
+## The camera looks down at this angle, from so far.
+const PITCH := deg_to_rad(53.0)
+const FAR := 18.5
+const NOTE := 3.0
+## A tap that comes a bit too early is remembered so long.
+const PATIENCE := 0.35
+const SKY_DAY: Array[Color] = [Color(0.45, 0.72, 0.95), Color(0.86, 0.94, 1.0), Color(1, 0.95, 0.87), Color(0.66, 0.79, 1.0)]
+const SKY_EVENING: Array[Color] = [Color(0.16, 0.22, 0.52), Color(0.95, 0.66, 0.62), Color(1, 0.86, 0.76), Color(0.60, 0.66, 0.98)]
+
+## Who played last time: comes first again.
+static var favourite := ""
+## Turns of the arenas.
+static var _turn := 0
+
+@onready var camera: Camera3D = %Camera
+@onready var _sun: DirectionalLight3D = %Sun
+@onready var _world: Environment = ($Env as WorldEnvironment).environment
+@onready var hud: BattleHud = %Hud
+
+## choose, ready (get set), play, over (the winners dance), card.
+var state := "choose"
+var lobby: BattleLobby
+var battle: BattleRound
+var actors: Array[BattleActor] = []
+var team: Array[String] = ["kaniek", "", ""]
+var result: Dictionary = {}
+var arena_number := 1
+var _field: Node3D
+var _stage: BattleStage
+var _flying: BattleFlying
+var _effects: BattleEffects
+var _shows: BattleShows
+var _aim: BattleAim
+var _age := 0.0
+var _noted := 0.0
+var _shake := 0.0
+var _look := Vector2.ZERO
+var _wanted := {}  # a throw waiting for the hand: {star, way, left}
+var _moved := false
+var _threw := false
+var _banked := true
+var _bushes := PackedInt32Array()
+var _beep := 0
+var _busy := false
+
+
+func _ready() -> void:
+	Game.quality_changed.connect(_on_quality_changed)
+	_on_quality_changed()
+	hud.back_pressed.connect(go_back)
+	hud.other_pressed.connect(other)
+	hud.chosen.connect(choose)
+	hud.go_pressed.connect(go)
+	hud.again_pressed.connect(go)
+	hud.change_pressed.connect(func() -> void: hud.curtain(open_lobby))
+	hud.upgrade_pressed.connect(upgrade)
+	hud.pad.released.connect(func(star: bool, way: Vector2) -> void: _wanted = {"star": star, "way": way, "left": PATIENCE})
+	open_lobby()
+
+
+func _on_quality_changed() -> void:
+	_sun.shadow_enabled = Game.shadows()
+
+
+func _paint(colors: Array[Color], strong: float) -> void:
+	var sky := _world.sky.sky_material as ProceduralSkyMaterial
+	sky.sky_top_color = colors[0]
+	sky.sky_horizon_color = colors[1]
+	sky.ground_bottom_color = colors[1]
+	sky.ground_horizon_color = colors[1]
+	_sun.light_color = colors[2]
+	_sun.light_energy = strong
+	_world.ambient_light_color = colors[3]
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		go_back()
+	elif what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_note()
+	elif what == NOTIFICATION_PREDELETE and battle:
+		battle.close()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		go_back()
+		return
+	var touch := event as InputEventScreenTouch
+	if touch and touch.pressed and state == "choose":
+		match lobby.tapped(camera, touch.position):
+			0:
+				lobby.demo()
+				lobby.penguins[0].quack()
+			1, 2:
+				_new_friends()
+
+
+func go_back() -> void:
+	if hud.close_window():
+		return
+	_bank()
+	get_tree().change_scene_to_file(Game.ENCLOSURE)
+
+
+# --- choosing ---
+
+func open_lobby() -> void:
+	_bank()
+	_clear_field()
+	state = "choose"
+	_paint(SKY_EVENING, 0.62)
+	if not is_instance_valid(lobby):
+		lobby = BattleLobby.new()
+		add_child(lobby)
+	camera.position = Vector3(0, 3.0, 9.6)
+	camera.look_at(Vector3(0, 2.15, 0))
+	if not favourite in Save.penguins:
+		favourite = order()[0]
+	choose(favourite)
+
+
+## The two gamers first, then all the others as in the album.
+static func order() -> Array[String]:
+	var out: Array[String] = []
+	for species in Catalog.BATTLE_STARS:
+		if species in Save.penguins:
+			out.append(species)
+	for species: String in Catalog.RARITY:
+		if species in Save.penguins and not species in out:
+			out.append(species)
+	return out
+
+
+func other(step: int) -> void:
+	var all := order()
+	choose(all[posmod(all.find(team[0]) + step, all.size())])
+
+
+func choose(species: String) -> void:
+	favourite = species
+	team[0] = species
+	if team[1] == "" or team[1] == species or team[2] == species or team[1] == team[2]:
+		_pick_friends()
+	lobby.set_team(team)
+	hud.show_choice(species, order().size() > 1)
+
+
+## Two of the player's own; sometimes one of the two gamers comes as a guest.
+func _pick_friends() -> void:
+	var own := order()
+	own.erase(team[0])
+	own.shuffle()
+	var guests := Catalog.BATTLE_STARS.filter(func(species: String) -> bool: return not species in Save.penguins and species != team[0])
+	if not guests.is_empty() and (own.size() < 2 or randf() < 0.4):
+		own.push_front(guests.pick_random())
+	for species: String in Catalog.STARTERS + ["gentoo", "blue"]:
+		if own.size() < 2 and species != team[0] and not species in own:
+			own.append(species)
+	team[1] = own[0]
+	team[2] = own[1]
+	if randf() < 0.5:
+		team[1] = own[1]
+		team[2] = own[0]
+
+
+func _new_friends() -> void:
+	_pick_friends()
+	lobby.set_team(team)
+	Sounds.play(self, "jump", -10.0, 1.2)
+
+
+func upgrade() -> void:
+	if not Save.buy_battle_level(team[0]):
+		if Save.battle_price(team[0]) > 0:
+			hud.too_poor()
+		return
+	Sounds.play(self, "egg_upgrade", -4.0)
+	Sounds.play(self, "power", -8.0)
+	Puff.burst(self, BattleLobby.PODIUMS[0] + Vector3(0, 0.9, 0.3), 40, 80.0, 4.5, Color("#ffe14d"), 0.07, 1.0)
+	hud.show_choice(team[0], order().size() > 1)
+	hud.upgraded(int(Save.battle_of(team[0])[2]))
+	lobby._turn = 1  # shows the star
+	lobby.demo()
+
+
+# --- the round ---
+
+func go() -> void:
+	if _busy:
+		return
+	_busy = true
+	hud.curtain(func() -> void:
+		_busy = false
+		start())
+
+
+## seed_ is for tests and pictures.
+func start(seed_ := randi(), arena := 0) -> void:
+	_bank()
+	_clear_field()
+	if is_instance_valid(lobby):
+		lobby.queue_free()
+		lobby = null
+	_paint(SKY_DAY, 0.8)
+	var arenas := Save.battle_arenas()
+	arena_number = arena if arena > 0 else arenas[_turn % arenas.size()]
+	_turn += 1
+	_field = Node3D.new()
+	add_child(_field)
+	_stage = BattleStage.new()
+	_field.add_child(_stage)
+	_stage.build(arena_number)
+	var orange: Array[String] = []
+	var all: Array = Catalog.THROWS.keys().filter(func(species: String) -> bool: return not species in team)
+	all.shuffle()
+	orange.assign(all.slice(0, 3))
+	var levels: Array[int] = []
+	for species in team:
+		levels.append(int(Save.battle_of(species)[2]))
+	battle = BattleRound.new(_stage.arena, team, orange, Catalog.battle_skill(Save.battle.level), Catalog.BATTLE_FRIENDS, true, seed_, levels)
+	battle.thrown.connect(_on_thrown)
+	battle.star_used.connect(_on_star)
+	battle.block_done.connect(_on_block)
+	battle.hit.connect(_on_hit)
+	battle.splat.connect(_on_splat)
+	battle.bounced.connect(_on_bounced)
+	battle.turned_back.connect(_on_turned_back)
+	battle.became_snowman.connect(_on_snowman)
+	battle.woke.connect(_on_woke)
+	battle.fish_out.connect(_on_fish_out)
+	battle.fish_taken.connect(_on_fish_taken)
+	battle.healed.connect(_on_healed)
+	battle.overtime_began.connect(_on_overtime)
+	battle.finished.connect(_on_finished)
+	actors.clear()
+	_bushes.clear()
+	for who in battle.fighters:
+		var actor := BattleActor.new()
+		_field.add_child(actor)
+		var own := who.team == 0 and who.species in Save.penguins
+		actor.setup(who, Save.worn(who.species) if own else [], Save.snow(who.species) if own else 0, who.index == 0)
+		actors.append(actor)
+		_bushes.append(who.bush)
+	_effects = BattleEffects.new()
+	_field.add_child(_effects)
+	_flying = BattleFlying.new()
+	_flying.my_look = Save.battle.look
+	_field.add_child(_flying)
+	_flying.show_round(battle)
+	_shows = BattleShows.new()
+	_field.add_child(_shows)
+	_shows.ready_for(battle.fighters)
+	_aim = BattleAim.new()
+	_field.add_child(_aim)
+	_banked = false
+	_wanted = {}
+	_moved = false
+	_threw = false
+	_age = 0.0
+	_noted = 0.0
+	_look = battle.fighters[0].at
+	state = "ready"
+	hud.show_round(battle, actors, camera)
+	_move_camera(1.0)
+	Sounds.play(self, "whistle", -10.0, 1.1)
+
+
+func _clear_field() -> void:
+	actors.clear()
+	if is_instance_valid(_field):
+		_field.queue_free()
+	_field = null
+	if battle:
+		battle.close()
+	battle = null
+
+
+func _process(delta: float) -> void:
+	if state == "choose" or battle == null:
+		return
+	_age += delta
+	var step := minf(delta, 0.06)
+	match state:
+		"ready":
+			if _age > 1.5:
+				state = "play"
+				hud.shout("BATTLE_START", Color("#ffe14d"))
+				_effects.sound("whistle", -6.0, 1.3)
+		"play":
+			_play(step)
+	if state in ["over", "card"]:
+		_dance(delta)
+	else:
+		for i in actors.size():
+			actors[i].move(step, state == "play")
+			if battle.fighters[i].bush != _bushes[i]:
+				_bushes[i] = battle.fighters[i].bush
+				if _bushes[i] >= 0 or battle.fighters[i].velocity.length_squared() > 0.5:
+					_stage.rustle(battle.fighters[i].at)
+	_shows.move(step, battle.fighters)
+	_shake = maxf(0.0, _shake - delta * 2.6)
+	_move_camera(delta)
+
+
+func _play(delta: float) -> void:
+	var me := battle.fighters[0]
+	var pad := hud.pad
+	me.want = pad.stick
+	_moved = _moved or pad.stick != Vector2.ZERO
+	if not _wanted.is_empty():
+		_wanted.left -= delta
+		if _throw(me, _wanted.star, _wanted.way):
+			_wanted = {}
+			_threw = true
+		elif _wanted.left <= 0.0:
+			if me.playing() and not _wanted.star:
+				pad.refuse()
+			_wanted = {}
+	battle.step(delta)
+	if battle == null:
+		return
+	# the finger is aiming
+	if pad.aiming and pad.aim != Vector2.ZERO and me.playing():
+		var how := BattleStyles.star_aim(me.species) if pad.aims_star else str(me.numbers.aim)
+		var reach := 8.5 if pad.aims_star else me.reach
+		if pad.aims_star and how in ["around", "dash"]:
+			reach = me.star_reach if how == "around" else 6.0
+		_aim.draw(how, me.at, pad.aim, clampf(pad.aim.length() * reach, 1.2, reach), reach, pad.aims_star)
+	else:
+		_aim.hide()
+	pad.ammo = me.ammo
+	pad.set_star(me.star)
+	hud.score.show_state(battle.team_fish(0), battle.team_fish(1), ceili(battle.left()))
+	hud.hint(not Save.battle.seen, _moved, _threw)
+	if _moved and _threw and not Save.battle.seen:
+		Save.battle.seen = true
+	_noted += delta
+	if _noted > NOTE:
+		_note()
+	var left := ceili(battle.left())
+	if left <= 5 and left > 0 and left != _beep:
+		_effects.sound("beep", -12.0, 1.0 + 0.1 * (5 - left))
+	_beep = left
+
+
+## way: from the finger; zero = the game chooses.
+func _throw(me: BattleFighter, star: bool, way: Vector2) -> bool:
+	if way == Vector2.ZERO:
+		var to := battle.easy_aim(me, star)
+		return battle.use_star(me, to, to.length()) if star else battle.throw(me, to, to.length())
+	var reach := 8.5 if star else me.reach
+	return battle.use_star(me, way, way.length() * reach) if star else battle.throw(me, way, way.length() * reach)
+
+
+## Follows the player softly, never far over the edge of the arena.
+func _move_camera(delta: float) -> void:
+	var size := battle.arena.size
+	var me := battle.fighters[0]
+	var goal := me.at + me.velocity * 0.25
+	var far := FAR
+	if state in ["over", "card"]:
+		goal = _winners_place() + Vector2(0, 0.4)
+		far = 9.5
+	else:
+		goal = Vector2(clampf(goal.x, -size.x * 0.36, size.x * 0.36), clampf(goal.y, -size.y * 0.30, size.y * 0.22))
+	_look = _look.lerp(goal, 1.0 - exp(-(4.0 if state == "play" else 2.6) * delta))
+	var now := camera.position.distance_to(Vector3(_look.x, 0, _look.y)) if delta < 1.0 else far
+	far = lerpf(now, far, 1.0 - exp(-2.6 * delta))
+	camera.rotation = Vector3(-PITCH, 0, 0)
+	camera.position = Vector3(_look.x, 0, _look.y) + Vector3(0, sin(PITCH), cos(PITCH)) * far
+	if _shake > 0.0:
+		camera.position += Vector3(sin(_age * 71.0), cos(_age * 83.0), 0) * 0.10 * _shake * _shake
+
+
+# --- what one hears and sees ---
+
+func _near(at: Vector2) -> float:
+	return -minf(9.0, at.distance_to(battle.fighters[0].at) * 0.7)
+
+
+static func _color(who: BattleFighter) -> Color:
+	return BattleFlying.TEAM[who.team]
+
+
+func _on_thrown(who: BattleFighter) -> void:
+	actors[who.index].thrown()
+	var pitch := {"cannon": 0.7, "rocket": 0.9, "mop": 0.9, "drone": 1.6, "roller": 0.75}.get(who.style, 1.15) as float
+	var clip: String = {"cannon": "cannon", "rocket": "boost", "mop": "scrub", "drone": "beep", "frost": "glide"}.get(who.style, "jump")
+	_effects.sound(clip, (-12.0 if who.index == 0 else -19.0) + _near(who.at), pitch * randf_range(0.94, 1.08))
+
+
+func _on_star(who: BattleFighter) -> void:
+	actors[who.index].star()
+	_shows.begin(who)
+	_effects.ring(who.at, 2.6, Color("#ffd23c"), 0.6)
+	_effects.puff(Vector3(who.at.x, 0.8, who.at.y), Color("#ffe14d"), 0.08, 5.0, 0.7, true, 90.0)
+	_effects.sound("power", (-5.0 if who.index == 0 else -12.0) + _near(who.at))
+	if who.index == 0:
+		_shake = maxf(_shake, 0.5)
+
+
+func _on_block(who: BattleFighter, block: Dictionary, at: Vector2) -> void:
+	var color := _color(who)
+	match block.do:
+		"boom":
+			_effects.ring(who.at, block.radius, Color("#bfeaff") if block.has("freeze") else color.lightened(0.3), 0.4)
+			_effects.puff(Vector3(who.at.x, 0.2, who.at.y), Color("#eaf6ff"), 0.13, 6.0, 0.6, true, 88.0)
+			_effects.sound("crystal" if block.has("freeze") else "roar" if who.species == "dino" else "snow_boom", -6.0 + _near(who.at), 0.8)
+			_shake = maxf(_shake, 0.7)
+		"heal":
+			_effects.ring(who.at, minf(block.radius, 4.0), Color("#ff8fb0"), 0.6)
+			_effects.sound("crystal", -14.0 + _near(who.at), 1.3, 250)
+		"shield":
+			_effects.ring(who.at, minf(block.radius + 1.0, 5.0), Color("#9fdcff"), 0.6)
+		"sweep":
+			_effects.puff(Vector3(who.at.x, 0.3, who.at.y) + Vector3(who.show_way.x, 0, who.show_way.y) * 1.2, Color("#f2fbff"), 0.10, 6.0, 0.4, true, 55.0, Vector3(who.show_way.x, 0.35, who.show_way.y))
+		"dash":
+			_effects.sound("scrub" if block.has("clean") else "glide", -8.0 + _near(who.at), 1.1)
+			if block.has("clean"):
+				_effects.sound("bubbles", -6.0 + _near(who.at))
+		"fast", "hide":
+			_effects.puff(Vector3(who.at.x, 0.7, who.at.y), Color("#dfe9f5"), 0.12, 2.6, 0.6, true, 180.0, Vector3.UP, 1.0)
+			_effects.sound("boost", -10.0 + _near(who.at))
+		"magnet":
+			_effects.ring(who.at, minf(block.radius, 5.0), Color("#ffc63a"), 0.7)
+		"rain":
+			if who.species == "olek":
+				_effects.sound("coin", -11.0 + _near(at), 0.8 + 0.05 * (who.show_done[0] % 12), 30)
+			else:
+				_effects.sound("jump", -17.0 + _near(at), 1.3, 90)
+		"shots":
+			if block.has("times"):
+				_effects.sound({"lava": "roar", "dragon": "roar", "firefighter": "shower", "pirate": "cannon"}.get(who.species, "jump"), -14.0 + _near(who.at), randf_range(1.0, 1.4), 110)
+
+
+func _on_hit(who: BattleFighter, damage: float, by: BattleFighter) -> void:
+	actors[who.index].hit(damage)
+	_effects.puff(Vector3(who.at.x, 0.85, who.at.y), Color("#f2f9ff"), 0.09, 4.2, 0.5, damage >= 2.0, 80.0)
+	var mine := who.index == 0 or by.index == 0
+	_effects.sound("egg_land", (-7.0 if mine else -16.0) + _near(who.at), 1.25 if who.index == 0 else 1.5)
+	if who.index == 0:
+		_shake = maxf(_shake, 0.35 + 0.1 * damage)
+	elif by.index == 0:
+		_effects.puff(Vector3(who.at.x, 1.5, who.at.y), Color("#ffe14d"), 0.05, 3.4, 0.45)
+
+
+func _on_splat(shot: BattleShot, big: float) -> void:
+	var color := Color("#f2f9ff")
+	match shot.look:
+		"melon", "seed":
+			color = Color("#ff6f7c")
+		"fire":
+			color = Color("#ffb03a")
+		"gold", "coin":
+			color = Color("#ffd84d")
+		"bottle":
+			color = Color("#b58bff")
+		"pixel":
+			color = [Color("#7fe3ff"), Color("#ff9ecb"), Color("#ffe27a")][shot.born % 3]
+		"rainbow", "arc", "party":
+			color = Color.from_hsv(fmod(shot.born * 0.17, 1.0), 0.45, 1.0)
+	if shot.owner.level >= 5 and shot.look == "snow":
+		color = BattleFlying.tail_color(shot.owner).lightened(0.4)
+	_effects.puff(Vector3(shot.at.x, shot.height * 0.6 + 0.1, shot.at.y), color, 0.06 + 0.02 * big, 2.6 + big, 0.45, big > 0.9, 75.0)
+	if shot.splash > 0.0:
+		_effects.ring(shot.at, shot.splash, Color(1, 1, 1, 0.9), 0.3)
+	_effects.sound("snow_boom" if big > 0.9 else "egg_land", (-15.0 if big > 0.9 else -21.0) + _near(shot.at), randf_range(1.2, 1.6), 60)
+
+
+func _on_bounced(at: Vector2) -> void:
+	_effects.puff(Vector3(at.x, 0.5, at.y), Color.WHITE, 0.05, 2.0, 0.3)
+	_effects.sound("boing", -17.0 + _near(at), randf_range(1.2, 1.5), 90)
+
+
+func _on_turned_back(shot: BattleShot) -> void:
+	_effects.puff(Vector3(shot.at.x, 0.7, shot.at.y), Color("#ffe14d"), 0.07, 3.0, 0.4)
+	_effects.sound("boing", -8.0 + _near(shot.at), 1.5)
+
+
+func _on_snowman(who: BattleFighter, by: BattleFighter) -> void:
+	actors[who.index].become_snowman()
+	_effects.puff(Vector3(who.at.x, 0.6, who.at.y), Color("#f6fbff"), 0.16, 5.5, 0.8, true, 85.0)
+	_effects.ring(who.at, 2.0, Color.WHITE, 0.4)
+	_effects.sound("snow_boom", -4.0 + _near(who.at), 1.0)
+	if by.index == 0:
+		hud.shout("BATTLE_SNOWMAN", Color("#8fd8ff"))
+		_effects.sound("success", -10.0)
+	if who.index == 0 or by.index == 0:
+		_shake = maxf(_shake, 0.8)
+
+
+func _on_woke(who: BattleFighter) -> void:
+	_effects.puff(Vector3(who.at.x, 0.8, who.at.y), Color("#f6fbff"), 0.12, 5.0, 0.7, true, 90.0)
+	_effects.sound("shake", -10.0 + _near(who.at))
+	actors[who.index].wake.call_deferred()
+
+
+func _on_fish_out(one: BattleRound.Fish) -> void:
+	if one.high > 2.0:
+		_effects.puff(Vector3(one.from.x, 0.1, one.from.y), Color("#8fdcf5"), 0.07, 5.0, 0.6, true, 35.0)
+		_effects.sound("splash", -13.0, 1.4, 200)
+
+
+func _on_fish_taken(one: BattleRound.Fish, who: BattleFighter) -> void:
+	_effects.puff(Vector3(one.at.x, 0.4, one.at.y), Color("#ffc63a"), 0.05, 3.2, 0.4)
+	if who.index == 0:
+		_effects.sound("coin", -6.0, 1.0 + 0.05 * who.fish)
+	elif who.team == 0:
+		_effects.sound("coin", -16.0, 1.3)
+	hud.fish_flies(camera.unproject_position(Vector3(one.at.x, 0.6, one.at.y)), who.team)
+
+
+func _on_healed(who: BattleFighter) -> void:
+	_effects.puff(Vector3(who.at.x, 1.2, who.at.y), Color("#ff7f9f"), 0.05, 1.8, 0.7, false, 40.0, Vector3.UP, 0.5)
+
+
+func _on_overtime() -> void:
+	hud.score.golden = true
+	hud.shout("BATTLE_GOLDEN", Color("#ffd23c"), true)
+	_effects.sound("bell", -6.0)
+
+
+# --- the end ---
+
+func _on_finished(winner: int) -> void:
+	state = "over"
+	_age = 0.0
+	_aim.hide()
+	hud.pad.let_go()
+	var me := battle.fighters[0]
+	hud.score.show_state(battle.team_fish(0), battle.team_fish(1), ceili(battle.left()))
+	_banked = true
+	result = Save.battle_over(team[0], winner == 0, me.taken)
+	hud.end_round(winner == 0)
+	_effects.sound("fanfare" if winner == 0 else "success", -4.0)
+	if winner == 0:
+		_effects.sound("cheer", -8.0)
+	for actor in actors:
+		if not actor.fighter.playing():
+			_effects.puff(actor.position + Vector3(0, 0.8, 0), Color("#f6fbff"), 0.12, 4.0, 0.6, true, 90.0)
+			actor.wake()
+		actor.visible = true
+		actor._ice.hide()
+		actor._shield.hide()
+		actor.penguin.show()
+		actor.penguin.stance = "stand"
+		actor.penguin.waddle = 0.0
+
+
+func _winners_place() -> Vector2:
+	return battle.arena.keep(Vector2(0, battle.arena.hole.y + battle.arena.hole_radius + 2.0), 0.5)
+
+
+## The winners (the player's team, if it has lost: it is praised all the same) dance in front, the others clap behind them.
+func _dance(delta: float) -> void:
+	var place := _winners_place()
+	for actor in actors:
+		var who := actor.fighter
+		var front := who.team == battle.winner
+		var goal := place + Vector2(([0.0, -1.7, 1.7][who.index % 3]) * (1.0 if front else 1.25), 0.0 if front else -1.6)
+		if not front:
+			goal.x += 0.9
+		var to := goal - Vector2(actor.position.x, actor.position.z)
+		var p := actor.penguin
+		p.lean = Vector2.ZERO
+		if to.length() > 0.12 and _age < 2.2:
+			var step := to.limit_length(delta * maxf(6.0, to.length() * 3.0))
+			actor.position += Vector3(step.x, 0, step.y)
+			p.rotation.y = lerp_angle(p.rotation.y, atan2(to.x, to.y), 0.25)
+			p.walked += step.length() / actor._size
+			p.waddle = 1.0
+		else:
+			p.waddle = move_toward(p.waddle, 0.0, delta * 6.0)
+			p.rotation.y = lerp_angle(p.rotation.y, 0.0, 1.0 - exp(-9.0 * delta))
+			if not p.busy:
+				p.trick("dance" if front else "hop")
+	if state == "over" and _age > 1.7:
+		state = "card"
+		hud.show_card(result, battle, Save.battle_of(team[0]), camera.unproject_position(actors[0].position + Vector3(0, 0.9, 0)))
+		if battle.winner == 0:
+			hud.confetti()
+			_effects.sound("confetti", -8.0)
+
+
+# --- coins ---
+
+## The fish caught so far are written down, so that they are paid even if the game is closed now.
+func _note() -> void:
+	_noted = 0.0
+	if state == "play" and battle and not _banked:
+		var count := mini(battle.fighters[0].taken, Catalog.BATTLE_FISH)
+		if count != Save.ride:
+			Save.ride = count
+			Save.save_game()
+
+
+## Leaving in the middle: the fish are paid.
+func _bank() -> void:
+	if _banked:
+		return
+	_banked = true
+	Save.ride = 0
+	if battle and not battle.over and battle.fighters.size() > 0:
+		Save.add_coins(mini(battle.fighters[0].taken, Catalog.BATTLE_FISH))
+	Save.save_game()

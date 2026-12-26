@@ -3,8 +3,12 @@ extends Node3D
 ## Pictures of everything that flies or lies on the snow: snowballs, their shadows and tails, fish, puddles. Each kind is drawn at once
 ## (MultiMesh), so forty snowballs cost no more than one.
 
+## Snowballs that may look different.
+const PLAIN: Array[String] = ["snow", "cannonball", "rubber", "gold", "melon", "icefish", "rainbow"]
 const TEAM: Array[Color] = [Color("#2f8fff"), Color("#ff8420")]
 
+## The funny snowball the player has won on the cup road, instead of plain snow.
+var my_look := ""
 var _round: BattleRound
 var _balls: Dictionary[String, MultiMesh] = {}
 var _tint: Dictionary[String, Array] = {}
@@ -35,6 +39,8 @@ func show_round(battle: BattleRound) -> void:
 		one.hide()
 		add_child(one)
 		_pools.append(one)
+	if my_look != "":
+		_ready_look(my_look)
 	# everything these six can throw is made now, not in the middle of the round
 	for who in battle.fighters:
 		for block: Dictionary in who.numbers.throw + BattleStyles.STARS[who.species].blocks:
@@ -91,17 +97,18 @@ func _process(delta: float) -> void:
 	for shot in _round.shots:
 		if not shot.alive:
 			continue
-		if not _balls.has(shot.look):
-			_ready_look(shot.look)
-		var many := _balls[shot.look]
-		var number := _count[shot.look]
-		_count[shot.look] = number + 1
-		var info: Array = BattleMeshes.LOOKS[shot.look]
+		var look := my_look if my_look != "" and shot.owner.index == 0 and shot.look in PLAIN else shot.look
+		if not _balls.has(look):
+			_ready_look(look)
+		var many := _balls[look]
+		var number := _count[look]
+		_count[look] = number + 1
+		var info: Array = BattleMeshes.LOOKS[look]
 		var at := Vector3(shot.at.x, shot.height, shot.at.y)
 		var way := Vector3(shot.velocity.x, 0, shot.velocity.y)
 		var size := shot.radius / float(info[1]) * (1.12 if shot.radius < 0.5 else 1.0) * minf(1.0, 0.35 + shot.age * 9.0)
 		many.set_instance_transform(number, Transform3D(_turned(info[2], shot, way).scaled(Vector3.ONE * size), at))
-		var tints := _tint[shot.look]
+		var tints := _tint[look]
 		many.set_instance_color(number, tints[shot.born % tints.size()])
 		var wide := shot.radius * (1.25 - 0.10 * minf(shot.height, 5.0))
 		_shadows.set_instance_transform(shadows, Transform3D(Basis.from_scale(Vector3(wide, 1, wide)), Vector3(at.x + 0.05, 0.045, at.z + 0.05)))

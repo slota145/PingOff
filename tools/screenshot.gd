@@ -42,6 +42,10 @@ func _run() -> void:
 		await _powers(out, game)
 		quit()
 		return
+	if args[2].begins_with("battle"):
+		await _battle(out, game, args[2].trim_prefix("battle").trim_prefix("_"))
+		quit()
+		return
 	if args[2].begins_with("slide"):
 		await _slide(out, game, args[2].trim_prefix("slide").trim_prefix("_"))
 		quit()
@@ -537,3 +541,73 @@ func _ride_shot(out: String, shot: String, frames: int) -> void:
 	root.get_texture().get_image().save_png(out.path_join(shot + ".png"))
 	root.disable_3d = true
 	print("saved %s" % shot)
+
+
+## The snowball battle: choosing, a round played by the computer, the star shows, the card. "battle_king": this penguin only; "battle_lobby": only choosing.
+func _battle(out: String, game: Node, what: String) -> void:
+	seed(5)
+	var save: Node = root.get_node("Save")
+	save.path = "user://screenshot_save_battle_%s.json" % what
+	save.coins = 95
+	for who: String in ["blue", "beanie", "pirate", "king", "chubby", "rainbow", "olek", "ola", "chef", "robot"]:
+		save.penguins.append(who)
+	save.battle.seen = what != ""
+	save.battle.cups = 8
+	save.battle.road = 2
+	save.battle.look = "melon"
+	save.battle.penguins = {"olek": [5, 3, 3], "kaniek": [9, 7, 5], "blue": [2, 1, 1]}
+	change_scene_to_file(game.BATTLE)
+	await process_frame
+	await process_frame
+	var scene := current_scene
+	if what in ["choose", "lobby"]:
+		await _shot(out, "11_battle_choose", 50)
+		scene.choose("king")
+		scene.lobby._turn = 1
+		await _shot(out, "11_battle_choose_star", 60)
+		scene.hud._open("all")
+		await _shot(out, "11_battle_all", 8)
+		scene.hud.close_window()
+		scene.hud._open("road")
+		await _shot(out, "11_battle_road", 12)
+		scene.hud.close_window()
+		if what == "lobby":
+			return
+	var species := what if what != "" else "olek"
+	scene.choose(species)
+	await process_frame
+	scene.start(7, 1)
+	if what == "":
+		await _shot(out, "11_battle_start", 56)
+	else:
+		scene._age = 9.0
+	var me: Object = scene.battle.fighters[0]
+	var helper: Object = load("res://scripts/world/battle/battle_bot.gd").new(scene.battle, me, 0.5)
+	var number := 0
+	for i in 700:
+		RenderingServer.render_loop_enabled = false
+		helper.step(1.0 / 30.0)
+		scene.hud.pad.stick = me.want
+		await process_frame
+		if scene.state != "play":
+			break
+		if i in [90, 240, 420] and what == "":
+			number += 1
+			await _shot(out, "11_battle_play_%d" % number, 0)
+		if i == 150:
+			me.star = 1.0
+			me.snowman = 0.0
+			scene.battle.use_star(me, scene.battle.easy_aim(me, true), 4.0)
+			for k in 4:
+				await _shot(out, "11_battle_star_%s_%d" % [species, k + 1], 14)
+			if what != "":
+				return
+	scene.hud.pad.aiming = true
+	scene.hud.pad.aim = Vector2(0.7, -0.3)
+	scene.hud.pad.stick = Vector2(0.4, 0.5)
+	await _shot(out, "11_battle_aim", 2)
+	scene.hud.pad.let_go()
+	if scene.state == "play":
+		scene.battle.fighters[1].fish = 12
+	await _shot(out, "11_battle_over", 36)
+	await _shot(out, "11_battle_card", 60)

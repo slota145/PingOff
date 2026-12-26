@@ -8,7 +8,7 @@ size="${3:-1280x720}"
 mkdir -p "$out"
 [[ -f /opt/lavapipe/lvp_icd.json ]] && export VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json
 for part in ${4:-menu enclosure care}; do
-    { timeout 200 xvfb-run -a -s "-screen 0 ${size}x24" "${GODOT:-godot}" --path "$project" --resolution "$size" --fixed-fps 30 \
+    { timeout ${LIMIT:-200} xvfb-run -a -s "-screen 0 ${size}x24" "${GODOT:-godot}" --path "$project" --resolution "$size" --fixed-fps 30 \
         -s res://tools/screenshot.gd -- "$out" "${2:-pl}" "$part" 2>&1 | grep -E "saved|SCRIPT ERROR|at: .*\.gd" || true; } &
 done
 wait

@@ -32,7 +32,7 @@ func _draw() -> void:
 		if not is_instance_valid(actor) or not actor.visible:
 			continue
 		var who := actor.fighter
-		var at := camera.unproject_position(actor.position + Vector3(0, 1.95, 0))
+		var at := camera.unproject_position(actor.position + Vector3(0, 2.2 if actor.is_player else 1.95, 0))
 		var big := 27.0 if actor.is_player else 22.0
 		var wide := who.hearts * (big + 1.0) + 12.0
 		if who.playing():

@@ -37,6 +37,10 @@ func _run() -> void:
 		await _things()
 		quit()
 		return
+	if "battle" in only:
+		await _battle()
+		quit()
+		return
 	if "places" in only:
 		await _places()
 		quit()
@@ -126,6 +130,66 @@ func _places() -> void:
 			box = box.merge(mesh.global_transform * mesh.get_aabb())
 		var top := box.end.y
 		await _take(Vector3(0, top * 0.36, -0.2), maxf(6.9, 4.7 + top * 0.86), 0.55, "res://assets/ui/shop_%s.png" % file.get_basename())
+		land.queue_free()
+		_view.remove_child(land)
+
+
+## The snowball battle: ways of throwing that are not in the picture of the author, and the arenas of the cup road.
+func _battle() -> void:
+	var model: GDScript = load("res://scripts/world/battle/battle_model.gd")
+	var drone: Node3D = model.make("drone")
+	drone.rotation.y = 0.35
+	_view.add_child(drone)
+	await _take(Vector3(0, 0.05, 0), 0.72, 0.25, "res://assets/ui/throw_drone.png", true)
+	drone.queue_free()
+	_view.remove_child(drone)
+	var lob := Node3D.new()  # over a wall, into a ring
+	_view.add_child(lob)
+	for i in 4:
+		var ball: Node3D = model.make("snowball")
+		ball.position = Vector3(-0.75 + i * 0.36, 0.45 + sin((i + 0.5) / 4.5 * PI) * 0.75, 0)
+		ball.scale = Vector3.ONE * (0.5 + 0.28 * i)
+		lob.add_child(ball)
+	for ring: Array in [[0.55, Color("#ff8420")], [0.38, Color.WHITE], [0.2, Color("#ff8420")]]:
+		var disc := MeshInstance3D.new()
+		var flat := CylinderMesh.new()
+		flat.top_radius = ring[0]
+		flat.bottom_radius = ring[0]
+		flat.height = 0.05 + 0.1 * (0.55 - float(ring[0]))
+		var look := StandardMaterial3D.new()
+		look.albedo_color = ring[1]
+		flat.material = look
+		disc.mesh = flat
+		disc.position = Vector3(0.45, 0, 0)
+		lob.add_child(disc)
+	await _take(Vector3(0, 0.55, 0), 2.1, 0.55, "res://assets/ui/throw_lob.png", true)
+	lob.queue_free()
+	_view.remove_child(lob)
+	var who: Node3D = (load("res://assets/models/penguin_ola.glb") as PackedScene).instantiate()
+	_view.add_child(who)
+	var mop := who.find_children("Hold*", "", true, false)[0] as Node3D
+	var turn := Node3D.new()
+	_view.add_child(turn)
+	mop.reparent(turn)
+	who.queue_free()
+	_view.remove_child(who)
+	var box := AABB()
+	for part: MeshInstance3D in turn.find_children("*", "MeshInstance3D", true, false):
+		for i in part.mesh.get_surface_count():
+			(part.mesh.surface_get_material(i) as StandardMaterial3D).vertex_color_use_as_albedo = true
+		var one := part.global_transform * part.get_aabb()
+		box = one if box.size == Vector3.ZERO else box.merge(one)
+	mop.position -= box.get_center()
+	turn.rotation.z = -0.7
+	await _take(Vector3.ZERO, box.size.y * 0.95, 0.1, "res://assets/ui/throw_mop.png", true)
+	turn.queue_free()
+	_view.remove_child(turn)
+	for i in range(1, 10):
+		if not ResourceLoader.exists("res://assets/models/battle/arena_%d.glb" % i):
+			break
+		var land: Node3D = model.make("arena_%d" % i)
+		_view.add_child(land)
+		await _take(Vector3(-7.0, 0.5, -1.5), 14.5, 0.75, "res://assets/ui/battle_arena_%d.png" % i)
 		land.queue_free()
 		_view.remove_child(land)
 

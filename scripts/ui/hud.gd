@@ -11,6 +11,7 @@ signal wear_chosen(id: String)
 signal number_pressed
 signal herd_changed
 signal slide_pressed
+signal battle_pressed
 signal bay_bought
 signal toy_bought(toy: String)
 signal toy_chosen(toy: String)
@@ -48,6 +49,7 @@ var _egg: TextureButton
 var _price: PanelContainer
 var _album: TextureButton
 var _slide: TextureButton
+var _battle: TextureButton
 var _shop: TextureButton
 var _daily: TextureButton
 var _badge: Label
@@ -98,6 +100,11 @@ func _ready() -> void:
 	_slide.position = Vector2(0, -190)
 	_slide.pressed.connect(slide_pressed.emit)
 	area.add_child(_slide)
+	_battle = button_of("button_battle", 164)
+	_battle.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_battle.position = Vector2(188, -177)
+	_battle.pressed.connect(battle_pressed.emit)
+	area.add_child(_battle)
 	_shop = button_of("button_shop", 138)
 	_shop.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_shop.position = Vector2(-138, 122)
@@ -314,6 +321,7 @@ func set_care(who: Resident) -> void:
 	_egg.visible = who == null
 	_album.visible = who == null
 	_slide.visible = who == null
+	_battle.visible = who == null
 	_shop.visible = who == null
 	_daily.visible = who == null
 	_map.visible = who == null
@@ -442,7 +450,7 @@ func hide_tool() -> void:
 
 ## During the egg show there is nothing on the screen but the show.
 func set_show(on: bool) -> void:
-	for part: Control in [_row, _gear, _back, _egg, _album, _slide, _shop, _daily, _map]:
+	for part: Control in [_row, _gear, _back, _egg, _album, _slide, _battle, _shop, _daily, _map]:
 		part.visible = not on
 	_wear.hide()
 	_wardrobe.hide()

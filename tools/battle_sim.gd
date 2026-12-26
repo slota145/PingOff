@@ -8,8 +8,6 @@ var all: Array[String] = []
 
 func run(rounds: int, what: String) -> void:
 	all.assign(Catalog.THROWS.keys())
-	if BattleArena.numbers().size() > 0:
-		arena = BattleArena.new(BattleArena.numbers()[0])
 	if what in ["all", "species"]:
 		_against(rounds)
 	if what in ["all", "child"]:
@@ -99,12 +97,11 @@ class Child:
 		tap -= delta
 		if tap <= 0.0:
 			tap = randf_range(0.7, 1.6)
-			var enemy := battle.target(who, who.reach * 1.2)
-			var aim := battle.lead(who, enemy) if enemy else who.at + who.facing * 5.0
+			var aim := battle.easy_aim(who, who.star >= 1.0)
 			if who.star >= 1.0:
-				battle.use_star(who, aim - who.at, who.at.distance_to(aim))
+				battle.use_star(who, aim, aim.length())
 			else:
-				battle.throw(who, aim - who.at, who.at.distance_to(aim))
+				battle.throw(who, aim, aim.length())
 
 
 func one_child(species: String, level: float) -> BattleRound:

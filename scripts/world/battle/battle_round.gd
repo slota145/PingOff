@@ -24,7 +24,7 @@ signal finished(winner: int)
 const TIME := 90.0
 const GOAL := 10
 ## Seconds between fish.
-const FISH_EVERY := 3.0
+const FISH_EVERY := 4.0
 const SHOTS := 64
 const FISHES := 32
 const ZONES := 12
@@ -420,6 +420,14 @@ func target(who: BattleFighter, reach: float) -> BattleFighter:
 func lead(who: BattleFighter, enemy: BattleFighter, part := 1.0) -> Vector2:
 	var time_ := who.at.distance_to(enemy.at) / who.fly
 	return enemy.at + enemy.velocity * time_ * part
+
+
+## A tap without aiming: at the nearest enemy, or straight ahead. The way there in metres.
+func easy_aim(who: BattleFighter, star := false) -> Vector2:
+	var enemy := target(who, maxf(6.5, who.star_reach if star else who.reach * 1.1))
+	if enemy:
+		return lead(who, enemy, 0.8) - who.at
+	return who.facing * minf(4.5, who.reach * 0.7)
 
 
 func _dash(who: BattleFighter, delta: float) -> void:

@@ -95,6 +95,7 @@ func _ready() -> void:
 	hud.back_pressed.connect(go_back)
 	hud.egg_pressed.connect(open_egg)
 	hud.slide_pressed.connect(open_slide)
+	hud.battle_pressed.connect(open_battle)
 	hud.herd_changed.connect(refresh_herd)
 	hud.bay_bought.connect(grow)
 	hud.toy_bought.connect(new_toy)
@@ -890,6 +891,14 @@ func open_slide() -> void:
 		return
 	Save.save_game()
 	get_tree().change_scene_to_file(Game.SLIDE)
+
+
+## The snowball battle button.
+func open_battle() -> void:
+	if care.who != null or egg.active or building:
+		return
+	Save.save_game()
+	get_tree().change_scene_to_file(Game.BATTLE)
 
 
 ## Called by the show when the player has admired the new penguin.
