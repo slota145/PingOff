@@ -382,7 +382,7 @@ func push_into_water() -> bool:
 			joker.steps.append({"wait": 1.8})
 			joker.steps.append({"way": PackedVector3Array([edge - Vector3(out.x, 0, out.z) * 0.75]), "speed": 3.2})
 			joker.steps.append({"call": func() -> void:
-				if dreamer.held or dreamer.position.distance_to(edge) > 1.0:
+				if not is_instance_valid(dreamer) or dreamer.held or dreamer.position.distance_to(edge) > 1.0:
 					return
 				dreamer.stop()
 				dreamer.quack()
