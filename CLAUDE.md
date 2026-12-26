@@ -59,7 +59,8 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
 - Sklep: `scripts/ui/shop.gd`, ceny i miejsca zabawek w `Catalog.TOYS`, zabawa w `scripts/world/toys.gd` (krok `act` w `resident.gd`), modele
   `tools/blender/toys.py`. Większe zatoki: `tools/blender/build.sh "enclosure.py 1"` i `"enclosure.py 2"` (po zmianie zbuduj wszystkie trzy).
   Obrazki do sklepu: `tools/shop_pictures.gd`, potem `tools/ui/make_ui.py`.
-- Wielka wyspa: miejsca `Catalog.PLACES` (kolejność zakupu, położenie na planszy), `scripts/world/island.gd` (mosty, drogi, brzeg),
+- Wielka wyspa: miejsca `Catalog.PLACES` (kolejność zakupu, pole na mapie), plan `assets/models/places/island.json`
+  (gdzie leżą, co jest zrośnięte, a gdzie most; brzegi liczy `tools/blender/island_plan.py`, po zmianie zbuduj wszystkie miejsca), `scripts/world/island.gd` (mosty, drogi, brzeg),
   `scripts/world/place.gd` i `scripts/world/places/<id>.gd` (zabawa), `scripts/ui/map_window.gd` (mapa). Modele:
   `tools/blender/build.sh "places.py <id>"` z `tools/blender/lands/<id>.py`; przepis na nowe miejsce: `tools/blender/lands/README.md`.
   Test wybranych miejsc: `tests/test_places.gd -- <id>`, obrazki: `tools/shop_pictures.gd -- places`.

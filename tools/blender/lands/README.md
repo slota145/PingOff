@@ -5,8 +5,8 @@ Read `tools/blender/place_base.py`, `scripts/world/place.gd`, `scripts/world/res
 
 - Look: as close to the reference as possible (`docs/references/island_1.jpg` … `island_3.jpg`), chunky and rounded, details that
   a child notices. The player looks from the front and above (camera tilted 39 degrees down): the front, the top and the right silhouette matter.
-- Size: the land is 10.6 x 9 m, penguins are 1.0-1.7 m tall and up to 1.1 m wide. The attraction stands behind the middle (z from -3.6 to 0.5),
-  free snow in front (z from 1 to 3.5), and a way for penguins to all four gates: `build.sh` prints the map and says so.
+- Size: things stand on an oval of 10.6 x 9 m (capes and necks to the neighbours come from `island_plan.py`), penguins are 1.0-1.7 m tall and up to 1.1 m wide. The attraction stands behind the middle (z from -3.6 to 0.5),
+  free snow in front (z from 1 to 3.5), and a way for penguins to all gates: `build.sh` prints the map and says so.
 - Budget: up to 25 000 triangles with the ground (it has 8 000, the fence 5 000). Low `around`/`rings` for small things. Few materials that are
   shining, smooth (roughness under 0.3) or see-through: all others are painted into one.
 - Moving things are `land.part("Name", [...], pivot)`; the script finds them with `node("Name")`. Animate them in `_live()` (runs only when seen).
@@ -15,6 +15,7 @@ Read `tools/blender/place_base.py`, `scripts/world/place.gd`, `scripts/world/res
   Penguins alone play too. Being called away at any moment has to be safe: the state lives in the steps or is checked against `users()` every frame.
 - Sounds: `sound("clip")`, `loop("clip")` from `assets/sounds/`; loops play only while something is going on.
 - Texts on the screen: none.
+- `sin(PI)` is a little above 0: test the time, not `sin(...) > 0`.
 
 ```bash
 tools/blender/build.sh "places.py <id>"                                          # model, one second

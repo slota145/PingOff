@@ -158,9 +158,11 @@ Ustalone z autorem: jest sklep i powiększanie zagrody. Reszta to propozycje. Li
 ### Wielka wyspa (wersja 0.9.0)
 
 Ustalone z autorem: około 20 powiększeń, coraz droższych, ta lista miejsc i ich wygląd (`docs/references/island*.jpg`).
-Reszta to propozycje. Kolejność, ceny i położenie są w `scripts/core/catalog.gd` (`PLACES`, `BAY_PRICE`).
+Reszta to propozycje. Kolejność i ceny są w `scripts/core/catalog.gd` (`PLACES`, `BAY_PRICE`), plan wyspy w `assets/models/places/island.json`.
 
-- Powiększenia 1 i 2 to polana z choinkami i gorące źródło. Od trzeciego każde to osobna wysepka z mostem.
+- Powiększenia 1 i 2 to polana z choinkami i gorące źródło. Od trzeciego każde to nowy kawałek lądu.
+- **Kształt (decyzja autora):** wyspa ma wyglądać naturalnie, nie jak okrągłe placki na mostach. Każdy ląd ma własne cyple i zatoczki,
+  dziewięć par jest zrośniętych śnieżnym przesmykiem (także z zatoką), resztę łączą mostki. Na cyplach stoją choinki i kamienie.
 - 3. latarnia, 4. wrak, 5. wodospad, 6. lodowisko, 7. śniegowy zamek, 8. plac zabaw, 9. stacja polarna, 10. kolejka,
   11. diabelski młyn, 12. scena, 13. rybna knajpka, 14. port, 15. kryształowa jaskinia, 16. ciepła plaża, 17. wulkan,
   18. szkielet dinozaura, 19. rakieta, 20. pałac Króla.

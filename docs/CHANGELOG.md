@@ -2,7 +2,8 @@
 
 ## 0.9.0 – Wielka wyspa!
 
-- **18 nowych miejsc za mostami!** Latarnia, wrak, lodowisko, zamek, kolejka, wulkan, rakieta i wiele innych. Kupisz je w sklepie.
+- **18 nowych miejsc!** Wyspa rośnie jak prawdziwa: ma cyple, zatoczki, choinki i mostki.
+- **Kupisz je w sklepie:** latarnia, wrak, lodowisko, zamek, kolejka, wulkan, rakieta i wiele innych.
 - **W każdym inna zabawa.** Stuknij w miejsce i zobacz, co zrobią pingwiny!
 - **Mapa:** stuknij obrazek i już tam jesteś.
 - **Więcej domków:** im większa wyspa, tym więcej pingwinów na niej mieszka.

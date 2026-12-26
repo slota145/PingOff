@@ -48,8 +48,9 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
 - [x] **0.8.0 Moce, skarby i zadania:** magnes, rakieta i przerębel (kupowane, pięć stopni), skarb dnia z 12 znaleziskami do
   albumu, trzy zadania dnia z nagrodami
 - [ ] Próba na telefonie: płynność pod wodą i przy rakiecie, wygoda kopania palcem
-- [x] **0.9.0 Wielka wyspa:** 18 nowych miejsc za mostami, coraz droższych, każde z inną zabawą; mapa
+- [x] **0.9.0 Wielka wyspa:** 18 nowych miejsc, coraz droższych, na jednej wyspie o naturalnym kształcie, każde z inną zabawą; mapa
 - [ ] Próba na telefonie: płynność przy pełnej wyspie, wygoda przesuwania widoku i mapy, czy ceny nie są za wysokie
+- [ ] **Do ustalenia z autorem:** jak przedłużyć zbieranie pingwinów (złote wersje, pisklęta albo tajni mieszkańcy, `docs/GDD.md`)
 - [ ] **0.10.0 Album zdjęć:** aparat i śmieszne scenki do złapania
 - [ ] **0.11.0 Lodowy dom:** wielkie igloo, do którego się wchodzi; meble za monety, gracz sam je ustawia, a pingwiny ich używają
 

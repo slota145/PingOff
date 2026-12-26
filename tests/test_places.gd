@@ -11,8 +11,13 @@ func run() -> void:
 	var ids: Array = Catalog.PLACES.keys()
 	var ready: Array = ids.filter(func(id: String) -> bool: return ResourceLoader.exists("res://scripts/world/places/%s.gd" % id))
 	var wanted: Array = OS.get_cmdline_user_args()
+	var part := 0
 	if wanted.is_empty():
 		wanted = ready
+	elif wanted[0] == "part":  # a third of them: tests/run_tests.sh runs all three at the same time
+		part = int(wanted[1])
+		wanted = range(ready.size()).filter(func(i: int) -> bool: return i % 3 == part - 1).map(func(i: int) -> String: return ready[i])
+	check(not wanted.is_empty(), "%d places" % wanted.size())
 	save.penguins.assign(["kaniek", "emperor", "rockhopper", "chick", "blue", "king", "chubby", "beanie", "hawaii", "dragon", "astronaut", "ola", "olek", "chef"])
 	save.bay = 2
 	save.out.assign(save.penguins)

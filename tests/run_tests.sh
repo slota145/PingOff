@@ -15,15 +15,25 @@ echo "Importing resources..."
 # all at once: every test has its own files in user://
 pids=()
 names=()
+tests=()
 for test in "$project"/tests/test_*.gd; do
     name="$(basename "$test")"
-    [[ "$name" == "test_base.gd" ]] && continue
+    if [[ "$name" == "test_places.gd" ]]; then
+        tests+=("$name part 1" "$name part 2" "$name part 3")  # 18 places take long: a third of them each
+    elif [[ "$name" != "test_base.gd" ]]; then
+        tests+=("$name")
+    fi
+done
+for title in "${tests[@]}"; do
+    read -ra words <<<"$title"
+    name="${words[0]}"
     args=()
+    [[ ${#words[@]} -gt 1 ]] && args=(-- "${words[@]:1}")
     fps=(--fixed-fps 30)  # game time runs as fast as the computer can
     [[ "$name" == "test_updater.gd" ]] && args=(-- --with-updates) && fps=()
-    timeout 180 "$godot" --headless "${fps[@]}" --path "$project" -s "res://tests/$name" "${args[@]}" >"$out/$name.txt" 2>&1 &
+    timeout 400 "$godot" --headless "${fps[@]}" --path "$project" -s "res://tests/$name" "${args[@]}" >"$out/$title.txt" 2>&1 &
     pids+=($!)
-    names+=("$name")
+    names+=("$title")
 done
 failed=0
 for i in "${!pids[@]}"; do
