@@ -26,6 +26,7 @@ const QUALITY := {
 var settings_path := "user://settings.cfg"
 var settings := ConfigFile.new()
 var _going := false
+var music := Music.new()
 
 
 ## To another scene, after everything of this moment is done: the back button of the phone comes while the tree is busy, and then it cannot be
@@ -45,6 +46,7 @@ func _ready() -> void:
 		# the engine has taken the theme of the installed build
 		get_tree().root.theme = ResourceLoader.load("res://ui/theme.tres", "", ResourceLoader.CACHE_MODE_REPLACE_DEEP) as Theme
 	Ice.dress(get_tree().root.theme if get_tree().root.theme else ThemeDB.get_project_theme())
+	add_child(music)
 	load_settings()
 	get_tree().node_added.connect(_on_node_added)
 
@@ -91,6 +93,7 @@ func load_settings() -> void:
 	set_language(str(settings.get_value("game", "language", default_language())))
 	set_quality(quality())
 	set_volume(volume())
+	set_music_volume(music_volume())
 
 
 func save_settings() -> void:
@@ -142,3 +145,13 @@ func set_volume(value: float) -> void:
 	settings.set_value("sound", "volume", clampf(value, 0.0, 1.0))
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume(), 0.001)))
 	AudioServer.set_bus_mute(0, volume() <= 0.0)
+
+
+## Loudness of the music alone, 0..1.
+func music_volume() -> float:
+	return clampf(float(settings.get_value("sound", "music", 0.8)), 0.0, 1.0)
+
+
+func set_music_volume(value: float) -> void:
+	settings.set_value("sound", "music", clampf(value, 0.0, 1.0))
+	Music.set_loudness(music_volume())

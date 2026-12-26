@@ -26,6 +26,7 @@ func run() -> void:
 	await _games()
 	await _dots()
 	await _secret()
+	await _music()
 
 
 func catalog() -> GDScript:
@@ -325,3 +326,31 @@ func _secret() -> void:
 	save.coins = 0
 	save.load_game()
 	check(save.coins == 10006 and save.penguins.size() == catalog().RARITY.size(), "it is saved")
+
+
+## Every scene has its song, it is quieter next to a radio and has its own slider.
+func _music() -> void:
+	var music: Node = game.music
+	for one: Array in [["main_menu", "menu_song"], ["enclosure", "island_song"], ["slide", "slide_song"], ["house", "home_song"], ["battle", "lobby_song"]]:
+		await _go("res://scenes/%s.tscn" % one[0])
+		await wait_frames(90)
+		check(music.song == one[1] and music._players.size() == 1 and is_equal_approx(music._players[one[1]].volume_db, music.SONGS[one[1]]), "%s: %s" % [one[0], music._players.keys()])
+	var bay := await _go("res://scenes/enclosure.tscn")
+	await wait_frames(60)
+	var player: AudioStreamPlayer = music._players.island_song
+	var tune: AudioStreamPlayer = load("res://scripts/core/sounds.gd").loop(bay, "radio", -10.0)
+	tune.play()
+	await wait_frames(30)
+	check(player.volume_db < music.SONGS.island_song - 10.0, "quieter next to a radio")
+	tune.queue_free()
+	music.hush = true
+	await wait_frames(60)
+	check(player.volume_db <= music.SILENT, "silence for an egg")
+	music.hush = false
+	bay.hud._open_options()
+	await wait_frames(4)
+	bay.hud._window._music.value = 0.0
+	var bus := AudioServer.get_bus_index(music.BUS)
+	check(AudioServer.is_bus_mute(bus) and not AudioServer.is_bus_mute(0), "music off, sounds on")
+	bay.hud._window._music.value = 0.8
+	check(not AudioServer.is_bus_mute(bus), "music on")

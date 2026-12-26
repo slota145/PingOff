@@ -68,7 +68,7 @@ func _ready() -> void:
 	hud.back_pressed.connect(go_back)
 	hud.room_pressed.connect(_on_arrow)
 	Save.save_game()
-	Sounds.loop(self, "home_song", -22.0).play()
+	Game.music.play("home_song")
 	_place_camera()
 
 

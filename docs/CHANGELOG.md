@@ -1,5 +1,12 @@
 # Co nowego
 
+## 0.15.0 – Dziewięć nowych pingwinów!
+
+- **Szukaj ich w jajkach:** Anioł, Diablik, Rycerz, Wampirek, Wiking, Pszczółka, Jednorożec, Daniel i Krzychu!
+- **Każdy ma swój popisowy numer.** Wampirek straszy: BU! A Wiking ryczy jak... pisklątko.
+- **Nowe supermoce w bitwie!** Stado reniferów, smocza łódź, chmura nietoperzy i rycerz z kopią z lodów.
+- **Gra muzyka!** Inna w menu, na wyspie, na zjeżdżalni i przed bitwą. W opcjach możesz ją ściszyć.
+
 ## 0.14.0 – Śnieżna bitwa!
 
 - **Trzy pingwiny na trzy!** Rzucaj śnieżkami i zbieraj rybki. Kto pierwszy ma dziesięć, wygrywa!

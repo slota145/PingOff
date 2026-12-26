@@ -3,9 +3,6 @@ extends Node3D
 ## The snowball battle, three penguins against three: this scene shows what the rules (battle_round.gd) decide and passes on the thumbs.
 ## First the team is chosen (battle_lobby.gd), then comes a round, then coins, cups and "again".
 
-## Loudness of the song in a round and while choosing.
-const LOUD := -17.0
-const QUIET := -25.0
 ## The camera looks down at this angle, from so far.
 const PITCH := deg_to_rad(53.0)
 const FAR := 18.5
@@ -52,7 +49,6 @@ var _banked := true
 var _bushes := PackedInt32Array()
 var _beep := 0
 var _busy := false
-var _song: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -66,8 +62,6 @@ func _ready() -> void:
 	hud.change_pressed.connect(func() -> void: hud.curtain(open_lobby))
 	hud.upgrade_pressed.connect(upgrade)
 	hud.pad.released.connect(func(star: bool, way: Vector2) -> void: _wanted = {"star": star, "way": way, "left": PATIENCE})
-	_song = Sounds.loop(self, "battle_song", QUIET)
-	_song.play()
 	open_lobby()
 
 
@@ -308,7 +302,9 @@ func _clear_field() -> void:
 
 
 func _process(delta: float) -> void:
-	_song.volume_db = move_toward(_song.volume_db, LOUD if state in ["ready", "play"] else QUIET, delta * 14.0)
+	var song := "battle_song" if state in ["ready", "play"] else "lobby_song"
+	if Game.music.song != song:
+		Game.music.play(song)
 	if state == "choose" or battle == null:
 		return
 	_age += delta
@@ -481,7 +477,7 @@ func _on_block(who: BattleFighter, block: Dictionary, at: Vector2) -> void:
 		"sweep":
 			_effects.puff(Vector3(who.at.x, 0.3, who.at.y) + Vector3(who.show_way.x, 0, who.show_way.y) * 1.2, Color("#f2fbff"), 0.10, 6.0, 0.4, true, 55.0, Vector3(who.show_way.x, 0.35, who.show_way.y))
 		"dash":
-			_effects.sound("scrub" if block.has("clean") else "hobby_horse" if block.has("ride") else "glide", -8.0 + _near(who.at), 1.1)
+			_effects.sound("scrub" if block.has("clean") else "hobby_horse" if block.has("ride") else "viking_boat" if block.has("boat") else "bats" if block.has("over") else "glide", -8.0 + _near(who.at), 1.1)
 			if block.has("clean"):
 				_effects.sound("bubbles", -6.0 + _near(who.at))
 		"guard":
@@ -500,7 +496,9 @@ func _on_block(who: BattleFighter, block: Dictionary, at: Vector2) -> void:
 			if block.has("herd"):
 				_effects.sound("herd", -5.0 + _near(who.at))
 				_shake = maxf(_shake, 0.6)
-			if block.has("times"):
+			if who.species == "bee":
+				_effects.sound("swarm", -6.0 + _near(who.at), 1.0, 1500)
+			elif block.has("times"):
 				_effects.sound({"lava": "roar", "dragon": "roar", "firefighter": "shower", "pirate": "cannon"}.get(who.species, "jump"), -14.0 + _near(who.at), randf_range(1.0, 1.4), 110)
 
 
@@ -528,6 +526,8 @@ func _on_splat(shot: BattleShot, big: float) -> void:
 			color = Color("#b58bff")
 		"honey", "bee":
 			color = Color("#ffbe3a")
+			if shot.look == "honey":
+				_effects.sound("honey", -9.0 + _near(shot.at), 1.0, 60)
 		"bat":
 			color = Color("#c3b5f2")
 		"pixel":

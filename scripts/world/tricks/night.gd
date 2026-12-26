@@ -26,7 +26,7 @@ static func _boo(m: PenguinMove, size: float) -> void:
 		m.sound(0.06, "click", -20.0, 0.6 + 0.1 * i)
 	m.to(0.16, {"squash": -0.24, "bend": 0.22, "nod": 0.10, "tilt": 0.0}, PenguinMove.OUT)
 	# BOO!
-	m.sound(0.0, "roar", -13.0, 1.9)
+	m.sound(0.0, "boo", -6.0)
 	m.sound(0.02, "poof", -10.0, 1.2)
 	for bat: Array in [["#463c66", 0.075], ["#8a70c8", 0.055], ["#d8323a", 0.045]]:
 		m.puff(0.02, {"from": "Body", "at": Vector3(0, 0.35, -0.3), "color": Color(str(bat[0])), "amount": 16, "size": bat[1], "speed": 3.6, "spread": 80.0, "time": 0.9, "fall": 1.5})
@@ -80,19 +80,17 @@ static func _roar(m: PenguinMove, size: float) -> void:
 	m.wait(0.14)
 	# ho ho ho: the whole belly laughs
 	m.to(0.12, {"turn": 0.0, "joy": 1.0, "jaw": 0.8, "bend": -0.12, "nod": -0.2, "fwd": 1.45, "lift": 0.35})
-	m.sound(0.0, "quack_2", -9.0, 0.62)
+	m.sound(0.0, "ho_ho", -7.0)
 	for i in 6:
 		var up := i % 2 == 0
 		m.to(0.09, {"squash": 0.06 if up else -0.09, "nod": -0.24 if up else -0.08, "jaw": 1.1 if up else 0.5, "y": 0.02 * size if up else 0.0})
-		if i == 3:
-			m.sound(0.0, "quack_1", -9.0, 0.6)
 	m.rest(0.30)
 
 
 ## Takes off, flies a loop and shows the others where the flowers are, as bees do: by wiggling the bottom.
 static func _waggle(m: PenguinMove, size: float) -> void:
 	m.to(0.18, {"squash": -0.18, "nod": 0.15, "lift": 0.1, "fwd": -0.3, "flame": 0.35}, PenguinMove.OUT)
-	m.sound(0.05, "glide", -11.0, 1.8)
+	m.sound(0.05, "swarm", -11.0, 1.15)
 	m.to(0.20, {"y": 0.30 * size, "squash": 0.10, "nod": -0.12, "lift": 0.75, "fwd": 0.0, "feet_p": 0.9, "joy": 1.0, "flame": 0.6}, PenguinMove.OUT)
 	# a flat eight, looking where it goes
 	for i in range(1, 17):

@@ -92,6 +92,7 @@ func _strike(degree: int) -> void:
 	voice.pitch_scale = LOW * pow(2.0, SCALE[degree] / 12.0)
 	voice.volume_db = -11.0
 	voice.play()
+	Game.music.make_room(2.5)
 	_notes[_note].position = _keys[group].position + Vector3(0, 0.30, 0.10)
 	_age[_note] = 0.0
 	_note = (_note + 1) % FLYING

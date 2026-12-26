@@ -18,6 +18,7 @@ var _secret: LineEdit
 @onready var _language: OptionButton = %Language
 @onready var _quality: OptionButton = %Quality
 @onready var _volume: HSlider = %Volume
+@onready var _music: HSlider = %Music
 @onready var _update_note: Label = %UpdateNote
 @onready var _check: Button = %CheckUpdates
 @onready var _version: Label = %Version
@@ -44,6 +45,8 @@ func _ready() -> void:
 	_volume.value = Game.volume()
 	_volume.value_changed.connect(Game.set_volume)
 	_volume.drag_ended.connect(_on_volume_drag_ended)
+	_music.value = Game.music_volume()
+	_music.value_changed.connect(Game.set_music_volume)
 	_check.pressed.connect(Updater.check)
 	_version.mouse_filter = Control.MOUSE_FILTER_STOP
 	_version.custom_minimum_size.y = 56

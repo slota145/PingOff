@@ -111,6 +111,7 @@ func _ready() -> void:
 		_say_sorry()
 	var waves := Sounds.loop(self, "bay", -8.0)
 	waves.play()
+	Game.music.play("island_song")
 
 
 ## Once, after the update: coins for those lost on the slide.

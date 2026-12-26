@@ -83,6 +83,7 @@ OPTIONS_LANGUAGE,Język,Language
 OPTIONS_MENU,Menu,Menu
 OPTIONS_QUALITY,Grafika,Graphics
 OPTIONS_VOLUME,Głośność,Volume
+OPTIONS_MUSIC,Muzyka,Music
 OPTIONS_UPDATES,Aktualizacje,Updates
 QUALITY_LOW,Lekka,Light
 QUALITY_MEDIUM,Ładna,Nice

@@ -83,6 +83,8 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   komputer), `scripts/ui/battle_*.gd`, liczby w `Catalog.BATTLE_*`, sposób rzucania każdego gatunku w `Catalog.THROWS` (nowy pingwin musi mieć swój
   i własną supermoc). Areny: `tools/blender/arena*.py`. Wyrównanie sił: `tools/battle_balance.gd`. Zrzuty: `battle`, `battle_<gatunek>`.
 - Moce na zjeździe: `Catalog.POWERS`, `slide.gd` (część „powers”), podwodny świat `slide_deep.gd`, kupowanie w `shop.gd` (strona `slide`).
+- Muzyka: `scripts/core/music.gd` (`Game.music.play("menu_song")` w `_ready()` sceny; cichnie przy radiu i jajku; głośność w `SONGS`), pliki
+  `assets/sounds/*_song.ogg` z PixelLaba (`create_music`, `make_music_loop`, część „loop” w mono).
 - Tajne hasło autora do testów (opcje, pięć stuknięć w numer wersji): `options.gd`, `Save.open_everything()`. Nie wspominaj o nim w „Co nowego”.
 - Codzienność: `Save.daily` (zadania, `Save.progress(rodzaj, ile)` po każdej czynności), okno `scripts/ui/daily_window.gd`,
   skarb `scripts/world/treasure.gd`, znaleziska `Catalog.FINDS` i `tools/blender/treasure.py` (obrazki: `tools/shop_pictures.gd`).

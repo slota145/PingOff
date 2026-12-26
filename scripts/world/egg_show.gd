@@ -86,6 +86,7 @@ func _sheet(size: Vector2, shader: String) -> MeshInstance3D:
 ## prize: {species, rarity, new, again, up} or {thing, rarity} from Save.buy_egg().
 func start(prize: Dictionary) -> void:
 	active = true
+	Game.music.hush = true
 	done = false
 	ready_to_tap = false
 	_prize = prize
@@ -620,6 +621,7 @@ func finish() -> void:
 	if not active or not done:
 		return
 	active = false
+	Game.music.hush = false
 	done = false
 	for who in _crowd:
 		who.held = false

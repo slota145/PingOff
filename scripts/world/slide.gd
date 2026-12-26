@@ -124,6 +124,7 @@ func _ready() -> void:
 	_flames.initial_velocity_max = 8.5
 	_bubbles = _trail(Color("#d8f6ff"), 0.07, 24, 1.1)
 	_bubbles.gravity = Vector3(0, 3.0, 0)
+	Game.music.play("slide_song")
 	_murmur = Sounds.loop(self, "underwater", -14.0)
 	_wind = Sounds.loop(self, "glide", -60.0)
 	_wind.play()
@@ -511,6 +512,7 @@ func _go_under() -> void:
 	_sun.light_color = Color(0.75, 0.95, 1.0)
 	_sun.light_energy = 0.7
 	_murmur.play()
+	Game.music.under_water(true)
 	runner.eyes = "happy"
 
 
@@ -545,6 +547,7 @@ func _top_again() -> void:
 	deep.queue_free()
 	deep = null
 	_murmur.stop()
+	Game.music.under_water(false)
 	_show_top(true)
 	_world.fog_depth_begin = 45.0
 	_world.fog_depth_end = 170.0

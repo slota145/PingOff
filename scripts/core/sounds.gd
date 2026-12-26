@@ -22,5 +22,7 @@ static func loop(parent: Node, clip: String, volume_db := 0.0) -> AudioStreamPla
 	stream.loop = true
 	player.stream = stream
 	player.volume_db = volume_db
+	if clip in Music.TUNES:
+		player.add_to_group(Music.TUNE_GROUP)
 	parent.add_child(player)
 	return player

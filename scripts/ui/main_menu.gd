@@ -11,6 +11,7 @@ var _overlay: Screen
 
 
 func _ready() -> void:
+	Game.music.play("menu_song")
 	%Play.pressed.connect(_on_play)
 	%Options.pressed.connect(_open.bind(Game.OPTIONS))
 	%Changelog.pressed.connect(_open.bind(Game.INFO))
