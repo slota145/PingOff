@@ -35,7 +35,10 @@ const COVERS: Dictionary[String, Array] = {
 	"bunny": ["crest", "horn", "groove", "ear", "ear_hair"], "cat": ["crest", "horn", "groove", "ear", "ear_hair"], "antlers": ["crest", "horn", "groove", "ear", "ear_hair"],
 	"unicorn": ["crest", "horn", "groove", "ear", "ear_hair"], "bee": ["crest", "horn", "groove"], "earmuffs": ["crest", "horn", "groove"], "umbrella": ["crest", "horn", "groove", "ear", "ear_hair"],
 }
-const COVERED: Dictionary[String, Array] = {"rockhopper": ["brow", "brow_shade"], "chick": ["cap"], "dino": ["eye", "shine"], "bottle": ["back"], "olek": ["back"], "husky": ["back", "ear", "ear_hair"]}
+## What comes to the antlers of Daniel in his trick.
+const ON_ANTLERS: Array[String] = ["Prop1356LampsA", "Prop2356LampsB", "Prop12356Wire", "Prop4Snow", "Prop6Birds"]
+const COVERED: Dictionary[String, Array] = {"rockhopper": ["brow", "brow_shade"], "chick": ["cap"], "dino": ["eye", "shine"], "bottle": ["back"], "olek": ["back"], "husky": ["back", "ear", "ear_hair"],
+	"daniel": ["leaf"] + ON_ANTLERS, "unicorn": ["mane", "ear", "ear_hair"], "krzychu": ["braid"]}
 ## How far down the beak (0 the root .. 1 the tip), how high over its ridge and how far out.
 const BEAK: Dictionary[String, Vector3] = {"clownnose": Vector3(0.22, 0.018, 0.0), "moustache": Vector3(0.55, -0.012, 0.0)}
 ## The bow lies on the skin: angle from the front, height, turn.
@@ -69,6 +72,10 @@ const OWN: Dictionary[String, Dictionary] = {
 	"bottle": {"head": ["cap", "hole", "cap_dark"]},
 	"alchemist": {"face": ["leather", "brass_dark", "brass", "dark_glass", "glint"], "head": ["leather", "brass_dark", "brass", "dark_glass", "glint"]},
 	"propeller": {"head": ["stripe", "cuff", "rod", "PropellerAxis"]},
+	"daniel": {"face": ["frame"], "bunny": ["leaf"] + ON_ANTLERS, "cat": ["leaf"] + ON_ANTLERS, "antlers": ["leaf"] + ON_ANTLERS, "unicorn": ["leaf"] + ON_ANTLERS,
+		"bee": ["leaf"] + ON_ANTLERS, "earmuffs": ["leaf"] + ON_ANTLERS, "umbrella": ["leaf"] + ON_ANTLERS, "knight": ["ear", "ear_hair"]},
+	"krzychu": {"head": ["circlet", "gem"], "knight": ["ear", "ear_hair"], "headphones": ["ear", "ear_hair"], "earmuffs": ["ear", "ear_hair"]},
+	"unicorn": {"tophat": ["horn", "mane"], "partyhat": ["horn", "mane"]},
 }
 ## Corrections. For the face: lift, out, skin (metres), size (times), inside (the strap goes under a hood or
 ## hair, no loose ends). For the head: r (radius of what the hat rests on), up, front (metres), wide, tall, size (times), nod, roll. Inside the name of a thing: only for that one.
@@ -83,6 +90,7 @@ const FIT: Dictionary[String, Dictionary] = {
 	"firefighter": {"starglasses": {"size": 0.84, "lift": -0.015}, "heartglasses": {"size": 0.86, "lift": -0.015}, "goggles": {"size": 0.92, "lift": -0.006}},
 	"wizard": {"starglasses": {"size": 0.88, "lift": -0.008}, "heartglasses": {"size": 0.92, "lift": -0.006}},
 	"watermelon": {"knight": {"up": 0.06}},
+	"krzychu": {"r": 0.395, "inside": true},
 	"bottle": {"partyhat": {"up": 0.13}, "tophat": {"up": 0.13}, "headphones": {"tall": 1.13},
 		"bunny": {"tall": 1.24}, "cat": {"tall": 1.24}, "antlers": {"tall": 1.24}, "unicorn": {"tall": 1.24}, "bee": {"tall": 1.24}, "earmuffs": {"tall": 1.20}, "umbrella": {"up": 0.13}},
 }
@@ -132,7 +140,10 @@ static func settle(who: Penguin, more := "") -> void:
 		for part: String in what:
 			var node := head.get_node_or_null(part) as Node3D
 			if node:
-				node.visible = not part in hidden
+				if part.begins_with("Prop"):
+					node.set_meta("off", part in hidden)  # (the penguin shows and hides it)
+				else:
+					node.visible = not part in hidden
 
 
 ## The head without the surfaces of these materials.

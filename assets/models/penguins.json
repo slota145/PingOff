@@ -502,5 +502,47 @@
   "back": "#5d6572",
   "belly": "#fbf0de",
   "top": 1.67
+ },
+ "daniel": {
+  "body": [
+   0.415,
+   0.575,
+   0.16
+  ],
+  "full": 0.74,
+  "head": 0.388,
+  "head_full": 0.92,
+  "head_z": 1.37,
+  "back": "#744a30",
+  "belly": "#f0dfc0",
+  "top": 2.16
+ },
+ "krzychu": {
+  "body": [
+   0.43,
+   0.485,
+   0.18
+  ],
+  "full": 0.76,
+  "head": 0.368,
+  "head_full": 0.92,
+  "head_z": 1.19,
+  "back": "#33705c",
+  "belly": "#f3e2c2",
+  "top": 1.63
+ },
+ "unicorn": {
+  "body": [
+   0.472,
+   0.495,
+   0.13
+  ],
+  "full": 0.76,
+  "head": 0.415,
+  "head_full": 0.92,
+  "head_z": 1.15,
+  "back": "#b8a0cb",
+  "belly": "#f8e8d6",
+  "top": 1.86
  }
 }

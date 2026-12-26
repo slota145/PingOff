@@ -27,6 +27,7 @@ const OWN: Dictionary[String, Dictionary] = {
 	"astronaut": {"back": {"cloth": ["orange", "grey", "shell", "back", "dark", "ear"], "behind": 0.30}},
 	"ola": {"back": {"still": ["SwayCapeHair"], "nodes": ["SwayBowL", "SwayBowR"]}},
 	"dragon": {"back": {"nodes": ["FlameWingL", "FlameWingR"]}},
+	"krzychu": {"neck": {"cloth": ["clasp", "clasp_dark"]}, "back": {"nodes": ["SwayCape"], "still": ["SwayCapeHair"]}, "cape": {"cloth": ["cape", "clasp", "clasp_dark"]}},
 }
 ## What does not count as the skin, because things go under it.
 const LOOSE: Dictionary[String, Array] = {"diver": ["ring", "ring_white"]}

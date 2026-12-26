@@ -131,6 +131,10 @@ var _spins: Array[Node3D] = []
 var _flames: Array[Node3D] = []
 var _holds: Array[Node3D] = []
 var _hold_rest: Array[Basis] = []
+## Things that come and go in tricks (Channel.PROP): node, in which states it is seen.
+var _props: Array[Node3D] = []
+var _prop_states := PackedStringArray()
+var _prop := -1
 var _spin_time := 0.0
 # the head follows the body a moment later
 var _late := Vector3.ZERO
@@ -178,6 +182,12 @@ func _ready() -> void:
 		_spins.append(node)
 	for node: Node3D in model.find_children("Flame*", "Node3D", true, false):
 		_flames.append(node)
+	for node: Node3D in model.find_children("*Prop*", "Node3D", true, false):
+		var states := node.name.get_slice("Prop", 1).left(6)
+		if states.is_valid_int() or states[0].is_valid_int():
+			_props.append(node)
+			_prop_states.append(states)
+			node.scale = Vector3.ONE  # tiny in the bare model
 	for node: Node3D in model.find_children("Hold*", "Node3D", true, false):
 		_holds.append(node)
 		_hold_rest.append(node.basis)
@@ -553,8 +563,19 @@ func _apply(delta: float) -> void:
 		var wing := 0 if _holds[i].get_parent() == _wing[0] else 1
 		var upright := _wing[wing].basis.inverse() * torso * _wing_rest[wing].basis * _hold_rest[i]
 		_holds[i].basis = Basis(upright.get_rotation_quaternion().slerp(_hold_rest[i].get_rotation_quaternion(), clampf(_c[PenguinMove.Channel.GRIP], 0.0, 1.0)))
+	if not _props.is_empty():
+		_show_props(roundi(_c[PenguinMove.Channel.PROP]))
 	_jaw.transform = Transform3D(Basis(Vector3.RIGHT, minf(_c[PenguinMove.Channel.JAW], 1.3) * 0.55) * _jaw_rest.basis, _jaw_rest.origin)
 	_show_face()
+
+
+func _show_props(state: int) -> void:
+	for i in _props.size():
+		if state != _prop:
+			_props[i].visible = _prop_states[i].contains(str(state)) and not _props[i].get_meta("off", false)
+		elif _props[i] in _holds:  # (these are shown and hidden above)
+			_props[i].visible = _props[i].visible and _prop_states[i].contains(str(state))
+	_prop = state
 
 
 func _show_face() -> void:

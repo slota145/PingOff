@@ -17,6 +17,7 @@ enum Channel {
 	SPIN,  ## parts called Spin... (a propeller): the angle; use whole turns, they are not turned back
 	FLAME,  ## parts called Flame...: 1 = twice as high
 	GRIP,  ## things in a wing (Hold...): 0 = stay upright, 1 = turn with the wing
+	PROP,  ## parts called ...Prop12...: seen only while this number is one of theirs (0 = as always)
 	COUNT
 }
 enum { SMOOTH, OUT, IN, BACK, BOUNCE, ELASTIC, LINEAR }
@@ -34,7 +35,7 @@ const NAMES: Dictionary[String, Array] = {
 	"lx": [Channel.FOOT_LX], "ly": [Channel.FOOT_LY], "lz": [Channel.FOOT_LZ], "lp": [Channel.FOOT_LP],
 	"rx": [Channel.FOOT_RX], "ry": [Channel.FOOT_RY], "rz": [Channel.FOOT_RZ], "rp": [Channel.FOOT_RP],
 	"jaw": [Channel.JAW], "joy": [Channel.JOY], "shut": [Channel.SHUT],
-	"spin": [Channel.SPIN], "flame": [Channel.FLAME], "grip": [Channel.GRIP],
+	"spin": [Channel.SPIN], "flame": [Channel.FLAME], "grip": [Channel.GRIP], "prop": [Channel.PROP],
 }
 
 ## Length of the whole trick in seconds.

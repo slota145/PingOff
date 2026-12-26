@@ -15,6 +15,7 @@ const RARITY: Dictionary[String, int] = {
 	"ice": LEGENDARY, "rainbow": LEGENDARY,
 	"gold": LEGENDARY, "lava": LEGENDARY, "robot": LEGENDARY, "olek": LEGENDARY,
 	"king": COSMIC, "dragon": COSMIC, "ola": COSMIC,
+	"daniel": LEGENDARY, "krzychu": LEGENDARY, "unicorn": LEGENDARY,
 }
 ## The player has these from the beginning; the others hatch.
 const STARTERS: Array[String] = ["kaniek", "emperor", "rockhopper", "chick"]
@@ -25,6 +26,7 @@ const PITCH: Dictionary[String, float] = {
 	"adelie": 1.2, "chef": 0.85, "sleepy": 0.75, "goofy": 1.3, "propeller": 1.35, "firefighter": 0.9, "diver": 0.95, "dino": 1.4,
 	"watermelon": 0.8, "bottle": 1.1, "ninja": 1.25, "wizard": 0.7, "hero": 0.85, "alchemist": 1.05, "husky": 0.8, "rich": 0.7,
 	"gold": 1.15, "lava": 0.65, "robot": 1.0, "olek": 1.5, "dragon": 0.6, "ola": 1.3,
+	"daniel": 0.8, "krzychu": 1.05, "unicorn": 1.3,
 }
 const EGGS: Array[String] = ["common", "rare", "epic", "legendary", "cosmic"]
 const COLORS: Array[Color] = [Color("#ffb066"), Color("#49a8ff"), Color("#b56bff"), Color("#ffc52e"), Color("#ff7bd8")]
