@@ -103,6 +103,7 @@ func _ready() -> void:
 	hud.place_chosen.connect(show_place)
 	hud.number_pressed.connect(func() -> void: care.show_number())
 	hud.set_care(null)
+	_invite_home()
 	if not Save.sorry:
 		_say_sorry()
 	var waves := Sounds.loop(self, "bay", -8.0)
@@ -594,6 +595,52 @@ func tap(at: Vector2) -> void:
 		if island.places[id].hit(camera, at):
 			island.places[id].play()
 			return
+	if _igloo_at(at):
+		open_house()
+
+
+# --- the ice house in the igloo ---
+
+const IGLOO := Vector3(4.6, 0.55, -2.4)
+
+## A picture above the igloo until the player has been inside.
+var _invitation: Sprite3D
+
+
+func _invite_home() -> void:
+	if Save.room_now != "":
+		return
+	_invitation = Sprite3D.new()
+	_invitation.texture = load("res://assets/ui/wish_house.png")
+	_invitation.pixel_size = 0.0052
+	_invitation.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_invitation.no_depth_test = true
+	_invitation.position = IGLOO + Vector3(0, 2.1, 0)
+	add_child(_invitation)
+	var sway := _invitation.create_tween().set_loops()
+	sway.tween_property(_invitation, "position:y", IGLOO.y + 2.25, 0.7).set_trans(Tween.TRANS_SINE)
+	sway.tween_property(_invitation, "position:y", IGLOO.y + 2.05, 0.7).set_trans(Tween.TRANS_SINE)
+
+
+func _igloo_at(at: Vector2) -> bool:
+	if _invitation and camera.unproject_position(_invitation.position).distance_to(at) < 62.0:
+		return true
+	var middle := camera.unproject_position(IGLOO)
+	return middle.distance_to(at) < maxf(56.0, middle.distance_to(camera.unproject_position(IGLOO + camera.basis.x * 1.45)))
+
+
+## A tap on the igloo goes inside.
+func open_house() -> void:
+	if care.who != null or egg.active or building or treasure.digging:
+		return
+	building = true  # no more touching
+	Save.save_game()
+	Sounds.play(self, "click", -4.0)
+	hud.flash_in(0.28)
+	move_camera(Transform3D(camera.basis, IGLOO + camera.basis.z * 4.6), camera.fov, 0.3)
+	await get_tree().create_timer(0.3, false).timeout
+	if is_inside_tree():
+		get_tree().change_scene_to_file(Game.HOUSE)
 
 
 # --- looking around ---

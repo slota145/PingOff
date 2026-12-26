@@ -26,6 +26,10 @@ func _run() -> void:
 		await _island(out, game)
 		quit()
 		return
+	if args[2] == "house":
+		await _house(out, game)
+		quit()
+		return
 	if args[2] == "things":
 		await _things(out, game)
 		quit()
@@ -537,3 +541,50 @@ func _ride_shot(out: String, shot: String, frames: int) -> void:
 	root.get_texture().get_image().save_png(out.path_join(shot + ".png"))
 	root.disable_3d = true
 	print("saved %s" % shot)
+
+
+## Inside the igloo: living, furnishing, the shop, trying a piece and a room not bought yet.
+func _house(out: String, game: Node) -> void:
+	seed(5)
+	var save: Node = root.get_node("Save")
+	save.path = "user://screenshot_save_house.json"
+	save.penguins.assign(["kaniek", "king", "chick", "pirate", "gentoo", "ola", "chubby", "wizard"])
+	save.out.assign(["ola", "wizard"])
+	save.coins = 950
+	save.things.assign(["tophat", "scarf", "backpack"])
+	save.dress["kaniek"] = ["scarf"]
+	save.dress["king"] = ["backpack"]
+	save._load_house({})
+	change_scene_to_file(game.HOUSE)  # as a new player sees it
+	await process_frame
+	await process_frame
+	await _shot(out, "20_house_first", 40)
+	for piece: Array in [["sofa", 2.5, -1.7, 7], ["coffeetable", 0.8, 0.5, 0], ["plant", 1.5, -3.6, 0], ["coatrack", -3.3, -1.9, 0], ["shelf", 0.72, 2.2, 0], ["fridge", 3.9, 0.55, 7], ["bath", -2.7, 1.1, 7]]:
+		save.furniture[piece[0]] = {"room": "living", "x": piece[1], "z": piece[2], "turn": piece[3]}
+	change_scene_to_file(game.HOUSE)
+	await process_frame
+	await process_frame
+	var house := current_scene
+	await _shot(out, "20_house", 20)
+	for id: String in ["bed", "sofa", "bath", "fridge", "rug"]:
+		house.pieces[id].play()
+	await _shot(out, "20_house_playing", 75)
+	house.evening = true
+	await _shot(out, "20_house_evening", 60)
+	house.evening = false
+	house.furnish.start()
+	house.furnish.choose("plant")
+	house.furnish.put_away()
+	house.furnish.choose("sofa")
+	await _shot(out, "20_house_furnish", 60)
+	house.furnish.stop()
+	house.hud._open_shop()
+	await _shot(out, "20_house_shop", 10)
+	house.hud._window.turn_to("wall")
+	await _shot(out, "20_house_walls", 10)
+	house.hud.close_window()
+	house.furnish.attempt("wall_fish")
+	await _shot(out, "20_house_try", 60)
+	house.furnish.refuse()
+	house.go_to("kitchen")
+	await _shot(out, "20_house_locked", 40)

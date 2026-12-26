@@ -30,7 +30,7 @@ static var SHAPES: Dictionary = _load_shapes()
 ## Does small tricks when nobody touches it.
 @export var playful := true
 
-## How the body is held: stand, belly, swim, float or nap. Anything but standing ends a trick.
+## How the body is held: stand, belly, swim, float, nap, sit (the bottom where the feet were, legs in front) or lie (on the back, the head behind). Anything but standing ends a trick.
 var stance := "stand":
 	set(value):
 		if value != stance and value != "stand":
@@ -96,6 +96,8 @@ var _belly := 0.0
 var _swim := 0.0
 var _float := 0.0
 var _nap := 0.0
+var _sit := 0.0
+var _lie := 0.0
 
 # the trick: its pose, and the pose it was cut off in, fading away
 var _move: PenguinMove
@@ -243,7 +245,7 @@ func _look_around(delta: float) -> void:
 	var goal := _look_goal
 	if watch != Vector2.INF:
 		goal = Vector3(watch.x, watch.y, 0.0)
-	elif busy or stance == "nap":
+	elif busy or stance in ["nap", "lie"]:
 		goal = Vector3.ZERO
 	_look = _look.lerp(goal, 1.0 - exp(-8.0 * delta))
 	_next_shift -= delta
@@ -418,6 +420,9 @@ func _hold(delta: float) -> void:
 		"float":
 			turn += Vector3(-1.30, 0, sin(_time * 0.9) * 0.10)
 			move = Vector3(0, body.x * 0.28 + sin(_time * 1.8) * 0.04, body.y)
+		"lie":  # the middle of the whole penguin comes over the point it lies on, the back on the ground
+			turn.x -= 1.44
+			move = Vector3(0, body.x * 0.80, tall() * 0.5)
 	var quick := 1.0 - exp(-10.0 * delta)
 	_stance.quaternion = _stance.quaternion.slerp(Quaternion.from_euler(turn), quick)
 	_stance.position = _stance.position.lerp(move, quick)
@@ -425,6 +430,20 @@ func _hold(delta: float) -> void:
 	_swim = lerpf(_swim, 1.0 if stance == "swim" else 0.0, quick)
 	_float = lerpf(_float, 1.0 if stance == "float" else 0.0, quick)
 	_nap = lerpf(_nap, 1.0 if stance == "nap" else 0.0, 1.0 - exp(-4.0 * delta))
+	_sit = lerpf(_sit, 1.0 if stance == "sit" else 0.0, quick)
+	_lie = lerpf(_lie, 1.0 if stance == "lie" else 0.0, quick)
+	if _sit > 0.002:  # legs in front, the soles to the viewer, toes that play a little
+		_add_both(PenguinMove.Channel.FOOT_LZ, PenguinMove.Channel.FOOT_RZ, body.x * 0.62 * _sit, 0.0)
+		_add_both(PenguinMove.Channel.FOOT_LY, PenguinMove.Channel.FOOT_RY, (0.06 + body.x * 0.12) * _sit, 0.0)
+		_add_both(PenguinMove.Channel.FOOT_LX, PenguinMove.Channel.FOOT_RX, 0.05 * _sit, 0.0)
+		_add_both(PenguinMove.Channel.FOOT_LP, PenguinMove.Channel.FOOT_RP, -0.95 * _sit, 0.10 * sin(_time * 2.6) * _sit)
+		_c[PenguinMove.Channel.SQUASH] -= 0.05 * _sit
+		_c[PenguinMove.Channel.BEND] -= 0.07 * _sit
+		_add_both(PenguinMove.Channel.LIFT_L, PenguinMove.Channel.LIFT_R, 0.16 * _sit, 0.0)
+	if _lie > 0.002:  # on a bed: wings beside the body, slow breath
+		_add_both(PenguinMove.Channel.LIFT_L, PenguinMove.Channel.LIFT_R, 0.22 * _lie, 0.0)
+		_c[PenguinMove.Channel.SQUASH] += 0.012 * sin(_time * 1.5) * _lie
+		_c[PenguinMove.Channel.NOD] += 0.22 * _lie
 	if _belly > 0.002:  # wings back, feet trailing, head up, small bumps of the ice
 		var bump := sin(_time * 13.0) * 0.5 + sin(_time * 21.0) * 0.5
 		_add_both(PenguinMove.Channel.LIFT_L, PenguinMove.Channel.LIFT_R, 0.30 * _belly, 0.10 * sin(_time * 5.0) * _belly)
@@ -469,7 +488,7 @@ func _add_both(left: int, right: int, same: float, other: float) -> void:
 
 ## Glances, breath, weight on one leg, and what others ask for (wings, beak).
 func _idle() -> void:
-	var still := 1.0 - maxf(_belly, maxf(_swim, _float))
+	var still := 1.0 - maxf(maxf(_belly, _lie), maxf(_swim, _float))
 	_c[PenguinMove.Channel.TURN] += _look.x
 	_c[PenguinMove.Channel.NOD] -= _look.y
 	_c[PenguinMove.Channel.COCK] += _look.z + sin(_time * 1.3) * 0.03
@@ -530,7 +549,7 @@ func _apply(delta: float) -> void:
 		var high := maxf(0.2, 1.0 + flicker + _c[PenguinMove.Channel.FLAME])
 		node.basis = Basis.from_scale(Vector3(1.0 + 0.25 * (high - 1.0) - flicker * 0.5, high, 1.0 + 0.25 * (high - 1.0) - flicker * 0.5))
 	for i in _holds.size():
-		_holds[i].visible = _belly + _swim + _float < 0.35
+		_holds[i].visible = _belly + _swim + _float + _lie < 0.35
 		var wing := 0 if _holds[i].get_parent() == _wing[0] else 1
 		var upright := _wing[wing].basis.inverse() * torso * _wing_rest[wing].basis * _hold_rest[i]
 		_holds[i].basis = Basis(upright.get_rotation_quaternion().slerp(_hold_rest[i].get_rotation_quaternion(), clampf(_c[PenguinMove.Channel.GRIP], 0.0, 1.0)))
