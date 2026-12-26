@@ -8,7 +8,7 @@ signal tapped
 const MODEL := "res://assets/models/penguin_%s.glb"
 const TRICKS: Array[String] = ["hop", "flap", "spin", "wobble", "flop"]
 
-## Sizes and colours written by tools/blender/penguins.py: body (radius, half height, pear), head radius, height of
+## Sizes and colours written by tools/blender/penguins.py: body (radius, half height, pear), full (how barrel-like), head radius, height of
 ## the head's middle, height of the top with a hat.
 static var SHAPES: Dictionary = _load_shapes()
 
@@ -251,7 +251,7 @@ func touch_point(from: Vector3, direction: Vector3) -> Dictionary:
 	var best := {}
 	var nearest := INF
 	for part: String in ["Body", "Head"]:
-		var radii := Vector3(body.x * 1.06, body.y, body.x * 0.97) if part == "Body" else Vector3(head * 1.04, head * 0.94, head * 0.96)
+		var radii := Vector3(body.x * 1.06, body.y, body.x * 0.97) if part == "Body" else Vector3(head, head * 0.95, head * 0.92)
 		var inverse := _parts[part].global_transform.affine_inverse()
 		# a stretched ball becomes a unit ball
 		var o := (inverse * from) / radii
@@ -268,16 +268,17 @@ func touch_point(from: Vector3, direction: Vector3) -> Dictionary:
 	return best
 
 
-## Moves a point near the body or the head exactly onto its surface.
+## Moves a point near the body or the head exactly onto its surface (egg_point in tools/blender/shapes.py).
 func on_skin(part: String, at: Vector3) -> Vector3:
 	var shape: Dictionary = SHAPES[species]
 	var body: Vector3 = shape["body"]
-	var radius: float = body.x if part == "Body" else float(shape["head"]) * 1.04
-	var tall: float = body.y if part == "Body" else float(shape["head"]) * 0.94
-	var pear: float = body.z if part == "Body" else 0.06
+	var radius: float = body.x if part == "Body" else float(shape["head"])
+	var tall: float = body.y if part == "Body" else radius * 0.95
+	var pear: float = body.z if part == "Body" else 0.08
+	var full: float = shape["full"] if part == "Body" else shape["head_full"]
 	var t := acos(clampf(-at.y / tall, -1.0, 1.0))
-	var wide := radius * sin(t) * (1.0 + pear * cos(t))
-	var angle := atan2(at.x / radius, at.z / (radius * 0.92))
+	var wide := radius * pow(sin(t), full) * (1.0 + pear * cos(t))
+	var angle := atan2(at.x, at.z / 0.92)
 	return Vector3(sin(angle) * wide, -tall * cos(t), cos(angle) * wide * 0.92)
 
 

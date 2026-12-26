@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# Builds every model from code into assets/models/ (do not edit those by hand). Usage: tools/blender/build.sh [script.py ...]
+# Builds every model from code into assets/models/ (do not edit those by hand).
+# Usage: tools/blender/build.sh [script.py ...]   or with names for the script: tools/blender/build.sh "penguins.py kaniek king"
 set -euo pipefail
 cd "$(dirname "$0")"
 scripts=("$@")
 (( ${#scripts[@]} )) || scripts=(penguins.py scenery.py enclosure.py eggs.py)
 for script in "${scripts[@]}"; do
-    blender --background --python-exit-code 1 --python "$script" 2>&1 | grep -E "^model|Error|File \"|line " || true
+    read -r file names <<<"$script"
+    # shellcheck disable=SC2086
+    blender --background --python-exit-code 1 --python "$file" ${names:+-- $names} 2>&1 | grep -E "^model|Error|File \"|line " || true
 done

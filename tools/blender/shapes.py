@@ -32,11 +32,13 @@ def material(name, color, rough=0.7):
     return mat
 
 
-def painted(name, paint, size=512):
-    """A material with a texture for lathe(): paint(a, v) gets the angle from the front and the height 0..1."""
+def painted(name, paint, size=512, shape=None):
+    """A material with a texture for lathe(): paint(a, v) gets the angle from the front and the height 0..1.
+    With shape = (radius, half_height, pear, full, depth) it also gets the points of the surface: paint(a, v, p)."""
     u, v = np.meshgrid((np.arange(size) + 0.5) / size, (np.arange(size) + 0.5) / size)
     pixels = np.ones((size, size, 4), dtype=np.float32)
-    pixels[..., :3] = paint((u - 0.5) * 2 * math.pi, v)
+    a = (u - 0.5) * 2 * math.pi
+    pixels[..., :3] = paint(a, v, egg_point(a, v, *shape)) if shape else paint(a, v)
     image = bpy.data.images.new(name, size, size)
     image.pixels.foreach_set(pixels.ravel())
     image.pack()
@@ -63,16 +65,37 @@ def _object(name, verts, faces, mat, uvs=None):
     return obj
 
 
-def lathe(name, radius, half_height, pear, mat, depth=1.0, around=40, rings=22):
+def egg_radius(t, radius, pear, full):
+    """Radius of the egg shape at t = 0 (bottom) .. pi (top). full < 1 makes it fuller, more like a barrel."""
+    return radius * np.sin(t) ** full * (1.0 + pear * np.cos(t))
+
+
+def egg_point(a, v, radius, half_height, pear=0.0, full=1.0, depth=1.0):
+    """The point of the egg shape at the angle a from the front (towards +X) and the height v = 0..1."""
+    t = np.pi * np.clip(np.asarray(v, float), 0.0, 1.0)
+    rad = egg_radius(t, radius, pear, full)
+    return np.stack(np.broadcast_arrays(rad * np.sin(a), -rad * depth * np.cos(a), -half_height * np.cos(t)), axis=-1)
+
+
+def egg_normal(a, v, radius, half_height, pear=0.0, full=1.0, depth=1.0):
+    e = 1e-4
+    v = np.clip(np.asarray(v, float), 0.002, 0.998)
+    shape = (radius, half_height, pear, full, depth)
+    n = np.cross(egg_point(a + e, v, *shape) - egg_point(a - e, v, *shape), egg_point(a, v + e, *shape) - egg_point(a, v - e, *shape))
+    return n / np.linalg.norm(n, axis=-1, keepdims=True)
+
+
+def lathe(name, radius, half_height, pear, mat, depth=1.0, around=40, rings=22, full=1.0):
     """An egg turned around Z; pear > 0 makes the bottom wider. The seam of the texture is at the back."""
-    verts, uvs, faces = [], [], []
+    shape = (radius, half_height, pear, full, depth)
+    verts, uvs, faces, normals = [], [], [], []
     for i in range(rings + 1):
-        t = math.pi * i / rings
-        rad = radius * math.sin(t) * (1.0 + pear * math.cos(t))
         for j in range(around + 1):
             a = (j / around - 0.5) * 2 * math.pi
-            verts.append((rad * math.sin(a), -rad * depth * math.cos(a), -half_height * math.cos(t)))
+            verts.append(tuple(egg_point(a, i / rings, *shape)))
             uvs.append((j / around, i / rings))
+            # the texture seam doubles a column of points: give it the smooth normals of an egg
+            normals.append(tuple(egg_normal(a, i / rings, *shape)) if 0 < i < rings else (0, 0, -1 if i == 0 else 1))
     n = around + 1
     for i in range(rings):
         for j in range(around):
@@ -83,19 +106,103 @@ def lathe(name, radius, half_height, pear, mat, depth=1.0, around=40, rings=22):
                 quad.pop(2)
             faces.append(quad)
     obj = _object(name, verts, faces, mat, uvs)
-    # the texture seam doubles a column of points: give it the smooth normals of an egg
-    normals = []
-    for i in range(rings + 1):
-        t = math.pi * i / rings
-        dr = radius * (math.cos(t) * (1 + pear * math.cos(t)) - pear * math.sin(t) ** 2)
-        dz = half_height * math.sin(t)
-        for j in range(n):
-            a = (j / around - 0.5) * 2 * math.pi
-            v = np.array((math.sin(a) * dz, -math.cos(a) * dz / depth, -dr))
-            normals.append(tuple(v / max(np.linalg.norm(v), 1e-9)) if 0 < i < rings else (0, 0, -1 if i == 0 else 1))
     obj.data.use_auto_smooth = True
     obj.data.normals_split_custom_set_from_vertices(normals)
     return obj
+
+
+def _outwards(verts, faces):
+    """Turns all faces of a closed shape so that they look outside."""
+    volume = 0.0
+    for f in faces:
+        a = np.array(verts[f[0]])
+        for i in range(1, len(f) - 1):
+            volume += np.dot(a, np.cross(verts[f[i]], verts[f[i + 1]]))
+    return faces if volume >= 0 else [f[::-1] for f in faces]
+
+
+def sheet(name, point, across, along, mat, closed=False, caps=False, both=False, flat=False, uvs=None):
+    """A surface from point(u, v) -> (x, y, z), u and v = 0..1. closed joins u=1 with u=0 (tubes, hats, hoops);
+    caps closes both ends; both adds the back side (capes, hat brims); flat gives hard edges (crystals)."""
+    n = across if closed else across + 1
+    verts = [tuple(point(i / across, j / along)) for j in range(along + 1) for i in range(n)]
+    faces = []
+    for j in range(along):
+        for i in range(across):
+            k = (i + 1) % n
+            faces.append([j * n + i, j * n + k, (j + 1) * n + k, (j + 1) * n + i])
+    if caps:
+        faces.append(list(range(n))[::-1])
+        faces.append([along * n + i for i in range(n)])
+    if closed:
+        faces = _outwards(verts, faces)
+    if both:
+        count = len(verts)
+        verts += verts
+        faces += [[count + i for i in reversed(f)] for f in faces]
+    obj = _object(name, verts, faces, mat)
+    if flat:
+        for p in obj.data.polygons:
+            p.use_smooth = False
+    return obj
+
+
+def tube(name, points, radius, mat, around=10, steps=0, wide=1.0, closed=False, up=(0, 0, 1)):
+    """A smooth rope through the points. radius: a number or one per point; wide stretches it sideways (a ribbon, a belt),
+    where "sideways" is across both the rope and up. closed makes a ring."""
+    pts = [np.array(p, float) for p in points]
+    rad = [radius] * len(pts) if isinstance(radius, (int, float)) else list(radius)
+    n = len(pts)
+    spans = n if closed else n - 1
+    steps = steps or max(2, 24 // spans)
+    path, sizes = [], []
+    for i in range(spans):
+        q = [pts[(i + k) % n] if closed else pts[min(max(i + k, 0), n - 1)] for k in (-1, 0, 1, 2)]
+        for k in range(steps):
+            t = k / steps
+            path.append(0.5 * (2 * q[1] + (q[2] - q[0]) * t + (2 * q[0] - 5 * q[1] + 4 * q[2] - q[3]) * t * t
+                               + (3 * q[1] - q[0] - 3 * q[2] + q[3]) * t ** 3))
+            sizes.append(rad[i] * (1 - t) + rad[(i + 1) % n] * t)
+    if not closed:
+        path.append(pts[-1])
+        sizes.append(rad[-1])
+    m = len(path)
+    verts, faces = [], []
+    for i in range(m):
+        d = path[(i + 1) % m] - path[i - 1] if closed else path[min(i + 1, m - 1)] - path[max(i - 1, 0)]
+        side = np.cross(d, up)
+        side /= max(np.linalg.norm(side), 1e-9)
+        top = np.cross(side, d)
+        top /= max(np.linalg.norm(top), 1e-9)
+        for j in range(around):
+            a = 2 * math.pi * j / around
+            verts.append(tuple(path[i] + (side * math.cos(a) * wide + top * math.sin(a)) * sizes[i]))
+    for i in range(m if closed else m - 1):
+        for j in range(around):
+            k, i2 = (j + 1) % around, (i + 1) % m
+            faces.append([i * around + j, i2 * around + j, i2 * around + k, i * around + k])
+    if not closed:
+        faces.append(list(range(around)))
+        faces.append([(m - 1) * around + j for j in reversed(range(around))])
+    return _object(name, verts, _outwards(verts, faces), mat)
+
+
+def crystal(name, at, toward, length, width, mat, sides=6):
+    """A gem with hard edges standing at a point: a prism with a pointed top."""
+    d = np.array(toward, float) / np.linalg.norm(toward)
+    x = np.cross(d, (0.3, 1.0, 0.2))
+    x /= np.linalg.norm(x)
+    y = np.cross(d, x)
+    profile = ((0.0, 0.75), (0.62, 1.0), (1.0, 0.02))
+
+    def point(u, v):
+        k = v * 2
+        i = min(int(k), 1)
+        z = profile[i][0] + (profile[i + 1][0] - profile[i][0]) * (k - i)
+        w = profile[i][1] + (profile[i + 1][1] - profile[i][1]) * (k - i)
+        a = 2 * math.pi * u
+        return np.array(at) + d * z * length + (x * math.cos(a) + y * math.sin(a)) * w * width
+    return sheet(name, point, sides, 2, mat, closed=True, flat=True)
 
 
 def blob(name, size, at, mat, rot=(0, 0, 0), taper=0.0, axis=1, around=12, rings=8):

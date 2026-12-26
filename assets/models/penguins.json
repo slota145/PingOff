@@ -1,170 +1,198 @@
 {
  "kaniek": {
   "body": [
-   0.5,
-   0.46,
-   0.27
+   0.43,
+   0.49,
+   0.2
   ],
-  "head": 0.44,
-  "head_z": 1.01,
-  "back": "#3b3d4b",
-  "belly": "#fdf6ea",
-  "top": 1.45
+  "full": 0.8,
+  "head": 0.4,
+  "head_full": 0.92,
+  "head_z": 1.2,
+  "back": "#434959",
+  "belly": "#f8eedb",
+  "top": 1.6
  },
  "emperor": {
   "body": [
-   0.47,
-   0.68,
-   0.2
+   0.42,
+   0.72,
+   0.15
   ],
+  "full": 0.8,
   "head": 0.33,
-  "head_z": 1.42,
-  "back": "#2c2e3a",
-  "belly": "#fff6e2",
-  "top": 1.75
+  "head_full": 0.92,
+  "head_z": 1.62,
+  "back": "#434959",
+  "belly": "#f8eedb",
+  "top": 1.9500000000000002
  },
  "rockhopper": {
   "body": [
    0.38,
-   0.43,
-   0.22
+   0.46,
+   0.18
   ],
+  "full": 0.8,
   "head": 0.33,
-  "head_z": 0.93,
-  "back": "#3a4152",
-  "belly": "#fdf6ea",
-  "top": 1.26
+  "head_full": 0.92,
+  "head_z": 1.09,
+  "back": "#434959",
+  "belly": "#f8eedb",
+  "top": 1.4200000000000002
  },
  "chick": {
   "body": [
-   0.36,
-   0.32,
-   0.22
-  ],
-  "head": 0.33,
-  "head_z": 0.7,
-  "back": "#a9b2c0",
-  "belly": "#e3e6ea",
-  "top": 1.03
- },
- "blue": {
-  "body": [
+   0.33,
    0.34,
-   0.37,
-   0.25
+   0.18
   ],
+  "full": 0.8,
   "head": 0.32,
-  "head_z": 0.82,
-  "back": "#4b86d6",
-  "belly": "#f7fbff",
-  "top": 1.14
+  "head_full": 0.92,
+  "head_z": 0.86,
+  "back": "#8d9096",
+  "belly": "#d5cdc6",
+  "top": 1.18
  },
  "gentoo": {
   "body": [
-   0.42,
-   0.54,
+   0.38,
+   0.58,
+   0.16
+  ],
+  "full": 0.8,
+  "head": 0.31,
+  "head_full": 0.92,
+  "head_z": 1.3,
+  "back": "#434959",
+  "belly": "#f8eedb",
+  "top": 1.61
+ },
+ "blue": {
+  "body": [
+   0.36,
+   0.38,
    0.2
   ],
-  "head": 0.35,
-  "head_z": 1.15,
-  "back": "#2f3340",
-  "belly": "#fdf6ea",
-  "top": 1.5
+  "full": 0.8,
+  "head": 0.34,
+  "head_full": 0.92,
+  "head_z": 0.95,
+  "back": "#3d6db5",
+  "belly": "#f8eedb",
+  "top": 1.29
  },
  "chubby": {
   "body": [
-   0.68,
-   0.47,
+   0.56,
+   0.52,
+   0.24
+  ],
+  "full": 0.8,
+  "head": 0.4,
+  "head_full": 0.92,
+  "head_z": 1.18,
+  "back": "#6d4a55",
+  "belly": "#f8eedb",
+  "top": 1.58
+ },
+ "rainbow": {
+  "body": [
+   0.43,
+   0.49,
    0.2
   ],
+  "full": 0.8,
   "head": 0.4,
-  "head_z": 0.99,
-  "back": "#6a5568",
-  "belly": "#fff3e2",
-  "top": 1.3900000000000001
- },
- "beanie": {
-  "body": [
-   0.45,
-   0.44,
-   0.25
-  ],
-  "head": 0.42,
-  "head_z": 0.97,
-  "back": "#3d6f78",
-  "belly": "#fdf6ea",
-  "top": 1.64
- },
- "hawaii": {
-  "body": [
-   0.45,
-   0.52,
-   0.22
-  ],
-  "head": 0.39,
-  "head_z": 1.1,
-  "back": "#3b3d4b",
-  "belly": "#fdf6ea",
-  "top": 1.4900000000000002
- },
- "pirate": {
-  "body": [
-   0.55,
-   0.5,
-   0.16
-  ],
-  "head": 0.42,
-  "head_z": 1.09,
-  "back": "#33343f",
-  "belly": "#fdf6ea",
-  "top": 1.76
- },
- "astronaut": {
-  "body": [
-   0.5,
-   0.48,
-   0.18
-  ],
-  "head": 0.4,
-  "head_z": 1.07,
-  "back": "#eef1f6",
-  "belly": "#d5dce8",
+  "head_full": 0.92,
+  "head_z": 1.2,
+  "back": "#f0838a",
+  "belly": "#f8eedb",
   "top": 1.6
  },
  "ice": {
   "body": [
-   0.46,
-   0.5,
-   0.22
+   0.42,
+   0.55,
+   0.18
   ],
+  "full": 0.8,
   "head": 0.4,
-  "head_z": 1.07,
-  "back": "#5cc6f0",
-  "belly": "#e9fbff",
-  "top": 1.7200000000000002
+  "head_full": 0.92,
+  "head_z": 1.28,
+  "back": "#7fd0dc",
+  "belly": "#eafaff",
+  "top": 1.6800000000000002
  },
- "rainbow": {
+ "beanie": {
   "body": [
-   0.47,
-   0.5,
-   0.24
+   0.43,
+   0.49,
+   0.2
   ],
-  "head": 0.42,
-  "head_z": 1.07,
-  "back": "#ff6f91",
-  "belly": "#fffaf0",
-  "top": 1.49
+  "full": 0.8,
+  "head": 0.4,
+  "head_full": 0.92,
+  "head_z": 1.2,
+  "back": "#23788c",
+  "belly": "#f8eedb",
+  "top": 1.6
+ },
+ "hawaii": {
+  "body": [
+   0.41,
+   0.54,
+   0.18
+  ],
+  "full": 0.8,
+  "head": 0.4,
+  "head_full": 0.92,
+  "head_z": 1.27,
+  "back": "#434959",
+  "belly": "#f8eedb",
+  "top": 1.67
+ },
+ "pirate": {
+  "body": [
+   0.48,
+   0.5,
+   0.18
+  ],
+  "full": 0.8,
+  "head": 0.4,
+  "head_full": 0.92,
+  "head_z": 1.2,
+  "back": "#434959",
+  "belly": "#f8eedb",
+  "top": 1.6
+ },
+ "astronaut": {
+  "body": [
+   0.43,
+   0.49,
+   0.2
+  ],
+  "full": 0.8,
+  "head": 0.4,
+  "head_full": 0.92,
+  "head_z": 1.2,
+  "back": "#f0ede6",
+  "belly": "#f8eedb",
+  "top": 1.6
  },
  "king": {
   "body": [
-   0.54,
-   0.54,
-   0.22
+   0.5,
+   0.55,
+   0.2
   ],
+  "full": 0.8,
   "head": 0.45,
-  "head_z": 1.18,
-  "back": "#2b1f5c",
-  "belly": "#5a34b0",
-  "top": 1.88
+  "head_full": 0.92,
+  "head_z": 1.36,
+  "back": "#343052",
+  "belly": "#f8eedb",
+  "top": 1.81
  }
 }
