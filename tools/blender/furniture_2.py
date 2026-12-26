@@ -115,6 +115,11 @@ def hinged(o, turn):
     return o
 
 
+def beside(right, front):
+    """The turn of a Stand that looks this way. Penguins stand beside the piece, so that the player sees what happens (and their faces)."""
+    return math.atan2(right, front)
+
+
 def tiny(o):
     """Waits unseen for its moment: the script makes it grow."""
     o.scale = (0.001,) * 3
@@ -250,6 +255,7 @@ def stove():
         biscuit = goldfish(0.15, "#eeb765", "#d8934a")
         sweets += [place(o, (x, y, 0.455), (-PI / 2, 0, 0)) for o in biscuit]
     made("Tray", sweets, (0, -0.17, 0.425), body)
+    tiny(made("Biscuit", goldfish(0.24, "#eeb765", "#d8934a"), (0, 0, 0), body)).location = (0, -0.17, 0.5)  # this one is eaten
     # the soup
     x, y, z = 0.25, 0.10, 1.045
     pot = [turned([(0.20, 0), (0.235, 0.025), (0.24, 0.24), (0.262, 0.25), (0.262, 0.27), (0.232, 0.27), (0.225, 0.215)], (x, y, z), "#c2cad3", "shine", 22),
@@ -268,7 +274,7 @@ def stove():
     fire = [stick((x + 0.12 * math.cos(a), y + 0.12 * math.sin(a), 0.995), (x + 0.15 * math.cos(a), y + 0.15 * math.sin(a), 1.055), 0.026, "#ff9d3c", "glow", 5, 0.004) for a in np.linspace(0, TAU, 12, endpoint=False)]
     made("Fire", fire, (x, y, 0.995), body)
     marker("Steam", (x, y, z + 0.30), to=body)
-    stand((0.0, -1.10, 0), PI)
+    stand((1.06, -0.4, 0), beside(-1, -0.25))
 
 
 def sink():
@@ -291,43 +297,40 @@ def sink():
         parts.append(rope([(rx + a * k, ry + b * k, z) for a, b in rounded(rw, rd, 0.05, n=1)], 0.014, "#8f9aa7", "shine", 5, 1, True))
     bars = [(a, s * rd / 2) for a in np.linspace(-rw / 2 + 0.05, rw / 2 - 0.05, 7) for s in (-1, 1)] + [(s * rw / 2, b) for b in np.linspace(-rd / 2 + 0.07, rd / 2 - 0.07, 6) for s in (-1, 1)]
     parts += [stick((rx + a * 0.92, ry + b * 0.92, h + 0.02), (rx + a, ry + b, h + 0.23), 0.0085, "#a3adb9", "shine", 4) for a, b in bars]
+    # what lies about and never moves
+    parts += [o for q in pump((-0.80, 0.26, h), "#7ed0bd", "#f3f7da", 1.15) for o in q]
+    parts += [box((-0.70, -0.24, h + 0.022), (0.25, 0.16, 0.035), "#5fa85a", bevel=0.012, segments=1), box((-0.70, -0.24, h + 0.068), (0.25, 0.16, 0.065), "#f6d052", bevel=0.02)]
+    parts += [suds(ball(p, q, WHITE, around=8, rings=5)) for p, q in (((0.10, -0.48, h + 0.02), 0.07), ((0.17, -0.52, h - 0.03), 0.06), ((0.10, -0.53, h - 0.05), 0.05), ((0.15, -0.54, h - 0.11), 0.04), ((0.145, -0.54, h - 0.16), 0.022))]
+
+    def front(x, z, w_, h_, grip):
+        return [box((x, -0.435, z), (w_, 0.05, h_), light, bevel=0.018), rope(grip, 0.017, BRASS, "shine", 6, 2)]
+    for z, h_ in ((0.645, 0.20), (0.335, 0.36)):
+        g = z + h_ * 0.1
+        parts += front(0.625, z, 0.50, h_, [(0.53, -0.455, g + 0.015), (0.545, -0.51, g), (0.705, -0.51, g), (0.72, -0.455, g + 0.015)])
     body = made("Body", parts)
     for name, s in (("HandleL", -1), ("HandleR", 1)):
         x = tx + s * 0.18
         made(name, [turned([(0.045, 0), (0.045, 0.02), (0.028, 0.04), (0.034, 0.085), (0.02, 0.10)], (x, ty, h), BRASS, "shine", 10),
                     stick((x, ty, h + 0.09), (x + s * 0.10, ty - 0.03, h + 0.125), 0.013, BRASS, "shine", 6, 0.020)], (x, ty, h), body)
-
-    def front(name, x, z, w_, h_, pivot, grip):
-        made(name, [box((x, -0.435, z), (w_, 0.05, h_), light, bevel=0.018), rope([(p[0], p[1], p[2]) for p in grip], 0.017, BRASS, "shine", 6, 2)], pivot, body)
     for name, s in (("DoorL", -1), ("DoorR", 1)):
-        x = xm + s * 0.182
         g = xm + s * 0.055
-        front(name, x, 0.335, 0.361, 0.44, (xm + s * 0.358, -0.415, 0.335), [(g, -0.455, 0.42), (g, -0.51, 0.405), (g, -0.51, 0.295), (g, -0.455, 0.28)])
-    for name, z, h_ in (("Drawer0", 0.645, 0.20), ("Drawer1", 0.335, 0.36)):
-        g = z + h_ * 0.1
-        front(name, 0.625, z, 0.50, h_, (0.625, -0.41, z), [(0.53, -0.455, g + 0.015), (0.545, -0.51, g), (0.705, -0.51, g), (0.72, -0.455, g + 0.015)])
+        made(name, front(xm + s * 0.182, 0.335, 0.361, 0.44, [(g, -0.455, 0.42), (g, -0.51, 0.405), (g, -0.51, 0.295), (g, -0.455, 0.28)]), (xm + s * 0.358, -0.415, 0.335), body)
     # somebody lives under the sink
     crab = [ball((xm, -0.16, 0.20), (0.15, 0.10, 0.10), "#ee6a4e", around=12, rings=7)]
     for s in (-1, 1):
         crab += [stick((xm + s * 0.05, -0.20, 0.27), (xm + s * 0.055, -0.21, 0.35), 0.012, "#ee6a4e", around=5), ball((xm + s * 0.055, -0.21, 0.36), 0.035, WHITE, around=8, rings=5), ball((xm + s * 0.055, -0.24, 0.362), (0.018, 0.012, 0.02), COAL, around=6, rings=4),
                  ball((xm + s * 0.20, -0.22, 0.26), (0.055, 0.045, 0.075), "#e4533c", around=8, rings=5, rot=(0, s * 0.5, 0)), stick((xm + s * 0.11, -0.18, 0.20), (xm + s * 0.19, -0.21, 0.22), 0.02, "#e4533c", around=5)]
     made("Crab", crab, (xm, -0.16, 0.10), body)
-    # what lies about
-    bottle, head = pump((-0.80, 0.26, h), "#7ed0bd", "#f3f7da", 1.15)
-    bottle = made("Soap", bottle, (-0.80, 0.26, h), body)
-    made("SoapHead", head, (-0.80, 0.26, h + 0.29), bottle)
-    made("Sponge", [box((-0.70, -0.24, h + 0.022), (0.25, 0.16, 0.035), "#5fa85a", bevel=0.012, segments=1), box((-0.70, -0.24, h + 0.068), (0.25, 0.16, 0.065), "#f6d052", bevel=0.02)], (-0.70, -0.24, h), body)
-    for name, y, col, r in (("PlateA", 0.24, "#8fc8cf", 0.20), ("PlateB", 0.15, ENAMEL, 0.19)):
-        dish = [place(turned([(r * 0.5, 0), (r * 0.62, 0.008), (r, 0.030), (r, 0.042), (r * 0.62, 0.022), (r * 0.58, 0.02)], (0, 0, 0), col, "shine", 20), (rx - 0.05, y, h + 0.035 + r), (PI / 2 - 0.22, 0, 0))]
-        made(name, dish, (rx - 0.05, y, h + 0.04), body)
+    dishes = []
+    for y, col, r in ((0.24, "#8fc8cf", 0.20), (0.15, ENAMEL, 0.19)):
+        dishes.append(place(turned([(r * 0.5, 0), (r * 0.62, 0.008), (r, 0.030), (r, 0.042), (r * 0.62, 0.022), (r * 0.58, 0.02)], (0, 0, 0), col, "shine", 20), (rx - 0.05, y, h + 0.035 + r), (PI / 2 - 0.22, 0, 0)))
+    made("Plates", dishes, (rx - 0.05, 0.2, h + 0.04), body)
     made("Cup", [turned([(0.075, 0), (0.078, 0.01), (0.058, 0.15), (0.050, 0.16)], (rx + 0.08, -0.04, h + 0.035), "#f3bf63", "shine", 14)], (rx + 0.08, -0.04, h + 0.035), body)
     foam = lather((xm, -0.13, h - 0.065), 19, 4, (0.29, 0.28), 0.080, 0.045)
     made("Foam", foam, (xm, -0.14, h - 0.07), body)
-    drip = [suds(ball(p, s, WHITE, around=8, rings=5)) for p, s in (((0.10, -0.48, h + 0.02), 0.07), ((0.17, -0.52, h - 0.03), 0.06), ((0.10, -0.53, h - 0.05), 0.05), ((0.15, -0.54, h - 0.11), 0.04), ((0.145, -0.54, h - 0.16), 0.022))]
-    made("Drip", drip, (0.13, -0.50, h), body)
     made("Water", [see(turned([(0.050, -0.42), (0.034, -0.34), (0.024, -0.15), (0.026, 0)], (tx, ty - 0.28, h + 0.335), "#a9e0f8", "glass", 10), 1.6)], (tx, ty - 0.28, h + 0.335), body)
-    stand((xm, -1.08, 0), PI)
-    stand((0.72, -1.08, 0), PI)
+    stand((-1.34, -0.55, 0), beside(1, -0.35))
+    stand((1.35, -0.55, 0), beside(-1, -0.35))
 
 
 def table():
@@ -341,7 +344,7 @@ def table():
         parts.append(place(wooden(box((0, 0, 0), (1.0, 0.07, 0.09), OAK, bevel=0.015, segments=1), "x", OAK_LIGHT, OAK_DARK), (0, 0, 0.66), (0, 0, a)))
     body = made("Body", parts)
     for k in range(4):
-        a = PI / 4 + (0, 1, 2, 3)[k] * PI / 2 + PI
+        a = (PI + 0.25, -0.25, PI / 2 + 0.60, PI / 2 - 0.60)[k]  # nobody sits with the back to the player
         c, s = math.cos(a), math.sin(a)
         x, y, h = 1.22 * c, 1.22 * s, 0.46
         seat = planks(0.29, 4, h, (x, y), turn=0.0, thick=0.075)
@@ -433,8 +436,8 @@ def pancakes():
             now += [syrup, box((x, y, z + 0.10), (0.12, 0.11, 0.05), "#fbe88c", "shine", 0.012, (0, 0, 0.5))]
         made("Stack%d" % k, now, (x, y, z), body)
     tiny(made("Pancake", [cake((*left, pz + 0.05), 9)], (*left, pz + 0.085), body))  # this one flies
-    stand((-0.42, -1.18, 0), PI)
-    stand((0.52, -1.10, 0), PI)
+    stand((-1.34, -0.25, 0), beside(1, -0.05))
+    stand((1.32, -0.42, 0), beside(-1, -0.15))
 
 
 def popcorn():
@@ -505,8 +508,8 @@ def popcorn():
         if k > 1:
             tiny(o)
     marker("Pop", (0, 0.02, 1.32), to=body)
-    stand((0, -1.12, 0), PI)
-    stand((1.12, 0, 0), -PI / 2)
+    stand((-1.06, -0.22, 0), beside(1, -0.1))
+    stand((1.06, -0.22, 0), beside(-1, -0.1))
 
 
 def icecreamer():
@@ -562,7 +565,7 @@ def icecreamer():
     dye(ice, lambda p, n, c: mix("#ffeed6", "#f193b0", 1.0 * max(0.0, math.sin(2 * math.atan2(p.y - y, p.x - x) + 9 * (p.z - z))) ** 0.8))
     made("Swirl", [ice], (x, y, z + 0.25), cone)
     marker("Nozzle", (0.04, -0.24, 0.86), to=body)
-    stand((0.0, -1.15, 0), PI)
+    stand((1.0, -0.22, 0), beside(-1, 0.3))
 
 
 def jars():
@@ -579,23 +582,28 @@ def jars():
     parts.append(wooden(sheet("back", lambda u, v: ((u - 0.5) * (w - 0.1), d / 2 - 0.04, 0.12 + 1.35 * v), 14, 1, look("#8f5c36")), "z", OAK, DEEP))
     parts.append(box((0, d / 2 - 0.02, 0.80), (w - 0.10, 0.02, 1.33), OAK, bevel=0.0))
     parts.append(wooden(box((0, -d / 2 + 0.05, 0.105), (w - 0.12, 0.035, 0.08), OAK, bevel=0.01, segments=1), "x"))
-    body = made("Body", parts)
+    glass, tops = [], []
     fishes = (("#53b4dc", "#2f86b8", "#f08a8e"), ("#f2d64c", "#d3a92e", "#9fc04e"), ("#f58b4a", "#dc6430", "#4fb596"), ("#4aa8d8", "#2c7fb0", "#7cc26a"), ("#f5b83f", "#e08f2a", "#e99a4c"), ("#ef7f86", "#cf5a6e", "#a88ad0"))
     for k, (skin, fin, water) in enumerate(fishes):
         x, y, z = (-0.40, 0.0, 0.40)[k % 3], -0.02, 0.835 if k < 3 else 0.205
         r = 0.165
-        parts = [see(turned([(r * 0.90, 0.0), (r, 0.03), (r, 0.29), (r * 0.78, 0.345), (r * 0.78, 0.37)], (x, y, z), water, "glass", 14), 0.38)]
+        glass.append(see(turned([(r * 0.90, 0.0), (r, 0.03), (r, 0.29), (r * 0.78, 0.345), (r * 0.78, 0.37)], (x, y, z), water, "glass", 14), 0.38))
         stones = turned([(r * 0.86, 0.006), (r * 0.94, 0.03), (r * 0.90, 0.062), (r * 0.4, 0.075)], (x, y, z), water, around=12)
         parts.append(dye(stones, lambda p, n, c, m=water: mix(m, "#ffffff", 0.35 * (0.5 + 0.5 * math.sin(60 * p.x + 41 * p.y)))))
         for q in range(3):  # grass on the bottom
             gx = x + 0.075 * (q - 1) + 0.02
             parts.append(stick((gx, y + 0.06, z + 0.06), (gx + 0.02 * (q - 1), y + 0.07, z + 0.17 + 0.03 * (q % 2)), 0.016, "#5fa65a", around=4, end=0.003))
-        jar = made("Jar%d" % k, parts, (x, y, z), body)
-        made("Lid%d" % k, [wooden(turned([(r * 0.80, 0.36), (r * 0.84, 0.37), (r * 0.84, 0.415), (r * 0.76, 0.43)], (x, y, z), "#c08a52", around=16), "x")], (x, y, z + 0.36), jar)
-        o = made("Fish%d" % k, goldfish(0.195, skin, fin), (0, 0, 0), jar)
-        o.location = (x - 0.02, y - 0.03, z + 0.20)
-    stand((-0.35, -0.85, 0), PI)
-    stand((0.45, -0.85, 0), PI)
+        tops.append(("Lid%d" % k, [wooden(turned([(r * 0.80, 0.36), (r * 0.84, 0.37), (r * 0.84, 0.415), (r * 0.76, 0.43)], (x, y, z), "#c08a52", around=16), "x")], (x, y, z + 0.36)))
+        tops.append(("Fish%d" % k, goldfish(0.195, skin, fin), (0, 0, 0)))
+    body = made("Body", parts)
+    made("Glass", glass, (0, 0, 0), body)
+    for name, o, pivot in tops:
+        o = made(name, o, pivot, body)
+        if name.startswith("Fish"):
+            k = int(name[-1])
+            o.location = ((-0.40, 0.0, 0.40)[k % 3] - 0.02, -0.05, 1.035 if k < 3 else 0.405)
+    stand((-1.0, -0.52, 0), beside(1, -0.45))
+    stand((1.0, -0.52, 0), beside(-1, -0.45))
 
 
 def bread(at):
@@ -634,8 +642,8 @@ def toaster():
     made("Dial", [place(turned([(0.105, 0), (0.105, 0.02), (0.085, 0.03), (0.08, 0.075), (0.062, 0.085)], (0, 0, 0), "#aeb8c3", "shine", 18), (0.36, -0.330, 0.36), (PI / 2, 0, 0)), box((0.36, -0.418, 0.39), (0.018, 0.012, 0.07), "#6d7885", bevel=0.003, segments=1)], (0.36, -0.33, 0.36), body)
     for name, x, y, z in (("ToastA", 0.03, -0.11, 0.66), ("ToastB", -0.03, 0.11, 0.72)):
         made(name, bread((x, y, z)), (x, y, z), body)
-    stand((0.0, -0.95, 0), PI)
-    stand((-1.18, 0.0, 0), PI / 2)
+    stand((1.14, -0.12, 0), beside(-1, 0))
+    stand((-1.18, -0.12, 0), beside(1, 0))
 
 
 def berries(r, z, count, first=0.0, big=0.064):
@@ -696,8 +704,8 @@ def cake():
     o = made("Slice", piece, (0, -0.12, 0), body)
     o.location = (0, -0.70, 0.75)
     tiny(o)
-    stand((-0.45, -1.15, 0), PI - 0.35)
-    stand((0.45, -1.15, 0), PI + 0.35)
+    stand((-1.02, -0.35, 0), beside(1, -0.25))
+    stand((1.02, -0.35, 0), beside(-1, -0.25))
 
 
 # --- the bathroom ---
@@ -900,7 +908,7 @@ def basin():
     made("SoapHead", head, (0.40, 0.17, h + 0.24), bottle)
     tiny(made("Water", [see(turned([(0.036, -0.22), (0.024, -0.14), (0.020, 0)], (0, ty - 0.165, h + 0.06), "#a9e0f8", "glass", 10), 1.6)], (0, ty - 0.165, h + 0.06), body))
     tiny(made("Foam", lather((0, -0.10, 0.88), 9, 8, (0.24, 0.11), 0.075, 0.04), (0, -0.10, 0.84), body))
-    stand((0, -1.02, 0), PI)
+    stand((0.98, -0.30, 0), beside(-1, 0.1))
 
 
 def washer():
@@ -977,7 +985,7 @@ def washer():
             v.co += q * (0.16 * math.sin(38 * q.x + k) * math.cos(33 * q.y))
         made("Cloth%d" % k, [o], (bx + p[0], by + p[1], bz + p[2] - 0.05), basket)
     marker("Bubbles", (0, -0.48, cz), to=body)
-    stand((0, -1.12, 0), PI)
+    stand((1.06, -0.34, 0), beside(-1, -0.1))
 
 
 def towels():
@@ -1032,7 +1040,21 @@ def towels():
                 return mix(mix(c, band, 0.8) if band else c, "#5a4a6a", 0.12 * max(0.0, math.sin(((p.x - x) / wide + 0.5) * TAU * 2.0)))
             cloth.append(dye(o, shade))
         made(name, cloth, (x, y, h - 0.10), body)
-    stand((0.0, -1.0, 0), PI)
+    # the second towel over a head of radius 1: a dome, and two flaps beside the cheeks
+    hood = []
+    for k, col in enumerate(cool):
+        def drape(u, v, k=k):
+            y = -0.42 + 1.12 * (k + u) / len(cool)
+            r = 1.09 * math.sqrt(1 - 0.72 * y * y)
+            t = (v - 0.5) * 3.6
+            wave = 0.05 * math.sin(y * 13 + (2 if t > 0 else 0))
+            if abs(t) <= PI / 2:
+                return r * math.sin(t), y, r * math.cos(t) * 0.98
+            down = (abs(t) - PI / 2) / (1.8 - PI / 2)
+            return math.copysign(r + (0.10 + wave) * down, t), y, -1.05 * down
+        hood.append(sheet("hood", drape, 1, 22, look(col), both=True))
+    tiny(made("Hood", hood, (0, 0, 0), body))
+    stand((1.08, -0.20, 0), beside(-0.6, 1))
 
 
 def bigduck():
@@ -1099,7 +1121,7 @@ def bigduck():
             o.append(rope([(s * 0.628, 0.12, z + 0.02), (s * 0.606, 0.23, z + 0.055), (s * 0.562, 0.32, z + 0.10)], [0.007, 0.010, 0.006], "#e2a526", around=5, steps=2))
         made(name, o, (s * 0.52, -0.12, 0.46), body)
     sit((0, 0.30, 0.755), 0.0, body)
-    stand((0.0, -1.40, 0), PI)
+    stand((1.10, -0.62, 0), beside(-1, -0.1))
 
 
 build((stove, sink, table, pancakes, popcorn, icecreamer, jars, toaster, cake, shower, toilet, basin, washer, towels, bigduck))

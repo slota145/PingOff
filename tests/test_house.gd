@@ -172,7 +172,7 @@ func _shopping() -> void:
 	await wait_frames(3)
 	check(save.coins == 1900 and house.pieces.has("sofa") and save.furniture["sofa"].room == "living" and not house.furnish.active, "yes: the sofa is here")
 	for id: String in catalog.furniture():
-		if save.furniture.has(id):
+		if save.furniture.has(id) or house.pieces.size() >= 11:  # more would not fit into one room
 			continue
 		await _pick(house, id, catalog.FURNITURE[id].room)
 		house.furnish.buy()
