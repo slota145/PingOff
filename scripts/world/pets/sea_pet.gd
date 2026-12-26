@@ -20,8 +20,9 @@ var _laughing := false
 var _route := PackedVector3Array()
 var _friend: Resident
 var _next_look := 0.0
-## Closest swimmer: metres between the two bodies.
+## Closest swimmer: metres between the two bodies. It dives when that is less than shy.
 var _gap := 9.0
+var shy := 0.28
 
 
 func setup() -> void:
@@ -33,6 +34,21 @@ func setup() -> void:
 			_eyes.append(_parts["Eye" + side])
 			_laughs.append(_parts["Joy" + side])
 	sea = SeaMap.of(enclosure)
+
+
+## Out of the way of the care in one hop, not next to it again.
+func _process(delta: float) -> void:
+	if not swimmer and not leaping() and enclosure.care.who:
+		var who := enclosure.care.who.position
+		if who.distance_to(position) < 1.8:
+			var land := enclosure.map.land_at(position)
+			var best := enclosure.map.random_place(land)
+			for i in 8:
+				var there := enclosure.map.random_place(land)
+				if best.distance_to(who) < 2.2 and there.distance_to(who) > best.distance_to(who):
+					best = there
+			leap(best)
+	super(delta)
 
 
 ## The player is busy with an egg, a penguin or the shop: no big shows now.
@@ -111,19 +127,20 @@ func to_player() -> float:
 	return atan2(eye.x - position.x, eye.z - position.z)
 
 
-## Penguins strolling near turn to it and are glad.
-func admire(far := 4.5) -> void:
+## Penguins strolling near turn to it and are glad; dance = more of them, and they dance.
+func admire(far := 4.5, dance := false) -> void:
 	if quiet():
 		return
 	var count := 0
 	for who in enclosure.residents:
-		if count < 3 and who.walking() and who.toy == "" and who != enclosure._slide_user and not is_instance_valid(who.carried) and not who.busy and who.position.distance_to(position) < far:
+		var idle := who.walking() or (dance and who.on_ground() and not who.steps.is_empty() and who.steps[0].has("wait") and who.stance == "stand")
+		if count < (5 if dance else 3) and idle and who.toy == "" and who != enclosure._slide_user and not is_instance_valid(who.carried) and not who.busy and who.position.distance_to(position) < far:
 			count += 1
 			var to := position - who.position
 			who.stop()
 			who.steps.append({"face": atan2(to.x, to.z)})
-			who.steps.append({"trick": ["hop", "flap"].pick_random()})
-			who.steps.append({"trick": "hop"})
+			who.steps.append({"trick": "dance" if dance else ["hop", "flap"].pick_random()})
+			who.steps.append({"trick": "dance" if dance else "hop"})
 
 
 ## On the snow: steps aside so that nobody walks through it.
@@ -153,9 +170,14 @@ func _shove(from: Vector3, wide: float) -> Vector3:
 
 # --- in the water ---
 
+## The sea it lives in now.
+func waters() -> SeaMap:
+	return SeaMap.of(enclosure)
+
+
 ## The bay has grown over this water: leaves for a better place. True = it has just jumped.
 func moved_out(need: float) -> bool:
-	var now := SeaMap.of(enclosure)
+	var now := waters()
 	if now == sea:
 		return false
 	sea = now
@@ -233,7 +255,7 @@ func keep_clear(delta: float, need: float, nose := 0.0, tail := 0.0) -> void:
 		position += sea.away(position) * minf(lack, 1.0 * delta if lack < need * 0.4 else 0.1)
 	position.y = sea.water
 	# somebody swims right here: under the water nobody bumps into anybody
-	var hide_ := _gap < 0.28 or (under > 0.4 and _gap < 0.55)
+	var hide_ := _gap < shy or (under > 0.4 and _gap < shy + 0.27)
 	under = move_toward(under, 1.0 if hide_ else 0.0, delta * (3.4 if hide_ else 1.6))
 
 

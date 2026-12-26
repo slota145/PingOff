@@ -22,8 +22,10 @@ var penguins: Array[String] = Catalog.STARTERS.duplicate()
 var out: Array[String] = Catalog.STARTERS.duplicate()
 ## How many times each penguin has been found in an egg again (Catalog.SNOW).
 var again: Dictionary[String, int] = {}
-## Things from eggs (Catalog.THINGS), and what each penguin has on.
+## Things from eggs (Catalog.THINGS), those put out last at the end, and what each penguin has on.
 var things: Array[String] = []
+## Animals and decorations that are put away.
+var away_things: Array[String] = []
 var dress: Dictionary[String, Array] = {}
 ## Eggs without a thing in a row.
 var plain := 0
@@ -79,6 +81,7 @@ func buy_egg() -> Dictionary:
 		eggs += 1
 		plain = 0
 		things.append(thing)
+		take_out(thing)
 		save_game()
 		return {"thing": thing, "rarity": int(Catalog.THINGS[thing].rarity)}
 	plain += 1
@@ -101,6 +104,48 @@ func buy_egg() -> Dictionary:
 ## The player's things of a kind.
 func owned(kind: String) -> Array[String]:
 	return Catalog.things(kind).filter(func(id: String) -> bool: return id in things)
+
+
+## How many things of this kind may be out in the bay.
+func thing_room(kind: String) -> int:
+	return Catalog.THING_ROOM[kind][mini(bay, 2)]
+
+
+## The animals or decorations that are out now, the one that has been out longest first. Those that do not fit are put away.
+func out_things(kind: String) -> Array[String]:
+	var here := things.filter(func(id: String) -> bool: return Catalog.THINGS[id].kind == kind and not id in away_things)
+	while here.size() > thing_room(kind):
+		away_things.append(here.pop_front())
+	return here
+
+
+## Puts a thing out in the bay. Returns the one that had to make room for it, or "".
+func take_out(id: String) -> String:
+	var kind: String = Catalog.THINGS[id].kind
+	if kind == "wear" or not id in things:
+		return ""
+	if not id in away_things:
+		away_things.append(id)
+	var before := out_things(kind)
+	away_things.erase(id)
+	things.erase(id)
+	things.append(id)
+	var after := out_things(kind)
+	for other in before:
+		if not other in after:
+			return other
+	return ""
+
+
+## Between the bay and the shelf. Returns the one that had to make room, or "".
+func toggle_thing(id: String) -> String:
+	var gone := ""
+	if id in out_things(Catalog.THINGS[id].kind):
+		away_things.append(id)
+	else:
+		gone = take_out(id)
+	save_game()
+	return gone
 
 
 ## Clothes a penguin has on.
@@ -167,6 +212,10 @@ func buy_bay() -> bool:
 	for species in penguins:
 		if out.size() < room() and not species in out:
 			out.append(species)
+	for kind: String in Catalog.THING_ROOM:  # and the things
+		for id: String in away_things.duplicate():
+			if Catalog.THINGS[id].kind == kind and out_things(kind).size() < thing_room(kind):
+				away_things.erase(id)
 	add_coins(-price)
 	save_game()
 	return true
@@ -207,7 +256,7 @@ func save_game() -> void:
 		push_warning("Cannot write the save")
 		return
 	file.store_string(JSON.stringify({"version": VERSION, "coins": coins, "love": love,
-		"penguins": penguins, "out": out, "again": again, "things": things, "dress": dress, "plain": plain, "eggs": eggs, "dry": dry, "records": records, "bay": bay, "toys": toys, "powers": powers, "finds": finds, "daily": daily, "ride": ride, "sorry": sorry}))
+		"penguins": penguins, "out": out, "again": again, "things": things, "away_things": away_things, "dress": dress, "plain": plain, "eggs": eggs, "dry": dry, "records": records, "bay": bay, "toys": toys, "powers": powers, "finds": finds, "daily": daily, "ride": ride, "sorry": sorry}))
 	file.close()
 	if FileAccess.file_exists(path) and not _read(path).is_empty():
 		DirAccess.copy_absolute(path, path + ".copy")
@@ -238,6 +287,12 @@ func load_game() -> void:
 		for thing: Variant in got:
 			if thing is String and Catalog.THINGS.has(thing) and not thing in things:
 				things.append(thing)
+	away_things.clear()
+	var shelf: Variant = data.get("away_things", [])
+	if shelf is Array:
+		for thing: Variant in shelf:
+			if thing is String and thing in things and Catalog.THING_ROOM.has(Catalog.THINGS[thing].kind) and not thing in away_things:
+				away_things.append(thing)
 	dress.clear()
 	var worn: Variant = data.get("dress", {})
 	if worn is Dictionary:

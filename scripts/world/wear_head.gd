@@ -19,7 +19,25 @@ const SEATS: Dictionary[String, Vector3] = {
 	"tophat": Vector3(0.290, 0.0, -0.08),
 	"flowercrown": Vector3(0.0, 0.0, 0.0),
 	"headphones": Vector3(0.0, 0.0, 0.0),
+	# wear_head_2.py: made round the middle of the head
+	"cowboy": Vector3(0.0, 0.05, -0.12), "sunhat": Vector3(0.0, -0.04, -0.14), "sailor": Vector3(0.0, 0.07, -0.08),
+	"viking": Vector3.ZERO, "knight": Vector3.ZERO, "hardhat": Vector3(0.0, 0.0, -0.06),
+	# wear_head_3.py: too
+	"bunny": Vector3.ZERO, "cat": Vector3.ZERO, "antlers": Vector3.ZERO, "unicorn": Vector3.ZERO, "bee": Vector3.ZERO, "earmuffs": Vector3.ZERO,
+	"frog": Vector3.ZERO, "bobble": Vector3(0.0, -0.05, -0.04), "icecream": Vector3.ZERO, "umbrella": Vector3(0.0, 0.0, -0.10),
 }
+## Hats that cover the whole top of a head and what grows there, on every penguin, and more on some of them (COVERED, if even the tuft goes).
+const COVERS: Dictionary[String, Array] = {
+	"cowboy": ["tuft", "crest", "horn", "groove"], "sunhat": ["tuft", "crest", "horn", "groove"], "sailor": ["tuft", "crest", "horn", "groove"],
+	"viking": ["tuft", "crest", "horn", "groove"], "knight": ["tuft", "crest", "horn", "groove"], "hardhat": ["tuft", "crest", "horn", "groove"],
+	"frog": ["tuft", "crest", "horn", "groove"], "bobble": ["tuft", "crest", "horn", "groove"], "icecream": ["tuft", "crest", "horn", "groove"],
+	# headbands and a ring: only what stands up in their place
+	"bunny": ["crest", "horn", "groove", "ear", "ear_hair"], "cat": ["crest", "horn", "groove", "ear", "ear_hair"], "antlers": ["crest", "horn", "groove", "ear", "ear_hair"],
+	"unicorn": ["crest", "horn", "groove", "ear", "ear_hair"], "bee": ["crest", "horn", "groove"], "earmuffs": ["crest", "horn", "groove"], "umbrella": ["crest", "horn", "groove", "ear", "ear_hair"],
+}
+const COVERED: Dictionary[String, Array] = {"rockhopper": ["brow", "brow_shade"], "chick": ["cap"], "dino": ["eye", "shine"], "bottle": ["back"], "olek": ["back"], "husky": ["back", "ear", "ear_hair"]}
+## How far down the beak (0 the root .. 1 the tip), how high over its ridge and how far out.
+const BEAK: Dictionary[String, Vector3] = {"clownnose": Vector3(0.22, 0.018, 0.0), "moustache": Vector3(0.55, -0.012, 0.0)}
 ## The bow lies on the skin: angle from the front, height, turn.
 const BOW := Vector3(1.04, 0.318, -0.30)
 ## The penguin's own things that make room: materials of the head and separate parts, for all things of a slot or for one of them.
@@ -37,11 +55,12 @@ const OWN: Dictionary[String, Dictionary] = {
 	"sleepy": {"head": ["cuff", "cap_white", "cap_blue", "SwayPompom"]},
 	"rich": {"face": ["frame", "glass", "glint"], "head": ["frame", "glass", "glint"]},
 	"firefighter": {"head": ["helmet", "helmet_dark", "gold", "gold_light"]},
-	"ninja": {"goggles": ["red", "SwayBandL", "SwayBandR"], "mask": ["red", "SwayBandL", "SwayBandR"]},
+	"ninja": {"goggles": ["red", "SwayBandL", "SwayBandR"], "mask": ["red", "SwayBandL", "SwayBandR"], "knight": ["red", "SwayBandL", "SwayBandR"]},
 	"wizard": {"head": ["felt", "felt_dark", "gold", "SwayTip"]},
 	"hero": {"face": ["mask", "opening", "SwayMaskL", "SwayMaskR"]},
 	"dino": {"head": ["spikes"]},
 	"diver": {"face": ["rubber", "glass", "glint", "strap", "snorkel", "hole", "stripe"], "head": ["rubber", "glass", "glint", "strap", "snorkel", "hole", "stripe"]},
+	"husky": {"bunny": ["back"], "cat": ["back"], "antlers": ["back"], "unicorn": ["back"], "umbrella": ["back"]},
 	"dragon": {"tophat": ["horn", "groove"], "headphones": ["horn", "groove"]},
 	"gold": {"head": ["stem", "laurel"]},
 	"lava": {"head": ["Flame"]},
@@ -56,18 +75,22 @@ const OWN: Dictionary[String, Dictionary] = {
 const FIT: Dictionary[String, Dictionary] = {
 	"astronaut": {"r": 0.46, "up": 0.03, "inside": true, "headphones": {"front": -0.045}},
 	"dino": {"r": 0.37, "up": 0.04, "front": -0.03, "inside": true},
-	"ola": {"r": 0.38, "up": 0.02, "skin": -0.03, "inside": true},
+	"ola": {"r": 0.38, "up": 0.02, "skin": -0.03, "inside": true, "knight": {"r": 0.43, "up": 0.0}},
 	"ninja": {"r": 0.385, "skin": 0.030},
 	"olek": {"r": 0.365, "skin": 0.040},
-	"husky": {"tophat": {"size": 0.80, "up": 0.025}},
-	"goofy": {"out": 0.02, "starglasses": {"out": 0.035}},
-	"firefighter": {"starglasses": {"size": 0.84, "lift": -0.015}, "goggles": {"size": 0.92, "lift": -0.006}},
-	"wizard": {"starglasses": {"size": 0.88, "lift": -0.008}},
-	"bottle": {"partyhat": {"up": 0.13}, "tophat": {"up": 0.13}, "headphones": {"tall": 1.13}},
+	"husky": {"knight": {"up": 0.035}, "hardhat": {"size": 1.07}, "tophat": {"size": 0.80, "up": 0.025}, "clownnose": {"along": 0.5, "up": -0.05}, "moustache": {"up": -0.09, "size": 1.2, "along": 0.0}},
+	"goofy": {"out": 0.02, "starglasses": {"out": 0.035}, "frog": {"nod": -0.13, "up": 0.012}, "bobble": {"nod": -0.13, "up": 0.012}},
+	"firefighter": {"starglasses": {"size": 0.84, "lift": -0.015}, "heartglasses": {"size": 0.86, "lift": -0.015}, "goggles": {"size": 0.92, "lift": -0.006}},
+	"wizard": {"starglasses": {"size": 0.88, "lift": -0.008}, "heartglasses": {"size": 0.92, "lift": -0.006}},
+	"watermelon": {"knight": {"up": 0.06}},
+	"bottle": {"partyhat": {"up": 0.13}, "tophat": {"up": 0.13}, "headphones": {"tall": 1.13},
+		"bunny": {"tall": 1.24}, "cat": {"tall": 1.24}, "antlers": {"tall": 1.24}, "unicorn": {"tall": 1.24}, "bee": {"tall": 1.24}, "earmuffs": {"tall": 1.20}, "umbrella": {"up": 0.13}},
 }
 
 ## Meshes already bent, and heads without their hats.
 static var _bent: Dictionary[String, Mesh] = {}
+## The points of the upper beaks.
+static var _beaks: Dictionary[String, PackedVector3Array] = {}
 
 
 static func fits(species: String, id: String) -> bool:
@@ -94,12 +117,13 @@ static func put(who: Penguin, id: String) -> Node3D:
 ## Hides what is in the way of the clothes it has on (and of one more), shows the rest.
 static func settle(who: Penguin, more := "") -> void:
 	var own: Dictionary = OWN.get(who.species, {})
-	if own.is_empty():
-		return
 	var hidden: Array[String] = []
 	for id: String in who.clothes.keys() + ([more] if more else []):
-		for what: String in [Catalog.THINGS[id].slot, id]:
-			hidden.append_array(own.get(what, []))
+		if COVERS.has(id):
+			hidden.append_array(COVERS[id] + (COVERED.get(who.species, []) if "tuft" in COVERS[id] else []))
+		hidden.append_array(own.get(id, []))
+		if not BEAK.has(id):
+			hidden.append_array(own.get(Catalog.THINGS[id].slot, []))
 	var head := who.part("Head") as MeshInstance3D
 	if not head.has_meta("own"):
 		head.set_meta("own", head.mesh)
@@ -167,6 +191,12 @@ static func _radius(high: float, radius: float, full: float) -> float:
 static func _bend(who: Penguin, id: String, cloth: Node3D) -> void:
 	var bend := Bend.new(who, id)
 	for node: MeshInstance3D in cloth.find_children("*", "MeshInstance3D", true, false):
+		if node.name.begins_with("Beak"):
+			node.transform = _on_beak(who, id)
+			continue
+		if node.name.begins_with("SwayEye"):  # hangs from the frame round the eye
+			node.transform = bend.eye(node.position)
+			continue
 		if node.name.begins_with("Sway"):  # hangs from its own point
 			if FIT.get(who.species, {}).get("inside", false):
 				node.free()
@@ -177,6 +207,34 @@ static func _bend(who: Penguin, id: String, cloth: Node3D) -> void:
 		if not _bent.has(key):
 			_bent[key] = bend.mesh(node.mesh)
 		node.mesh = _bent[key]
+
+
+## Where a thing lies on the upper beak and how big it is.
+static func _on_beak(who: Penguin, id: String) -> Transform3D:
+	var species := who.species
+	if not _beaks.has(species):
+		var whole: Mesh = who.part("Head").get_meta("own", (who.part("Head") as MeshInstance3D).mesh)
+		for i in whole.get_surface_count():
+			if whole.surface_get_material(i).resource_name.get_slice("#", 0) == ("nose" if species == "husky" else "beak"):
+				_beaks[species] = whole.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+	var points := _beaks[species]
+	var box := AABB(points[0], Vector3.ZERO)
+	for point in points:
+		box = box.expand(point)
+	var own: Dictionary = FIT.get(species, {}).get(id, {})
+	var rest: Vector3 = BEAK[id]
+	var far := lerpf(box.position.z + minf(0.06, box.size.z * 0.3), box.end.z, float(own.get("along", rest.x)))
+	var top := -INF
+	for point in points:  # the ridge of the beak there
+		if absf(point.z - far) < 0.05 and absf(point.x) < box.size.x * 0.2:
+			top = maxf(top, point.y)
+	var eye := who.part("EyeR") as MeshInstance3D
+	# as wide as the beak, but between the eyes
+	var size := clampf(box.size.x / 0.25, 0.75, 1.15) * 0.95
+	if id == "clownnose":
+		size = minf(size * 1.2, (eye.position.x - eye.mesh.get_aabb().size.x * 0.40) / 0.078)
+	size *= float(own.get("size", 1.0))
+	return Transform3D(Basis.from_scale(Vector3.ONE * size), Vector3(0, top + rest.y * size + float(own.get("up", 0.0)), far + rest.z * size + float(own.get("out", 0.0))))
 
 
 ## How points on the face of Kaniek move to another face.
@@ -207,6 +265,10 @@ class Bend:
 			var out := Vector3(sin(_angle) * side, 0, cos(_angle)) * float(own.get("out", fit.get("out", 0.0)))
 			_sides.append(Transform3D(Basis(Vector3.UP, _angle * side) * Basis.from_scale(Vector3.ONE * _lens), Vector3(_eye.x * side, _eye.y, _eye.z) + out)
 				* Transform3D(Basis(Vector3.UP, EYE_ANGLE * side), Vector3(EYE.x * side, EYE.y, EYE.z)).affine_inverse())
+
+	## A point fixed to the left (seen from the front: right) eye.
+	func eye(at: Vector3) -> Transform3D:
+		return Transform3D(Basis.from_scale(Vector3.ONE * _lens), _sides[1] * at)
 
 	func mesh(what: Mesh) -> ArrayMesh:
 		var made := ArrayMesh.new()

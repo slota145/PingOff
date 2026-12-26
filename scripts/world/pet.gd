@@ -49,7 +49,12 @@ func _process(delta: float) -> void:
 			leap(egg.aside(position))
 			return
 		if enclosure.care.who and enclosure.care.who.position.distance_to(position) < 1.8:
-			leap(enclosure.map.free_near(enclosure.map.random_place(enclosure.map.land_at(position))))
+			var aside := position
+			for i in 8:  # really away, not next to it again
+				aside = enclosure.map.free_near(enclosure.map.random_place(enclosure.map.land_at(position)))
+				if aside.distance_to(enclosure.care.who.position) > 2.2:
+					break
+			leap(aside)
 			return
 	live(delta)
 

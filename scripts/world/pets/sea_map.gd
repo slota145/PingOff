@@ -6,50 +6,67 @@ extends RefCounted
 const CELL := 0.25
 ## The part of the sea the player sees round the pool: x, z.
 const AREA := Rect2(-1.6, -1.4, 11.0, 6.4)
+## The sea behind the bay, where big animals rest while others are near.
+const FAR := Rect2(-3.6, -11.4, 14.6, 7.0)
 ## The end of the slide and the ice floes (tools/blender/enclosure.py): x, z, radius.
-const ROCKS: Array[Vector3] = [Vector3(-0.5, 0.0, 0.75), Vector3(4.6, 5.2, 0.55), Vector3(9.6, 3.2, 0.85), Vector3(5.9, 6.4, 0.55)]
+const ROCKS: Array[Vector3] = [Vector3(-0.5, 0.0, 0.75), Vector3(4.6, 5.2, 0.55), Vector3(9.6, 3.2, 0.85), Vector3(5.9, 6.4, 0.55),
+	Vector3(5.8, -7.2, 1.08), Vector3(-4.0, -7.6, 1.25), Vector3(-5.8, -7.0, 0.85), Vector3(12.5, -7.6, 1.25)]
 
-static var _made: SeaMap
+## The near sea and the far one.
+static var _made: Array[SeaMap] = [null, null]
 
 var water := -0.62
 var _key := Vector3i.ZERO
-var _size := Vector2i(int(AREA.size.x / CELL) + 1, int(AREA.size.y / CELL) + 1)
+var _area := AREA
+var _size := Vector2i.ZERO
 var _room := PackedFloat32Array()
 var _grids: Dictionary[float, AStarGrid2D] = {}
 ## A free place on the snow, a place in the water next to it, and the edge of the ice between them.
 var _shore: Array[PackedVector3Array] = []
 
 
-## The map of the present sea. While the bay is growing it is already the future one.
-static func of(bay: Enclosure) -> SeaMap:
+## The map of the present sea (far = the one behind the bay). While the bay is growing it is already the future one.
+static func of(bay: Enclosure, far := false) -> SeaMap:
 	var key := Vector3i(bay.get_instance_id() & 0xffffff, mini(Save.bay, 2) * 100 + bay.map.bay, bay.island.places.size())
-	if _made == null or _made._key != key:
-		_made = SeaMap.new(bay)
-		_made._key = key
-	return _made
+	if _made[int(far)] == null or _made[int(far)]._key != key:
+		_made[int(far)] = SeaMap.new(bay, far)
+		_made[int(far)]._key = key
+	return _made[int(far)]
 
 
-func _init(bay: Enclosure) -> void:
+func _init(bay: Enclosure, far: bool) -> void:
+	_area = FAR if far else AREA
+	_size = Vector2i(int(_area.size.x / CELL) + 1, int(_area.size.y / CELL) + 1)
 	var now := bay.map if bay.map.bay == mini(Save.bay, 2) else BayMap.new(Save.bay)
 	var lands: Array[BayMap] = [bay.map, now]
 	for place: Place in bay.island.places.values():
-		if absf(place.position.x - AREA.get_center().x) < 16.0 and absf(place.position.z - AREA.get_center().y) < 14.0:
+		if absf(place.position.x - _area.get_center().x) < 16.0 and absf(place.position.z - _area.get_center().y) < 14.0:
 			lands.append(place.map)
 	water = now.water
-	_measure(lands)
-	_find_shore(now)
+	var rocks := ROCKS.duplicate()
+	if far:  # under a bridge there is no room for a long neck
+		for bridge: Node3D in bay.island._bridges.values():
+			for i in 5:
+				var pile := bridge.position + bridge.basis.x.normalized() * (i - 2.0) * 0.8
+				rocks.append(Vector3(pile.x, pile.z, 0.85))
+	_measure(lands, rocks)
+	if not far:
+		_find_shore(now)
 
 
 ## The distance of every point to the ice (two sweeps over the grid).
-func _measure(lands: Array[BayMap]) -> void:
+func _measure(lands: Array[BayMap], rocks: Array[Vector3]) -> void:
+	var known: Array[Rect2] = []
+	for land in lands:  # past the edge of its map there is only water
+		known.append(Rect2(land._origin, Vector2(land._heights[0].size() - 1, land._heights.size() - 1) * land._cell).grow(0.6))
 	_room.resize(_size.x * _size.y)
 	for y in _size.y:
 		for x in _size.x:
 			var at := _at(x, y)
 			var wet := x > 0 and y > 0 and x < _size.x - 1 and y < _size.y - 1
-			for land in lands:
-				wet = wet and land.height_at(at) < -0.9
-			for rock in ROCKS:
+			for i in lands.size():
+				wet = wet and (not known[i].has_point(Vector2(at.x, at.z)) or lands[i].height_at(at) < -0.9)
+			for rock in rocks:
 				wet = wet and Vector2(at.x - rock.x, at.z - rock.y).length() > rock.z
 			_room[y * _size.x + x] = 99.0 if wet else 0.0
 	for back: bool in [false, true]:
@@ -91,17 +108,25 @@ func _find_shore(land: BayMap) -> void:
 
 
 func _at(x: int, y: int) -> Vector3:
-	return Vector3(AREA.position.x + x * CELL, water, AREA.position.y + y * CELL)
+	return Vector3(_area.position.x + x * CELL, water, _area.position.y + y * CELL)
 
 
 ## Metres from here to the ice; 0 = not in the water.
 func room(at: Vector3) -> float:
-	var x := (at.x - AREA.position.x) / CELL
-	var y := (at.z - AREA.position.y) / CELL
+	var x := (at.x - _area.position.x) / CELL
+	var y := (at.z - _area.position.y) / CELL
 	if x < 0.0 or y < 0.0 or x > _size.x - 1.01 or y > _size.y - 1.01:
 		return 0.0
 	var i := int(y) * _size.x + int(x)
 	return lerpf(lerpf(_room[i], _room[i + 1], x - int(x)), lerpf(_room[i + _size.x], _room[i + _size.x + 1], x - int(x)), y - int(y))
+
+
+## Whether there is any place with so much room.
+func has_room(need: float) -> bool:
+	for room_ in _room:
+		if room_ >= need:
+			return true
+	return false
 
 
 ## The direction away from the ice.
@@ -173,7 +198,7 @@ func way(from: Vector3, to: Vector3, need: float) -> PackedVector3Array:
 
 
 func _cell(at: Vector3) -> Vector2i:
-	return Vector2i(roundi((at.x - AREA.position.x) / CELL), roundi((at.z - AREA.position.y) / CELL))
+	return Vector2i(roundi((at.x - _area.position.x) / CELL), roundi((at.z - _area.position.y) / CELL))
 
 
 func _open(a: Vector2i, b: Vector2i, need: float) -> bool:
