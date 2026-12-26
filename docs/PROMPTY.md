@@ -358,7 +358,7 @@ User interface kit sheet for a cute penguin game for small children, same style 
 ## 21. Nowi pingwini 3
 
 Zamówienie autora: Anioł, Diablik, Rycerz, Daniel (poroże jelenia, prostokątne okulary) i Krzychu (elf). Jednorożec, Wampirek, Wiking
-i Pszczółka to propozycje. Do każdego promptu dołącz `docs/references/penguin_kaniek.jpg`.
+i Pszczółka to propozycje, które autor przyjął. Arkusze: `docs/references/penguins_12.jpg`, `penguins_13.jpg`, `penguins_14.jpg`.
 
 ### 21a. Anioł, Diablik, Rycerz
 
