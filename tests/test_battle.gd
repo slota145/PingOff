@@ -244,6 +244,8 @@ func _all_stars() -> void:
 	var all: Array = load("res://scripts/core/catalog.gd").THROWS.keys()
 	var arenas: Array = load("res://scripts/world/battle/battle_arena.gd").numbers()
 	var used := 0
+	while all.size() % 6 != 0:  # the last teams are filled up
+		all.append(all[all.size() % 6])
 	for i in all.size() / 6:
 		scene.team.assign(all.slice(i * 6, i * 6 + 3))
 		scene.start(i, arenas[i % arenas.size()])
