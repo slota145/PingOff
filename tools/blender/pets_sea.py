@@ -624,7 +624,8 @@ def turtle():
 
 
 ALL = {"whale": whale, "octopus": octopus, "puffin": puffin, "turtle": turtle}
-for pet in (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ALL):
-    reset()
-    ALL[pet]()
-    export("pets/" + pet)
+if __name__ == "__main__":  # pets_sea_2.py takes the parts from here
+    for pet in (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ALL):
+        reset()
+        ALL[pet]()
+        export("pets/" + pet)
