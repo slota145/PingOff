@@ -74,4 +74,11 @@ Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, k
 ## Później
 
 - [ ] Pomysł autora: „ostatni pingwin na krze”, duża wyspa, która się kurczy (decyzja autora: zdecydowanie później)
+- [ ] **Nowe gry (pomysły szefa i autora, na przyszłość, kolejność do ustalenia).** Kursywą propozycje, jeszcze bez decyzji autora:
+  - **Wyścig na brzuszkach** (szef): drugi tryb zjazdu, ściganie się z innymi pingwinami. *Wspólna trasa z metą, 5 rywali, moce ze zjazdu*
+  - **Wyścigi samochodzików** (szef): gokarty z mocami zbieranymi na trasie (autor). *Gaz sam, gracz tylko skręca; każdy pingwin ma swój
+    pojazd; moce mogą używać pomysłów z supermocy bitwy*
+  - **Piłka nożna** (szef lubi piłkę): zwariowany mecz z superstrzałami, a nie symulacja (autor). *3 na 3 na zasadach areny z bitwy, bez fauli i autów*
+  - **Fabryka** (autor): układanie taśm, żeby coś produkować, bardzo prosto. *Rybki → konserwy, plansze-zagadki po 1–2 minuty*
+  - **Motorówka albo statek** (autor): pływanie po wodzie. *Wyprawy między krami po skarby, może na zewnątrz wielkiej wyspy*
 - [ ] Kolejne minigierki, zagrody, czapki, dorastanie piskląt
