@@ -64,7 +64,8 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
 - [ ] Próba na telefonie: płynność w domku pełnym mebli
 - [x] **0.14.0 Śnieżna bitwa:** 3 na 3 na trzech arenach, tryb „Zbieraj rybki”, 17 stylów rzucania, 36 supermocy, ulepszenia, medale
   i droga pucharów, przeciwnikami steruje komputer. Później: nowe areny, hokej, „ostatni na krze”
-- [ ] Próba bitwy na telefonie: płynność i czy przyciski nie zasłaniają areny
+- [x] Próba bitwy na telefonie: autor zagrał i jest zachwycony
+- [ ] **Własny atak i supermoc każdego pingwina** (decyzja autora), po nowych pingwinach; lista w `docs/GDD.md`
 - [ ] **Album zdjęć:** aparat i śmieszne scenki do złapania
 
 Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, które rośnie dzięki opiece.

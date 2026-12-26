@@ -107,6 +107,30 @@ Liczby są w `scripts/core/catalog.gd` i łatwo je zmienić.
 - **Lodowy domek (gotowy w 0.13.0, 55 mebli, 8 ścian i 9 podłóg):** stuknięcie igloo wpuszcza do środka. Pokoje dokupuje się za monety (salon z sypialnią, kuchnia,
   łazienka, pokój zabaw), meble gracz ustawia sam, a mieszkają tam i używają ich pingwiny, które nie są akurat w zatoce.
 
+### Każdy pingwin walczy po swojemu (decyzja autora)
+
+Ustalone: **każdy pingwin ma dostać własny atak i własną supermoc**, po skończeniu dziewięciu nowych pingwinów. W 0.14.0 supermoce są już różne,
+ale ataki dzielą się na 17 stylów. Poniższe ataki to propozycje. Style, które pingwin ma już tylko dla siebie, zostają (Olek, Ola, Pirat, Tęczuś, Arbuzik).
+
+| Pingwin | Atak | Pingwin | Atak |
+|---|---|---|---|
+| Kaniek | śnieżka z procy ze szalika, dłuższe trzymanie = mocniej | Bidonek | psika wodą, na śniegu zostaje śliski lód |
+| Cesarski | toczy wielkie jajo, które wraca do niego | Ninja | śnieżne gwiazdki i zniknięcie w obłoku |
+| Czubek | koncertowa fala dźwięku z czuba | Czarodziej | gwiazdka, która sama szuka przeciwnika |
+| Pisklak | rzuca kawałkami skorupki i chowa się w jajku | Bohater | laserowe spojrzenie ze śniegu |
+| Kropek | jojo na sznurku | Alchemik | losowa mikstura: lód, bąbelki albo klej |
+| Smyk | trzy szybkie śnieżki w biegu, bez zatrzymywania | Kyubi | szczeka śnieżną kulą, a zaspy odkopuje łapami |
+| Pulpet | skacze na brzuch i robi falę | Bogacz | monety, które odbijają się między przeciwnikami |
+| Łatek | ślizg z rybą jak z mieczykiem | Złotek | złota kula, błysk na chwilę oślepia |
+| Kucharz | naleśnik, który przykleja się do dzioba | Lawek | kałuża ciepłej lawy, topi zaspy i ścianki |
+| Śpioch | poduszka, trafiony ziewa i zwalnia | Robot | rękawica na sprężynie |
+| Zezik | celuje w jedną stronę, leci w dwie | Smokuś | oddech, który po drodze rośnie |
+| Śmigiełko | rzut z powietrza ponad ściankami | Król | rozkazuje: strażnik ze śniegu rzuca za niego |
+| Pompon | rzuca pomponem na gumce, przyciąga nim rybki | Lodek | sople wyrastające ze śniegu w linii |
+| Aloha | kokos, który pęka na trzy części | Kosmo | rakieta sterowana palcem |
+| Strażak | wąż z wodą, ciągły strumień spycha | Nurek | bąbel, który unosi przeciwnika |
+| Dinuś | ryk, a za nim ogonem w koło | | |
+
 ## Minigierki
 
 1. **Zjazd na brzuchu:** **gotowy (0.4.0), bez końca od 0.5.0.** Ustalone z autorem: pingwin jedzie sam, steruje się przeciąganiem palca
