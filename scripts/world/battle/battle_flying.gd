@@ -33,8 +33,8 @@ func show_round(battle: BattleRound) -> void:
 	_halos = _many(BattleMeshes.disc(0.62, 0.16, 24), BattleRound.FISHES, BattleMeshes.film(Color(1.0, 0.80, 0.16, 0.9)))
 	for look: String in ["dust", "grove"]:
 		_pool_looks[look] = BattleMeshes.film({"dust": Color(1, 1, 1, 1), "grove": Color(0.45, 0.95, 0.62, 0.45)}[look])
-	for look: String in ["potion", "slush", "flowers", "soup"]:
-		_pool_looks[look] = BattleMeshes.film({"potion": Color(0.62, 0.36, 0.95, 0.5), "slush": Color(0.35, 0.62, 0.98, 0.42), "flowers": Color(1.0, 0.55, 0.75, 0.42), "soup": Color(1.0, 0.36, 0.14, 0.6)}[look])
+	for look: String in ["potion", "slush", "flowers", "soup", "honey"]:
+		_pool_looks[look] = BattleMeshes.film({"potion": Color(0.62, 0.36, 0.95, 0.5), "slush": Color(0.35, 0.62, 0.98, 0.42), "flowers": Color(1.0, 0.55, 0.75, 0.42), "soup": Color(1.0, 0.36, 0.14, 0.6), "honey": Color(1.0, 0.76, 0.05, 0.85)}[look])
 	_disc = BattleMeshes.disc(0.0, 0.1, 26)
 	_dust = BattleMeshes.dust()
 	for i in BattleRound.ZONES:
@@ -183,7 +183,15 @@ func _turned(how: String, shot: BattleShot, way: Vector3) -> Basis:
 			return Basis(Vector3.UP, 0.5 * clampf(way.x * 0.12, -1.0, 1.0)) * Basis(Vector3.RIGHT, -0.35) * Basis(Vector3.BACK, -signf(way.x) * (0.25 + 0.35 * sin(shot.age * 14.0)))
 		"stand":
 			return Basis(Vector3.UP, atan2(way.x, way.z)) * Basis(Vector3.BACK, 0.25 * sin(shot.age * 18.0))
+		"flap":
+			return flap(shot.age + shot.born * 0.13, way)
 	return Basis(Vector3.UP, 0.4 * sin(shot.age * 7.0 + shot.born)) * Basis(Vector3.RIGHT, -0.5)
+
+
+## A bat: turned to the eyes of the player and a little to where it flies; the wings beat.
+static func flap(age: float, way: Vector3) -> Basis:
+	var beat := sin(age * 24.0)
+	return Basis(Vector3.UP, clampf(way.x * 0.08, -0.6, 0.6)) * Basis(Vector3.RIGHT, -0.6) * Basis(Vector3.BACK, -clampf(way.x * 0.05, -0.4, 0.4)) * Basis.from_scale(Vector3(0.86 + 0.24 * beat, 1.0 - 0.10 * beat, 1.0))
 
 
 func _show_fish() -> void:

@@ -40,6 +40,8 @@ const HEAL := 1.1  # snow in a second
 const COOL := 3.0
 const HOP := 1.7
 
+## Flies home from somebody who was hit by a bat.
+const FETCHED := {"look": "heart", "fly": 9.0, "size": 0.19, "damage": 0.0, "soft": true}
 ## What a watermelon falls into.
 const SEED := {"look": "seed", "fly": 9.0, "size": 0.16, "damage": 0.75}
 
@@ -69,6 +71,7 @@ class Zone:
 	var heal := 0.0
 	var fast := 0.0  # friends run
 	var slip := 0.0  # enemies slide
+	var stick := 0.3
 	var look := ""
 
 var zones: Array[Zone] = []
@@ -169,6 +172,7 @@ func _live(who: BattleFighter, delta: float) -> void:
 	who.slow = maxf(0.0, who.slow - delta)
 	who.seen = maxf(0.0, who.seen - delta)
 	who.fast = maxf(0.0, who.fast - delta)
+	who.dizzy = maxf(0.0, who.dizzy - delta)
 	who.hidden = maxf(0.0, who.hidden - delta)
 	who.sweep = maxf(0.0, who.sweep - delta)
 	who.slip = maxf(0.0, who.slip - delta)
@@ -205,6 +209,8 @@ func _live(who: BattleFighter, delta: float) -> void:
 		var speed := who.speed * (BattleStyles.SLOWER if who.slow > 0.0 else 1.0) * (1.4 if who.fast > 0.0 or who.hidden > 0.0 else 1.0) * (0.85 if who.drawing else 1.0)
 		var way := Vector2.from_angle(time * 7.5 + who.index) if who.hot > 0.0 else who.want.limit_length()
 		var goal := way * speed
+		if who.dizzy > 0.0:
+			goal = goal.rotated(1.1 * sin(who.dizzy * 6.0))
 		var grip := 2.2 if arena.slippery(who.at) or who.slip > 0.0 else 15.0  # puddles
 		who.velocity = who.velocity.lerp(goal, 1.0 - exp(-grip * delta))
 		if way != Vector2.ZERO and who.pause <= 0.05 and who.show < 0.0:
@@ -212,7 +218,7 @@ func _live(who: BattleFighter, delta: float) -> void:
 	var before := who.at
 	who.at += (who.velocity + who.push) * delta
 	who.push = who.push * exp(-7.0 * delta)
-	var kept := arena.keep(who.at, BattleFighter.RADIUS)
+	var kept := arena.keep_in(who.at, BattleFighter.RADIUS) if who.flying() else arena.keep(who.at, BattleFighter.RADIUS)
 	if kept != who.at and who.dash > 0.0 and who.dash_star:
 		var out := (kept - who.at).normalized()  # bounces off the walls
 		if who.dash_way.dot(out) < 0.0:
@@ -244,7 +250,7 @@ func _part() -> void:
 			var b := fighters[k]
 			var between := b.at - a.at
 			var far := between.length_squared()
-			if far > 0.5 or not a.playing() or not b.playing() or a.leap > 0.0 or b.leap > 0.0:
+			if far > 0.5 or not a.playing() or not b.playing() or a.leap > 0.0 or b.leap > 0.0 or a.flying() or b.flying():
 				continue
 			far = sqrt(far)
 			var way := between / far if far > 0.001 else Vector2.RIGHT
@@ -365,6 +371,8 @@ func _do(who: BattleFighter, block: Dictionary, turn: int) -> void:
 			who.dash = float(block.get("seconds", who.reach / float(block.fly))) * more
 			who.dash_star = who.show_star
 			who.marks = 0
+			if block.has("over"):
+				who.safe = maxf(who.safe, who.dash + 0.2)
 		"leap":
 			who.leap_from = who.at
 			who.leap_to = arena.keep(who.at + way * maxf(3.5, who.show_far), BattleFighter.RADIUS)
@@ -518,13 +526,16 @@ func _dash(who: BattleFighter, delta: float) -> void:
 		who.marks = 0  # the same one may be bumped again
 	var wide: float = who.dash_block.get("wide", 1.0)
 	for other in fighters:
-		if other.team == who.team or not other.playing() or who.marks & (1 << other.index):
+		if other.team == who.team or not other.playing() or who.marks & (1 << other.index) or who.dash_block.has("over"):
 			continue
 		if other.at.distance_squared_to(who.at) < wide * wide:
 			who.marks |= 1 << other.index
 			_strike(other, who.dash_block.damage, who.dash_way + (other.at - who.at).normalized(), who.dash_block.push, who, not who.dash_star)
 	if who.dash <= 0.0:
 		who.velocity *= 0.4
+		if who.dash_block.has("land"):
+			who.at = arena.keep(who.at, BattleFighter.RADIUS)
+			_do(who, who.dash_block.land, 0)
 
 
 ## The mop turns the snowballs of the others back.
@@ -620,6 +631,9 @@ func _fly(shot: BattleShot, delta: float) -> void:
 				var home := shot.owner.at - shot.at
 				shot.velocity = shot.velocity.lerp(home.normalized() * speed * 1.05, 1.0 - exp(-9.0 * delta))
 				if home.length_squared() < 0.6 or shot.age > shot.life or not shot.owner.playing():
+					if shot.look == "heart" and shot.owner.playing():
+						shot.owner.health = minf(shot.owner.most, shot.owner.health + shot.slow)
+						healed.emit(shot.owner)
 					_end(shot)
 					return
 			elif shot.at.distance_squared_to(shot.from) >= (shot.to - shot.from).length_squared() * 0.86 or arena.touched(shot.at, shot.radius * 0.6) != -1:
@@ -661,7 +675,7 @@ func _fly(shot: BattleShot, delta: float) -> void:
 	if t >= 1.0:
 		_burst(shot)
 		return
-	if not shot.heavy:
+	if not shot.heavy and not (shot.spec.has("over") and not arena.outside(shot.at)):
 		var wall := arena.touched(shot.at, minf(shot.radius, 0.3) * 0.8)
 		if wall != -1:
 			if shot.bounce > 0:
@@ -669,6 +683,12 @@ func _fly(shot: BattleShot, delta: float) -> void:
 			else:
 				_burst(shot)
 				return
+	if shot.spec.has("smash"):
+		for other in shots:
+			if other.alive and other.team != shot.team and not other.heavy and not other.soft and other.way != BattleShot.ORBIT and other.height < 1.6 \
+					and other.at.distance_squared_to(shot.at) < pow(shot.radius + other.radius, 2):
+				other.alive = false
+				splat.emit(other, other.radius)
 	_touch(shot)
 
 
@@ -725,6 +745,8 @@ func _touch(shot: BattleShot) -> void:
 		if shot.roll and not shot.heavy:
 			damage *= lerpf(0.75, 1.5, minf(1.0, shot.age / shot.life))
 		_strike(who, damage, shot.velocity if shot.way != BattleShot.ORBIT else who.at - shot.owner.at, shot.push, shot.owner, not shot.from_star)
+		if shot.spec.has("fetch"):
+			_fetch(shot, who)
 		if shot.chain > 0:  # leaps to somebody else
 			shot.chain -= 1
 			_leap(shot, who)
@@ -732,6 +754,15 @@ func _touch(shot: BattleShot) -> void:
 		if shot.way == BattleShot.STRAIGHT and not shot.pierce and not shot.heavy:
 			_burst(shot)
 			return
+
+
+## A little heart flies home; it can hit nobody.
+func _fetch(shot: BattleShot, from: BattleFighter) -> void:
+	var heart := _shoot(shot.owner, FETCHED, from.at, (from.at - shot.owner.at).normalized() * 3.0, 2.0)
+	heart.way = BattleShot.BOOMERANG
+	heart.back = true
+	heart.marks = 63
+	heart.slow = shot.spec.fetch
 
 
 func _leap(shot: BattleShot, from: BattleFighter) -> void:
@@ -760,6 +791,7 @@ func _touch_with(who: BattleFighter, what: Dictionary) -> void:
 		who.hot = what.hot
 		who.cool = who.hot + COOL
 		got_hot.emit(who)
+	who.dizzy = maxf(who.dizzy, what.get("dizzy", 0.0))
 
 
 ## The end of a flight: a splash, a puddle, pieces.
@@ -773,7 +805,7 @@ func _burst(shot: BattleShot) -> void:
 				_touch_with(who, shot.spec)
 				_strike(who, shot.damage, who.at - shot.at, shot.push, shot.owner, not shot.from_star)
 	if shot.spec.has("leave"):
-		_pour(shot.owner, shot.at, shot.spec.leave, "potion")
+		_pour(shot.owner, shot.at, shot.spec.leave, shot.spec.leave.get("look", "potion"))
 	if shot.split > 0:
 		var marks := shot.marks
 		var owner := shot.owner
@@ -807,6 +839,7 @@ func _pour(who: BattleFighter, at: Vector2, what: Dictionary, look: String) -> v
 		zone.heal = what.get("heal", 0.0)
 		zone.fast = what.get("fast", 0.0)
 		zone.slip = what.get("slip", 0.0)
+		zone.stick = what.get("stick", 0.3)
 		zone.look = look
 		return
 
@@ -826,7 +859,7 @@ func _puddle(zone: Zone, delta: float) -> void:
 				who.slip = maxf(who.slip, zone.slip)
 		elif who.team != zone.team:
 			if who.safe <= 0.0:
-				who.slow = maxf(who.slow, 0.3)
+				who.slow = maxf(who.slow, zone.stick)
 				who.health -= zone.damage * delta
 				who.rest = 0.0
 				if who.health <= 0.01:
@@ -876,6 +909,7 @@ func _cover(who: BattleFighter, by: BattleFighter) -> void:
 	who.hidden = 0.0
 	who.safe = 0.0
 	who.slow = 0.0
+	who.dizzy = 0.0
 	var count := ceili(who.fish / 2.0)  # the other half stays: nobody loses everything
 	who.fish -= count
 	for i in count:

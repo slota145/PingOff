@@ -11,6 +11,7 @@ const PROPS: Dictionary[String, Array] = {
 	"gold": ["iglooshield", 1.6, 0.9, 1.0],
 	"angel": ["bigwings", 2.6, 0.95, 0.45],
 	"devil": ["kettle", 2.8, 1.0, -1.05],
+	"viking": ["longship", 0.0, 1.1, 0.0],
 }
 
 ## The game on the big phone is won.
@@ -33,6 +34,14 @@ var _arch_age: Dictionary[int, float] = {}
 ## Light from above on every friend of the angel: seconds left for each team.
 var _lights: Array[MeshInstance3D] = []
 var _light := PackedFloat32Array([0.0, 0.0])
+## The cloud a vampire turns into, the boats of the vikings, the stars round dizzy heads.
+const CLOUD := 18
+var _bats: Dictionary[int, MultiMesh] = {}
+var _bats_age: Dictionary[int, float] = {}
+var _boats: Dictionary[int, Node3D] = {}
+var _spray: Dictionary[int, CPUParticles3D] = {}
+var _dizzy: MultiMesh
+var _time := 0.0
 
 
 func ready_for(fighters: Array[BattleFighter]) -> void:
@@ -59,6 +68,17 @@ func ready_for(fighters: Array[BattleFighter]) -> void:
 				beam.hide()
 				add_child(beam)
 				_lights.append(beam)
+		if who.species == "vampire":
+			_bats[who.index] = _many("bat", CLOUD)
+			_bats_age[who.index] = 9.0
+		if who.species == "viking":
+			var boat := BattleModel.make(PROPS.viking[0])
+			boat.hide()
+			add_child(boat)
+			_boats[who.index] = boat
+			_spray[who.index] = _foam(BattleMeshes.of("snow"), 40, 1.0, 0.6)
+			_spray[who.index].gravity = Vector3(0, -6, 0)
+			_spray[who.index].initial_velocity_max = 3.4
 		if who.species == "ola":
 			_waltz[who.index] = _foam(BattleMeshes.of("bubble"), 40, 0.95, 1.6)
 			_stars[who.index] = _foam(BattleMeshes.of("star"), 20, 1.0, 1.1)
@@ -69,6 +89,21 @@ func ready_for(fighters: Array[BattleFighter]) -> void:
 			swirl.hide()
 			add_child(swirl)
 			_swirls[who.index] = swirl
+	_dizzy = _many("star", 18)
+
+
+func _many(look: String, most: int) -> MultiMesh:
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.mesh = BattleMeshes.of(look)
+	many.instance_count = most
+	many.visible_instance_count = 0
+	var node := MultiMeshInstance3D.new()
+	node.multimesh = many
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.custom_aabb = AABB(Vector3(-20, -1, -16), Vector3(40, 12, 32))
+	add_child(node)
+	return many
 
 
 func _foam(mesh: Mesh, amount: int, size: float, time: float) -> CPUParticles3D:
@@ -126,6 +161,50 @@ static func _beam_mesh() -> ArrayMesh:
 	return tool.commit()
 
 
+## A ball of fluttering bats: it bursts out of the penguin, flies high and pours down again.
+func _flutter(who: BattleFighter, delta: float) -> void:
+	var age := _bats_age[who.index]
+	if who.flying() and age > 4.0:
+		age = 0.0
+	elif not who.flying() and age < 4.0:
+		age = 4.0  # flies apart
+	age += delta
+	_bats_age[who.index] = age
+	var many := _bats[who.index]
+	many.visible_instance_count = CLOUD if age < 4.45 else 0
+	if age >= 4.45:
+		return
+	var apart := maxf(0.0, age - 4.0) / 0.45
+	var up := smoothstep(0.0, 0.35, age) * smoothstep(0.0, 0.22, who.dash) if apart == 0.0 else 0.0
+	var way := Vector3(who.velocity.x, 0, who.velocity.y)
+	for i in CLOUD:
+		var turn := i * 2.4 + _time * (5.0 + i % 3)
+		var tall := (i + 0.5) / CLOUD * 2.0 - 1.0
+		var wide := sqrt(1.0 - tall * tall) * (1.0 + 0.18 * sin(_time * 6.0 + i)) * (0.3 + 0.7 * smoothstep(0.0, 0.25, age)) + apart * 2.4
+		var at := Vector3(who.at.x + cos(turn) * wide, 0.8 + up * 1.5 + tall * 0.75 + apart * 1.3 + 0.1 * sin(_time * 9.0 + i * 1.7), who.at.y + sin(turn) * wide * 0.8)
+		many.set_instance_transform(i, Transform3D(BattleFlying.flap(_time + i * 0.19, way).scaled(Vector3.ONE * (1.0 + 0.25 * sin(i * 5.0)) * 1.35 * (1.0 - apart)), at))
+
+
+func _sail(who: BattleFighter, delta: float) -> void:
+	var boat := _boats[who.index]
+	var on := who.playing() and who.dash > 0.0 and who.dash_block.has("boat")
+	_spray[who.index].emitting = on
+	if on and not boat.visible:
+		boat.scale = Vector3.ONE * 0.1
+		boat.rotation.y = atan2(who.dash_way.x, who.dash_way.y)
+	boat.scale = boat.scale.move_toward(Vector3.ONE * (float(PROPS.viking[2]) if on else 0.05), delta * 9.0)
+	boat.visible = on or boat.scale.x > 0.1
+	if not boat.visible:
+		return
+	boat.position = Vector3(who.at.x, 0.05 * sin(_time * 9.0), who.at.y)
+	boat.rotation = Vector3(0.07 * sin(_time * 8.0), lerp_angle(boat.rotation.y, atan2(who.dash_way.x, who.dash_way.y), 1.0 - exp(-14.0 * delta)), 0.08 * sin(_time * 5.0))
+	_spray[who.index].position = Vector3(who.at.x + who.dash_way.x * 0.9, 0.15, who.at.y + who.dash_way.y * 0.9)
+	for side: String in ["OarL", "OarR"]:
+		var oar := boat.find_child(side) as Node3D
+		if oar:
+			oar.rotation = Vector3(0, 0.5 * sin(_time * 14.0) * (1.0 if side == "OarL" else -1.0), 0)
+
+
 func begin(who: BattleFighter) -> void:
 	if who.species == "angel":
 		_light[who.team] = 2.4
@@ -180,7 +259,18 @@ func move(delta: float, fighters: Array[BattleFighter]) -> void:
 			_lights[i].position = Vector3(who.at.x, 0, who.at.y)
 			_lights[i].scale = Vector3(maxf(0.01, wide), 1, maxf(0.01, wide))
 			_lights[i].rotation.y += delta
+	_time += delta
+	var stars := 0
 	for who in fighters:
+		if who.dizzy > 0.0 and who.playing():
+			for i in 3:
+				var turn := _time * 6.0 + i * TAU / 3.0
+				_dizzy.set_instance_transform(stars, Transform3D(Basis(Vector3.RIGHT, -0.6).scaled(Vector3.ONE * 0.5 * minf(1.0, who.dizzy * 4.0)), Vector3(who.at.x + cos(turn) * 0.5, 1.75, who.at.y + sin(turn) * 0.35)))
+				stars += 1
+		if _bats.has(who.index):
+			_flutter(who, delta)
+		if _boats.has(who.index):
+			_sail(who, delta)
 		if _waltz.has(who.index):
 			var on := who.dash > 0.0 and who.playing()
 			_waltz[who.index].emitting = on
@@ -194,6 +284,7 @@ func move(delta: float, fighters: Array[BattleFighter]) -> void:
 				swirl.position = Vector3(at.x, 0.15, at.z)
 				swirl.rotation.y -= delta * 11.0
 				swirl.scale = Vector3.ONE * 1.75 * minf(1.0, who.dash * 4.0)
+	_dizzy.visible_instance_count = stars
 
 
 # --- the forest ---

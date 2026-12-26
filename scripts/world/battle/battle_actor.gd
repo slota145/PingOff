@@ -33,6 +33,7 @@ var _horse: Node3D
 ## The shield in front while it stops the snow.
 var _guard: Node3D
 var _steam: CPUParticles3D
+var _high := 0.0
 
 
 func setup(who: BattleFighter, clothes: Array, stars: int, player: bool) -> void:
@@ -187,11 +188,13 @@ func move(delta: float, moving: bool) -> void:
 	if not moving:
 		penguin.waddle = move_toward(penguin.waddle, 0.0, delta * 6.0)
 		return
-	var sliding := fighter.dash > 0.0 and not fighter.dash_block.has("clean") and not fighter.dash_block.has("charge") and not fighter.dash_block.has("upright")
+	var sliding := fighter.dash > 0.0 and not fighter.dash_block.has("clean") and not fighter.dash_block.has("charge") and not fighter.dash_block.has("upright") and not fighter.dash_block.has("boat")
 	var stance := "belly" if sliding else "stand"
 	if penguin.stance != stance:
 		penguin.stance = stance
-	penguin.position.y = 0.0
+	var riding := fighter.dash > 0.0 and fighter.dash_block.has("boat")
+	_high = 2.6 if fighter.flying() else move_toward(_high, 0.26 if riding else 0.0, delta * (13.0 if _high > 0.5 else 2.5))
+	penguin.position.y = _high
 	_forest(delta)
 	_steam.emitting = fighter.hot > 0.0
 	if fighter.hot > 0.0:
@@ -206,29 +209,31 @@ func move(delta: float, moving: bool) -> void:
 		_guard.rotation = Vector3(-0.12, _yaw, 0)
 	penguin.walked += went / _size
 	var speed := went / maxf(delta, 0.001)
-	penguin.waddle = move_toward(penguin.waddle, 1.0 if speed > 0.5 and not sliding else 0.0, delta * 9.0)
+	penguin.waddle = move_toward(penguin.waddle, 1.0 if speed > 0.5 and not sliding and not riding else 0.0, delta * 9.0)
 	var to := atan2(fighter.facing.x, fighter.facing.y)
 	_aimed = maxf(0.0, _aimed - delta)
 	_yaw = lerp_angle(_yaw, to, 1.0 - exp(-(40.0 if _aimed > 0.0 else 16.0) * delta))
 	_turning = move_toward(_turning, 1.0 if fighter.dash > 0.0 and fighter.dash_block.has("clean") else 0.0, delta * 5.0)
 	penguin.rotation.y = _yaw + (_time * 11.0 if _turning > 0.0 else 0.0)  # the waltz with the mop
+	penguin.lean.y = lerpf(penguin.lean.y, 0.26 * sin(_time * 7.0) if fighter.dizzy > 0.0 else 0.07 * sin(_time * 5.0) if riding else 0.0, 1.0 - exp(-12.0 * delta))
 	penguin.lean.x = lerpf(penguin.lean.x, clampf(speed * 0.03, 0.0, 0.16) if not sliding else 0.0, 1.0 - exp(-10.0 * delta))
-	if fighter.hidden > 0.0:
+	if fighter.flying():
+		penguin.hide()  # only bats
+	elif fighter.hidden > 0.0:
 		penguin.visible = fmod(_time, 0.16) < 0.10  # flickers: only its own team sees it
 	elif not penguin.visible:
 		penguin.show()
 	_ice.visible = fighter.frozen > 0.0
 	if _ice.visible:
 		_ice.position.x = 0.03 * sin(_time * 40.0) if fighter.frozen < 0.5 else 0.0
-	var safe := fighter.safe > 0.0 and (fighter.safe > 0.6 or fmod(_time, 0.2) < 0.12)
-	safe = safe and fighter.leap <= 0.0
+	var safe := fighter.safe > 0.0 and fighter.leap <= 0.0 and not fighter.flying() and _high < 0.5 and (fighter.safe > 0.6 or fmod(_time, 0.2) < 0.12)
 	_shield.visible = safe
 	if safe:
 		_shield.scale = Vector3.ONE * (1.0 + 0.03 * sin(_time * 7.0))
 	if is_player:
 		_ring.scale = Vector3.ONE * (0.80 + 0.04 * sin(_time * 5.0))
 		_arrow.rotation.y = to
-	penguin.eyes = "happy" if fighter.show >= 0.0 and fighter.show_star else "open"
+	penguin.eyes = "happy" if fighter.show >= 0.0 and fighter.show_star or riding or fighter.dizzy > 0.0 else "open"
 
 
 ## The bow while it is drawn, the leap over the rainbow, feet that slide on shining dust.
@@ -268,7 +273,9 @@ func star() -> void:
 		BattleMoves.play(penguin, BattleMoves.STAR[fighter.species])
 	elif _horse:
 		BattleMoves.play(penguin, "ride")
-	else:
+	elif BattleStyles.STARS[fighter.species].blocks[0].has("boat"):
+		penguin.trick("flap")
+	elif not BattleStyles.STARS[fighter.species].blocks[0].has("over"):
 		penguin.trick("signature")
 
 

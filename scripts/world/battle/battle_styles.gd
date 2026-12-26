@@ -9,7 +9,8 @@ extends RefCounted
 ## A snowball: way = straight, lob, boomerang; look (battle_flying.gd), fly = m/s, size = radius, damage (two = a heart), push, and extras:
 ##   grow (radius at the end), bounce (times), splash (radius where it ends), leave (a puddle: radius, seconds), split (into how many),
 ##   chain (leaps to so many others), wave (metres from side to side), turn (follows, radians in a second), pierce (flies on through penguins),
-##   heavy (through walls, takes penguins along), gain (gets faster), slow and freeze (seconds)
+##   heavy (through walls, takes penguins along), gain (gets faster), slow and freeze (seconds), dizzy (seconds of staggering about),
+##   fetch (a heart flies home and heals so much), smash (snowballs of the others break on it), over (flies over the walls)
 ##   curve (glides to the aimed place in an arc, radians to the side), mend (snow a touched friend gets back), hop (metres high, over the snow),
 ##   hot (seconds the one hit runs in circles with a steaming beak)
 ## A block "guard": the shield in front (seconds, radius, angle) sends snowballs back; a dash with upright = on the feet, ride = on the hobby horse.
@@ -63,6 +64,12 @@ const ALL: Dictionary[String, Dictionary] = {
 		"throw": [{"do": "shots", "times": 2, "every": 0.16, "wobble": 0.05, "shot": {"look": "chili", "fly": 10.0, "size": 0.29, "damage": 1.2, "hop": 1.0, "hot": 0.9}}]},
 	"bash": {"snow": 8.5, "speed": 4.2, "load": 1.85, "pause": 0.45, "range": 3.2, "aim": "dash",
 		"throw": [{"do": "guard", "seconds": 0.62, "radius": 1.5, "angle": 1.15}, {"do": "dash", "at": 0.26, "fly": 11.0, "damage": 2.0, "push": 10.0, "wide": 1.15, "upright": true}]},
+	"bat": {"snow": 8.0, "speed": 4.2, "load": 1.85, "pause": 0.40, "range": 7.6, "aim": "fan",
+		"throw": [{"do": "shots", "count": 3, "spread": 0.55, "shot": {"look": "bat", "fly": 7.6, "size": 0.24, "damage": 0.62, "wave": 0.35, "turn": 1.3, "fetch": 0.25}}]},
+	"disc": {"snow": 9.0, "speed": 3.8, "load": 2.3, "pause": 0.55, "range": 8.6, "aim": "line",
+		"throw": [{"do": "shots", "shot": {"look": "disc", "fly": 9.0, "size": 0.5, "damage": 2.0, "push": 7.0, "pierce": true, "smash": true}}]},
+	"honey": {"snow": 8.0, "speed": 4.2, "load": 1.65, "pause": 0.38, "range": 8.0, "aim": "line",
+		"throw": [{"do": "shots", "shot": {"look": "honey", "fly": 11.0, "size": 0.27, "damage": 1.6, "slow": 1.0, "leave": {"radius": 1.15, "seconds": 2.8, "damage": 0.15, "stick": 0.8, "look": "honey"}}}]},
 }
 
 ## More for the throws of the forest: a dash with "charge" runs upright with lowered antlers; draw = the bow: held for so many seconds the arrow flies
@@ -72,7 +79,8 @@ const ALL: Dictionary[String, Dictionary] = {
 ##   times and every = again and again, at = begins after so many seconds,
 ##   rain: snowballs fall into a circle (area) around the aimed place (here = around the penguin; grid = in neat columns),
 ##   boom: everybody within radius (damage, push, slow, freeze), orbit: circle around the penguin (count, seconds, wide),
-##   dash: slides, steered (seconds, fly; clean = heals friends, turns snowballs back), sweep: the mop,
+##   dash: slides, steered (seconds, fly; clean = heals friends, turns snowballs back; boat = the one it sits in; over = high above the walls,
+##   nothing can hit it; land = the block it ends with), sweep: the mop,
 ##   leap: over a rainbow to the aimed place, nobody can hit it there; herd = a row of animals from behind the penguin,
 ##   heal, shield, fast: friends within radius (snow or seconds), hide: nobody sees it (seconds), magnet: the fish come (radius), zone: a puddle
 const STARS: Dictionary[String, Dictionary] = {
@@ -121,6 +129,9 @@ const STARS: Dictionary[String, Dictionary] = {
 	"angel": {"need": 9.0, "blocks": [{"do": "heal", "radius": 40.0, "snow": 3.0}, {"do": "shield", "radius": 40.0, "seconds": 2.2}, {"do": "shots", "at": 0.5, "times": 2, "every": 0.5, "count": 7, "ring": true, "shot": {"look": "heartwing", "fly": 8.0, "size": 0.34, "damage": 1.5, "curve": 0.7, "mend": 1.0, "far": 6.5}}]},
 	"devil": {"need": 9.0, "blocks": [{"do": "zone", "here": true, "radius": 2.6, "seconds": 2.6, "damage": 0.5, "look": "soup"}, {"do": "shots", "at": 0.3, "times": 5, "every": 0.28, "count": 6, "ring": true, "shot": {"look": "chili", "fly": 8.0, "size": 0.3, "damage": 1.25, "hop": 1.5, "hot": 1.2, "far": 7.0}}]},
 	"knight": {"need": 9.5, "blocks": [{"do": "dash", "seconds": 2.4, "fly": 9.0, "damage": 2.0, "push": 11.0, "wide": 1.3, "upright": true, "ride": true}]},
+	"vampire": {"need": 9.0, "blocks": [{"do": "dash", "seconds": 1.7, "fly": 7.5, "damage": 0.0, "push": 0.0, "over": true, "land": {"do": "boom", "radius": 3.0, "damage": 1.75, "push": 4.0, "slow": 2.0, "dizzy": 2.5}}]},
+	"viking": {"need": 9.0, "blocks": [{"do": "dash", "seconds": 2.2, "fly": 8.5, "damage": 2.0, "push": 10.0, "wide": 1.35, "boat": true}]},
+	"bee": {"need": 9.0, "blocks": [{"do": "shots", "times": 12, "every": 0.07, "wobble": 1.1, "shot": {"look": "bee", "fly": 7.0, "size": 0.27, "damage": 0.5, "over": true, "wave": 0.25, "turn": 5.0, "chain": 1, "dizzy": 1.0, "slow": 1.0, "far": 14.0}}]},
 }
 ## Slow seconds and damage per second in a puddle of snow slush; how much slower.
 const SLOWER := 0.55

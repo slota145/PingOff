@@ -2,7 +2,7 @@ class_name BattleMeshes
 extends RefCounted
 ## One mesh for every look of a flying thing: made from the models of the battle, or put together here from balls and boxes with painted points.
 
-## look: [model, radius of the model, how it turns (roll, fly = nose first, spin = like a plate, face = to the camera, tumble), colours].
+## look: [model, radius of the model, how it turns (roll, fly = nose first, spin = like a plate, face = to the camera, flap = with wings, tumble), colours].
 const LOOKS: Dictionary[String, Array] = {
 	"snow": ["snowball", 0.155, "roll", ["#e4f1ff"]],
 	"cannonball": ["bigball", 0.5, "roll", ["#d2e4fa"]],
@@ -41,6 +41,10 @@ const LOOKS: Dictionary[String, Array] = {
 	"icearrow": ["", 0.3, "arrow", ["#ffffff"]],
 	"comet": ["", 0.3, "wheel", ["#ff9dbd", "#ffd54f", "#7fe0ae", "#7fbcff", "#c39bff"]],
 	"deer": ["", 0.40, "gallop", ["#ffffff", "#ffe9cf", "#e9d3bd"]],
+	"bat": ["snowbat", 0.27, "flap", ["#ffffff", "#ffe3f0", "#dff0ff"]],
+	"disc": ["snowshield", 0.48, "spin", ["#ffffff"]],
+	"honey": ["honeyball", 0.21, "roll", ["#ffffff"]],
+	"bee": ["beelet", 0.2, "stand", ["#ffffff"]],
 }
 static var _made: Dictionary[String, Mesh] = {}
 
