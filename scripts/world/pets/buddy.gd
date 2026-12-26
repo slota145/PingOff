@@ -260,19 +260,18 @@ func _make_room(delta: float) -> void:
 	for pet in enclosure.pets:
 		if pet != self and not pet.swimmer:
 			away += _push(pet.position, (pet.radius + radius) * 0.75)
-	if going():
-		if away != Vector3.ZERO and doing != "swim":
-			var to := position + away.limit_length(1.0) * delta * 0.7
-			if enclosure.map.is_free(to):
-				position = to
-		return
-	_crowded = _crowded + delta if away != Vector3.ZERO or not enclosure.map.is_free(position) else 0.0
-	if _crowded > 0.5 and patient():
+	var free := enclosure.map.is_free(position) or doing == "swim"
+	if going() and doing != "swim" and away != Vector3.ZERO:
+		var to := position + away.limit_length(1.0) * delta * 0.7
+		if enclosure.map.is_free(to):
+			position = to
+	_crowded = _crowded + delta if not free or (away != Vector3.ZERO and not going()) else 0.0
+	if _crowded > 0.5 and not free and (going() or patient()):  # something has been put here
 		_crowded = 0.0
-		if not enclosure.map.is_free(position):  # something has been put here
-			leap(enclosure.map.free_near(position))
-		elif not watching():
-			go_and(nook(enclosure.map.land_at(position)), gait * 1.3, "look", 2.0)
+		leap(enclosure.map.free_near(position))
+	elif _crowded > 0.5 and patient() and not watching():
+		_crowded = 0.0
+		go_and(nook(enclosure.map.land_at(position)), gait * 1.3, "look", 2.0)
 
 
 func _push(other: Vector3, near: float) -> Vector3:

@@ -87,6 +87,8 @@ func live(delta: float) -> void:
 		enclosure.splash(position)
 		leap(map.banks[out][0], 0.75)
 	else:
+		if going():  # in jerks, like a caterpillar
+			_speed = gait * (0.55 + 1.3 * maxf(0.0, sin(walked / STRIDE * TAU + 0.3)))
 		super(delta)
 
 
@@ -170,7 +172,6 @@ func _shuffle() -> void:
 	for i in 2:
 		_fins[i].to_turn = Vector3(-0.55 * cos(p) * pace, 0, (1.0 - 2.0 * i) * 0.25 * up)
 		_tails[i].to_turn.x = -0.35 * hump_ + 0.2
-	_speed = gait * (0.35 + 1.5 * maxf(0.0, sin(p + 0.3)))
 
 
 func _nap() -> void:
