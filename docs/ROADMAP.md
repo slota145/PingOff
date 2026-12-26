@@ -62,8 +62,9 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
   Propozycje do kompletu: ikona domku prowadzi do lodowego domku (menu główne przechodzi do ustawień), znaczek „coś nowego” na przyciskach,
   jedna lodowa ramka dla wszystkich okienek (zrobione, czeka na opinię autora)
 - [ ] Próba na telefonie: płynność w domku pełnym mebli
-- [ ] **Śnieżna bitwa** (robiona równolegle z domkiem): 3 na 3 na lodowej arenie, `docs/references/battle_arena.jpg`; tryb „Zbieraj rybki”,
-  8 stylów rzucania, przeciwnikami steruje komputer. Później: nowe areny, hokej, „ostatni na krze”
+- [x] **0.14.0 Śnieżna bitwa:** 3 na 3 na trzech arenach, tryb „Zbieraj rybki”, 17 stylów rzucania, 36 supermocy, ulepszenia, medale
+  i droga pucharów, przeciwnikami steruje komputer. Później: nowe areny, hokej, „ostatni na krze”
+- [ ] Próba bitwy na telefonie: płynność i czy przyciski nie zasłaniają areny
 - [ ] **Album zdjęć:** aparat i śmieszne scenki do złapania
 
 Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, które rośnie dzięki opiece.

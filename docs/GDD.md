@@ -102,6 +102,8 @@ Liczby są w `scripts/core/catalog.gd` i łatwo je zmienić.
   Propozycje do bitwy (jeszcze nie ustalenia): 5 poziomów (30, 60, 100 i 150 monet: szybsze śnieżki, dodatkowe serduszko, większy superatak,
   własny ślad śnieżek), premia za pierwszą rundę każdym pingwinem, medale za wygrane, pingwin dnia z podwójnymi monetami,
   droga pucharów z nagrodami. Pucharów nigdy się nie traci.
+  Gotowe w 0.14.0. Runda trwa do 10 rybek albo 90 sekund, zwykle około minuty. Monety (propozycja): 60 za wygraną, 30 za przegraną i 4 za
+  każdą złapaną rybkę, czyli około 75 na rundę. Przeciwnicy dopasowują się do gracza, ale nie do ulepszeń.
 - **Lodowy domek (gotowy w 0.13.0, 55 mebli, 8 ścian i 9 podłóg):** stuknięcie igloo wpuszcza do środka. Pokoje dokupuje się za monety (salon z sypialnią, kuchnia,
   łazienka, pokój zabaw), meble gracz ustawia sam, a mieszkają tam i używają ich pingwiny, które nie są akurat w zatoce.
 

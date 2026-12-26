@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.14.0 – Śnieżna bitwa!
+
+- **Trzy pingwiny na trzy!** Rzucaj śnieżkami i zbieraj rybki. Kto pierwszy ma dziesięć, wygrywa!
+- **Znajdziesz ją na liście gier.** Wybierz pingwina i do boju!
+- **Każdy pingwin walczy inaczej.** Olek rzuca dronem, a Ola odbija śnieżki mopem.
+- **Złota gwiazda** to supermoc. Każdy pingwin ma swoją!
+- **Ulepszaj pingwiny** za monety i zbieraj puchary. Czekają nagrody, jajka i nowe areny!
+
 ## 0.13.0 – Lodowy domek!
 
 - **Wejdź do igloo!** W środku jest domek dla Twoich pingwinów.

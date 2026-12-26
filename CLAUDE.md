@@ -79,6 +79,9 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
 - Zmiana ekranu zawsze przez `Game.go(scena)`, nie `change_scene_to_file()` (przycisk „wstecz” w telefonie przychodzi w złym momencie).
 - Zjazd: `scenes/slide.tscn`, `scripts/world/slide.gd` (jazda), `slide_track.gd` (trasa bez końca, rośnie w `follow(s)`: s = metry w dół, u = w bok, poziomy w `KINDS`), `scripts/ui/slide_hud.gd`,
   rekwizyty `tools/blender/slide.py`.
+- Śnieżna bitwa: `scenes/battle.tscn`, `scripts/world/battle.gd` (obraz), `scripts/world/battle/` (zasady bez grafiki: `battle_round.gd`; style, supermoce,
+  komputer), `scripts/ui/battle_*.gd`, liczby w `Catalog.BATTLE_*`, sposób rzucania każdego gatunku w `Catalog.THROWS` (nowy pingwin musi mieć swój
+  i własną supermoc). Areny: `tools/blender/arena*.py`. Wyrównanie sił: `tools/battle_balance.gd`. Zrzuty: `battle`, `battle_<gatunek>`.
 - Moce na zjeździe: `Catalog.POWERS`, `slide.gd` (część „powers”), podwodny świat `slide_deep.gd`, kupowanie w `shop.gd` (strona `slide`).
 - Codzienność: `Save.daily` (zadania, `Save.progress(rodzaj, ile)` po każdej czynności), okno `scripts/ui/daily_window.gd`,
   skarb `scripts/world/treasure.gd`, znaleziska `Catalog.FINDS` i `tools/blender/treasure.py` (obrazki: `tools/shop_pictures.gd`).
