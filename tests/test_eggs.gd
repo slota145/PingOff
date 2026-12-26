@@ -1,0 +1,158 @@
+extends "res://tests/test_base.gd"
+## Eggs: fair luck, nothing lost when the game is closed, and every show from the fall to the last button.
+
+
+func run() -> void:
+	_luck()
+	_saving()
+	await _shows()
+	await _album()
+
+
+func _luck() -> void:
+	var total := 0
+	for chance: int in Catalog.ODDS:
+		total += chance
+	check(total == 100, "the chances add up to 100")
+	var random := RandomNumberGenerator.new()
+	var most := 0
+	var worst_rare := 0
+	var first_nice := true
+	for game_ in 300:
+		random.seed = game_
+		var owned: Array[String] = Catalog.STARTERS.duplicate()
+		var dry: Array[int] = [0, 0, 0]
+		var eggs := 0
+		while owned.size() < Catalog.RARITY.size() and eggs < 500:
+			var species := Catalog.roll(owned, dry, eggs, random)
+			var rarity := Catalog.RARITY[species]
+			if eggs == 0 and rarity < Catalog.RARE:
+				first_nice = false
+			eggs += 1
+			for i in 3:
+				dry[i] = 0 if rarity > i else dry[i] + 1
+			worst_rare = maxi(worst_rare, dry[0])
+			if not species in owned:
+				owned.append(species)
+		most = maxi(most, eggs)
+	check(first_nice, "the first egg is never common")
+	check(worst_rare < Catalog.PATIENCE[0], "never more than %d common eggs in a row (%d)" % [Catalog.PATIENCE[0] - 1, worst_rare])
+	check(most <= 90, "everybody can collect all penguins (the unluckiest of 300 needed %d eggs)" % most)
+	for rarity in 5:
+		for i in 50:
+			var climb: Array = load("res://scripts/world/egg_show.gd").plan_climb(rarity)
+			if climb.size() != 3 or climb[2] != mini(rarity, 3) or climb[0] > climb[1] or climb[1] > climb[2] or climb[0] > 1:
+				check(false, "climb %s for %d" % [climb, rarity])
+	check(true, "the egg climbs step by step")
+
+
+func _saving() -> void:
+	save.coins = 0
+	var first: Dictionary = save.buy_egg()
+	check(not first.is_empty() and first.new, "the first egg is free")
+	check(save.buy_egg().is_empty() and save.eggs == 1, "no coins, no second egg")
+	save.add_coins(120)
+	var second: Dictionary = save.buy_egg()
+	check(save.coins == 70 + int(second.coins), "an egg costs 50")
+	var penguins: Array = save.penguins.duplicate()
+	var dry: Array = save.dry.duplicate()
+	var coins: int = save.coins
+	save.load_game()
+	check(save.penguins == penguins and save.dry == dry and save.eggs == 2 and save.coins == coins, "saved before the show begins")
+	for species: String in Catalog.RARITY:
+		if not species in save.penguins:
+			save.penguins.append(species)
+		save.let_out(species)
+	check(save.out.size() == save.ROOM and save.out[0] == "kaniek", "a full bay: %d penguins, Kaniek stays" % save.out.size())
+	save.toggle("kaniek")
+	check(save.out[0] == "kaniek", "Kaniek cannot be sent away")
+	# the save of version 0.2.0 has no eggs yet
+	var file := FileAccess.open(save.path, FileAccess.WRITE)
+	file.store_string("{\"version\": 1, \"coins\": 77, \"love\": {\"kaniek\": 5}}")
+	file.close()
+	save.load_game()
+	check(save.coins == 77 and save.penguins.size() == 4 and save.out.size() == 4 and save.eggs == 0, "an older save keeps its coins and gets the four friends")
+
+
+func _shows() -> void:
+	seed(3)
+	change_scene_to_file(game.ENCLOSURE)
+	await wait_frames(20)
+	var bay := current_scene
+	for species: String in ["blue", "beanie", "pirate", "rainbow", "king", "king", "chick"]:
+		var known: bool = species in save.penguins
+		var prize := {"species": species, "rarity": Catalog.RARITY[species], "new": not known, "coins": 80 if known else 0}
+		if not known:
+			save.penguins.append(species)
+		save.let_out(species)
+		bay.hud.set_show(true)
+		bay.egg.start(prize)
+		var frames := 0
+		while not bay.egg.done and frames < 30 * 40:
+			await process_frame
+			frames += 1
+			if frames % 25 == 0:
+				_tap()  # an impatient child taps all the time
+			if frames == 60:
+				bay.go_back()
+		var star: Node3D = bay.resident(species)
+		check(bay.egg.done and star != null and star.visible and star.scale.is_equal_approx(Vector3.ONE) \
+			and star.position.distance_to(bay.egg.position) < 0.01, "%s came out of the egg (%.1f s)" % [species, frames / 30.0])
+		await wait_frames(30)
+		bay.egg.finish()
+		await wait_frames(60)
+		var free := true
+		for who: Node3D in bay.residents:
+			free = free and not who.held and who.visible
+		var names := {}
+		for who: Node3D in bay.residents:
+			names[who.species] = true
+		check(free and not bay.egg.active and names.size() == bay.residents.size() and names.size() == save.out.size(),
+			"after the show everybody is free (%d penguins)" % bay.residents.size())
+	var sun: DirectionalLight3D = bay.get_node("%Sun")
+	check(sun.light_energy > 0.7, "the day comes back")
+	save.coins = 0
+	bay.open_egg()
+	save.coins = 0
+	check(bay.egg.active and bay.egg._prize.coins >= 0, "the button starts the free egg")
+	for i in 30 * 40:
+		await process_frame
+		if i % 25 == 0:
+			_tap()
+		if bay.egg.done:
+			break
+	var inside := 0
+	for who: Node3D in bay.residents:
+		inside += 1 if absf(who.position.x - bay.egg.position.x) < 1.2 and who != bay.egg._star else 0
+	check(inside == 0, "nobody stands in front of the new penguin")
+	bay.go_back()
+	check(not bay.egg.active, "the back button closes the card")
+	await wait_frames(5)
+	bay.open_egg()
+	check(not bay.egg.active, "no coins: no show")
+
+
+func _tap() -> void:
+	for down: bool in [true, false]:
+		var press := InputEventMouseButton.new()
+		press.button_index = MOUSE_BUTTON_LEFT
+		press.pressed = down
+		press.position = Vector2(640, 300)
+		root.push_input(press, true)
+
+
+func _album() -> void:
+	var bay := current_scene
+	bay.hud._open_album()
+	await wait_frames(3)
+	var album: Node = bay.hud._window
+	check(album._grid.get_child_count() == Catalog.RARITY.size(), "the album shows all penguins")
+	var before: int = bay.residents.size()
+	album._on_card("chick")
+	await wait_frames(3)
+	check(bay.resident("chick") == null and bay.residents.size() == before - 1, "a tap sends a penguin to the igloo")
+	album._on_card("chick")
+	await wait_frames(3)
+	check(bay.resident("chick") != null, "and calls it back")
+	check(bay.hud.close_window(), "the back button closes the album")
+	await wait_frames(120)

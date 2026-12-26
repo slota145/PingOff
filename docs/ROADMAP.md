@@ -23,8 +23,10 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
 
 ## M2 – Jajka
 
-- [ ] Otwieranie z pięcioma poziomami widowiska
-- [ ] Pierwszych 10 pingwinów i Pingwinopedia
+- [x] Otwieranie z pięcioma poziomami widowiska
+- [x] 10 pingwinów z jajek i album z cieniami tych, których jeszcze nie ma
+- [ ] Jajka i rzadkości według obrazków autora
+- [ ] Próba na telefonie: płynność przy ośmiu pingwinach i przy Królu
 
 ## M3 – Stado i zagroda
 

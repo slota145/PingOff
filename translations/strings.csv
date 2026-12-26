@@ -7,6 +7,18 @@ NAME_KANIEK,Kaniek,Kaniek
 NAME_EMPEROR,Cesarski,Emperor
 NAME_ROCKHOPPER,Czubek,Spike
 NAME_CHICK,Pisklak,Chick
+NAME_BLUE,Kropek,Droplet
+NAME_GENTOO,Smyk,Zippy
+NAME_CHUBBY,Pulpet,Meatball
+NAME_BEANIE,Pompon,Pompom
+NAME_HAWAII,Aloha,Aloha
+NAME_PIRATE,Pirat,Pirate
+NAME_ASTRONAUT,Kosmo,Cosmo
+NAME_ICE,Lodek,Icy
+NAME_RAINBOW,Tęczuś,Rainbow
+NAME_KING,Król,King
+EGG_NEW,NOWY!,NEW!
+EGG_HURRAY,Hura!,Hooray!
 VERSION,Wersja %s,Version %s
 VERSION_BUILD,Wersja %s (%d),Version %s (%d)
 BACK,Wróć,Back

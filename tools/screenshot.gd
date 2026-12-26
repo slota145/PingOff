@@ -1,6 +1,6 @@
 extends SceneTree
 ## Screenshots of the menu and the enclosure for checking the look without a phone. Run through tools/screenshot.sh.
-## Arguments after "--": <output folder> <language> <menu|enclosure|care>.
+## Arguments after "--": <output folder> <language> <menu|enclosure|care|egg_<rarity>|album>.
 
 
 func _initialize() -> void:
@@ -14,6 +14,10 @@ func _run() -> void:
 	game.settings_path = "user://screenshot_settings_%s.cfg" % args[2]
 	game.set_language(args[1])
 	game.set_quality("high")
+	if args[2].begins_with("egg_") or args[2] == "album":
+		await _eggs(out, game, args[2])
+		quit()
+		return
 	if args[2] != "menu":
 		await _enclosure(out, game, args[2] == "care")
 		quit()
@@ -93,3 +97,55 @@ func _enclosure(out: String, game: Node, care_only: bool) -> void:
 		RenderingServer.render_loop_enabled = false
 		for i in 40:
 			await process_frame
+
+
+## Steps of the egg show for one rarity, or the album.
+func _eggs(out: String, game: Node, part: String) -> void:
+	seed(5)
+	var save: Node = root.get_node("Save")
+	save.path = "user://screenshot_save_%s.json" % part
+	save.coins = 1250
+	save.eggs = 3
+	var species: String = {"egg_common": "chubby", "egg_rare": "hawaii", "egg_epic": "pirate", "egg_legendary": "rainbow", "egg_cosmic": "king"}.get(part, "ice")
+	for friend: String in ["blue", "beanie", "astronaut"] + ([species, "gentoo"] if part == "album" else []):
+		save.penguins.append(friend)
+		save.let_out(friend)
+	change_scene_to_file(game.ENCLOSURE)
+	await process_frame
+	await process_frame
+	var place := current_scene
+	if part == "album":
+		await _shot(out, "9_eight_penguins", 260)
+		place.hud._open_album()
+		await _shot(out, "9_album", 6)
+		return
+	var rarity: int = ["egg_common", "egg_rare", "egg_epic", "egg_legendary", "egg_cosmic"].find(part)
+	save.penguins.append(species)
+	save.let_out(species)
+	place.hud.set_show(true)
+	place.egg.start({"species": species, "rarity": rarity, "new": true, "coins": 0})
+	var number := 0
+	var frame := 0
+	var shots := [90] if rarity < 4 else []
+	RenderingServer.render_loop_enabled = false
+	var burst_at := -1
+	var after := [6, 30] if rarity < 4 else [92, 120, 134, 185, 275]
+	while not place.egg.done or not after.is_empty():
+		await process_frame
+		frame += 1
+		if place.egg.ready_to_tap and place.egg._time > 0.0 and frame > 95:
+			place.egg.tap()
+		if burst_at < 0 and rarity < 4 and place.egg._speeds.size() > 0:
+			burst_at = frame + 22  # the penguin peeps first
+			shots.append(frame + 14)
+		if burst_at < 0 and rarity == 4 and place.egg._rarity == 4:
+			burst_at = frame
+		var now := frame in shots
+		if burst_at >= 0 and not after.is_empty() and frame >= burst_at + after[0]:
+			after.pop_front()
+			now = true
+		if now:
+			number += 1
+			await _shot(out, "%s_%d" % [part, number], 0)
+			RenderingServer.render_loop_enabled = false
+	await _shot(out, part + "_card", 40)

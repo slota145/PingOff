@@ -1,0 +1,123 @@
+class_name Album
+extends Screen
+## All penguins of the game: the player's own, and the shadows of those still waiting in eggs. Tapping a penguin
+## sends it to sleep in the igloo or calls it back to the bay.
+
+signal changed
+
+const COLUMNS := 7
+
+var _grid: GridContainer
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var dim := ColorRect.new()
+	dim.color = Color(0.1, 0.25, 0.45, 0.45)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(dim)
+	var safe := SafeArea.new()
+	safe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(safe)
+	var panel := PanelContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	safe.add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 12)
+	panel.add_child(box)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 24)
+	box.add_child(top)
+	var back := Button.new()
+	back.text = "BACK"
+	back.icon = load("res://assets/icons/back.svg")
+	back.pressed.connect(go_back)
+	top.add_child(back)
+	var count := Label.new()
+	count.text = "%d / %d" % [Save.penguins.size(), Catalog.RARITY.size()]
+	count.add_theme_font_override("font", load("res://ui/fonts/baloo2_800.ttf"))
+	count.add_theme_font_size_override("font_size", 46)
+	top.add_child(count)
+	_grid = GridContainer.new()
+	_grid.columns = COLUMNS
+	_grid.add_theme_constant_override("h_separation", 12)
+	_grid.add_theme_constant_override("v_separation", 12)
+	box.add_child(_grid)
+	_fill()
+
+
+func _fill() -> void:
+	for card in _grid.get_children():
+		card.queue_free()
+		_grid.remove_child(card)
+	for species: String in Catalog.RARITY:
+		_grid.add_child(_card(species))
+
+
+func _card(species: String) -> Button:
+	var owned := species in Save.penguins
+	var outside := species in Save.out
+	var rarity := Catalog.RARITY[species]
+	var card := Button.new()
+	card.name = species
+	card.custom_minimum_size = Vector2(148, 232)
+	var look := StyleBoxFlat.new()
+	look.bg_color = Color("#d9f1fc") if owned and outside else Color("#b9cfe3") if owned else Color("#c9d6e2")
+	look.set_corner_radius_all(24)
+	look.set_border_width_all(6)
+	look.border_color = Catalog.COLORS[rarity]
+	for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
+		card.add_theme_stylebox_override(state, look)
+	var picture := Hud._picture(load(Hud.ART % ("penguin_" + species)), 100)
+	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	picture.offset_left = 10
+	picture.offset_right = -10
+	picture.offset_top = 12
+	picture.offset_bottom = -72
+	if not owned:
+		picture.modulate = Color(0.10, 0.18, 0.32, 0.75)
+	elif not outside:
+		picture.modulate = Color(0.62, 0.72, 0.92)
+	card.add_child(picture)
+	var title := Label.new()
+	title.text = "NAME_" + species.to_upper() if owned else "?"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_override("font", load("res://ui/fonts/baloo2_800.ttf"))
+	title.add_theme_font_size_override("font_size", 27)
+	title.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	title.offset_top = -78
+	title.offset_bottom = -38
+	card.add_child(title)
+	var stars := HBoxContainer.new()
+	stars.alignment = BoxContainer.ALIGNMENT_CENTER
+	stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stars.add_theme_constant_override("separation", 0)
+	stars.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	stars.offset_top = -40
+	stars.offset_bottom = -12
+	for i in rarity + 1:
+		stars.add_child(Hud._picture(load("res://assets/icons/star.svg"), 26))
+	card.add_child(stars)
+	if owned and not outside:
+		var sleep := Label.new()
+		sleep.text = "Zzz"
+		Hud._outlined(sleep, 34)
+		sleep.position = Vector2(78, 4)
+		sleep.rotation = 0.15
+		card.add_child(sleep)
+	card.pressed.connect(_on_card.bind(species))
+	return card
+
+
+func _on_card(species: String) -> void:
+	if not species in Save.penguins:
+		return
+	Save.toggle(species)
+	Sounds.play(self, "quack_1", -6.0, Catalog.PITCH[species])
+	changed.emit()
+	_fill.call_deferred()
+
+
+func go_back() -> void:
+	queue_free()

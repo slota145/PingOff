@@ -6,16 +6,13 @@ extends Node3D
 signal tapped
 
 const MODEL := "res://assets/models/penguin_%s.glb"
-## Sizes from tools/blender/penguins.py: body radius, half height and pear, head radius, height of the head's middle.
-const SHAPES := {
-	"kaniek": {"body": Vector3(0.50, 0.46, 0.27), "head": 0.44, "head_z": 1.01, "back": Color("#3b3d4b"), "belly": Color("#fdf6ea")},
-	"emperor": {"body": Vector3(0.47, 0.68, 0.20), "head": 0.33, "head_z": 1.42, "back": Color("#2c2e3a"), "belly": Color("#fff6e2")},
-	"rockhopper": {"body": Vector3(0.38, 0.43, 0.22), "head": 0.33, "head_z": 0.93, "back": Color("#3a4152"), "belly": Color("#fdf6ea")},
-	"chick": {"body": Vector3(0.36, 0.32, 0.22), "head": 0.33, "head_z": 0.70, "back": Color("#a9b2c0"), "belly": Color("#e3e6ea")},
-}
 const TRICKS: Array[String] = ["hop", "flap", "spin", "wobble", "flop"]
 
-## Which model: kaniek, emperor, rockhopper or chick.
+## Sizes and colours written by tools/blender/penguins.py: body (radius, half height, pear), head radius, height of
+## the head's middle, height of the top with a hat.
+static var SHAPES: Dictionary = _load_shapes()
+
+## Which model (see Catalog).
 @export var species := "kaniek"
 ## Voice height: small penguins squeak.
 @export var pitch := 1.0
@@ -53,6 +50,16 @@ var _next_trick := randf_range(4.0, 9.0)
 var wings := 0.0
 var beak := 0.0
 var _tween: Tween
+
+
+static func _load_shapes() -> Dictionary:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/penguins.json"))
+	for species: String in data:
+		var shape: Dictionary = data[species]
+		shape["body"] = Vector3(shape.body[0], shape.body[1], shape.body[2])
+		shape["back"] = Color(str(shape.back))
+		shape["belly"] = Color(str(shape.belly))
+	return data
 
 
 func _ready() -> void:
@@ -278,9 +285,9 @@ func part(what: String) -> Node3D:
 	return _parts[what]
 
 
-## The height of the top of the head.
+## The height of the top of the head or the hat.
 func tall() -> float:
-	return float(SHAPES[species]["head_z"]) + float(SHAPES[species]["head"])
+	return float(SHAPES[species]["top"])
 
 
 func beak_position() -> Vector3:

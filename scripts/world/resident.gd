@@ -22,6 +22,8 @@ var wish := ""
 var bubble: Sprite3D
 ## In the water, on the slide or climbing: not a moment for wishes and pranks.
 var away := false
+## Something it holds in the beak: gone when it has to do something else.
+var carried: Node3D
 var _started := false
 var _left := 0.0
 var _index := 0
@@ -59,6 +61,8 @@ func _next() -> void:
 
 ## Forgets the plans and stands up.
 func stop() -> void:
+	if is_instance_valid(carried):
+		carried.queue_free()
 	steps.clear()
 	_started = false
 	away = false

@@ -7,11 +7,20 @@ signal coins_changed(coins: int)
 
 ## Bump when the meaning of the data changes, and convert older saves in load_game().
 const VERSION := 1
+## More penguins than this do not fit in the bay.
+const ROOM := 8
 
 var path := "user://save.json"
 var coins := 0
 ## How many times the player took care of each penguin (by species).
 var love: Dictionary[String, int] = {}
+## Penguins the player has, in the order they came.
+var penguins: Array[String] = Catalog.STARTERS.duplicate()
+## Those walking in the bay; the rest sleeps in the igloo. Kaniek is always first.
+var out: Array[String] = Catalog.STARTERS.duplicate()
+## Eggs opened, and how many since the last rare, epic and legendary (or better) one.
+var eggs := 0
+var dry: Array[int] = [0, 0, 0]
 
 
 func _ready() -> void:
@@ -27,12 +36,60 @@ func add_love(species: String) -> void:
 	love[species] = love.get(species, 0) + 1
 
 
+## The first egg is a present.
+func egg_price() -> int:
+	return 0 if eggs == 0 else Catalog.PRICE
+
+
+## Pays for an egg, draws the penguin and saves at once: nothing is lost when the game is closed during the show.
+## Returns {species, rarity, new, coins} or an empty dictionary when there are too few coins.
+func buy_egg() -> Dictionary:
+	if coins < egg_price():
+		return {}
+	coins -= egg_price()
+	var species := Catalog.roll(penguins, dry, eggs)
+	var rarity := Catalog.RARITY[species]
+	eggs += 1
+	for i in dry.size():
+		dry[i] = 0 if rarity > i else dry[i] + 1
+	var fresh := not species in penguins
+	var treasure := 0
+	if fresh:
+		penguins.append(species)
+	else:
+		treasure = Catalog.TREASURE[rarity]
+		coins += treasure
+	let_out(species)
+	save_game()
+	return {"species": species, "rarity": rarity, "new": fresh, "coins": treasure}
+
+
+## Brings a penguin to the bay; when it is full, the one that has been there longest goes to sleep.
+func let_out(species: String) -> void:
+	if species in out:
+		return
+	while out.size() >= ROOM:
+		out.remove_at(1)
+	out.append(species)
+
+
+## Between the bay and the igloo (Kaniek always stays outside).
+func toggle(species: String) -> void:
+	if species in out:
+		if species != Catalog.STARTERS[0]:
+			out.erase(species)
+	elif species in penguins:
+		let_out(species)
+	save_game()
+
+
 func save_game() -> void:
 	var file := FileAccess.open(path + ".new", FileAccess.WRITE)
 	if file == null:
 		push_warning("Cannot write the save")
 		return
-	file.store_string(JSON.stringify({"version": VERSION, "coins": coins, "love": love}))
+	file.store_string(JSON.stringify({"version": VERSION, "coins": coins, "love": love,
+		"penguins": penguins, "out": out, "eggs": eggs, "dry": dry}))
 	file.close()
 	if FileAccess.file_exists(path) and not _read(path).is_empty():
 		DirAccess.copy_absolute(path, path + ".copy")
@@ -49,7 +106,24 @@ func load_game() -> void:
 	if saved is Dictionary:
 		for species: String in saved:
 			love[species] = int(saved[species])
+	penguins = _known(data.get("penguins", []), Catalog.STARTERS)
+	out = _known(data.get("out", Catalog.STARTERS), [Catalog.STARTERS[0]])
+	out = out.filter(func(species: String) -> bool: return species in penguins).slice(0, ROOM)
+	eggs = maxi(0, int(data.get("eggs", 0)))
+	var counts: Variant = data.get("dry", [])
+	for i in dry.size():
+		dry[i] = int(counts[i]) if counts is Array and (counts as Array).size() == dry.size() else 0
 	coins_changed.emit(coins)
+
+
+## A list of penguins from the save without doubles and unknown ones; it always begins with the given ones.
+static func _known(list: Variant, first: Array[String]) -> Array[String]:
+	var found := first.duplicate()
+	if list is Array:
+		for species: Variant in list:
+			if species is String and Catalog.RARITY.has(species) and not species in found:
+				found.append(species)
+	return found
 
 
 ## The contents of a save file, or an empty dictionary when it is missing or broken.

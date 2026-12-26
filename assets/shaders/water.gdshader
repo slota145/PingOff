@@ -6,6 +6,7 @@ uniform float size = 24.0; // metres covered by the shore map
 uniform vec3 deep : source_color = vec3(0.18, 0.63, 0.75);
 uniform vec3 shallow : source_color = vec3(0.36, 0.82, 0.86);
 uniform vec3 foam : source_color = vec3(0.86, 0.98, 1.0);
+uniform float night = 0.0;
 varying vec3 world;
 
 void vertex() {
@@ -27,7 +28,7 @@ void fragment() {
 	// rings that slowly leave the shore
 	float ring = sin((1.0 - near) * 26.0 - TIME * 1.1 + r * 0.8);
 	c = mix(c, foam, smoothstep(0.80, 0.95, ring) * smoothstep(0.62, 0.98, near) * 0.55);
-	ALBEDO = c;
+	ALBEDO = c * mix(vec3(1.0), vec3(0.30, 0.36, 0.62), night);
 	ROUGHNESS = 0.25;
 	SPECULAR = 0.3;
 }

@@ -2,13 +2,10 @@ class_name Enclosure
 extends Node3D
 ## The ice bay: penguins live here on their own, the player watches, touches and takes care of them.
 
-const SPECIES: Array[String] = ["kaniek", "emperor", "rockhopper", "chick"]
-const PITCH := {"kaniek": 1.0, "emperor": 0.8, "rockhopper": 1.15, "chick": 1.45}
 const WISHES: Array[String] = ["hand", "sponge", "brush", "fish"]
 const FISH := preload("res://assets/ui/tool_fish.png")
 ## Penguins taken care of come here, close to the camera.
 const CARE_SPOT := Vector3(-2.3, 0, 1.0)
-const MOST_WISHES := 2
 
 @onready var camera: Camera3D = %Camera
 @onready var hud: Hud = %Hud
@@ -17,6 +14,7 @@ const MOST_WISHES := 2
 var map := BayMap.new()
 var residents: Array[Resident] = []
 var care: Care
+var egg: EggShow
 var _camera_rest: Transform3D
 var _next_wish := 2.0
 var _next_prank := 14.0
@@ -32,27 +30,62 @@ func _ready() -> void:
 	for mesh: MeshInstance3D in $Bay.find_children("*", "MeshInstance3D"):
 		if mesh.name == "Island":
 			(mesh.mesh.surface_get_material(0) as StandardMaterial3D).vertex_color_use_as_albedo = true
-	for i in SPECIES.size():
-		var who := Resident.new()
-		who.species = SPECIES[i]
-		who.pitch = PITCH[SPECIES[i]]
-		who.touch_height = (float(Penguin.SHAPES[who.species]["head_z"]) + float(Penguin.SHAPES[who.species]["head"])) / 2.0
-		add_child(who)
-		who.position = map.random_place(1 if i % 2 == 0 else 0)
-		who.rotation.y = randf_range(-0.8, 0.8)
-		who.bored.connect(plan)
-		residents.append(who)
+	for i in Save.out.size():
+		_add(Save.out[i], map.random_place(1 if i % 2 == 0 else 0))
 	care = Care.new()
 	care.enclosure = self
 	add_child(care)
+	egg = EggShow.new()
+	egg.enclosure = self
+	add_child(egg)
 	hud.tool_chosen.connect(_on_tool_chosen)
 	hud.back_pressed.connect(go_back)
+	hud.egg_pressed.connect(open_egg)
+	hud.herd_changed.connect(refresh_herd)
 	hud.set_care(null)
 	var waves := Sounds.loop(self, "bay", -8.0)
 	waves.play()
 
 
+func _add(species: String, at: Vector3) -> Resident:
+	var who := Resident.new()
+	who.species = species
+	who.pitch = Catalog.PITCH[species]
+	who.touch_height = (float(Penguin.SHAPES[species]["head_z"]) + float(Penguin.SHAPES[species]["head"])) / 2.0
+	add_child(who)
+	who.position = at
+	who.rotation.y = randf_range(-0.8, 0.8)
+	who.bored.connect(plan)
+	residents.append(who)
+	return who
+
+
+func resident(species: String) -> Resident:
+	for who in residents:
+		if who.species == species:
+			return who
+	return null
+
+
+## Penguins sent to the igloo disappear in a cloud of snow, invited ones come out of one.
+func refresh_herd() -> void:
+	for who: Resident in residents.duplicate():
+		if not who.species in Save.out:
+			drops(who.position + Vector3(0, 0.6, 0), 40)
+			if who == _slide_user:
+				_slide_user = null
+			residents.erase(who)
+			who.queue_free()
+	for species in Save.out:
+		if resident(species) == null:
+			var who := _add(species, _free_place(randi() % 2))
+			drops(who.position + Vector3(0, 0.6, 0), 40)
+			who.steps.append({"trick": "hop"})
+
+
 func _process(delta: float) -> void:
+	if egg.active:
+		return
 	_next_wish -= delta
 	if _next_wish <= 0.0:
 		_next_wish = randf_range(7.0, 13.0)
@@ -84,6 +117,11 @@ func _keep_apart(delta: float) -> void:
 ## A bored penguin gets something to do.
 func plan(who: Resident) -> void:
 	who.away = false
+	if who == _slide_user:  # something stopped it on the way to the slide
+		_slide_user = null
+	if egg.active:
+		egg.join(who)
+		return
 	var land := map.land_at(who.position)
 	var roll := randf()
 	if roll < 0.34:
@@ -183,6 +221,7 @@ func chase() -> bool:
 			fish.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 			thief.part("Jaw").add_child(fish)
 			fish.position = Vector3(0, 0, 0.16)
+			thief.carried = fish
 			thief.steps.append({"way": way, "speed": 2.5, "eyes": "happy"})
 			thief.steps.append({"call": fish.queue_free})
 			thief.steps.append({"trick": "flop"})
@@ -232,7 +271,7 @@ func push_into_water() -> bool:
 func _new_wish() -> void:
 	var wishing := residents.filter(func(who: Resident) -> bool: return who.wish != "").size()
 	var free := _free_friends().filter(func(who: Resident) -> bool: return who.wish == "")
-	if wishing >= MOST_WISHES or free.is_empty():
+	if wishing >= (2 if residents.size() < 7 else 3) or free.is_empty():
 		return
 	# Kaniek asks first, and first of all for a caress
 	var who: Resident = residents[0] if Save.love.is_empty() and residents[0] in free else free.pick_random()
@@ -242,7 +281,7 @@ func _new_wish() -> void:
 # --- the player ---
 
 func _unhandled_input(event: InputEvent) -> void:
-	if care.who != null:
+	if care.who != null or egg.active:
 		return
 	var click := event as InputEventMouseButton
 	if click == null or not click.pressed or click.button_index != MOUSE_BUTTON_LEFT:
@@ -272,6 +311,27 @@ func _on_tool_chosen(tool: String) -> void:
 	start_care(who, tool)
 
 
+## The big egg button.
+func open_egg() -> void:
+	if care.who != null or egg.active:
+		return
+	var prize := Save.buy_egg()
+	if prize.is_empty():
+		hud.too_poor()
+		return
+	Resident.wishes_shown = false
+	hud.set_show(true)
+	egg.start(prize)
+
+
+## Called by the show when the player has admired the new penguin.
+func egg_finished() -> void:
+	Resident.wishes_shown = true
+	hud.set_show(false)
+	move_camera(_camera_rest, 34.0)
+	refresh_herd()
+
+
 func start_care(who: Resident, tool: String) -> void:
 	if who == _slide_user:
 		_slide_user = null
@@ -287,29 +347,31 @@ func start_care(who: Resident, tool: String) -> void:
 	care.start(who, spot, tool)
 	var far := 2.0 + who.tall() * 1.45
 	var at := spot + Vector3(0, who.tall() * 0.62 + 0.25, far)
-	_move_camera(Transform3D(Basis.IDENTITY, at).looking_at(spot + Vector3(0, who.tall() * 0.47, 0)), 40.0)
+	move_camera(Transform3D(Basis.IDENTITY, at).looking_at(spot + Vector3(0, who.tall() * 0.47, 0)), 40.0)
 	Resident.wishes_shown = false
 	hud.set_care(who)
 
 
 ## Android back button and the arrow: from care to the enclosure, from the enclosure to the menu.
 func go_back() -> void:
-	if care.who != null:
+	if egg.active:
+		egg.finish()
+	elif care.who != null:
 		care.finish()
 		Resident.wishes_shown = true
 		hud.set_care(null)
-		_move_camera(_camera_rest, 34.0)
+		move_camera(_camera_rest, 34.0)
 	else:
 		Save.save_game()
 		get_tree().change_scene_to_file(Game.MAIN_MENU)
 
 
-func _move_camera(to: Transform3D, fov: float) -> void:
+func move_camera(to: Transform3D, fov: float, time := 0.8) -> void:
 	if _camera_tween:
 		_camera_tween.kill()
 	_camera_tween = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	_camera_tween.tween_property(camera, "transform", to, 0.8)
-	_camera_tween.tween_property(camera, "fov", fov, 0.8)
+	_camera_tween.tween_property(camera, "transform", to, time)
+	_camera_tween.tween_property(camera, "fov", fov, time)
 
 
 ## Coins for care: more when the penguin wished for just that.
@@ -342,7 +404,7 @@ func splash(at: Vector3) -> void:
 	drops(Vector3(at.x, map.water + 0.1, at.z), 30)
 
 
-func drops(at: Vector3, amount: int, spread := 40.0, speed := 3.4) -> void:
+func drops(at: Vector3, amount: int, spread := 40.0, speed := 3.4, color := Color("#dff8ff")) -> void:
 	var burst := CPUParticles3D.new()
 	var mesh := SphereMesh.new()
 	mesh.radius = 0.05
@@ -350,7 +412,7 @@ func drops(at: Vector3, amount: int, spread := 40.0, speed := 3.4) -> void:
 	mesh.radial_segments = 8
 	mesh.rings = 4
 	var look := StandardMaterial3D.new()
-	look.albedo_color = Color("#dff8ff")
+	look.albedo_color = color
 	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mesh.material = look
 	burst.mesh = mesh
@@ -365,8 +427,8 @@ func drops(at: Vector3, amount: int, spread := 40.0, speed := 3.4) -> void:
 	burst.gravity = Vector3(0, -9.0, 0)
 	burst.scale_amount_min = 0.5
 	burst.scale_amount_max = 1.3
+	burst.position = at
 	add_child(burst)
-	burst.global_position = at
 	burst.emitting = true
 	burst.finished.connect(burst.queue_free)
 

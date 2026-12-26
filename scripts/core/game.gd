@@ -54,8 +54,12 @@ func reload_translations() -> void:
 		TranslationServer.add_translation(t)
 
 
+## The newest heading of the changelog ("## 0.3.0 – ..."): unlike project.godot it comes with every update pack.
 func version() -> String:
-	return str(ProjectSettings.get_setting("application/config/version", "0.0.0"))
+	for line in FileAccess.get_file_as_string(CHANGELOG_PATH).split("\n"):
+		if line.begins_with("## "):
+			return line.substr(3).get_slice(" ", 0)
+	return "0.0.0"
 
 
 ## "Version 0.1.0 (build 42)" in the current language.

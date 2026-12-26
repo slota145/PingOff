@@ -202,10 +202,15 @@ func _pet(touch: Dictionary, step: float) -> void:
 			Sounds.play(self, "coo", -8.0, who.pitch * randf_range(0.95, 1.08))
 
 
+## How far around the finger a tool works: more on a big belly.
+func _reach() -> float:
+	return 0.28 * maxf(1.0, (Penguin.SHAPES[who.species]["body"] as Vector3).x / 0.5)
+
+
 func _soap(touch: Dictionary) -> void:
 	var part := who.part(touch.part)
 	for spot: Node3D in _dirt.duplicate():
-		if spot.get_parent() == part and spot.position.distance_to(touch.at) < 0.28:
+		if spot.get_parent() == part and spot.position.distance_to(touch.at) < _reach():
 			_dirt.erase(spot)
 			var fade := create_tween()
 			fade.tween_property(spot, "scale", Vector3.ONE * 0.01, 0.25)
@@ -226,7 +231,7 @@ func _soap(touch: Dictionary) -> void:
 func _comb(touch: Dictionary) -> void:
 	var part := who.part(touch.part)
 	for tuft: Node3D in _tufts.duplicate():
-		if tuft.get_parent() == part and tuft.position.distance_to(touch.at) < 0.28:
+		if tuft.get_parent() == part and tuft.position.distance_to(touch.at) < _reach():
 			_tufts.erase(tuft)
 			var fall := create_tween()
 			fall.tween_property(tuft, "scale", Vector3(1.2, 0.05, 1.2), 0.22)

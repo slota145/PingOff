@@ -71,7 +71,7 @@ func _care_for(bay: Node, who: Node3D, tool: String) -> void:
 	for i in 500:
 		var at: Vector2 = bay.camera.unproject_position(who.global_position + Vector3(0, who.tall() * 0.55, 0))
 		var tall: float = at.distance_to(bay.camera.unproject_position(who.global_position)) / 0.55
-		at += Vector2(sin(i * 0.31) * 0.24, cos(i * 0.113) * 0.42) * tall
+		at += Vector2(sin(i * 0.31) * maxf(0.24, 0.62 * who.get_script().get_base_script().SHAPES[who.species].body.x / who.tall()), cos(i * 0.113) * 0.42) * tall
 		if tool == "fish":
 			at = bay.camera.unproject_position(who.beak_position())
 		press.position = at

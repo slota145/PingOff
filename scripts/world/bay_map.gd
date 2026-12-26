@@ -102,6 +102,32 @@ func land_at(at: Vector3) -> int:
 	return 0
 
 
+## Whether a penguin can stand here.
+func is_free(at: Vector3) -> bool:
+	var cell := _to_cell(at)
+	return _grid.is_in_boundsv(cell) and not _grid.is_point_solid(cell)
+
+
+## Places round a point with a good view of it and out of the player's way: beside and behind it, never in front.
+func seats(centre: Vector3, count: int) -> Array[Vector3]:
+	var free: Array[Vector3] = []
+	for land in _land:
+		for cell: Vector2i in land:
+			var at := _to_world(cell)
+			var side := absf(at.x - centre.x)
+			var back := centre.z - at.z
+			# those behind stand further to the side, so that nobody hides behind the egg
+			if back > -0.25 and back < 3.4 and side > 1.45 + back * 0.12 and side < 3.1 + back * 0.35:
+				free.append(at)
+	free.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_to(centre) < b.distance_to(centre))
+	var out: Array[Vector3] = []
+	for gap: float in [1.05, 0.8]:
+		for at in free:
+			if out.size() < count and out.all(func(other: Vector3) -> bool: return other.distance_to(at) > gap):
+				out.append(at)
+	return out
+
+
 func random_place(land: int) -> Vector3:
 	return _to_world(_land[land].pick_random())
 

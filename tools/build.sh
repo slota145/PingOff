@@ -66,7 +66,7 @@ done
 
 build="$(git -C "$project" rev-list --count HEAD)"
 commit="$(git -C "$project" rev-parse --short HEAD)"
-game_version="$(grep -m1 '^config/version=' "$project/project.godot" | cut -d'"' -f2)"
+game_version="$(grep -m1 '^## ' "$project/docs/CHANGELOG.md" | cut -d' ' -f2)"  # as Game.version()
 base="$(grep -m1 '^const BASE_LEVEL' "$project/scripts/core/updater.gd" | grep -o '[0-9]\+')"
 printf '{"build": %d, "commit": "%s"}\n' "$build" "$commit" > "$project/build_info.json"
 

@@ -19,6 +19,7 @@ func run() -> void:
 	check(presets.get_value("preset.0", "platform") == "Android", "Android preset")
 	for file: String in ["build_info.json", game.CHANGELOG_PATH.trim_prefix("res://")]:
 		check(str(presets.get_value("preset.0", "include_filter")).contains(file), "export packs %s" % file)
+	check(RegEx.create_from_string("^\\d+\\.\\d+\\.\\d+$").search(game.version()) != null, "the version comes from the changelog (%s)" % game.version())
 	check(presets.get_value("preset.0.options", "version/name") == str(ProjectSettings.get_setting("application/config/version")),
 		"Android version name matches the project version")
 	check(presets.get_value("preset.0.options", "permissions/internet") == true, "Android may use the internet")

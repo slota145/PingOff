@@ -143,9 +143,18 @@ if __name__ == "__main__":
         icon = cut(box, 200, 0.18, 4)
         save("tool_" + tool, icon)
         save("wish_" + tool, wish(icon))
+    save("button_egg", cut((1558, 672, 1944, 1080), 360))
     save("coin", cut((61, 56, 241, 243), 128, 0.46, 2))
     save("coin_bar", empty((61, 57, 527, 243), (252, 102, 470, 188), 460, 0.40))
     plain = empty((1775, 53, 1941, 234), (1803, 96, 1909, 192), 180)
     save("button_back", symbol(plain, lines([[(70, 56), (32, 56)], [(47, 42), (31, 56), (47, 70)]], [False, False])))
     save("button_home", symbol(plain, lines([[(50, 38), (72, 56), (66, 56), (66, 72), (34, 72), (34, 56), (28, 56)]], [True], True)))
+    face = cv2.imread(os.path.join(OUT, "penguin_kaniek.png"), cv2.IMREAD_UNCHANGED)  # from tools/portraits.gd
+    face = cv2.resize(face, None, fx=0.52, fy=0.52, interpolation=cv2.INTER_AREA)
+    album = plain.astype(float)
+    y, x = 48, (album.shape[1] - face.shape[1]) // 2
+    a = face[..., 3:] / 255
+    part = album[y:y + face.shape[0], x:x + face.shape[1]]
+    part[..., :3] = part[..., :3] * (1 - a) + face[..., :3] * a
+    save("button_album", album.astype(np.uint8))
     app_icon()

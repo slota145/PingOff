@@ -4,6 +4,8 @@ extends CanvasLayer
 
 signal tool_chosen(tool: String)
 signal back_pressed
+signal egg_pressed
+signal herd_changed
 
 const TOOLS: Array[String] = ["hand", "sponge", "brush", "fish"]
 const ART := "res://assets/ui/%s.png"
@@ -20,6 +22,14 @@ var _love: Label
 var _progress: ProgressBar
 var _cursor: TextureRect
 var _window: Screen
+var _row: HBoxContainer
+var _gear: TextureButton
+var _egg: TextureButton
+var _price: PanelContainer
+var _album: TextureButton
+var _card: Control
+var _flash: ColorRect
+var _time := 0.0
 
 
 func _ready() -> void:
@@ -55,6 +65,17 @@ func _ready() -> void:
 	gear.position = Vector2(-104, 0)
 	gear.pressed.connect(_open_options)
 	area.add_child(gear)
+	_gear = gear
+	_album = _button("button_album", 104)
+	_album.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+	_album.position = Vector2(0, 40)
+	_album.pressed.connect(_open_album)
+	area.add_child(_album)
+	_egg = _button("button_egg", 216)
+	_egg.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_egg.position = Vector2(-216, -250)
+	_egg.pressed.connect(egg_pressed.emit)
+	area.add_child(_egg)
 	_back = _button("button_home", 104)
 	_back.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
 	_back.position = Vector2(0, -90)
@@ -68,6 +89,7 @@ func _ready() -> void:
 	row.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	area.add_child(row)
+	_row = row
 	for tool in TOOLS:
 		var button := _button("button_" + tool, 128)
 		button.pressed.connect(tool_chosen.emit.bind(tool))
@@ -121,7 +143,61 @@ func _ready() -> void:
 	_cursor.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_cursor.hide()
 	_root.add_child(_cursor)
+	_flash = ColorRect.new()
+	_flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flash.color = Color(1, 1, 1, 0)
+	_root.add_child(_flash)
+	_root.move_child(_flash, 0)
+	Save.coins_changed.connect(func(_all: int) -> void: _refresh_coins())
 	_refresh_coins()
+
+
+## The egg calls when the player can afford it.
+func _process(delta: float) -> void:
+	_time += delta
+	if _egg.visible and not _egg.button_pressed:
+		var ready := Save.coins >= Save.egg_price()
+		_egg.rotation = sin(_time * 14.0) * 0.07 * maxf(0.0, sin(_time * 1.6) - 0.55) * 2.0 if ready else 0.0
+		_egg.modulate = Color.WHITE if ready else Color(0.86, 0.90, 0.95)
+
+
+## What the egg costs: a coin and a number, or a present.
+func _refresh_price() -> void:
+	if _price:
+		_price.queue_free()
+	_price = PanelContainer.new()
+	_price.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var tag := (_name_box.get_theme_stylebox("panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
+	for side: Side in [SIDE_LEFT, SIDE_RIGHT]:
+		tag.set_content_margin(side, 16.0)
+	for side: Side in [SIDE_TOP, SIDE_BOTTOM]:
+		tag.set_content_margin(side, 2.0)
+	_price.add_theme_stylebox_override("panel", tag)
+	var line := HBoxContainer.new()
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_price.add_child(line)
+	var free := Save.egg_price() == 0
+	line.add_child(_picture(load("res://assets/icons/gift.svg") if free else load(ART % "coin"), 44))
+	if not free:
+		var number := Label.new()
+		number.text = str(Save.egg_price())
+		number.add_theme_font_override("font", load("res://ui/fonts/baloo2_800.ttf"))
+		number.add_theme_font_size_override("font_size", 38)
+		line.add_child(number)
+	_egg.add_child(_price)
+	_price.reset_size()
+	_price.position = Vector2((_egg.size.x - _price.size.x) / 2.0, _egg.size.y - _price.size.y * 0.86)
+
+
+static func _picture(texture: Texture2D, size: float) -> TextureRect:
+	var picture := TextureRect.new()
+	picture.texture = texture
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	picture.custom_minimum_size = Vector2(size, size)
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return picture
 
 
 func _button(art: String, width: float) -> TextureButton:
@@ -149,6 +225,9 @@ static func _outlined(label: Label, size: int) -> void:
 ## The close-up of a penguin (its name and hearts), or the whole enclosure for null.
 func set_care(who: Resident) -> void:
 	_name_box.visible = who != null
+	_egg.visible = who == null
+	_album.visible = who == null
+	_refresh_price()
 	_back.texture_normal = load(ART % ("button_back" if who else "button_home"))
 	if who:
 		_name.text = "NAME_" + who.species.to_upper()
@@ -183,11 +262,92 @@ func hide_tool() -> void:
 	_cursor.hide()
 
 
+## During the egg show there is nothing on the screen but the show.
+func set_show(on: bool) -> void:
+	for part: Control in [_row, _gear, _back, _egg, _album]:
+		part.visible = not on
+	if not on:
+		hide_tool()
+		_refresh_price()
+		if is_instance_valid(_card):
+			_card.queue_free()
+
+
+## Too few coins for an egg: the counter shakes its head.
+func too_poor() -> void:
+	Sounds.play(self, "quack_2", -8.0, 0.8)
+	var shake := create_tween()
+	for angle: float in [0.07, -0.07, 0.05, -0.05, 0.0]:
+		shake.tween_property(_coin_bar, "rotation", angle, 0.08)
+
+
+func flash(color: Color, time := 0.5) -> void:
+	_flash.color = color
+	create_tween().tween_property(_flash, "color:a", 0.0, time)
+
+
+## The card of the penguin from the egg: stars, name and one big button.
+func show_card(species: String, rarity: int, fresh: bool, done: Callable) -> void:
+	_card = Control.new()
+	_card.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_card)
+	var top := VBoxContainer.new()
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top.add_theme_constant_override("separation", -14)
+	top.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	top.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	top.position.y = 14
+	_card.add_child(top)
+	var stars := HBoxContainer.new()
+	stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stars.alignment = BoxContainer.ALIGNMENT_CENTER
+	top.add_child(stars)
+	for i in rarity + 1:
+		var star := _picture(load("res://assets/icons/star.svg"), 64)
+		star.pivot_offset = Vector2(32, 32)
+		star.scale = Vector2.ZERO
+		stars.add_child(star)
+		var pop := create_tween()
+		pop.tween_property(star, "scale", Vector2.ONE, 0.35).set_delay(0.2 + i * 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		pop.parallel().tween_callback(func() -> void: Sounds.play(self, "coin", -10.0, 1.0 + 0.12 * i)).set_delay(0.2 + i * 0.22)
+	var title := Label.new()
+	title.text = "NAME_" + species.to_upper()
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_outlined(title, 92)
+	title.add_theme_constant_override("outline_size", 26)
+	title.add_theme_color_override("font_color", Catalog.COLORS[rarity].lerp(Color.WHITE, 0.35))
+	top.add_child(title)
+	if fresh:
+		var sticker := Label.new()
+		sticker.text = "EGG_NEW"
+		_outlined(sticker, 54)
+		sticker.add_theme_color_override("font_color", Color("#ffe14d"))
+		sticker.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		sticker.position += Vector2(210, -110)
+		sticker.rotation = 0.2
+		_card.add_child(sticker)
+	var button := Button.new()
+	button.text = "EGG_HURRAY"
+	button.add_theme_font_size_override("font_size", 46)
+	button.theme_type_variation = "BigButton"
+	button.custom_minimum_size = Vector2(300, 104)
+	button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	button.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	button.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	button.offset_bottom = -24
+	button.pressed.connect(done)
+	_card.add_child(button)
+
+
 ## Coins jump out and fly into the counter one by one; the number grows as they arrive.
 func coins_from(at: Vector2, count: int) -> void:
 	_coming += count
+	_refresh_coins()
+	var pieces := mini(count, 30)  # a treasure: every coin stands for a few
 	var goal := _coin_bar.global_position + Vector2(56, 58)
-	for i in count:
+	for i in pieces:
+		var worth := count * (i + 1) / pieces - count * i / pieces
 		var coin := TextureRect.new()
 		coin.texture = load(ART % "coin")
 		coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -204,7 +364,7 @@ func coins_from(at: Vector2, count: int) -> void:
 		fly.tween_property(coin, "position", goal - coin.size / 2.0, 0.45).set_delay(i * 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		fly.tween_callback(func() -> void:
 			coin.queue_free()
-			_coming -= 1
+			_coming -= worth
 			_refresh_coins()
 			Sounds.play(self, "coin", -10.0, 1.0 + 0.04 * i)
 			_coin_bar.scale = Vector2(1.10, 1.10)
@@ -220,7 +380,14 @@ func _open_options() -> void:
 	_root.add_child(_window)
 
 
-## Closes the settings if they are open.
+func _open_album() -> void:
+	var album := Album.new()
+	album.changed.connect(herd_changed.emit)
+	_window = album
+	_root.add_child(_window)
+
+
+## Closes the settings or the album if they are open.
 func close_window() -> bool:
 	if not is_instance_valid(_window) or _window.is_queued_for_deletion():
 		return false

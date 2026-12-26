@@ -82,6 +82,17 @@ Do tego wibracje telefonu i dźwięki.
 
 Własne jajka i własny styl: bez grafik i dźwięków z innych gier.
 
+### Jak to działa teraz (wersja 0.3.0)
+
+Liczby są w `scripts/core/catalog.gd` i łatwo je zmienić.
+
+- Jajko kosztuje 50 monet, pierwsze jest za darmo i daje co najmniej rzadkiego pingwina.
+- Szanse: zwykły 52%, rzadki 28%, epicki 13%, legendarny 5%, WYPINGWINISTY 2%.
+- Pech się kończy: rzadki lub lepszy najpóźniej w 4. jajku z rzędu, epicki w 10., legendarny w 30.
+  Kto ma oba legendarne, zamiast kolejnego dostaje Króla. Cały album da się zebrać w najwyżej 90 jajkach.
+- Powtórka: znajomy pingwin schował się w jajku i oddaje skarb (25–500 monet, im rzadszy, tym więcej).
+- W zatoce mieści się 8 pingwinów, reszta śpi w igloo. Zamienia się je w albumie.
+
 ## Minigierki
 
 1. **Zjazd na brzuchu:** przechylasz telefon lub przesuwasz palcem, zbierasz monety, omijasz bałwany. Robimy ją pierwszą.

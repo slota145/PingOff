@@ -1,5 +1,12 @@
 # Co nowego
 
+## 0.3.0 – Jajka!
+
+- **Jajka!** Stuknij trzy razy i zobacz, kto się wykluje. Pierwsze jajko jest w prezencie.
+- **10 nowych pingwinów:** jest pirat, astronauta, a nawet Król!
+- Jajko może zmieniać kolor. Im rzadszy pingwin, tym większe widowisko.
+- **Album** pokazuje, kogo już masz i kto jeszcze czeka w jajku.
+
 ## 0.2.0 – Lodowa zatoka
 
 - **Zagroda!** Pingwiny zjeżdżają, pływają, śpią, tańczą i podkradają sobie ryby.
