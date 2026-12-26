@@ -158,7 +158,7 @@ Reszta to propozycje. Kolejność, ceny i położenie są w `scripts/core/catalo
   18. szkielet dinozaura, 19. rakieta, 20. pałac Króla.
 - W każdym miejscu pingwiny robią coś, czego nie robią nigdzie indziej. Same się tam wybierają przez mosty, a stuknięcie
   w miejsce od razu kogoś woła.
-- Ceny rosną od 800 do 3000 monet, wszystkie razem to około 34 tysiące. Co drugie miejsce daje też dom kolejnemu pingwinowi.
+- Ceny rosną od 800 do 3000 monet, wszystkie razem to około 31 tysięcy. Co drugie miejsce daje też dom kolejnemu pingwinowi.
 - Przycisk z mapą: stuknięcie w obrazek przenosi w wybrane miejsce, a ramka pokazuje, co będzie następne i za ile.
 - Miejsca poza ekranem nie są rysowane, a dalekie pingwiny odpoczywają, żeby telefon dał radę.
 
