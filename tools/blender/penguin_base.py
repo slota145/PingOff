@@ -2,14 +2,14 @@
 that paint it and dress it. Every penguin has the same moving parts under the same names, so scripts/world/penguin.gd moves
 all of them: Body, Head, EyeL/R, HappyL/R, Jaw, WingL/R, FootL/R. Things that dangle (scarf ends, a pompom, a cape) can be
 extra parts called Sway<Something> (see Penguin.sway): the game swings them round their origin. More such parts: Spin...
-(a propeller), Flame... (flickers) and Hold... (a thing in a wing, stays upright), see Penguin.spin, flame and hold.
+(a propeller), Flame... (flickers), Flap... (a hinge) and Hold... (a thing in a wing, stays upright), see Penguin.spin, flame, flap and hold.
 Blender axes: Z up, the penguin looks towards -Y (+Z in Godot), its left wing is at +X. Units: metres.
 """
 import math
 
 import bpy
 import numpy as np
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 from shapes import blob, egg_normal, egg_point, export, join, lathe, material, painted, parent, reset, rgb, sheet
 
@@ -188,6 +188,14 @@ class Penguin:
         penguin swims or slides."""
         thing = self._loose("Hold" + name, "Wing" + tag, at, objects)
         thing.rotation_euler = self.parts["Wing" + tag].rotation_euler.to_matrix().inverted().to_euler()
+        return thing
+
+    def flap(self, name, part, pivot, axis, objects):
+        """A hinge: turns round the given axis (wings on a back, a visor) by the channel "flame", in radians. "Flap" + "Wing..." also beats a little by itself."""
+        thing = self._loose("Flap" + name, part, pivot, objects)
+        turn = Vector((0, 0, 1)).rotation_difference(Vector(axis)).to_matrix().to_4x4()
+        thing.data.transform(turn.inverted())
+        thing.rotation_euler = turn.to_euler()
         return thing
 
     def _loose(self, name, part, pivot, objects):
