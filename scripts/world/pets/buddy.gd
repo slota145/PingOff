@@ -1,6 +1,6 @@
 class_name Buddy
 extends Pet
-## What the animals of the snow (crab, seal, bear, fox) have in common: parts that glide from pose to pose, blinking eyes, a mind of
+## What the animals of the snow (crab, seal, bear, fox, hare...) have in common: parts that glide from pose to pose, blinking eyes, a mind of
 ## its own (whim), an eye for penguins, and quiet places at the edge of the bay. Every animal draws its poses in pose().
 
 
@@ -39,6 +39,8 @@ class Limb:
 
 
 const SNOW := Color("#f6fbff")
+## With more animals than this on the snow, the others doze at the edges by turns.
+const AWAKE := 7
 
 ## What it does now and for how many seconds already; afterwards comes a new idea.
 var doing := "idle"
@@ -73,6 +75,18 @@ var _crowded := 0.0
 var _again := false
 var _after := 0.0
 var _mound: MeshInstance3D
+## Its turn to doze, because so many others are up.
+var _dozing := false
+var _aside := Vector3.ZERO
+var _look_aside := randi() % 4
+# the present flight
+var _sky: Curve3D
+var _flown := 0.0
+var _wind := 0.0
+var _wind_most := 2.0
+var _alarmed := false
+## Leaning into a turn in the air.
+var bank := 0.0
 
 
 func setup() -> void:
@@ -82,6 +96,9 @@ func setup() -> void:
 		_eye.append(model.find_child("Eye" + side))
 		_shut.append(model.find_child("Shut" + side))
 		_eye_rest.append(_eye[-1].transform)
+		for mesh: Node3D in [_eye[-1], _shut[-1]]:  # nobody sees the shadow of an eye
+			if mesh is GeometryInstance3D:
+				(mesh as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parts()
 	var land := randi() % enclosure.map.banks.size()
 	position = nook(land)
@@ -119,6 +136,16 @@ func trick() -> void:
 	pass
 
 
+## How it spends the time when there are too many up on the snow.
+func doze() -> void:
+	rest_somewhere("rest", 28.0)
+
+
+## High over the snow: nobody is in its way there, and it is in nobody's way (birds and things that float).
+func aloft() -> bool:
+	return false
+
+
 ## Leaves what it was doing: things used for it disappear.
 func leave(_what: String) -> void:
 	pass
@@ -139,6 +166,7 @@ func begin(what: String, seconds: float) -> void:
 	lasts = seconds
 	eyes = "open"
 	quick = 14.0
+	swimmer = aloft()
 	if _mound:
 		_mound.hide()
 
@@ -168,7 +196,7 @@ func _process(delta: float) -> void:
 	super(delta)
 	if leaping():
 		clock += delta
-	if unseen or not visible:
+	if unseen or not visible or not _on_screen():
 		return
 	for one in limbs:
 		one.forget()
@@ -178,8 +206,20 @@ func _process(delta: float) -> void:
 	_show(1.0 - exp(-quick * delta))
 
 
+## The camera sees it, or nearly.
+func _on_screen() -> bool:
+	var camera := enclosure.camera
+	var at := camera.global_transform.affine_inverse() * global_position
+	var half := camera.get_viewport().get_visible_rect().size
+	var high := tan(deg_to_rad(camera.fov) / 2.0) * -at.z
+	return at.z < 1.0 and absf(at.y) < high + 1.6 and absf(at.x) < high * half.x / maxf(half.y, 1.0) + 1.6
+
+
 func live(delta: float) -> void:
 	clock += delta
+	if doing == "fly":
+		_soar(delta)
+		return
 	if doing == "leap":
 		land()
 	elif going():
@@ -196,7 +236,11 @@ func live(delta: float) -> void:
 		if watching():
 			begin("look", 1.5)
 		elif doing in ["idle", "look", "rest", "sit"]:
-			whim()
+			_dozing = not _dozing and _too_many()
+			if _dozing:
+				doze()
+			else:
+				whim()
 		else:
 			begin("idle", randf_range(0.6, 1.8))
 	_make_room(delta)
@@ -214,6 +258,17 @@ func land() -> void:
 	if _again:
 		_again = false
 		trick()
+
+
+## Enough animals are up and about.
+func _too_many() -> bool:
+	if enclosure.pets.size() <= AWAKE:
+		return false
+	var up := 0
+	for pet in enclosure.pets:
+		if pet != self and pet is Buddy and not (pet as Buddy)._dozing and not (pet as Buddy).aloft():
+			up += 1
+	return up >= AWAKE
 
 
 ## An egg or a care is going on: it stays where it is and watches.
@@ -242,6 +297,8 @@ func nook(land_number: int) -> Vector3:
 			if pet != self:
 				near = minf(near, pet.position.distance_to(at))
 		good += near * 1.4
+		if enclosure.pets.size() > AWAKE:  # the middle is for the penguins
+			good += minf(at.distance_to(Enclosure.CARE_SPOT), 7.0) * 0.14
 		if at.distance_to(Enclosure.CARE_SPOT) < 2.0 or map.banks.any(func(bank: PackedVector3Array) -> bool: return bank[0].distance_to(at) < 0.9) \
 				or (not map.climb.is_empty() and map.climb[0].distance_to(at) < 0.9):
 			good -= 1.2
@@ -253,13 +310,18 @@ func nook(land_number: int) -> Vector3:
 
 ## Penguins do not look where they go: it moves aside.
 func _make_room(delta: float) -> void:
-	var away := Vector3.ZERO
-	for who in enclosure.residents:
-		if not who.away and who.visible:
-			away += _push(who.position, 0.34 + radius * 0.75)
-	for pet in enclosure.pets:
-		if pet != self and not pet.swimmer:
-			away += _push(pet.position, (pet.radius + radius) * 0.75)
+	if swimmer:
+		return
+	_look_aside += 1
+	if _look_aside % (12 if unseen else 4) == 0:  # looking at everybody costs time
+		_aside = Vector3.ZERO
+		for who in enclosure.residents:
+			if not who.away and who.visible:
+				_aside += _push(who.position, 0.34 + radius * 0.75)
+		for pet in enclosure.pets:
+			if pet != self and not pet.swimmer:
+				_aside += _push(pet.position, (pet.radius + radius) * 0.75)
+	var away := _aside
 	var free := enclosure.map.is_free(position) or doing == "swim"
 	if going() and doing != "swim" and away != Vector3.ZERO:
 		var to := position + away.limit_length(1.0) * delta * 0.7
@@ -283,7 +345,83 @@ func _push(other: Vector3, near: float) -> Vector3:
 	return gap / maxf(far, 0.01) * (near - far) / near if far < near else Vector3.ZERO
 
 
+# --- flying ---
+
+## Flies through these points (the first one is here, the last one where it lands) and then does something.
+func soar(points: PackedVector3Array, speed: float, what := "idle", seconds := 2.0) -> void:
+	begin("fly", 60.0)
+	_then = what
+	_then_lasts = seconds
+	swimmer = true
+	_alarmed = enclosure.egg.active
+	_sky = Curve3D.new()
+	_sky.bake_interval = 0.1
+	for i in points.size():
+		var along := (points[mini(i + 1, points.size() - 1)] - points[maxi(i - 1, 0)]) / 6.0
+		_sky.add_point(points[i], -along, along)
+	_flown = 0.0
+	_wind = 0.5
+	_wind_most = speed
+
+
+## Over there in an arc, over the heads of the penguins.
+func fly_to(to: Vector3, speed: float, what := "idle", seconds := 2.0, high := 2.1) -> void:
+	var up := clampf(position.distance_to(to) * 0.8, 0.8, high)
+	soar([position, position.lerp(to, 0.25) + Vector3(0, up * 0.85, 0), position.lerp(to, 0.7) + Vector3(0, up, 0), to + Vector3(0, 0.25, 0), to], speed, what, seconds)
+
+
+## Metres to the end of the flight.
+func left_to_fly() -> float:
+	return _sky.get_baked_length() - _flown
+
+
+func _soar(delta: float) -> void:
+	if enclosure.egg.active and not _alarmed:  # no tricks in front of the egg
+		fly_to(nook(enclosure.map.land_at(position)), _wind_most, "look", 3.0)
+		return
+	_alarmed = enclosure.egg.active
+	var left := left_to_fly()
+	_wind = move_toward(_wind, clampf(left * 1.7, 0.45, _wind_most), delta * (3.0 if left > 1.5 else 8.0))
+	_flown += _wind * delta
+	if left <= _wind * delta:
+		position = _sky.get_point_position(_sky.point_count - 1)
+		bank = 0.0
+		touch_down()
+		return
+	var next := _sky.sample_baked(_flown, true)
+	var way := next - position
+	position = next
+	var level := Vector2(way.x, way.z).length()
+	if level > 0.001 and level > absf(way.y) * 0.25:
+		var turn := angle_difference(rotation.y, atan2(way.x, way.z)) * (1.0 - exp(-7.0 * delta))
+		rotation.y += turn
+		bank = lerpf(bank, clampf(-turn / maxf(delta, 0.001) * 0.32, -0.7, 0.7), 1.0 - exp(-6.0 * delta))
+
+
+## The end of a flight.
+func touch_down() -> void:
+	begin(_then, _then_lasts)
+	if not swimmer:
+		puff(6)
+
+
 # --- penguins ---
+
+## Those strolling or standing near by hop.
+func hop_up(far: float, count := 5) -> void:
+	if watching() or enclosure.building:
+		return
+	for who in enclosure.residents:
+		if count > 0 and who.position.distance_to(position) < far and who.walking() and who.toy == "" and who != enclosure._slide_user \
+				and not is_instance_valid(who.carried) and not who.busy:
+			count -= 1
+			var to := position - who.position
+			who.stop()
+			who.steps.append({"trick": "hop"})
+			who.steps.append({"face": atan2(to.x, to.z)})
+			who.steps.append({"trick": ["hop", "flap"].pick_random()})
+
+
 
 ## Sits by a sleeping one, or walks after somebody for a while. False when nobody fits.
 func visit() -> bool:
@@ -404,6 +542,12 @@ func tumble(turn: Vector3, height: float, shift := Vector3.ZERO) -> void:
 func say(clip: String, volume := -9.0, pitch := 1.0) -> void:
 	if not unseen:
 		Sounds.play(self, clip, volume, pitch * randf_range(0.96, 1.05))
+
+
+## Glittering specks thrown from a point in the space of the animal, in a direction of that space.
+func glitter(at: Vector3, amount: int, color: Color, speed := 1.5, way := Vector3.UP, spread := 60.0, time_ := 0.9, fall := -2.0, size := 0.025) -> void:
+	if not unseen:
+		Puff.burst(enclosure, position + basis * at, amount, spread, speed, color, size, time_, basis * way, fall)
 
 
 func puff(amount: int, at := Vector3.ZERO, speed := 2.0) -> void:
