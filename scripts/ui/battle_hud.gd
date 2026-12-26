@@ -271,7 +271,10 @@ func _open(what: String) -> void:
 		road.taken.connect(func(at: Vector2, coins: int) -> void:
 			if coins > 0:
 				_bar.coins_from(_root, at, coins)
-			_road.refresh())
+			_road.refresh()
+			var bar: RoadBar = _card.find_child("Road", false, false) if is_instance_valid(_card) else null
+			if bar:
+				bar.refresh())
 		_window = road
 	_root.add_child(_window)
 

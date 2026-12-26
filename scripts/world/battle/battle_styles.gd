@@ -12,8 +12,8 @@ extends RefCounted
 ##   heavy (through walls, takes penguins along), gain (gets faster), slow and freeze (seconds)
 
 const ALL: Dictionary[String, Dictionary] = {
-	"ball": {"snow": 8.0, "speed": 4.1, "load": 1.35, "pause": 0.32, "range": 8.8, "aim": "line",
-		"throw": [{"do": "shots", "shot": {"look": "snow", "fly": 13.5, "size": 0.25, "damage": 2.0}}]},
+	"ball": {"snow": 8.0, "speed": 4.1, "load": 1.2, "pause": 0.30, "range": 8.8, "aim": "line",
+		"throw": [{"do": "shots", "shot": {"look": "snow", "fly": 14.0, "size": 0.27, "damage": 2.0}}]},
 	"triple": {"snow": 8.0, "speed": 4.2, "load": 1.25, "pause": 0.34, "range": 7.0, "aim": "fan",
 		"throw": [{"do": "shots", "count": 3, "spread": 0.42, "shot": {"look": "snow", "fly": 12.0, "size": 0.2, "damage": 1.0}}]},
 	"roller": {"snow": 9.0, "speed": 3.8, "load": 1.8, "pause": 0.45, "range": 8.0, "aim": "line",
@@ -32,19 +32,19 @@ const ALL: Dictionary[String, Dictionary] = {
 		"throw": [{"do": "shots", "shot": {"look": "cannonball", "fly": 11.5, "size": 0.36, "damage": 2.0, "push": 7.0, "splash": 1.2}}]},
 	"potion": {"snow": 8.0, "speed": 4.0, "load": 2.25, "pause": 0.45, "range": 7.2, "aim": "spot",
 		"throw": [{"do": "shots", "shot": {"way": "lob", "look": "bottle", "fly": 9.5, "size": 0.32, "damage": 1.5, "splash": 1.2, "slow": 1.0, "leave": {"radius": 1.35, "seconds": 2.0, "damage": 0.3}}}]},
-	"rocket": {"snow": 8.0, "speed": 4.1, "load": 1.6, "pause": 0.42, "range": 9.8, "aim": "line",
+	"rocket": {"snow": 8.0, "speed": 4.1, "load": 1.45, "pause": 0.42, "range": 9.8, "aim": "line",
 		"throw": [{"do": "shots", "shot": {"look": "rocket", "fly": 7.5, "gain": 22.0, "size": 0.3, "damage": 2.25, "splash": 1.35, "push": 3.0}}]},
-	"rainbow": {"snow": 8.0, "speed": 4.2, "load": 1.45, "pause": 0.36, "range": 8.0, "aim": "line",
+	"rainbow": {"snow": 8.0, "speed": 4.2, "load": 1.6, "pause": 0.36, "range": 8.0, "aim": "line",
 		"throw": [{"do": "shots", "shot": {"look": "rainbow", "fly": 12.0, "size": 0.27, "damage": 1.75, "chain": 2}}]},
 	"fish": {"snow": 8.0, "speed": 4.3, "load": 1.3, "pause": 0.36, "range": 8.4, "aim": "line",
 		"throw": [{"do": "shots", "shot": {"look": "icefish", "fly": 10.0, "size": 0.38, "damage": 2.0, "wave": 0.55, "pierce": true}}]},
 	"melon": {"snow": 9.0, "speed": 3.9, "load": 1.4, "pause": 0.42, "range": 7.0, "aim": "line",
 		"throw": [{"do": "shots", "shot": {"look": "melon", "fly": 10.5, "size": 0.36, "damage": 2.0, "split": 5, "pieces": "seed"}}]},
-	"gold": {"snow": 8.0, "speed": 4.0, "load": 1.55, "pause": 0.36, "range": 8.4, "aim": "line",
+	"gold": {"snow": 8.0, "speed": 4.0, "load": 1.4, "pause": 0.36, "range": 8.4, "aim": "line",
 		"throw": [{"do": "shots", "times": 2, "every": 0.13, "shot": {"look": "gold", "fly": 13.0, "size": 0.23, "damage": 1.25}}]},
 	"drone": {"snow": 8.0, "speed": 4.4, "load": 1.6, "pause": 0.36, "range": 8.6, "aim": "line",
 		"throw": [{"do": "shots", "shot": {"look": "cursor", "fly": 8.6, "size": 0.28, "damage": 2.0, "turn": 3.0}}]},
-	"mop": {"snow": 8.0, "speed": 4.1, "load": 1.95, "pause": 0.40, "range": 4.6, "aim": "cone",
+	"mop": {"snow": 8.0, "speed": 4.1, "load": 2.1, "pause": 0.40, "range": 4.6, "aim": "cone",
 		"throw": [{"do": "sweep", "radius": 2.4, "angle": 1.1, "damage": 1.25, "push": 5.0},
 			{"do": "shots", "count": 3, "spread": 0.7, "shot": {"look": "suds", "fly": 10.0, "size": 0.24, "damage": 0.75, "from": 1.2}}]},
 }
@@ -57,7 +57,7 @@ const ALL: Dictionary[String, Dictionary] = {
 ##   heal, shield, fast: friends within radius (snow or seconds), hide: nobody sees it (seconds), magnet: the fish come (radius), zone: a puddle
 const STARS: Dictionary[String, Dictionary] = {
 	"olek": {"need": 9.0, "blocks": [{"do": "rain", "at": 0.35, "times": 16, "every": 0.1, "area": 2.2, "grid": true, "shot": {"look": "pixel", "fly": 9.5, "size": 0.36, "damage": 1.0, "splash": 0.95, "fall": true}}]},
-	"ola": {"need": 11.0, "blocks": [{"do": "dash", "seconds": 2.3, "fly": 6.2, "damage": 1.5, "push": 8.0, "wide": 1.5, "clean": true}, {"do": "heal", "radius": 2.2, "snow": 0.6, "times": 5, "every": 0.5}]},
+	"ola": {"need": 12.0, "blocks": [{"do": "dash", "seconds": 2.1, "fly": 6.0, "damage": 1.5, "push": 8.0, "wide": 1.5, "clean": true}, {"do": "heal", "radius": 2.2, "snow": 0.6, "times": 5, "every": 0.5}]},
 
 	"kaniek": {"need": 9.0, "blocks": [{"do": "shots", "times": 11, "every": 0.115, "wobble": 0.13, "shot": {"look": "heart", "fly": 14.5, "size": 0.26, "damage": 1.0}}, {"do": "heal", "radius": 4.0, "snow": 2.0}]},
 	"gentoo": {"need": 9.0, "blocks": [{"do": "shots", "times": 3, "every": 0.32, "count": 6, "beside": 3.4, "shot": {"look": "snow", "fly": 9.5, "size": 0.26, "damage": 1.5}}]},

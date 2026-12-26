@@ -543,7 +543,7 @@ func _ride_shot(out: String, shot: String, frames: int) -> void:
 	print("saved %s" % shot)
 
 
-## The snowball battle: choosing, a round played by the computer, the star shows, the card. "battle_king": this penguin only; "battle_lobby": only choosing.
+## The snowball battle: choosing, a round played by the computer, the star shows, the card. "battle_king": this penguin only; "battle_lobby": only choosing, "battle_arena2": the second arena.
 func _battle(out: String, game: Node, what: String) -> void:
 	seed(5)
 	var save: Node = root.get_node("Save")
@@ -573,10 +573,11 @@ func _battle(out: String, game: Node, what: String) -> void:
 		scene.hud.close_window()
 		if what == "lobby":
 			return
-	var species := what if what != "" else "olek"
+	var arena := int(what.trim_prefix("arena")) if what.begins_with("arena") else 1
+	var species := what if what != "" and not what.begins_with("arena") else "ola" if arena > 1 else "olek"
 	scene.choose(species)
 	await process_frame
-	scene.start(7, 1)
+	scene.start(7, arena)
 	if what == "":
 		await _ride_shot(out, "11_battle_start", 56)
 	else:
@@ -594,7 +595,11 @@ func _battle(out: String, game: Node, what: String) -> void:
 		if i in [90, 240, 420] and what == "":
 			number += 1
 			await _ride_shot(out, "11_battle_play_%d" % number, 0)
-		if i == 150:
+		if arena > 1 and i in [100, 400]:
+			await _ride_shot(out, "11_battle_%s_%d" % [what, i], 0)
+			if i == 400:
+				return
+		if i == 150 and arena == 1:
 			me.star = 1.0
 			me.snowman = 0.0
 			scene.battle.use_star(me, scene.battle.easy_aim(me, true), 4.0)
