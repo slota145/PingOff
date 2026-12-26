@@ -33,8 +33,6 @@ func run() -> void:
 	await create_timer(2.5).timeout
 	check(not bay.kaniek.busy, "tricks end")
 
-	menu.get_node("%Play").pressed.emit()
-	check(menu.get_node("%Bubble").visible, "Play: Kaniek answers")
 	for button: String in ["%Options", "%Changelog"]:
 		menu.get_node(button).pressed.emit()
 		await wait_frames(2)
@@ -58,3 +56,7 @@ func run() -> void:
 	game.set_volume(1.0)
 	game.load_settings()
 	check(is_equal_approx(game.volume(), 0.35), "settings survive a restart")
+
+	menu.get_node("%Play").pressed.emit()
+	await wait_frames(4)
+	check(current_scene.scene_file_path == game.ENCLOSURE, "Play opens the enclosure")

@@ -1,0 +1,34 @@
+"""Turns WAV files from PixelLab (sound effects named wyp_* in the author's library) into game sounds: cuts silence,
+evens out loudness, writes assets/sounds/<name>.ogg. Usage: python3 tools/sounds/convert.py <folder with wav files>"""
+import os
+import subprocess
+import sys
+import wave
+
+import numpy as np
+
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/sounds")
+LOOPS = {"bay": 1.5, "scrub": 0.2, "brush": 0.2}  # seconds of cross-fade: these play round and round
+QUIET = {"bay": 0.05, "click": 0.10, "coin": 0.12}
+
+for name in sorted(os.listdir(sys.argv[1])):
+    key = os.path.splitext(name)[0]
+    with wave.open(os.path.join(sys.argv[1], name)) as f:
+        rate = f.getframerate()
+        sound = np.frombuffer(f.readframes(f.getnframes()), np.int16).reshape(-1, f.getnchannels()).mean(axis=1) / 32768
+    loud = np.flatnonzero(np.abs(sound) > 0.04 * np.abs(sound).max())
+    sound = sound[max(0, loud[0] - rate // 200):loud[-1] + rate // 20]
+    if key in LOOPS:
+        n = int(LOOPS[key] * rate)
+        t = np.linspace(0, 1, n)
+        sound = np.concatenate([sound[-n:] * np.sqrt(1 - t) + sound[:n] * np.sqrt(t), sound[n:-n]])
+    else:
+        n = min(len(sound) // 4, rate // 20)
+        sound[-n:] *= np.linspace(1, 0, n)
+    windows = [np.sqrt((sound[i:i + rate // 20] ** 2).mean()) for i in range(0, len(sound), rate // 20)]
+    sound = sound * QUIET.get(key, 0.2) / max(np.percentile(windows, 90), 1e-4)
+    sound = np.tanh(sound * 1.1) / 1.1  # soft limit for the peaks
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "f32le", "-ar", str(rate), "-ac", "1", "-i", "-", "-map_metadata", "-1",
+                    "-fflags", "+bitexact", "-c:a", "libvorbis", "-q:a", "4", os.path.join(OUT, key + ".ogg")],
+                   input=sound.astype(np.float32).tobytes(), check=True)
+    print("%s %.2f s" % (key, len(sound) / rate))

@@ -17,7 +17,7 @@ func _ready() -> void:
 	Game.quality_changed.connect(_on_quality_changed)
 	_on_quality_changed()
 	for penguin in penguins():
-		penguin.tapped.connect(_hearts.bind(penguin))
+		penguin.tapped.connect(hearts.bind(self, penguin, 5))
 
 
 func _process(delta: float) -> void:
@@ -43,15 +43,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		nearest.poke()
 
 
-func _hearts(penguin: Penguin) -> void:
-	for i in 5:
+## Little hearts over a penguin.
+static func hearts(parent: Node3D, penguin: Penguin, count: int) -> void:
+	for i in count:
 		var heart := Sprite3D.new()
 		heart.texture = HEART
 		heart.pixel_size = 0.0022
 		heart.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		heart.position = penguin.position + Vector3(randf_range(-0.35, 0.35), penguin.touch_height * 1.9, 0.3)
-		add_child(heart)
-		var tween := create_tween()
+		parent.add_child(heart)
+		var tween := heart.create_tween()
 		tween.tween_property(heart, "position", heart.position + Vector3(randf_range(-0.4, 0.4), randf_range(0.6, 1.1), 0), 1.1) \
 			.set_delay(i * 0.07).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 		tween.parallel().tween_property(heart, "modulate:a", 0.0, 0.5).set_delay(0.6 + i * 0.07)

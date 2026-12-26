@@ -4,6 +4,7 @@ extends Node
 signal quality_changed
 
 const MAIN_MENU := "res://scenes/main_menu.tscn"
+const ENCLOSURE := "res://scenes/enclosure.tscn"
 const OPTIONS := "res://scenes/options.tscn"
 const INFO := "res://scenes/info_screen.tscn"
 

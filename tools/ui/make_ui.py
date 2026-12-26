@@ -1,0 +1,151 @@
+"""Cuts the buttons and tool icons out of the author's mockup (docs/references/ui_game.jpg) into assets/ui/,
+and makes the app icon from docs/references/icon.jpg. Needs Pillow, numpy, opencv-python-headless.
+Usage: python3 tools/ui/make_ui.py"""
+import os
+
+import cv2
+import numpy as np
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
+SRC = cv2.imread(os.path.join(ROOT, "docs/references/ui_game.jpg"))
+CROP = (0, 0, 1, 1)  # the crop of the last cut
+K = SRC.shape[1] / 2000.0  # boxes below are measured on a picture 2000 px wide
+OUT = os.path.join(ROOT, "assets/ui")
+os.makedirs(OUT, exist_ok=True)
+
+
+def cut(box, width, inner=0.32, pad=14):
+    """The object inside the box (x0, y0, x1, y1) with everything around it transparent."""
+    x0, y0, x1, y1 = (int(v * K) for v in box)
+    p = int(pad * K)
+    part = SRC[y0 - p:y1 + p, x0 - p:x1 + p].copy()
+    h, w = part.shape[:2]
+    mask = np.full((h, w), cv2.GC_PR_FGD, np.uint8)
+    mask[:p, :] = mask[-p:, :] = cv2.GC_BGD
+    mask[:, :p] = mask[:, -p:] = cv2.GC_BGD
+    cv2.ellipse(mask, (w // 2, h // 2), (int(w * inner), int(h * inner)), 0, 0, 360, cv2.GC_FGD, -1)
+    cv2.grabCut(part, mask, None, np.zeros((1, 65)), np.zeros((1, 65)), 6, cv2.GC_INIT_WITH_MASK)
+    solid = np.isin(mask, (cv2.GC_FGD, cv2.GC_PR_FGD)).astype(np.uint8)
+    return finish(part, solid, width)
+
+
+def finish(part, solid, width):
+    # one piece, no holes, smooth edge
+    contours, _ = cv2.findContours(solid, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    big = max(contours, key=cv2.contourArea)
+    alpha = np.zeros_like(solid)
+    cv2.drawContours(alpha, [big], -1, 255, -1)
+    alpha = cv2.morphologyEx(alpha, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (15, 15)))
+    alpha = cv2.GaussianBlur(cv2.erode(alpha, np.ones((3, 3))), (0, 0), 1.6)
+    global CROP
+    CROP = x, y, w, h = cv2.boundingRect((alpha > 8).astype(np.uint8))
+    rgba = np.dstack([part, alpha])[y:y + h, x:x + w]
+    return cv2.resize(rgba, (width, round(h * width / w)), interpolation=cv2.INTER_AREA)
+
+
+def save(name, image):
+    cv2.imwrite(os.path.join(OUT, name + ".png"), image)
+    print("ui %s %dx%d" % (name, image.shape[1], image.shape[0]))
+
+
+def blank(box):
+    """Paints over an icon or number in the mockup: every row runs from the colour left of it to the one right of it."""
+    x0, y0, x1, y1 = (int(v * K) for v in box)
+    t = np.linspace(0, 1, x1 - x0)[None, :, None]
+    left, right = (cv2.GaussianBlur(SRC[y0:y1, x:x + 6].mean(axis=1), (1, 0), sigmaX=0.1, sigmaY=10)[:, None, :] for x in (x0 - 6, x1))
+    fill = left * (1 - t) + right * t
+    soft = np.zeros((y1 - y0, x1 - x0), np.float32)
+    soft[8:-8, 8:-8] = 1
+    soft = cv2.GaussianBlur(soft, (0, 0), 4)[..., None]
+    SRC[y0:y1, x0:x1] = SRC[y0:y1, x0:x1] * (1 - soft) + fill * soft
+
+
+def empty(box, hole, width, inner=0.32):
+    """An element with its middle painted over; the outline still comes from the untouched picture."""
+    whole = cut(box, width, inner)
+    blank(hole)
+    x0, y0, x1, y1 = (int(v * K) for v in box)
+    p = int(14 * K)
+    area = SRC[y0 - p:y1 + p, x0 - p:x1 + p]
+    # the same crop as in finish(): found by the position of the untouched cut
+    small = cv2.resize(area, None, fx=whole.shape[1] / CROP[2], fy=whole.shape[0] / CROP[3], interpolation=cv2.INTER_AREA)
+    ox, oy = round(CROP[0] * whole.shape[1] / CROP[2]), round(CROP[1] * whole.shape[0] / CROP[3])
+    whole[..., :3] = small[oy:oy + whole.shape[0], ox:ox + whole.shape[1]]
+    return whole
+
+
+def symbol(button, draw):
+    """Puts a white symbol with a navy outline on an empty button; draw(canvas, thickness, colour) uses a 100x100 grid."""
+    size = 4
+    h, w = button.shape[:2]
+    layer = np.zeros((h * size, w * size, 4), np.uint8)
+    draw(layer, 26, (107, 72, 38, 255))
+    draw(layer, 11, (255, 255, 255, 255))
+    layer = cv2.resize(layer, (w, h), interpolation=cv2.INTER_AREA).astype(float)
+    a = layer[..., 3:] / 255
+    out = button.astype(float)
+    out[..., :3] = out[..., :3] * (1 - a) + layer[..., :3] / np.maximum(a, 1e-3) * a
+    return out.astype(np.uint8)
+
+
+def lines(points, closed, fill=False):
+    def draw(layer, thickness, colour):
+        h, w = layer.shape[:2]
+        for pts, close in zip(points, closed):
+            p = np.array([(x / 100 * w, y / 100 * h) for x, y in pts], np.int32)
+            if fill:
+                cv2.fillPoly(layer, [p], colour)
+            cv2.polylines(layer, [p], close, colour, int(thickness * w / 720 * 2.2), cv2.LINE_AA)
+    return draw
+
+
+def wish(icon):
+    """A white thought bubble with a tool inside."""
+    big = np.zeros((1024, 1024, 4), np.uint8)
+    for grow, colour in ((26, (107, 72, 38, 255)), (0, (255, 255, 255, 255))):
+        cv2.circle(big, (512, 440), 380 + grow, colour, -1, cv2.LINE_AA)
+        cv2.fillPoly(big, [np.array([(400 - grow, 780), (624 + grow, 780), (512, 930 + grow * 2)], np.int32)], colour, cv2.LINE_AA)
+    cv2.circle(big, (512, 440), 380, (255, 255, 255, 255), -1, cv2.LINE_AA)
+    out = cv2.resize(big, (256, 256), interpolation=cv2.INTER_AREA).astype(float)
+    k = 128 / max(icon.shape[:2])
+    small = cv2.resize(icon, None, fx=k, fy=k, interpolation=cv2.INTER_AREA).astype(float)
+    h, w = small.shape[:2]
+    y, x = 110 - h // 2, 128 - w // 2
+    a = small[..., 3:] / 255
+    out[y:y + h, x:x + w, :3] = out[y:y + h, x:x + w, :3] * (1 - a) + small[..., :3] * a
+    return out.astype(np.uint8)
+
+
+def app_icon():
+    art = cv2.imread(os.path.join(ROOT, "docs/references/icon.jpg"))
+    assets = os.path.join(ROOT, "assets")
+    cv2.imwrite(os.path.join(assets, "icon.png"), cv2.resize(art[60:1988, 60:1988], (512, 512), interpolation=cv2.INTER_AREA))
+    # Android cuts the picture to a circle or a square with round corners: only the middle 2/3 is sure to stay
+    size, inner = 432, 336
+    small = cv2.resize(art, (inner, inner), interpolation=cv2.INTER_AREA)
+    o = (size - inner) // 2
+    full = cv2.copyMakeBorder(small, o, o, o, o, cv2.BORDER_REPLICATE)
+    back = cv2.GaussianBlur(full, (0, 0), 30)
+    alpha = np.zeros((size, size), np.uint8)
+    alpha[o + 8:-o - 8, o + 8:-o - 8] = 255
+    alpha = cv2.GaussianBlur(alpha, (0, 0), 4)
+    cv2.imwrite(os.path.join(assets, "icon_front.png"), np.dstack([full, alpha]))
+    cv2.imwrite(os.path.join(assets, "icon_back.png"), back)
+
+
+if __name__ == "__main__":
+    TOOLS = {"hand": (527, 850, 738, 1075), "sponge": (772, 850, 984, 1075), "brush": (1017, 850, 1229, 1075), "fish": (1261, 850, 1473, 1075)}
+    for tool, box in TOOLS.items():
+        save("button_" + tool, cut(box, 220))
+    save("button_gear", cut((1775, 53, 1941, 234), 180))
+    ICONS = {"hand": (583, 906, 687, 1016), "sponge": (820, 910, 946, 1014), "brush": (1062, 904, 1184, 1018), "fish": (1306, 902, 1428, 1016)}
+    for tool, box in ICONS.items():
+        icon = cut(box, 200, 0.18, 4)
+        save("tool_" + tool, icon)
+        save("wish_" + tool, wish(icon))
+    save("coin", cut((61, 56, 241, 243), 128, 0.46, 2))
+    save("coin_bar", empty((61, 57, 527, 243), (252, 102, 470, 188), 460, 0.40))
+    plain = empty((1775, 53, 1941, 234), (1803, 96, 1909, 192), 180)
+    save("button_back", symbol(plain, lines([[(70, 56), (32, 56)], [(47, 42), (31, 56), (47, 70)]], [False, False])))
+    save("button_home", symbol(plain, lines([[(50, 38), (72, 56), (66, 56), (66, 72), (34, 72), (34, 56), (28, 56)]], [True], True)))
+    app_icon()

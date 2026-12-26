@@ -8,13 +8,20 @@ var passed := 0
 ## Autoloads (tests cannot name them directly: test scripts compile before autoloads exist).
 var game: Node
 var updater: Node
+var save: Node
 
 
 func _initialize() -> void:
 	# tests never touch the player's real settings
 	game = root.get_node("Game")
 	updater = root.get_node("Updater")
-	game.settings_path = "user://test_settings.cfg"
+	save = root.get_node("Save")
+	# tests run at the same time: each has its own files
+	var own := (get_script() as Script).resource_path.get_file().get_basename()
+	game.settings_path = "user://%s.cfg" % own
+	save.path = "user://%s.json" % own
+	for file: String in [game.settings_path, save.path, save.path + ".copy"]:
+		DirAccess.remove_absolute(file)  # nothing left from the previous run
 	_start.call_deferred()
 
 

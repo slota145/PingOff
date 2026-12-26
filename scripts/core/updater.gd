@@ -19,7 +19,7 @@ extends Node
 signal state_changed(state: String)
 
 ## Base level of the install: bump on every change a pack cannot carry (see above).
-const BASE_LEVEL := 1
+const BASE_LEVEL := 2
 const RELEASE_URL := "https://github.com/slota145/PingOff/releases/download/nightly/"
 ## The full game, opened when a pack is not enough.
 const APK_URL := RELEASE_URL + "Wypingwiniaj.apk"

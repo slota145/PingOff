@@ -13,6 +13,8 @@ Tytuł wymyślił on.
 - Bądź szczery: jeśli pomysł jest ryzykowny albo zbyt pracochłonny, powiedz to i zaproponuj lepszą opcję.
 - Autor generuje w Gemini koncepty i referencje modeli. Przed nowym modelem lub ekranem daj mu gotowy prompt po angielsku.
   Zbliżaj wygląd gry do obrazków z `docs/references/`.
+- **Wydania bez pytania (decyzja autora):** gotowe i przetestowane wersje wypychaj sam na `main` i napisz autorowi, co się zmieniło.
+- Dźwięki rób na bieżąco w PixelLabie (decyzja autora).
 - Nową decyzję autora zapisz w dokumentach w tym samym commicie co zmianę.
 
 ## Ustalone z autorem
@@ -37,15 +39,19 @@ Tytuł wymyślił on.
 
 ```bash
 tests/run_tests.sh                      # testy, przed każdym commitem
-tools/screenshot.sh [folder] [pl|en] [1600x720]  # zrzuty menu -> build/screenshots; obejrzyj po zmianie wyglądu
+tools/screenshot.sh [folder] [pl|en] [1600x720] ["menu enclosure care"]  # zrzuty -> build/screenshots; obejrzyj po zmianie wyglądu
 tools/blender/build.sh [skrypt.py]      # modele z kodu -> assets/models/ (nie edytuj ich ręcznie)
-tools/make_icon.sh                      # ikona (tymczasowa, do czasu obrazka od autora)
-python3 tools/sounds/make_sounds.py     # dźwięki
+python3 tools/ui/make_ui.py             # przyciski i ikona wycięte z obrazków autora (docs/references/) -> assets/
+python3 tools/sounds/convert.py <wav>   # dźwięki z PixelLaba (w bibliotece autora: wyp_*) -> assets/sounds/
 tools/build.sh                          # APK i paczka aktualizacji -> build/
 ```
 
 - Pingwiny: `tools/blender/penguins.py` (słownik `SPECIES`). Każdy ma części o tych samych nazwach,
   dlatego `scripts/world/penguin.gd` porusza wszystkimi. Menu: `scenes/main_menu.tscn`, tło `scenes/menu_bay.tscn`.
+- Zagroda: `scenes/enclosure.tscn`, `scripts/world/enclosure.gd` (plany, psoty, życzenia, nagrody), `resident.gd` (lista kroków
+  pingwina), `care.gd` (opieka z bliska), `bay_map.gd` (gdzie wolno chodzić). Kształt wyspy, zjeżdżalni i mapa chodzenia
+  powstają razem w `tools/blender/enclosure.py`. Rozmiary pingwinów są też w `Penguin.SHAPES`: zmieniaj w obu miejscach.
+- Ekran gry: `scripts/ui/hud.gd`. Postęp: `scripts/core/save.gd` (przy zmianie znaczenia danych podbij `VERSION`).
 
 ## Aktualizacje gry
 

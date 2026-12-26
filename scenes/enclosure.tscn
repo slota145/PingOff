@@ -1,0 +1,53 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/enclosure.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/enclosure.glb" id="2"]
+[ext_resource type="Shader" path="res://assets/shaders/water.gdshader" id="3"]
+[ext_resource type="Texture2D" path="res://assets/models/enclosure_shore.png" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="5"]
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.45, 0.8, 0.9, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.72, 0.84, 1, 1)
+ambient_light_energy = 0.6
+
+[sub_resource type="ShaderMaterial" id="water"]
+shader = ExtResource("3")
+shader_parameter/shore = ExtResource("4")
+
+[sub_resource type="PlaneMesh" id="sea"]
+material = SubResource("water")
+size = Vector2(90, 70)
+
+[node name="Enclosure" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Bay" parent="." instance=ExtResource("2")]
+
+[node name="Sea" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.62, -12)
+cast_shadow = 0
+mesh = SubResource("sea")
+
+[node name="Env" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(0.62470, 0.63627, -0.45268, -0.00000, 0.57971, 0.81482, 0.78087, -0.50902, 0.36214, -5.00000, 9.00000, 4.00000)
+light_color = Color(1, 0.95, 0.86, 1)
+light_energy = 0.78
+shadow_enabled = true
+directional_shadow_mode = 0
+directional_shadow_max_distance = 32.0
+
+[node name="Camera" type="Camera3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1.00000, 0.00000, 0.00000, 0.00000, 0.77369, 0.63357, 0.00000, -0.63357, 0.77369, 0.00000, 10.40000, 12.90000)
+current = true
+fov = 34.0
+
+[node name="Hud" parent="." instance=ExtResource("5")]
+unique_name_in_owner = true

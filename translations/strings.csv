@@ -3,7 +3,10 @@ GAME_TITLE,WYPINGWINIAJ!,PING OFF!
 MENU_PLAY,Graj,Play
 MENU_OPTIONS,Opcje,Options
 MENU_CHANGELOG,Co nowego,What's new
-MENU_SOON,Kwak! Jeszcze się pakuję! Zagroda będzie w kolejnej aktualizacji.,Quack! I am still packing! The enclosure comes in a later update.
+NAME_KANIEK,Kaniek,Kaniek
+NAME_EMPEROR,Cesarski,Emperor
+NAME_ROCKHOPPER,Czubek,Spike
+NAME_CHICK,Pisklak,Chick
 VERSION,Wersja %s,Version %s
 VERSION_BUILD,Wersja %s (%d),Version %s (%d)
 BACK,Wróć,Back

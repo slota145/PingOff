@@ -1,6 +1,6 @@
 """Builds the penguins (assets/models/penguin_*.glb). Run through tools/blender/build.sh.
 
-Every penguin has the same parts under the same names (Body, Head, EyeL, EyeR, Jaw, WingL, WingR, FootL, FootR),
+Every penguin has the same parts under the same names (Body, Head, EyeL, EyeR, HappyL, HappyR, Jaw, WingL, WingR, FootL, FootR),
 so scripts/world/penguin.gd moves all of them, while shape, colours and extras differ per species.
 Blender axes: Z up, the penguin looks towards -Y (which is +Z in Godot).
 """
@@ -17,17 +17,17 @@ from shapes import blob, export, join, lathe, material, painted, parent, reset, 
 ORANGE = "#ff9a2e"
 SPECIES = {
     # the round one with a scarf: the player's first penguin
-    "kaniek": dict(body=(0.50, 0.46, 0.27), head=0.41, head_z=1.03, back="#2b3f6b", belly="#ffffff", face="#ffffff",
-                   beak=(0.105, 0.17, 0.065), wing=0.40, eye=0.088, scarf="#e8433f"),
+    "kaniek": dict(body=(0.50, 0.46, 0.27), head=0.44, head_z=1.01, back="#3b3d4b", belly="#fdf6ea", face="#fffdf8",
+                   beak=(0.120, 0.15, 0.065), wing=0.46, eye=0.092, scarf="#e8433f", tuft=True),
     # tall and proud, golden cheeks
-    "emperor": dict(body=(0.47, 0.68, 0.20), head=0.33, head_z=1.42, back="#20242f", belly="#fff8e6", face="#20242f",
+    "emperor": dict(body=(0.47, 0.68, 0.20), head=0.33, head_z=1.42, back="#2c2e3a", belly="#fff6e2", face="#2c2e3a",
                     beak=(0.062, 0.25, 0.045), wing=0.62, eye=0.070, gold="#ffb52e"),
     # small, slim, with wild eyebrows
-    "rockhopper": dict(body=(0.38, 0.43, 0.22), head=0.33, head_z=0.93, back="#303744", belly="#ffffff", face="#303744",
+    "rockhopper": dict(body=(0.38, 0.43, 0.22), head=0.33, head_z=0.93, back="#3a4152", belly="#fdf6ea", face="#3a4152",
                        beak=(0.090, 0.16, 0.070), wing=0.40, eye=0.082, crest="#ffd531"),
     # a grey ball of fluff
-    "chick": dict(body=(0.36, 0.32, 0.22), head=0.33, head_z=0.70, back="#aebccb", belly="#dbe4ec", face="#ffffff",
-                  beak=(0.060, 0.09, 0.045), wing=0.25, eye=0.080, cap="#39404f", tuft=True),
+    "chick": dict(body=(0.36, 0.32, 0.22), head=0.33, head_z=0.70, back="#a9b2c0", belly="#e3e6ea", face="#fffdf8",
+                  beak=(0.060, 0.09, 0.045), wing=0.25, eye=0.080, cap="#41434f", tuft=True),
 }
 
 
@@ -89,27 +89,42 @@ def build(name, s):
     head = lathe("Head", hr * 1.04, hr * 0.94, 0.06, depth=0.92, mat=painted("head", paint_head(s)))
     head.location = (0, 0, s["head_z"])
     parent(head, root)
-    # the emperor and the rockhopper have dark faces: a light rim makes their eyes readable
     dark = s["face"] == s["back"]
     eye = s["eye"]
     for side, tag in ((-1, "L"), (1, "R")):
-        p = surface(hr * 0.985, 0.47 * side, 0.16)
-        e = blob("Eye" + tag, (eye, eye * 0.55, eye * 1.22), (0, 0, 0), material("eye", "#12141c", 0.12), rot=(0, 0, 0.47 * side))
-        parts = [blob("shine", (eye * 0.34, eye * 0.13, eye * 0.38), (-eye * 0.25 + 0.47 * side * eye * 0.5, -eye * 0.47, eye * 0.50),
-                      material("shine", "#ffffff", 0.2)),
-                 blob("shine2", (eye * 0.16, eye * 0.10, eye * 0.17), (eye * 0.30 + 0.47 * side * eye * 0.5, -eye * 0.46, -eye * 0.45),
-                      material("shine", "#ffffff", 0.2))]
-        if dark:
-            parts.append(blob("rim", (eye * 1.28, eye * 0.42, eye * 1.5), (0, eye * 0.10, 0), material("rim", "#ffffff"),
-                              rot=(0, 0, 0.47 * side)))
+        turn = 0.47 * side
+        p = surface(hr * 0.985, turn, 0.16)
+        e = blob("Eye" + tag, (eye, eye * 0.50, eye * 1.18), (0, 0, 0), material("eye", "#1b1713", 0.12), rot=(0, 0, turn), around=24)
+        parts = [blob("white", (eye * 1.24, eye * 0.42, eye * 1.42), (0, eye * 0.09, 0), material("rim", "#ffffff", 0.3), rot=(0, 0, turn), around=24)]
+        if not dark:  # a thin dark line round the eye, as in the pictures
+            parts.append(blob("line", (eye * 1.34, eye * 0.36, eye * 1.53), (0, eye * 0.10, 0), material("line", "#3a3640"), rot=(0, 0, turn), around=24))
+        for size, x, z in ((0.33, -0.28, 0.48), (0.15, 0.34, -0.46)):
+            q = (x * eye, -eye * 0.42, z * eye)
+            parts.append(blob("shine", (eye * size, eye * 0.13, eye * size * 1.1),
+                              (q[0] * math.cos(turn) - q[1] * math.sin(turn), q[0] * math.sin(turn) + q[1] * math.cos(turn), q[2]),
+                              material("shine", "#ffffff", 0.2)))
         join(e, parts)
         e.location = p
         parent(e, head)
+        # the closed, laughing eye: an arc, turned upside down for sleeping
+        ink = material("arc_light" if dark else "arc", "#ffffff" if dark else "#2b2830")
+        arc = []
+        for k in range(17):
+            t = math.pi * (0.10 + 0.80 * k / 16)
+            x, z = math.cos(t) * eye * 1.15, (math.sin(t) - 0.55) * eye * 1.15
+            lift = -hr * 0.015 - (eye * 0.25)
+            arc.append(blob("arc", (eye * 0.22, eye * 0.22, eye * 0.22),
+                            (x * math.cos(turn) - lift * math.sin(turn), x * math.sin(turn) + lift * math.cos(turn), z), ink, around=7, rings=5))
+        happy = arc[0]
+        happy.name = "Happy" + tag
+        join(happy, arc[1:])
+        happy.location = p
+        parent(happy, head)
     bw, bl, bh = s["beak"]
     front = -hr * 0.90
     beak_mat = material("beak", ORANGE, 0.35)
     upper = blob("beak", (bw, bl, bh), (0, front, -hr * 0.10), beak_mat, taper=0.55, rot=(0.12, 0, 0))
-    extras = [upper]
+    extras = [upper, blob("mouth", (bw * 0.70, bl * 0.72, bh * 0.75), (0, front + bl * 0.12, -hr * 0.10 - bh * 0.55), material("mouth", "#7d2430"), taper=0.5)]
     if "crest" in s:
         crest = material("crest", s["crest"])
         for side in (-1, 1):
@@ -122,10 +137,11 @@ def build(name, s):
                                rot=(0.25, i * 0.22, 0), taper=0.8, axis=2))
     if s.get("tuft"):
         for i in (-1, 0, 1):
-            extras.append(blob("tuft", (0.028, 0.028, 0.10), (i * 0.045, 0.0, hr * 0.98), material("cap", s["cap"]),
+            extras.append(blob("tuft", (0.028, 0.028, 0.10), (i * 0.045, 0.0, hr * 0.98), material("cap", s.get("cap", s["back"])),
                                rot=(0.2, i * 0.45, 0), taper=0.7, axis=2))
     join(head, extras)
     jaw = blob("Jaw", (bw * 0.82, bl * 0.80, bh * 0.55), (0, -bl * 0.55, 0), material("jaw", "#f07d1c", 0.4), taper=0.5)
+    join(jaw, [blob("tongue", (bw * 0.50, bl * 0.55, bh * 0.35), (0, -bl * 0.45, bh * 0.38), material("tongue", "#f0707a"), taper=0.4)])
     jaw.location = (0, front + bl * 0.45, -hr * 0.10 - bh * 0.62)
     parent(jaw, head)
 
@@ -133,7 +149,7 @@ def build(name, s):
     top = r * 0.84
     for side, tag in ((-1, "L"), (1, "R")):
         length = s["wing"]
-        wing = blob("Wing" + tag, (0.055, 0.135 if name != "chick" else 0.11, length * 0.5), (0, 0, -length * 0.44),
+        wing = blob("Wing" + tag, (0.060, 0.150 if name != "chick" else 0.115, length * 0.52), (0, 0, -length * 0.44),
                     material("back", s["back"]))
         wing.location = (side * top, 0, shoulder)
         wing.rotation_euler = (0, -0.38 * side, 0)

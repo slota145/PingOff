@@ -19,8 +19,9 @@ for test in "$project"/tests/test_*.gd; do
     name="$(basename "$test")"
     [[ "$name" == "test_base.gd" ]] && continue
     args=()
-    [[ "$name" == "test_updater.gd" ]] && args=(-- --with-updates)
-    timeout 180 "$godot" --headless --path "$project" -s "res://tests/$name" "${args[@]}" >"$out/$name.txt" 2>&1 &
+    fps=(--fixed-fps 30)  # game time runs as fast as the computer can
+    [[ "$name" == "test_updater.gd" ]] && args=(-- --with-updates) && fps=()
+    timeout 180 "$godot" --headless "${fps[@]}" --path "$project" -s "res://tests/$name" "${args[@]}" >"$out/$name.txt" 2>&1 &
     pids+=($!)
     names+=("$name")
 done

@@ -2,14 +2,12 @@ extends Screen
 ## Main menu. The update bar appears only when there is something to say (and only in an exported game).
 
 @onready var _bay: MenuBay = %Bay
-@onready var _bubble: Control = %Bubble
 @onready var _update_bar: Control = %UpdateBar
 @onready var _update_note: Label = %UpdateNote
 @onready var _update_button: Button = %UpdateButton
 @onready var _update_progress: ProgressBar = %UpdateProgress
 
 var _overlay: Screen
-var _bubble_time := 0.0
 
 
 func _ready() -> void:
@@ -18,16 +16,12 @@ func _ready() -> void:
 	%Changelog.pressed.connect(_open.bind(Game.INFO))
 	_update_button.pressed.connect(_on_update_pressed)
 	Updater.state_changed.connect(_on_update_state)
-	_bubble.hide()
 	_refresh()
 	if Updater.enabled and Updater.state == "idle":
 		Updater.check()
 
 
-func _process(delta: float) -> void:
-	_bubble_time -= delta
-	if _bubble.visible and _bubble_time <= 0.0:
-		_bubble.hide()
+func _process(_delta: float) -> void:
 	if Updater.state == "downloading":
 		_update_progress.value = Updater.progress()
 
@@ -40,19 +34,11 @@ func go_back() -> void:
 		get_tree().quit()
 
 
-## No enclosure yet: Kaniek explains himself.
 func _on_play() -> void:
-	_bay.kaniek.trick("wobble")
-	_bay.kaniek.quack()
-	_bubble_time = 5.0
-	_bubble.show()
-	_bubble.pivot_offset = _bubble.size * Vector2(0.7, 1.0)
-	_bubble.scale = Vector2(0.4, 0.4)
-	create_tween().tween_property(_bubble, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	get_tree().change_scene_to_file(Game.ENCLOSURE)
 
 
 func _open(path: String) -> void:
-	_bubble.hide()
 	_overlay = (load(path) as PackedScene).instantiate()
 	_overlay.connect("closed", _on_overlay_closed)
 	add_child(_overlay)
@@ -95,7 +81,7 @@ func _on_update_state(state: String) -> void:
 		"ready":
 			_update_note.text = "UPDATE_READY"
 			_update_button.text = "UPDATE_CLOSE_GAME"
-			Sounds.play(self, "ready")
+			Sounds.play(self, "success")
 			_bay.kaniek.trick("hop")
 		"need_full":
 			_update_note.text = "UPDATE_NEED_FULL"
