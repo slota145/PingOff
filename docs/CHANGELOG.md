@@ -7,6 +7,10 @@
 - **Mapa:** stuknij obrazek i już tam jesteś.
 - **Więcej domków:** im większa wyspa, tym więcej pingwinów na niej mieszka.
 
+## 0.8.1 – Wolna scena dla jajka!
+
+- Przy otwieraniu jajek pingwiny stoją po bokach. Nikt już nie zasłania!
+
 ## 0.8.0 – Magnes, rakieta i skarby!
 
 - **Moce na zjeździe!** Kup je w sklepie, a potem łap po drodze. Im więcej gwiazdek, tym dłużej działają.
