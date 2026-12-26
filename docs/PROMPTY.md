@@ -377,3 +377,64 @@ Character turnaround sheet for 3D modeling, square 1:1, a clean 3x3 grid. Three 
 ```text
 Character turnaround sheet for 3D modeling, square 1:1, a clean 3x3 grid. Three different cute cartoon penguins from the same mobile game, one per row; every row shows the same penguin in front view, side view and back view. Row 1: a small slim cute vampire penguin, not scary, pale lavender face, sleek black hair with a pointed peak, a high-collared black cape with red lining, a red bow tie, two tiny fangs, sleepy violet eyes. Row 2: a very wide stocky viking penguin with a grey-blue back, a rounded iron helmet with two big horns, a huge braided orange beard, a brown fur collar and a wide leather belt with a round golden buckle. Row 3: a tiny perfectly round bee penguin with yellow and black stripes on its back and sides, two springy antennae with little balls, two pairs of small see-through wings, a fluffy yellow collar, rosy cheeks. Match the character style, proportions of the eyes and rendering of the attached image exactly. Big heads, large expressive eyes, short beaks, big orange feet, simple smooth rounded toy-like shapes, flat clean colors, no fur detail. Clearly different body shapes and heights. All clothes and props must be clearly visible from the side and the back. Neutral standing pose, wings held slightly away from the body, feet flat, beak closed. Orthographic views without perspective distortion, all feet on the same ground line in each row, no overlapping, even neutral lighting, plain light grey background. Original designs. No text, no labels, no numbers, no watermark.
 ```
+
+## 22. Ikony ataków i supermocy
+
+Do każdego promptu dołącz `docs/references/battle_icons.jpg`. Niebieskie medaliony to ataki, złote to supermoce. Kolejność pod nagłówkiem
+mówi, który obrazek jest czyj. Olek, Ola, Pirat, Tęczuś, Arbuzik i Bogacz mają już obrazki ataków w grze.
+
+### 22a. Ataki 1
+
+Kaniek, Cesarski, Czubek, Pisklak / Kropek, Smyk, Pulpet, Łatek / Kucharz, Śpioch, Zezik, Śmigiełko
+
+```text
+Game icon sheet for a cute penguin snowball game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 round icons, all the same size, clearly separated, nothing overlapping. Same drawing style as the attached picture, but round medallions instead of the square snowy frames: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. Every icon is a round icy light blue medallion with a white rim and one object in the middle. Row 1: a snowball in a slingshot made of a red scarf; a big speckled egg rolling through snow; a yellow feather crest sending out sound waves and a music note; cracked eggshell pieces flying. Row 2: a blue yo-yo on a string; three small snowballs with speed lines; a round wave of snow like after a belly flop; a silver fish held like a sword. Row 3: a pancake with butter flying; a fluffy sleepy pillow; two snowballs flying apart in opposite directions with funny crossed eyes; a small striped propeller dropping a snowball from above. Objects stay fully inside their medallion. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 22b. Ataki 2
+
+Pompon, Aloha, Strażak, Nurek / Dinuś, Bidonek, Kosmo, Ninja / Czarodziej, Bohater, Alchemik, Kyubi
+
+```text
+Game icon sheet for a cute penguin snowball game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 round icons, all the same size, clearly separated, nothing overlapping. Same drawing style as the attached picture, but round medallions instead of the square snowy frames: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. Every icon is a round icy light blue medallion with a white rim and one object in the middle. Row 1: a white woolly pompom on a stretched elastic string; a coconut cracking into three pieces; a fire hose nozzle spraying water; a big shiny bubble with a surprised little fish inside. Row 2: a green dinosaur tail with orange spikes swinging in a circle; a turquoise sports bottle squirting water; a small red and white toy rocket; a snowflake shaped like a spinning star. Row 3: a golden magic star with a curly sparkling trail; a blue hero mask with two icy light beams; three small potion bottles in green, pink and blue; a grey and white dog paw throwing up snow. Objects stay fully inside their medallion. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 22c. Ataki 3
+
+Złotek, Lawek, Robot, Król / Lodek, Smokuś, Anioł, Diablik / Rycerz, Daniel, Krzychu, Jednorożec
+
+```text
+Game icon sheet for a cute penguin snowball game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 round icons, all the same size, clearly separated, nothing overlapping. Same drawing style as the attached picture, but round medallions instead of the square snowy frames: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. Every icon is a round icy light blue medallion with a white rim and one object in the middle. Row 1: a polished golden ball with a bright flash; a small glowing orange lava puddle with bubbles; a red boxing glove on a metal spring; a little snowman guard with a tiny crown and a snowball. Row 2: a row of sharp blue icicles growing out of snow; a curling warm orange flame breath; a glowing pink heart with a white feather; a cheeky little red chili pepper jumping. Row 3: a round silver shield with a golden fish pushing a snowball back; brown deer antlers scooping up snow; a wooden bow with an ice crystal arrow; pastel rainbow star dust forming a sparkling path. Objects stay fully inside their medallion. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 22d. Ataki 4 i supermoce 1
+
+ataki: Wampirek, Wiking, Pszczółka, potem supermoce: Anioł / Diablik, Rycerz, Daniel, Krzychu / Jednorożec, Wampirek, Wiking, Pszczółka
+
+```text
+Game icon sheet for a cute penguin snowball game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 round icons, all the same size, clearly separated, nothing overlapping. Same drawing style as the attached picture, but round medallions instead of the square snowy frames: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. The first three icons are round icy light blue medallions with a white rim; the other nine are round shining golden medallions with small sparkles on the rim. Row 1: a cute round little bat made of snow; a big round wooden viking shield covered with snow, spinning; a honey-coloured snowball dripping honey; a pair of big glowing white angel wings with a golden halo. Row 2: a big bubbling red soup kettle with chili peppers; a wooden hobby horse with a lance made of ice cream; three happy deer galloping through whirling snow; a glowing magical tree with a rain of ice arrows. Row 3: a carousel of pastel rainbow stars; a fluffy purple cloud full of cute little bats; a small wooden boat with a friendly dragon head sliding on snow; a cheerful swarm of tiny round bees. Objects stay fully inside their medallion. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 22e. Supermoce 2
+
+Olek, Ola, Kaniek, Cesarski / Czubek, Pisklak, Kropek, Smyk / Pulpet, Łatek, Kucharz, Śpioch
+
+```text
+Game icon sheet for a cute penguin snowball game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 round icons, all the same size, clearly separated, nothing overlapping. Same drawing style as the attached picture, but round medallions instead of the square snowy frames: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. Every icon is a round shining golden medallion with small sparkles on its rim and one spectacular scene in the middle. Row 1: a big blue smartphone with colorful blocks falling out of it; a white mop dancing among bubbles and stars; a red scarf whirling around a big glowing heart; a gigantic snowball rolling downhill. Row 2: an electric guitar with exploding music notes; a parade of three tiny grey penguin chicks running; many blue rubber balls bouncing everywhere; an avalanche of snowballs. Row 3: a round belly landing that makes three rings of snow; a school of silver fish flying; a tall stack of pancakes falling from the sky; a cloud made of pillows with a sleeping moon. Objects stay fully inside their medallion. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 22f. Supermoce 3
+
+Zezik, Śmigiełko, Pompon, Aloha / Strażak, Nurek, Dinuś, Arbuzik / Bidonek, Pirat, Kosmo, Ninja
+
+```text
+Game icon sheet for a cute penguin snowball game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 round icons, all the same size, clearly separated, nothing overlapping. Same drawing style as the attached picture, but round medallions instead of the square snowy frames: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. Every icon is a round shining golden medallion with small sparkles on its rim and one spectacular scene in the middle. Row 1: a party popper exploding with confetti; a little snow tornado with colorful propellers; a giant red woolly hat blowing a blizzard; a ukulele inside a wreath of tropical flowers. Row 2: a red fire hydrant with a huge fountain of water; a friendly whale splashing out of the snow; a huge dinosaur footprint cracking the ice; a watermelon bursting into slices and seeds. Row 3: a geyser of big shiny bubbles; a small wooden pirate ship firing snowballs; a smiling moon falling with a trail of stars; a puff of purple smoke with spinning snowflakes. Objects stay fully inside their medallion. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 22g. Supermoce 4
+
+Czarodziej, Bohater, Alchemik, Kyubi / Bogacz, Lodek, Tęczuś, Złotek / Lawek, Robot, Król, Smokuś
+
+```text
+Game icon sheet for a cute penguin snowball game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 round icons, all the same size, clearly separated, nothing overlapping. Same drawing style as the attached picture, but round medallions instead of the square snowy frames: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. Every icon is a round shining golden medallion with small sparkles on its rim and one spectacular scene in the middle. Row 1: a magic wand with a spiral of stars; a red cape flying upwards with a blue shock wave; a green bubbling cauldron with a rainbow splash; a husky howling with flying bones around it. Row 2: a money bag with a rain of golden coins with a fish symbol; a burst of big ice crystals; a wide shining rainbow made of snowballs; a huge golden ball rolling with light rays. Row 3: a small volcano erupting with glowing snowballs; spinning metal gears around a glowing blue shield; a golden crown with colorful gems inside a bubble of light; a cute emerald dragon breathing a big swirl of orange flames. Objects stay fully inside their medallion. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
