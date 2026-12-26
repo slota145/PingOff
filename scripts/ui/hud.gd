@@ -7,6 +7,7 @@ signal tool_chosen(tool: String)
 signal fish_dragged(at: Vector2, held: bool)
 signal back_pressed
 signal egg_pressed
+signal number_pressed
 signal herd_changed
 signal slide_pressed
 signal bay_bought
@@ -25,6 +26,8 @@ const ART := "res://assets/ui/%s.png"
 const SNOW_OFF := Color(0.45, 0.58, 0.72, 0.45)
 
 var _root: Control
+## The special trick of the penguin in the close-up.
+var _number: TextureButton
 var _coin_bar: CoinBar
 var _back: TextureButton
 var _tools: Dictionary[String, TextureButton] = {}
@@ -149,6 +152,12 @@ func _ready() -> void:
 		row.add_child(button)
 		_tools[tool] = button
 	_tools["fish"].gui_input.connect(_on_fish_input)
+
+	_number = button_of("button_star", 138)
+	_number.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+	_number.position = Vector2(0, -60)
+	_number.pressed.connect(number_pressed.emit)
+	area.add_child(_number)
 
 	_name_box = PanelContainer.new()
 	_name_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -289,6 +298,7 @@ func set_care(who: Resident) -> void:
 	_shop.visible = who == null
 	_daily.visible = who == null
 	_map.visible = who == null
+	_number.visible = who != null
 	_calm = who == null
 	_refresh_price()
 	_back.texture_normal = load(ART % ("button_back" if who else "button_home"))
@@ -362,6 +372,7 @@ func hide_tool() -> void:
 func set_show(on: bool) -> void:
 	for part: Control in [_row, _gear, _back, _egg, _album, _slide, _shop, _daily, _map]:
 		part.visible = not on
+	_number.hide()
 	_calm = not on
 	if not on:
 		hide_tool()

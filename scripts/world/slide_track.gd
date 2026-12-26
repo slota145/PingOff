@@ -45,6 +45,9 @@ var _look: ShaderMaterial
 var _spot: PlaneMesh
 var _bag: Array = []
 var _next_powers: Array[String] = []
+## Metres between two ice holes at least, and where the next one may be.
+const HOLES := 480.0
+var _dry_to := 0.0
 ## Stretches left until the next power.
 var _wait := 1
 var _bubble: SphereMesh
@@ -214,8 +217,8 @@ func _section_plan(s: float) -> void:
 	_wait -= 1
 	if _wait < 0 and not powers.is_empty():
 		_wait = _random.randi_range(3, 4)
-		_power(s)
-		return
+		if _power(s):
+			return
 	if _bag.is_empty():
 		_bag = (KINDS[mini(hard, KINDS.size() - 1)] as Array).duplicate()
 		for k in range(_bag.size() - 1, 0, -1):
@@ -270,11 +273,30 @@ func _section_plan(s: float) -> void:
 				_add("coin", s + 10.5 + k * 2.2, side * 0.8)
 
 
-## A row of coins shows the way to a power. Each comes once before any comes again.
-func _power(s: float) -> void:
+## No holes before this place: the penguin has just come out of the water.
+func no_holes(to: float) -> void:
+	_dry_to = maxf(_dry_to, to)
+	for item in items.duplicate():
+		if item.kind == "hole" and float(item.s) < to:
+			items.erase(item)
+			(item.node as Node).queue_free()
+
+
+## A row of coins shows the way to a power. Each comes once before any comes again, only the hole has to wait for its time.
+## False = nothing can be here yet.
+func _power(s: float) -> bool:
 	if _next_powers.is_empty():
 		_next_powers = powers.duplicate()
-	var what: String = _next_powers.pop_at(_random.randi_range(0, _next_powers.size() - 1))
+	var able := _next_powers.filter(func(power: String) -> bool: return power != "hole" or s >= _dry_to)
+	if able.is_empty():  # only the hole is left
+		_next_powers.append_array(powers.filter(func(power: String) -> bool: return power != "hole"))
+		able = _next_powers.filter(func(power: String) -> bool: return power != "hole")
+	if able.is_empty():
+		return false
+	var what: String = able[_random.randi_range(0, able.size() - 1)]
+	_next_powers.erase(what)
+	if what == "hole":
+		_dry_to = s + HOLES
 	var side := -1.0 if _random.randf() < 0.5 else 1.0
 	for k in 4:
 		_add("coin", s + 2.0 + k * 2.4, side * (0.2 + k * 0.25))
@@ -282,6 +304,7 @@ func _power(s: float) -> void:
 	if what != "hole":
 		for k in 4:
 			_add("coin", s + 16.5 + k * 2.4, side * (0.8 - k * 0.6))
+	return true
 
 
 ## A ramp with two coins on it and an arc of coins in the air; sometimes a great one on the top.

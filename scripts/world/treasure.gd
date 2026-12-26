@@ -245,7 +245,7 @@ func _fly(lump: Dictionary) -> void:
 	var away := Vector3(node.position.x, 0, node.position.z).normalized() * 1.5
 	var from := node.position
 	var size := node.scale
-	var fly := create_tween()
+	var fly := node.create_tween()
 	fly.tween_method(func(t: float) -> void:
 		node.position = from + away * t + Vector3.UP * (sin(t * PI) * 0.8 - t * 0.5)
 		node.scale = size * maxf(0.02, 1.0 - t), 0.0, 1.0, 0.5)

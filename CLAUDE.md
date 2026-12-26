@@ -76,6 +76,9 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
 - Nowy pingwin: `SPECIES` w `tools/blender/species/` (nowy plik dopisz w `penguins.py`), `Catalog.RARITY` i `PITCH`, `NAME_*` w tłumaczeniach, potem `tools/portraits.gd`.
 - Ekran gry: `scripts/ui/hud.gd`. Postęp: `scripts/core/save.gd` (przy zmianie znaczenia danych podbij `VERSION`).
 
+**Uwaga na wywalanie gry:** w wersji na telefon użycie usuniętego węzła (albo `null`) zamyka całą grę, choć w testach to tylko „SCRIPT ERROR”.
+Tween ruszający węzłem twórz na nim (`node.create_tween()`), a przed użyciem zapamiętanego węzła sprawdź `is_instance_valid()`.
+
 ## Aktualizacje gry
 
 Numer wersji to najnowszy nagłówek w `docs/CHANGELOG.md`. Wersji w `project.godot` i `export_presets.cfg` nie ruszaj przy zwykłym

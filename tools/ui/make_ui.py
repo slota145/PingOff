@@ -149,6 +149,13 @@ if __name__ == "__main__":
     plain = empty((1775, 53, 1941, 234), (1803, 96, 1909, 192), 180)
     save("button_back", symbol(plain, lines([[(70, 56), (32, 56)], [(47, 42), (31, 56), (47, 70)]], [False, False])))
     save("button_home", symbol(plain, lines([[(50, 38), (72, 56), (66, 56), (66, 72), (34, 72), (34, 56), (28, 56)]], [True], True)))
+    star = [(50 + r * np.sin(k * np.pi / 5), 57 - 0.92 * r * np.cos(k * np.pi / 5)) for k in range(10) for r in [31 if k % 2 == 0 else 14.5]]
+    gold = symbol(plain, lines([star], [True], True))
+    canvas = np.zeros((*plain.shape[:2], 4), np.uint8)
+    lines([[(50 + (x - 50) * 0.86, 56 + (y - 56) * 0.86) for x, y in star]], [True], True)(canvas, 9, (46, 200, 255, 255))
+    m = canvas[..., 3:] / 255
+    gold[..., :3] = gold[..., :3] * (1 - m) + canvas[..., :3] * m
+    save("button_star", gold)
     face = cv2.imread(os.path.join(OUT, "penguin_kaniek.png"), cv2.IMREAD_UNCHANGED)  # from tools/portraits.gd
     face = cv2.resize(face, None, fx=0.52, fy=0.52, interpolation=cv2.INTER_AREA)
     album = plain.astype(float)

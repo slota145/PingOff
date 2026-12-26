@@ -19,6 +19,7 @@ var _last_touch := {}
 var _idle := 0.0
 var _finishing := false
 var _landed := false
+var _leap: Tween
 var _foam: Array[Node3D] = []
 var _dirt: Array[Node3D] = []
 var _tufts: Array[Node3D] = []
@@ -52,8 +53,9 @@ func start(penguin: Resident, spot: Vector3, first_tool: String) -> void:
 	_finger = Vector2.INF
 	var from := who.position
 	var high := 0.6 + from.distance_to(spot) * 0.25
-	var leap := create_tween().set_parallel()
-	leap.tween_method(func(t: float) -> void: who.position = from.lerp(spot, t) + Vector3.UP * sin(t * PI) * high, 0.0, 1.0, 0.65)
+	_leap = who.create_tween().set_parallel()
+	var leap := _leap
+	leap.tween_method(func(t: float) -> void: penguin.position = from.lerp(spot, t) + Vector3.UP * sin(t * PI) * high, 0.0, 1.0, 0.65)
 	leap.tween_property(who, "rotation:y", who.rotation.y + wrapf(-who.rotation.y, -PI, PI), 0.5)
 	leap.chain().tween_callback(func() -> void: _landed = true)
 	if who.wish == "sponge":
@@ -77,6 +79,9 @@ func choose(what: String) -> void:
 
 
 func finish() -> void:
+	if _leap and _leap.is_running():  # left in the middle of the jump: onto the snow at once
+		_leap.kill()
+		who.position.y = enclosure.ground(who.position).height_at(who.position)
 	for list: Array[Node3D] in [_foam, _dirt, _tufts]:
 		_clear(list)
 	_scrub.stop()
@@ -166,6 +171,19 @@ func _show_how() -> void:
 		enclosure.hud.move_tool(enclosure.hud.tool_place("fish").lerp(beak, smoothstep(0.0, 0.7, fposmod(t * 0.22, 1.0))), true)
 	else:
 		enclosure.hud.move_tool(middle + Vector2(sin(t) * 90.0, sin(t * 0.5) * 110.0), true)
+
+
+## The button with the star: the penguin shows its own special trick.
+func show_number() -> void:
+	if who == null or _finishing or not _landed or who.busy:
+		return
+	_finger = Vector2.INF
+	_idle = -2.0
+	who.watch = Vector2.INF
+	who.lean = Vector2.ZERO
+	who.wings = 0.0
+	who.quack()
+	who.trick("signature")
 
 
 ## A fish pulled out of its button.

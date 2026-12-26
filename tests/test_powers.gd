@@ -11,6 +11,8 @@ func run() -> void:
 	await _rocket()
 	await _under_the_ice()
 	await _together()
+	await _coins_at_the_end_of_the_sea()
+	await _holes()
 
 
 func _shop() -> void:
@@ -157,3 +159,75 @@ func _together() -> void:
 			most = maxi(most, get_node_count())
 	check(seen.size() == 3 and ride.state == "run" and ride.level >= 2, "all three powers on one ride, %d m" % ride.metres())
 	check(most < 900, "nothing piles up (at most %d nodes)" % most)
+
+
+## Coins just being taken when the sea goes away (it used to close the game on a phone), with and without the magnet.
+func _coins_at_the_end_of_the_sea() -> void:
+	for magnet: float in [0.0, 5.0]:
+		var ride: Node = await _begin(["hole", "magnet"])
+		await wait_frames(30)
+		ride.powers.hole = 9.0
+		ride._go_under()
+		ride._safe = 99.0  # snowmen would take coins
+		ride.powers.magnet = magnet
+		while ride.s < 45.0:
+			ride.goal = ride.deep.coins[0].u if not ride.deep.coins.is_empty() else 0.0
+			await process_frame
+		var coin: Dictionary = ride.deep.coins[0]
+		ride.deep.coins.erase(coin)
+		if magnet > 0.0:
+			ride._pull(coin)
+		else:
+			ride._collect(coin)
+		var before: int = ride.coins
+		ride._top_again()
+		check(ride._pulled.is_empty() and ride.coins >= before + int(magnet > 0.0), "coins on their way are safe when the sea goes away (%d, then %d, still %d)" % [before, ride.coins, ride._pulled.size()])
+		await wait_frames(20)
+	# the game closed in the middle of a ride
+	var ride: Node = current_scene
+	ride.coins = 77
+	ride._note()
+	var had: int = save.coins
+	save.load_game()
+	check(save.coins == had + 77, "the coins of a broken ride are not lost")
+	save.save_game()
+	save.load_game()
+	check(save.coins == had + 77, "and count only once")
+	ride._all_arrive()
+	had = save.coins + int(ride.coins)
+	ride.go_back()
+	await wait_frames(5)
+	save.load_game()
+	check(save.coins == had, "a finished ride is paid once")
+
+
+## Ice holes are rare, and none comes soon after a swim.
+func _holes() -> void:
+	for what: Array in [["hole"], ["magnet", "turbo", "hole"]]:
+		var track: Node3D = (load("res://scripts/world/slide_track.gd") as GDScript).new()
+		track.powers.assign(what)
+		root.add_child(track)
+		track.build(11)
+		var holes: Array[float] = []
+		var others := 0
+		var seen := {}
+		var at := 0.0
+		while at < 6000.0:
+			track.follow(at)
+			for item: Dictionary in track.items:
+				if item.kind in what and not seen.has(item.s):
+					seen[item.s] = true
+					if item.kind == "hole":
+						holes.append(item.s)
+					else:
+						others += 1
+			at += 60.0
+		var closest := 9999.0
+		for i in range(1, holes.size()):
+			closest = minf(closest, holes[i] - holes[i - 1])
+		check(closest >= 479.0 and holes.size() >= 7, "%d holes in 6 km, at least %.0f m apart, %d other powers" % [holes.size(), closest, others])
+		check(what.size() == 1 or others > 25, "magnets and turbo come as often as before")
+		track.no_holes(at + 500.0)
+		track.follow(at + 60.0)
+		check(track.items.all(func(item: Dictionary) -> bool: return item.kind != "hole" or item.s >= at + 500.0), "none just after a swim")
+		track.queue_free()
