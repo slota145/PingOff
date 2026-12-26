@@ -24,6 +24,8 @@ const LOOKS: Dictionary[String, Array] = {
 	"bubble": ["soapbubble", 0.5, "face", ["#ffffff"]],
 	"star": ["star", 0.27, "face", ["#ffffff"]],
 	"heart": ["heart", 0.235, "face", ["#ffffff", "#ffd0dc"]],
+	"heartwing": ["heartwing", 0.33, "glide", ["#ffffff"]],
+	"chili": ["chili", 0.27, "hop", ["#ffffff"]],
 	"flake": ["icicle", 0.3, "fly", ["#ffffff"]],
 	"note": ["", 0.3, "face", ["#ff6fa8", "#5b8dff", "#ffb52e"]],
 	"bone": ["", 0.3, "spin", ["#ffffff"]],

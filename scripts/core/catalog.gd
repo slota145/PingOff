@@ -282,7 +282,7 @@ const THROWS: Dictionary[String, String] = {
 	"blue": "bouncer", "goofy": "bouncer", "robot": "bouncer", "bottle": "bouncer", "hawaii": "boomerang", "propeller": "boomerang",
 	"chick": "slider", "dino": "slider", "pirate": "cannon", "alchemist": "potion", "wizard": "potion", "hero": "rocket", "astronaut": "rocket",
 	"rainbow": "rainbow", "diver": "fish", "adelie": "fish", "watermelon": "melon", "gold": "gold", "rich": "gold", "king": "gold",
-	"angel": "feather", "devil": "pepper", "knight": "shield",
+	"angel": "winged", "devil": "pepper", "knight": "bash",
 }
 ## They come first in the choice, and visit the player's team as guests before they are hatched.
 const BATTLE_STARS: Array[String] = ["olek", "ola"]

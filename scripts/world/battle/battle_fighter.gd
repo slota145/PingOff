@@ -41,6 +41,11 @@ var slow := 0.0
 var fast := 0.0
 var hidden := 0.0
 var frozen := 0.0
+## Ate a chili: runs in circles; not again before cool is over.
+var hot := 0.0
+var cool := 0.0
+## The shield is in front (towards sweep_way).
+var guard := 0.0
 ## Seen in the bush because it has just thrown or been hit.
 var seen := 0.0
 var pause := 0.0

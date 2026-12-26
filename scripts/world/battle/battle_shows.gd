@@ -9,6 +9,8 @@ const PROPS: Dictionary[String, Array] = {
 	"king": ["iglooshield", 2.6, 0.9, 1.0],
 	"robot": ["iglooshield", 0.0, 1.0, 1.0],
 	"gold": ["iglooshield", 1.6, 0.9, 1.0],
+	"angel": ["bigwings", 2.6, 0.95, 0.45],
+	"devil": ["kettle", 2.8, 1.0, -1.05],
 }
 
 ## The game on the big phone is won.
@@ -21,6 +23,9 @@ var _waltz: Dictionary[int, CPUParticles3D] = {}
 var _stars: Dictionary[int, CPUParticles3D] = {}
 
 var _swirls: Dictionary[int, MeshInstance3D] = {}
+## Light from above on every friend of the angel: seconds left for each team.
+var _lights: Array[MeshInstance3D] = []
+var _light := PackedFloat32Array([0.0, 0.0])
 
 
 func ready_for(fighters: Array[BattleFighter]) -> void:
@@ -37,6 +42,15 @@ func ready_for(fighters: Array[BattleFighter]) -> void:
 				game.shader = load("res://assets/shaders/battle_phone.gdshader")
 				screen.material_override = game
 				_screens[who.species] = game
+		if who.species == "angel" and _lights.is_empty():
+			for other in fighters:
+				var beam := MeshInstance3D.new()
+				beam.mesh = _beam_mesh()
+				beam.material_override = BattleMeshes.film(Color("#fff2b0"))
+				beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				beam.hide()
+				add_child(beam)
+				_lights.append(beam)
 		if who.species == "ola":
 			_waltz[who.index] = _foam(BattleMeshes.of("bubble"), 40, 0.95, 1.6)
 			_stars[who.index] = _foam(BattleMeshes.of("star"), 20, 1.0, 1.1)
@@ -87,11 +101,26 @@ static func _swirl_mesh() -> ArrayMesh:
 				var way := arm * TAU / 3.0 + t * 1.9
 				tool.set_color(Color(colors[arm], (1.0 - t) * 0.9))
 				tool.set_normal(Vector3.UP)
-				tool.add_vertex(Vector3(cos(way), 0.12, sin(way)) * (1.0 - (0.0 if one[1] else 0.42) * (1.0 - t * 0.8)))
+				tool.add_vertex(Vector3(cos(way), 0.12, sin(way)) * (1.0 - (0.0 if one[1] else 0.26) * (1.0 - t * 0.8)))
+	return tool.commit()
+
+
+## A column of light, wider at the bottom, that fades towards the sky.
+static func _beam_mesh() -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 16:
+		for one: Array in [[i, 0], [i + 1, 0], [i + 1, 1], [i, 0], [i + 1, 1], [i, 1]]:
+			var way := float(one[0]) * TAU / 16.0
+			tool.set_color(Color(1, 1, 1, 0.0 if one[1] else 0.26))
+			tool.set_normal(Vector3.UP)
+			tool.add_vertex(Vector3(cos(way), 0, sin(way)) * (0.55 if one[1] else 0.85) + Vector3(0, 4.6 if one[1] else 0.05, 0))
 	return tool.commit()
 
 
 func begin(who: BattleFighter) -> void:
+	if who.species == "angel":
+		_light[who.team] = 2.4
 	if not _props.has(who.species):
 		return
 	var prop := _props[who.species]
@@ -100,9 +129,14 @@ func begin(who: BattleFighter) -> void:
 	if who.species == "olek":  # always behind him and turned to the player's eyes
 		prop.position = Vector3(who.at.x, 1.3, who.at.y - back)
 		prop.rotation = Vector3(-0.45, 0, 0)
+	elif who.species == "angel":  # his wings grow as wide as a house
+		prop.position = Vector3(who.at.x, 0.95, who.at.y - back)
+		prop.rotation = Vector3(-0.25, 0, 0)
 	else:
 		prop.position = Vector3(who.at.x - out.x * back, 0, who.at.y - out.y * back)
 		prop.rotation = Vector3(0, atan2(out.x, out.y), 0)
+	if who.species == "devil":
+		prop.rotation.y = 0.35  # its heart and its bather look at the player
 	_age[who.species] = 0.0
 	prop.show()
 
@@ -120,8 +154,23 @@ func move(delta: float, fighters: Array[BattleFighter]) -> void:
 			var grown := minf(1.0, age * 5.0)
 			grown = (1.0 + 0.25 * sin(grown * PI)) * grown * minf(1.0, (long - age) * 6.0)
 			prop.scale = Vector3.ONE * maxf(0.01, grown * float(PROPS[species][2]))
+			if species == "angel":
+				prop.scale.x *= 1.0 + 0.14 * sin(age * 9.0)
+			elif species == "devil":  # boils over
+				prop.rotation.z = 0.05 * sin(age * 31.0)
+				prop.position.y = 0.06 * absf(sin(age * 17.0))
 			if _screens.has(species):
 				_screens[species].set_shader_parameter("age", age)
+	for team in 2:
+		_light[team] = maxf(0.0, _light[team] - delta)
+	for i in _lights.size():
+		var who := fighters[i]
+		_lights[i].visible = _light[who.team] > 0.0 and who.playing()
+		if _lights[i].visible:
+			var wide := minf(1.0, minf((2.4 - _light[who.team]) * 5.0, _light[who.team] * 3.0))
+			_lights[i].position = Vector3(who.at.x, 0, who.at.y)
+			_lights[i].scale = Vector3(maxf(0.01, wide), 1, maxf(0.01, wide))
+			_lights[i].rotation.y += delta
 	for who in fighters:
 		if _waltz.has(who.index):
 			var on := who.dash > 0.0 and who.playing()
