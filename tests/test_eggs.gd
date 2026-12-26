@@ -143,24 +143,28 @@ func _crowded() -> void:
 	await wait_frames(5)
 	var bay := current_scene
 	var hidden := ""
+	var longest := 0
 	for species: String in ["rainbow", "olek", "chef", "ola", "dragon", "robot", "blue", "astronaut"]:
 		save.penguins.append(species)
 		save.let_out(species)
 		bay.hud.set_show(true)
 		bay.egg.start({"species": species, "rarity": Catalog.RARITY[species], "new": true, "coins": 0})
 		var frames := 0
+		var standing := {}
 		while not bay.egg.done and frames < 1200:
 			await process_frame
 			frames += 1
-			if bay.egg.ready_to_tap or bay.egg.done:
-				for who: Node3D in bay.residents:
-					if who != bay.egg._star and not who.away and bay.egg.blocks(who.position):
-						hidden = "%s hides %s: %s after %d" % [who.species, species, who.position - bay.egg.position, frames]
+			for who: Node3D in bay.residents:  # one coming out of the water may shake beside it
+				var there: bool = who != bay.egg._star and bay.egg.blocks(who.position) and absf(who.position.x - bay.egg.position.x) < 1.5
+				standing[who] = standing.get(who, 0) + 1 if there and frames > 35 else 0
+				longest = maxi(longest, standing[who])
+				if standing[who] > 30:
+					hidden = "%s hides %s: %s after %d" % [who.species, species, who.position - bay.egg.position, frames]
 			if bay.egg.ready_to_tap:
 				bay.egg.tap()
 		bay.go_back()
 		await wait_frames(20)
-	check(hidden == "", "a herd of %d never stands before the egg %s" % [bay.residents.size(), hidden])
+	check(hidden == "", "a herd of %d never stays before the egg (%.1f s at most) %s" % [bay.residents.size(), longest / 30.0, hidden])
 
 
 func _tap() -> void:

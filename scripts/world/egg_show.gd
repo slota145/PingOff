@@ -207,8 +207,12 @@ func join(who: Resident) -> void:
 	var to := who.position
 	if not _seats.is_empty():
 		to = _seats.pop_front()
+		if active and ready_to_tap:  # a late one takes a seat on its own side
+			_seats.append(to)
+			_seats.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_to(who.position) < b.distance_to(who.position))
+			to = _seats.pop_front()
 	elif blocks(to):  # no seat left: at least out of the picture
-		to = _aside()
+		to = _aside(to)
 	else:  # it does not disturb anybody there
 		return
 	_taken.append(to)
@@ -229,13 +233,13 @@ func blocks(at: Vector3) -> bool:
 	return front < FAR + 1.0 and side < maxf(1.6, (FAR - front) * 0.85 + 0.7)  # everything the camera sees
 
 
-## A free place on the snow where nobody is in the way.
-func _aside() -> Vector3:
+## A free place on the snow where nobody is in the way, if possible on the same side: no leaping past the egg.
+func _aside(from: Vector3) -> Vector3:
 	var best := position + Vector3(0, 0, -3.5)
 	var most := -1.0
 	for i in 80:
 		var at := enclosure.map.random_place(enclosure.map.land_at(position))
-		if blocks(at):
+		if blocks(at) or (i < 60 and (at.x - position.x) * (from.x - position.x) < 0.0):
 			continue
 		var gap := 9.0
 		for other in _taken:
