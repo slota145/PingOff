@@ -7,7 +7,7 @@ const CELL := 0.25
 ## Half a penguin: so far from furniture and walls they walk.
 const PENGUIN := 0.34
 ## Heights of things on the wall, and how far to the sides they may hang.
-const HANG := Vector2(1.15, 3.0)
+const HANG := Vector2(1.15, 2.7)
 const SIDE := 1.42
 
 static var ROOM: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/house/room.json"))

@@ -29,24 +29,24 @@ def bed():
     for x in (0,):
         made("Pillow", pillow((x, 0.80, 0.73), (1.16, 0.74, 0.40), "#f8ecd4", (0.34, 0, 0.0), button="#e6d2ae"), (x, 0.80, 0.62), body)
 
-    def cover(high, wide=0.72):
+    def cover(high, wide=0.72, long=1.52):
         """high = how much the one inside lifts the quilt."""
         def point(u, v):
             a = 2 * u - 1
-            y = -1.10 + 1.52 * v
-            lump = high * math.exp(-(a / 0.62) ** 4) * (0.45 + 0.55 * math.sin(math.pi * min(1.0, 0.24 + 0.72 * v)) ** 0.6)
+            y = -1.10 + long * v
+            lump = high * math.exp(-(a / 0.74) ** 6) * min(1.0, 6.0 * v) ** 0.55 * (0.80 + 0.20 * math.sin(math.pi * min(1.0, 0.24 + 0.72 * v)))
             if abs(a) > 0.86:
                 return math.copysign(wide + 0.015, a), y, 0.655 - (abs(a) - 0.86) / 0.14 * 0.24
             return a / 0.86 * wide, y, 0.66 + lump
         return point
 
-    def trim(high):
-        point = cover(high)
+    def trim(high, long=1.52):
+        point = cover(high, long=long)
         o = sheet("trim", lambda u, v: (lambda p: (p[0], p[1] - 0.02, p[2] + 0.035 + 0.05 * math.sin(math.pi * v)))(point(u, 0.86 + 0.16 * v)), 20, 5, look("#fbf3e2"), both=True)
         return soft(o)
     made("Quilt", quilt(cover(0.03), 6, 6, PATCH, 2, both=False) + [trim(0.03)], (0, 0, 0.6), body)
-    made("QuiltUp", quilt(cover(0.62), 6, 6, PATCH, 3, both=False) + [trim(0.62)], (0, 0, 0.6), body)  # with somebody inside
-    lie((0, 0.02, 0.64))
+    made("QuiltUp", quilt(cover(0.74, long=1.16), 6, 6, PATCH, 3, both=False) + [trim(0.74, 1.16)], (0, 0, 0.6), body)  # with somebody inside
+    lie((0, 0.06, 0.46))
     stand((1.35, -0.1, 0), math.pi / 2)
 
 
@@ -210,7 +210,7 @@ def coffeetable():
 
 
 def rug():
-    w, d = 1.55, 1.12
+    w, d = 1.90, 1.32
     rnd = np.random.default_rng(5)
 
     def edge(a, grow=0.0):
@@ -242,12 +242,12 @@ def rug():
         fleece.data.flip_normals()
     dye(fleece, lambda p, m, c: mix(c, "#e3cda6", min(1.0, 0.75 * max(0.0, 0.082 - p.z) / 0.03)))
     tufts = []
-    for k in range(48):  # tufts along the edge
-        x, y = edge(2 * math.pi * (k + rnd.uniform(-0.3, 0.3)) / 48, -0.02)
+    for k in range(58):  # tufts along the edge
+        x, y = edge(2 * math.pi * (k + rnd.uniform(-0.3, 0.3)) / 58, -0.02)
         tufts.append(dye(ball((x, y, 0.045), (rnd.uniform(0.07, 0.10), rnd.uniform(0.07, 0.10), 0.05), "#b7dde4", around=7, rings=4), lambda p, m, c: mix(c, "#8abccb", 0.6 * max(0.0, 0.6 - m.z))))
     made("Body", [o, fleece] + tufts)
-    lie((-0.62, 0.0, 0.07), math.pi)
-    sit((0.62, 0.15, 0.09))
+    lie((-0.80, 0.0, 0.07), math.pi)
+    sit((0.85, 0.15, 0.09))
 
 
 def coatrack():

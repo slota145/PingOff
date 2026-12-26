@@ -266,3 +266,92 @@ static func place_middle(id: String) -> Vector3:
 ## What the shop calls the step to a bay of this size: bay_1, bay_2, then the names of the places.
 static func step_name(bay: int) -> String:
 	return "bay_%d" % bay if bay <= 2 else str(PLACES.keys()[bay - 3])
+
+
+# --- the ice house (house.gd) ---
+
+## Rooms in the order of the arrows: price and what the walls and the floor look like at first.
+const ROOMS: Dictionary[String, Dictionary] = {
+	"living": {"price": 0, "wall": "ice", "floor": "wood"},
+	"kitchen": {"price": 200, "wall": "ice", "floor": "checker"},
+	"bathroom": {"price": 300, "wall": "ice", "floor": "bath"},
+	"playroom": {"price": 400, "wall": "ice", "floor": "puzzle"},
+}
+## Patterns: assets/house/wall_<id>.jpg and floor_<id>.jpg. The first of each belongs to everybody.
+const WALLS: Array[String] = ["ice", "wood", "fish", "snow", "stripes", "stars", "waves", "rainbow"]
+const FLOORS: Array[String] = ["wood", "parquet", "checker", "bath", "puzzle", "grass", "fluff", "ice", "sand"]
+const PATTERN_PRICE := 30
+## Furniture: price, size of its place on the floor in metres (width, depth, before turning), on = floor, rug (others may stand on it) or wall
+## (size = width and height); room = where it is in the shop. Any piece may stand in any room. A piece without a model is not in the shop yet.
+const FURNITURE: Dictionary[String, Dictionary] = {
+	"bed": {"room": "living", "price": 120, "size": Vector2(1.75, 2.6), "on": "floor"},
+	"bedside": {"room": "living", "price": 40, "size": Vector2(0.9, 0.85), "on": "floor"},
+	"rug": {"room": "living", "price": 30, "size": Vector2(3.9, 2.75), "on": "rug"},
+	"sofa": {"room": "living", "price": 100, "size": Vector2(2.5, 1.25), "on": "floor"},
+	"coffeetable": {"room": "living", "price": 35, "size": Vector2(1.3, 1.3), "on": "floor"},
+	"plant": {"room": "living", "price": 20, "size": Vector2(0.9, 0.9), "on": "floor"},
+	"coatrack": {"room": "living", "price": 30, "size": Vector2(0.95, 0.95), "on": "floor"},
+	"shelf": {"room": "living", "price": 25, "size": Vector2(1.35, 0.65), "on": "wall"},
+	"armchair": {"room": "living", "price": 70, "size": Vector2(1.35, 1.25), "on": "floor"},
+	"rockingchair": {"room": "living", "price": 60, "size": Vector2(1.1, 1.5), "on": "floor"},
+	"roundrug": {"room": "living", "price": 30, "size": Vector2(2.8, 2.8), "on": "rug"},
+	"cushions": {"room": "living", "price": 70, "size": Vector2(2.4, 2.4), "on": "floor"},
+	"hammock": {"room": "living", "price": 90, "size": Vector2(3.0, 1.3), "on": "floor"},
+	"boatbed": {"room": "living", "price": 140, "size": Vector2(1.6, 2.7), "on": "floor"},
+	"bunkbed": {"room": "living", "price": 160, "size": Vector2(1.8, 2.6), "on": "floor"},
+	"bookshelf": {"room": "living", "price": 70, "size": Vector2(1.5, 0.65), "on": "floor"},
+	"wardrobe": {"room": "living", "price": 90, "size": Vector2(1.4, 0.85), "on": "floor"},
+	"jellylamp": {"room": "living", "price": 50, "size": Vector2(0.95, 0.95), "on": "floor"},
+	"clock": {"room": "living", "price": 60, "size": Vector2(0.85, 0.7), "on": "floor"},
+	"tv": {"room": "living", "price": 90, "size": Vector2(1.3, 0.95), "on": "floor"},
+	"fireplace": {"room": "living", "price": 130, "size": Vector2(1.9, 1.0), "on": "floor"},
+	"aquarium": {"room": "living", "price": 120, "size": Vector2(1.7, 0.85), "on": "floor"},
+	"piano": {"room": "living", "price": 150, "size": Vector2(1.9, 1.6), "on": "floor"},
+	"fridge": {"room": "kitchen", "price": 110, "size": Vector2(1.15, 1.1), "on": "floor"},
+	"stove": {"room": "kitchen", "price": 90, "size": Vector2(1.2, 1.05), "on": "floor"},
+	"sink": {"room": "kitchen", "price": 80, "size": Vector2(2.0, 0.95), "on": "floor"},
+	"table": {"room": "kitchen", "price": 80, "size": Vector2(2.8, 2.8), "on": "floor"},
+	"jars": {"room": "kitchen", "price": 50, "size": Vector2(1.4, 0.65), "on": "floor"},
+	"toaster": {"room": "kitchen", "price": 40, "size": Vector2(1.4, 1.0), "on": "floor"},
+	"cake": {"room": "kitchen", "price": 60, "size": Vector2(1.2, 1.2), "on": "floor"},
+	"pancakes": {"room": "kitchen", "price": 120, "size": Vector2(1.8, 1.2), "on": "floor"},
+	"popcorn": {"room": "kitchen", "price": 110, "size": Vector2(1.15, 1.15), "on": "floor"},
+	"icecreamer": {"room": "kitchen", "price": 120, "size": Vector2(1.1, 1.2), "on": "floor"},
+	"bath": {"room": "bathroom", "price": 130, "size": Vector2(2.45, 1.4), "on": "floor"},
+	"shower": {"room": "bathroom", "price": 150, "size": Vector2(1.7, 1.7), "on": "floor"},
+	"toilet": {"room": "bathroom", "price": 60, "size": Vector2(1.0, 1.35), "on": "floor"},
+	"basin": {"room": "bathroom", "price": 60, "size": Vector2(1.2, 0.95), "on": "floor"},
+	"washer": {"room": "bathroom", "price": 100, "size": Vector2(1.15, 1.05), "on": "floor"},
+	"towels": {"room": "bathroom", "price": 30, "size": Vector2(1.5, 0.85), "on": "floor"},
+	"bigduck": {"room": "bathroom", "price": 100, "size": Vector2(1.6, 1.8), "on": "floor"},
+	"blocks": {"room": "playroom", "price": 40, "size": Vector2(1.5, 1.1), "on": "floor"},
+	"easel": {"room": "playroom", "price": 50, "size": Vector2(1.25, 1.15), "on": "floor"},
+	"toychest": {"room": "playroom", "price": 60, "size": Vector2(1.4, 1.05), "on": "floor"},
+	"rockseal": {"room": "playroom", "price": 80, "size": Vector2(1.1, 1.9), "on": "floor"},
+	"teddy": {"room": "playroom", "price": 90, "size": Vector2(1.6, 1.5), "on": "floor"},
+	"minitramp": {"room": "playroom", "price": 90, "size": Vector2(2.1, 2.1), "on": "floor"},
+	"dollhouse": {"room": "playroom", "price": 100, "size": Vector2(1.6, 1.5), "on": "floor"},
+	"swing": {"room": "playroom", "price": 120, "size": Vector2(2.5, 1.6), "on": "floor"},
+	"tent": {"room": "playroom", "price": 130, "size": Vector2(2.3, 2.3), "on": "floor"},
+	"houseslide": {"room": "playroom", "price": 130, "size": Vector2(1.2, 2.9), "on": "floor"},
+	"train": {"room": "playroom", "price": 140, "size": Vector2(2.8, 2.8), "on": "floor"},
+	"football": {"room": "playroom", "price": 140, "size": Vector2(2.1, 1.5), "on": "floor"},
+	"drums": {"room": "playroom", "price": 150, "size": Vector2(2.1, 1.9), "on": "floor"},
+	"arcade": {"room": "playroom", "price": 150, "size": Vector2(1.1, 1.3), "on": "floor"},
+	"ballpit": {"room": "playroom", "price": 160, "size": Vector2(2.7, 2.7), "on": "floor"},
+}
+## So many pieces fit in one room.
+const ROOM_PIECES := 15
+## Everybody has these from the beginning. Places: x and z in metres (on the wall: the angle and the height), turn = steps of 45 degrees.
+const FIRST_FURNITURE: Dictionary[String, Dictionary] = {
+	"bed": {"room": "living", "x": -1.45, "z": -2.05, "turn": 1},
+	"bedside": {"room": "living", "x": 0.35, "z": -3.25, "turn": 0},
+	"rug": {"room": "living", "x": 0.7, "z": 1.3, "turn": 1},
+}
+
+
+## Pieces whose model is ready.
+static func furniture() -> Array[String]:
+	var out: Array[String] = []
+	out.assign(FURNITURE.keys().filter(func(id: String) -> bool: return ResourceLoader.exists("res://assets/models/house/%s.glb" % id)))
+	return out

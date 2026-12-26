@@ -8,13 +8,13 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from furniture_kit import *  # noqa: E402,F403
 
-R, WALL, HIGH, BULGE = 5.0, 0.80, 5.9, 2.2  # inside: radius on the floor, height; how square the dome is
+R, WALL, HIGH, BULGE = 5.0, 0.80, 4.75, 2.45  # inside: radius on the floor, height; how square the dome is
 CUT = 0.45  # z of the front of the arch
 LOW = 0.66  # height of the low wall in front
 DOOR = (math.radians(31), math.radians(50))  # from the front (+z) to the right (+x)
-TILE = 3.6  # metres of one pattern
-WINDOW = (-0.46, 3.0, 0.88)  # angle from the back (- = left), height, radius of the glass
-LANTERN = (0.95, 5.1, -2.0)
+TILE = 4.6  # metres of one pattern
+WINDOW = (-0.42, 2.50, 0.86)  # angle from the back (- = left), height, radius of the glass
+LANTERN = (0.95, 4.35, -2.0)
 JOINT = "#5f97c0"
 
 
@@ -97,7 +97,7 @@ def wall():
     for loop in o.data.loops:
         p = o.data.vertices[loop.vertex_index].co
         side = abs(math.atan2(p.x, p.y))
-        k = 1 - 0.42 * min(1.0, max(0.0, p.z - 1.2) / 3.2) - 0.16 * max(0.0, side - 0.5) - 0.16 * max(0.0, 1 - p.z / 0.35) - (0.06 if p.x < 0 else 0)
+        k = 1 - 0.28 * min(1.0, max(0.0, p.z - 1.2) / 3.0) - 0.16 * max(0.0, side - 0.5) - 0.16 * max(0.0, 1 - p.z / 0.35) - (0.06 if p.x < 0 else 0)
         layer.data[loop.index].color = (*(np.array(linear("#ffffff")) * k * (np.array((0.88, 0.95, 1.0)) * (1 - k) + k)), 1.0)
     return o
 
@@ -214,7 +214,7 @@ def window():
         for i in range(1):
             m = [((r + 0.30) * math.sin((b0 + b1) / 2), (r + 0.30) * math.cos((b0 + b1) / 2)), (r * math.sin((b0 + b1) / 2), r * math.cos((b0 + b1) / 2))]
             v = []
-            for y in (0.25, -0.20):  # a bent block: six corners in front and six behind
+            for y in (0.75, -0.20):  # a bent block: six corners in front and six behind
                 v += [(q * math.sin(b), y, q * math.cos(b)) for b, q in ((b0, r), (b0, r + 0.30))] + [(m[0][0], y, m[0][1])]
                 v += [(q * math.sin(b), y, q * math.cos(b)) for b, q in ((b1, r + 0.30), (b1, r))] + [(m[1][0], y, m[1][1])]
             f = [[0, 1, 2, 5], [5, 2, 3, 4], [6, 7, 8, 11], [11, 8, 9, 10], [0, 1, 7, 6], [1, 2, 8, 7], [2, 3, 9, 8], [3, 4, 10, 9], [4, 5, 11, 10], [5, 0, 6, 11]]
@@ -241,17 +241,20 @@ def window():
     if pane.data.polygons[0].normal.y > 0:
         pane.data.flip_normals()
     pane.parent = frame
-    q = radius(h) - 0.10
-    lean = math.atan2(radius(h - 0.3) - radius(h + 0.3), 0.6)
+    q = radius(h) - 0.26
+    lean = 0.62 * math.atan2(radius(h - 0.3) - radius(h + 0.3), 0.6)  # not as much as the wall: a rounder window
     frame.location = g(q * math.sin(a), h, -q * math.cos(a))
     frame.rotation_euler = (lean, 0, -a)
     return frame
 
 
+ROPE = 0.95
+
+
 def lantern():
     x, y, z = LANTERN
-    brown, dark, glow = "#9a6233", "#774420", "#ffd77a"
-    long = 1.85  # of the rope
+    brown, dark, glow = "#b97a3c", "#94592a", "#ffd77a"
+    long = ROPE
     parts = [wooden(stick((0, 0, 0.6), (0, 0, -long), 0.026, "#8b5a30", around=7), "x"),
              ring((0, 0, -long - 0.10), 0.115, 0.026, BRASS, "soft", 16, 6, "y")]
     b = -long - 0.95  # the bottom of the lantern
@@ -314,6 +317,6 @@ os.makedirs(os.path.join(shapes.OUT, "house"), exist_ok=True)
 export("house/room")
 heights = [round(0.25 * k, 2) for k in range(16)]
 with open(os.path.join(shapes.OUT, "house/room.json"), "w") as file:
-    json.dump({"radius": R, "wall": WALL, "low": LOW, "door": [round(a, 4) for a in DOOR], "window": list(WINDOW), "lantern": list(LANTERN),
+    json.dump({"radius": R, "wall": WALL, "low": LOW, "door": [round(a, 4) for a in DOOR], "window": list(WINDOW), "lantern": [*LANTERN, ROPE + 0.65],
                "step": 0.25, "wide": [round(radius(h), 3) for h in heights]}, file)
 print("model house/room.json: %d heights" % len(heights))

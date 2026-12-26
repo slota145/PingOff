@@ -6,6 +6,7 @@ signal quality_changed
 const MAIN_MENU := "res://scenes/main_menu.tscn"
 const ENCLOSURE := "res://scenes/enclosure.tscn"
 const SLIDE := "res://scenes/slide.tscn"
+const HOUSE := "res://scenes/house.tscn"
 const OPTIONS := "res://scenes/options.tscn"
 const INFO := "res://scenes/info_screen.tscn"
 
