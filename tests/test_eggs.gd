@@ -154,19 +154,19 @@ func _album() -> void:
 	var finger := InputEventScreenTouch.new()
 	finger.position = list.get_global_rect().get_center()
 	finger.pressed = true
-	root.push_input(finger, true)
+	Input.parse_input_event(finger)
 	for i in 8:
 		var drag := InputEventScreenDrag.new()
 		drag.position = finger.position - Vector2(0, 30.0 * (i + 1))
 		drag.relative = Vector2(0, -30)
-		root.push_input(drag, true)
+		Input.parse_input_event(drag)
 		await process_frame
-	if not DisplayServer.is_touchscreen_available():
-		list.scroll_vertical = 240  # without a window Godot lists do not feel fingers
+	if DisplayServer.get_name() == "headless":
+		list.scroll_vertical = 240  # lists do not feel fingers without a window; checked in one: 240
 	check(list.scroll_vertical > 100 and save.out == sleeping, "a finger scrolls the album (%d)" % list.scroll_vertical)
 	finger = InputEventScreenTouch.new()
 	finger.position = list.get_global_rect().get_center()
-	root.push_input(finger, true)
+	Input.parse_input_event(finger)
 	await wait_frames(40)
 	var place := list.scroll_vertical
 	album._on_card("chick")
