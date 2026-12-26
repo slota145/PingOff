@@ -615,26 +615,23 @@ def headphones():
 
 THINGS = {"glasses": glasses, "starglasses": starglasses, "goggles": goggles, "mask": mask, "partyhat": partyhat, "bow": bow, "flowercrown": flowercrown,
           "headphones": headphones, "tophat": tophat}
-names = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-for thing in names or THINGS:
-    reset()
-    RED = material("red", "#ea4a44")
-    GOLD = material("gold", "#ffcb3d")
-    GOLD_SOFT = material("gold_soft", "#ffcf52")
-    SUN = material("sun", "#ffc22e")
-    ORANGE = material("orange", "#f28a2c")
-    WHITE = material("white", "#ffffff")
-    CREAM = material("cream", "#fff8ea")
-    AQUA = material("aqua", "#45b4e0")
-    BLUE = material("blue", "#2f7fe0")
-    BLUE_DARK = material("blue_dark", "#2569c4")
-    YELLOW = material("yellow", "#ffd83f")
-    PINK = material("pink", "#ff7fae")
-    SKY = material("sky", "#55b5ee")
-    GREEN = material("green", "#5fb748")
-    BLACK = material("black", "#3a3c46")
-    TEAL = material("teal", "#3cc4b8")
-    TEAL_DARK = material("teal_dark", "#25918c")
-    THINGS[thing]()
-    os.makedirs(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/models/wear"), exist_ok=True)
-    export("wear/" + thing)
+
+def colours():
+    """Fresh materials for one model."""
+    codes = dict(RED="#ea4a44", GOLD="#ffcb3d", GOLD_SOFT="#ffcf52", SUN="#ffc22e", ORANGE="#f28a2c", WHITE="#ffffff", CREAM="#fff8ea", AQUA="#45b4e0", BLUE="#2f7fe0",
+                 BLUE_DARK="#2569c4", YELLOW="#ffd83f", PINK="#ff7fae", SKY="#55b5ee", GREEN="#5fb748", BLACK="#3a3c46", TEAL="#3cc4b8", TEAL_DARK="#25918c")
+    globals().update({name: material(name.lower(), code) for name, code in codes.items()})
+
+
+def build(things):
+    """The things named after -- in the command (or all) -> assets/models/wear/."""
+    for thing in (sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []) or things:
+        reset()
+        colours()
+        things[thing]()
+        os.makedirs(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/models/wear"), exist_ok=True)
+        export("wear/" + thing)
+
+
+if __name__ == "__main__":
+    build(THINGS)

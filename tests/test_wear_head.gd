@@ -2,8 +2,11 @@ extends "res://tests/test_base.gd"
 ## Clothes for faces and heads on every penguin: each sits where it should or is refused, taking off gives everything back, changing in the middle
 ## of a trick and freeing a dressed penguin break nothing.
 
-const FACE: Array[String] = ["glasses", "starglasses", "goggles", "mask"]
-const HATS: Array[String] = ["partyhat", "bow", "flowercrown", "headphones", "tophat"]
+## All things of the catalogue that have a model already.
+var FACE: Array[String] = []
+var HATS: Array[String] = []
+## They sit on the beak and not on the eyes.
+const ON_BEAK: Array[String] = ["clownnose", "moustache"]
 
 var _wear: GDScript
 var _stage: Node3D
@@ -12,6 +15,11 @@ var _stage: Node3D
 func run() -> void:
 	seed(3)
 	_wear = load("res://scripts/world/wear.gd")
+	var things: Dictionary = (load("res://scripts/core/catalog.gd") as GDScript).get_script_constant_map()["THINGS"]
+	for id: String in things:
+		if things[id].get("slot", "") in ["face", "head"] and ResourceLoader.exists("res://assets/models/wear/%s.glb" % id):
+			(FACE if things[id].slot == "face" else HATS).append(id)
+	check(FACE.size() >= 8 and HATS.size() >= 11, "%d things for faces, %d for heads" % [FACE.size(), HATS.size()])
 	_stage = Node3D.new()
 	root.add_child(_stage)
 	var refused: Array[String] = []
@@ -19,8 +27,8 @@ func run() -> void:
 	var spent := 0
 	for who: String in species:
 		spent += await _try_on(who, refused)
-	check(refused.size() <= 3, "%d of %d refused: %s" % [refused.size(), species.size() * 9, refused])
-	print("the first dressing: %.1f ms" % (spent / 1000.0 / species.size() / 9.0))
+	check(refused.size() <= 3, "%d of %d refused: %s" % [refused.size(), species.size() * (FACE.size() + HATS.size()), refused])
+	print("the first dressing: %.1f ms" % (spent / 1000.0 / species.size() / (FACE.size() + HATS.size())))
 	for who: String in ["kaniek", "king", "astronaut", "hero", "lava"]:
 		await _change_in_a_trick(who)
 	await _free_dressed()
@@ -73,6 +81,18 @@ func _try_on(species: String, refused: Array[String]) -> int:
 			box = own if box.size == Vector3.ZERO else box.merge(own)
 		if not box.is_finite() or box.size.length() > 2.2:
 			bad.append("%s is broken: %s" % [id, box])
+		elif id in ON_BEAK:
+			var thing: MeshInstance3D = cloth.find_children("Beak*", "MeshInstance3D", true, false)[0]
+			var at: AABB = who.part("Head").global_transform.affine_inverse() * thing.global_transform * thing.get_aabb()
+			var middle := at.get_center()
+			var inner := eye.x - (who.part("EyeR") as MeshInstance3D).mesh.get_aabb().size.x * 0.42
+			if absf(middle.x) > 0.01 or middle.z < eye.z or middle.y > eye.y + 0.02 or middle.y < eye.y - 0.24:
+				bad.append("%s is not on the beak: %s" % [id, at])
+			elif id == "clownnose" and at.end.x > inner + 0.01:
+				bad.append("the nose hides the eyes: %s" % at)
+		elif id == "monocle":
+			if not (box.position.x > 0.0 and box.position.x < eye.x - 0.04 and box.end.x > eye.x + 0.04 and box.end.y > eye.y + 0.04 and box.end.z > eye.z + 0.01):
+				bad.append("the monocle is not on the eye: %s" % box)
 		elif id in FACE:  # round the eyes, not lost in the head
 			if not (box.position.y < eye.y - 0.04 and box.end.y > eye.y + 0.04 and box.end.x > eye.x + 0.04 and box.end.z > eye.z + 0.01):
 				bad.append("%s is not on the eyes: %s" % [id, box])
