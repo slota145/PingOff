@@ -53,6 +53,8 @@ var beak := 0.0
 var unseen := false
 ## Doing a trick.
 var busy := false
+## Clothes from eggs it has on (wear.gd).
+var clothes: Dictionary[String, Node3D] = {}
 ## Snow stars (Catalog.SNOW). With two of them the signature trick becomes a big number.
 var snow := 0
 ## The last trick and how many there have been (mini.gd copies them).
@@ -203,6 +205,23 @@ func _process(delta: float) -> void:
 	_apply(delta)
 	for sway in _sways:
 		sway.move(delta, self)
+
+
+## Clothes from eggs (wear.gd): their dangling, spinning and burning parts move like the penguin's own. The node is already in its place.
+func adopt(cloth: Node3D) -> void:
+	for node: Node3D in cloth.find_children("Sway*", "Node3D", true, false):
+		_sways.append(PenguinSway.new(node))
+	for node: Node3D in cloth.find_children("Spin*", "Node3D", true, false):
+		_spins.append(node)
+	for node: Node3D in cloth.find_children("Flame*", "Node3D", true, false):
+		_flames.append(node)
+
+
+## Forgets the moving parts of clothes being taken off.
+func release(cloth: Node3D) -> void:
+	_sways.assign(_sways.filter(func(sway: PenguinSway) -> bool: return not cloth.is_ancestor_of(sway.node)))
+	_spins.assign(_spins.filter(func(node: Node3D) -> bool: return not cloth.is_ancestor_of(node)))
+	_flames.assign(_flames.filter(func(node: Node3D) -> bool: return not cloth.is_ancestor_of(node)))
 
 
 # --- small living things: eyes, glances, weight ---

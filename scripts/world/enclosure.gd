@@ -23,6 +23,8 @@ var treasure: Treasure
 var island: Island
 var tracks: Tracks
 var minis: Array[Mini] = []
+var pets: Array[Pet] = []
+var decor: Decor
 ## The camera goes along with this penguin (out of the cannon).
 var follow: Resident
 ## Something is just arriving from the shop: no touching.
@@ -76,6 +78,10 @@ func _ready() -> void:
 	toys = Toys.new()
 	toys.enclosure = self
 	add_child(toys)
+	decor = Decor.new()
+	decor.enclosure = self
+	add_child(decor)
+	refresh_pets()
 	Save.new_day()
 	treasure = Treasure.new()
 	treasure.enclosure = self
@@ -128,6 +134,7 @@ func _add(species: String, at: Vector3) -> Resident:
 	who.position = at
 	who.rotation.y = randf_range(-0.8, 0.8)
 	who.bored.connect(plan)
+	Wear.dress(who, Save.worn(species))
 	residents.append(who)
 	return who
 
@@ -150,6 +157,27 @@ func refresh_snow() -> void:
 			who.mini = mini
 			minis.append(mini)
 			add_child(mini)
+			Wear.dress(mini, Save.worn(who.species))
+
+
+## Every animal friend of the player lives here; the fresh one jumps out of the place of the egg.
+func refresh_pets(fresh := "") -> void:
+	for id in Save.owned("pet"):
+		if not pets.any(func(pet: Pet) -> bool: return pet.id == id):
+			var pet := Pet.make(id, self)
+			pets.append(pet)
+			add_child(pet)
+			if id == fresh:
+				pet.arrive(EggShow.SPOT)
+
+
+## Changed in the wardrobe.
+func redress(species: String) -> void:
+	var who := resident(species)
+	if who:
+		Wear.dress(who, Save.worn(species))
+		if who.mini:
+			Wear.dress(who.mini, Save.worn(species))
 
 
 ## A big number: those around turn to it and cheer.
@@ -504,12 +532,20 @@ func tap(at: Vector2) -> void:
 	if nearest:
 		start_care(nearest, nearest.wish if nearest.wish != "" else "hand")
 		return
+	for pet in pets:
+		if pet.hit(camera, at):
+			pet.poke()
+			return
 	if treasure.at_point(camera, at):
 		treasure.dig()
 		return
 	var toy := toys.at_point(camera, at)
 	if toy != "":
 		toys.play(toy)
+		return
+	var thing := decor.at_point(camera, at)
+	if thing != "":
+		decor.play(thing)
 		return
 	for id in island.places:
 		if island.places[id].hit(camera, at):
@@ -667,6 +703,7 @@ func grow() -> void:
 	_show_shore()
 	old.queue_free()
 	toys.refresh()
+	decor.refresh()
 	treasure.settle()
 	Sounds.play(self, "fanfare", -4.0)
 	Sounds.play(self, "cheer", -4.0)

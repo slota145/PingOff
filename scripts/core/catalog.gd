@@ -46,6 +46,52 @@ static func snow(again: int) -> int:
 	return SNOW.filter(func(needed: int) -> bool: return again >= needed).size()
 
 
+## Things from eggs, next to penguins: clothes for any penguin (wear.gd; one in each slot), animal friends (pet.gd) and decorations of the
+## bay (decor.gd). Every thing comes once.
+const THINGS: Dictionary[String, Dictionary] = {
+	"glasses": {"kind": "wear", "slot": "face", "rarity": COMMON},
+	"goggles": {"kind": "wear", "slot": "face", "rarity": COMMON},
+	"scarf": {"kind": "wear", "slot": "neck", "rarity": COMMON},
+	"bowtie": {"kind": "wear", "slot": "neck", "rarity": COMMON},
+	"partyhat": {"kind": "wear", "slot": "head", "rarity": COMMON},
+	"backpack": {"kind": "wear", "slot": "back", "rarity": COMMON},
+	"starglasses": {"kind": "wear", "slot": "face", "rarity": RARE},
+	"bow": {"kind": "wear", "slot": "head", "rarity": RARE},
+	"lei": {"kind": "wear", "slot": "neck", "rarity": RARE},
+	"flowercrown": {"kind": "wear", "slot": "head", "rarity": RARE},
+	"mask": {"kind": "wear", "slot": "face", "rarity": EPIC},
+	"headphones": {"kind": "wear", "slot": "head", "rarity": EPIC},
+	"tophat": {"kind": "wear", "slot": "head", "rarity": EPIC},
+	"wings": {"kind": "wear", "slot": "back", "rarity": LEGENDARY},
+	"jetpack": {"kind": "wear", "slot": "back", "rarity": LEGENDARY},
+	"crab": {"kind": "pet", "rarity": COMMON},
+	"turtle": {"kind": "pet", "rarity": COMMON},
+	"puffin": {"kind": "pet", "rarity": RARE},
+	"seal": {"kind": "pet", "rarity": RARE},
+	"octopus": {"kind": "pet", "rarity": EPIC},
+	"fox": {"kind": "pet", "rarity": EPIC},
+	"bear": {"kind": "pet", "rarity": EPIC},
+	"whale": {"kind": "pet", "rarity": LEGENDARY},
+	"snowman": {"kind": "decor", "rarity": COMMON},
+	"flags": {"kind": "decor", "rarity": COMMON},
+	"sign": {"kind": "decor", "rarity": COMMON},
+	"mailbox": {"kind": "decor", "rarity": RARE},
+	"lights": {"kind": "decor", "rarity": RARE},
+	"lantern": {"kind": "decor", "rarity": RARE},
+	"campfire": {"kind": "decor", "rarity": EPIC},
+	"statue": {"kind": "decor", "rarity": EPIC},
+	"snowflake": {"kind": "decor", "rarity": EPIC},
+	"arch": {"kind": "decor", "rarity": LEGENDARY},
+}
+const KINDS: Array[String] = ["wear", "pet", "decor"]
+
+
+static func things(kind: String) -> Array[String]:
+	var out: Array[String] = []
+	out.assign(THINGS.keys().filter(func(id: String) -> bool: return THINGS[id].kind == kind))
+	return out
+
+
 ## The shop. The bay grows in steps: price of each step and how many penguins fit in a bay of each size.
 const BAY_PRICE: Array[int] = [250, 600, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2200, 2400, 2600, 2800, 3000]
 const BAY_ROOM: Array[int] = [8, 11, 14]

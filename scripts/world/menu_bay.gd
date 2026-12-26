@@ -18,6 +18,7 @@ func _ready() -> void:
 	_on_quality_changed()
 	for penguin in penguins():
 		penguin.snow = Save.snow(penguin.species)
+		Wear.dress(penguin, Save.worn(penguin.species))
 		penguin.tapped.connect(hearts.bind(self, penguin, 5))
 
 

@@ -19,6 +19,9 @@ var penguins: Array[String] = Catalog.STARTERS.duplicate()
 var out: Array[String] = Catalog.STARTERS.duplicate()
 ## How many times each penguin has been found in an egg again (Catalog.SNOW).
 var again: Dictionary[String, int] = {}
+## Things from eggs (Catalog.THINGS), and what each penguin has on.
+var things: Array[String] = []
+var dress: Dictionary[String, Array] = {}
 ## Eggs opened, and how many since the last rare, epic, legendary (or better) and cosmic one.
 var eggs := 0
 var dry: Array[int] = [0, 0, 0, 0]
@@ -73,6 +76,28 @@ func buy_egg() -> Dictionary:
 	let_out(species)
 	save_game()
 	return {"species": species, "rarity": rarity, "new": fresh, "again": again.get(species, 0), "up": snow(species) > before}
+
+
+## The player's things of a kind.
+func owned(kind: String) -> Array[String]:
+	return Catalog.things(kind).filter(func(id: String) -> bool: return id in things)
+
+
+## Clothes a penguin has on.
+func worn(species: String) -> Array:
+	return dress.get(species, [])
+
+
+## Puts a thing on or takes it off; it replaces the one in the same slot.
+func toggle_wear(species: String, id: String) -> void:
+	var on := worn(species).duplicate()
+	if id in on:
+		on.erase(id)
+	else:
+		on = on.filter(func(other: String) -> bool: return Catalog.THINGS[other].slot != Catalog.THINGS[id].slot)
+		on.append(id)
+	dress[species] = on
+	save_game()
 
 
 ## Snow stars of a penguin, 0..3.
@@ -162,7 +187,7 @@ func save_game() -> void:
 		push_warning("Cannot write the save")
 		return
 	file.store_string(JSON.stringify({"version": VERSION, "coins": coins, "love": love,
-		"penguins": penguins, "out": out, "again": again, "eggs": eggs, "dry": dry, "records": records, "bay": bay, "toys": toys, "powers": powers, "finds": finds, "daily": daily}))
+		"penguins": penguins, "out": out, "again": again, "things": things, "dress": dress, "eggs": eggs, "dry": dry, "records": records, "bay": bay, "toys": toys, "powers": powers, "finds": finds, "daily": daily}))
 	file.close()
 	if FileAccess.file_exists(path) and not _read(path).is_empty():
 		DirAccess.copy_absolute(path, path + ".copy")
@@ -185,6 +210,18 @@ func load_game() -> void:
 		for species: String in friends:
 			if Catalog.RARITY.has(species) and int(friends[species]) > 0:
 				again[species] = int(friends[species])
+	things.clear()
+	var got: Variant = data.get("things", [])
+	if got is Array:
+		for thing: Variant in got:
+			if thing is String and Catalog.THINGS.has(thing) and not thing in things:
+				things.append(thing)
+	dress.clear()
+	var worn: Variant = data.get("dress", {})
+	if worn is Dictionary:
+		for species: String in worn:
+			if Catalog.RARITY.has(species) and worn[species] is Array:
+				dress[species] = (worn[species] as Array).filter(func(id: Variant) -> bool: return id is String and id in things and Catalog.THINGS[id].kind == "wear")
 	records.clear()
 	var best: Variant = data.get("records", {})
 	if best is Dictionary:
