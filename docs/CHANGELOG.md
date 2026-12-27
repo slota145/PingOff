@@ -1,5 +1,10 @@
 # Co nowego
 
+## 0.17.1 – Koniec z przepychaniem!
+
+- **Na wyścigu nikt Cię już nie popchnie.** To Ty rozpychasz innych!
+- **Ścigasz się z trzema pingwinami,** więc na lodzie jest więcej miejsca.
+
 ## 0.17.0 – Wyścig na brzuszkach!
 
 - **Ścigaj się z pięcioma pingwinami!** Czerwone, żółte, zielone... start!

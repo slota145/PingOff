@@ -141,11 +141,11 @@ komputera z komputerem każdy pingwin wygrywa mniej więcej 40–60% rund.
    Monet jest około 150 na minutę dobrej jazdy. Gwiazdki: 1 za jazdę, 2 za pierwszą bramę, 3 za drugą.
    **Klimaty (0.17.0, pomysł autora):** za każdą bramą inna kraina: góry, noc z zorzą, jaskinia, piraci, słodycze, a potem od początku i trochę
    później o porze dnia. Propozycja: każdy zjazd zaczyna się w następnej krainie, żeby nawet krótkie zjazdy pokazały wszystkie.
-2. **Wyścig na brzuszkach (0.17.0, pomysł szefa):** sześć pingwinów, jedna trasa z metą, około minuty jazdy. Ustalone z autorem: steruje się jak na
+2. **Wyścig na brzuszkach (0.17.0, pomysł szefa):** cztery pingwiny (od 0.17.1, wcześniej sześć), jedna trasa z metą, około minuty jazdy. Ustalone z autorem: steruje się jak na
    zjeździe, prezenty dają moc na jeden duży przycisk (rakieta, śnieżka, bańka, magnes, śluz, wielka kula, zamieć, skrzydła), a na końcu jest
-   podium. Propozycje: kto jest z tyłu, dostaje lepsze moce; na trasie dwa rozwidlenia; monety za miejsce 45/35/30/20/15/15 plus zebrane;
+   podium. Propozycje: kto jest z tyłu, dostaje lepsze moce; na trasie dwa rozwidlenia; monety za miejsce 45/35/25/20 plus zebrane;
    rywale stają się lepsi po wygranych i słabsi po przegranych; góry, jaskinia i zorza za darmo, piraci 150, słodycze 200 monet.
-   W przerwanym wyścigu zostają zebrane monety.
+   W przerwanym wyścigu zostają zebrane monety. **Uwaga szefa (0.17.1):** rywale nie mogą popychać gracza ani trafić go rakietą, sami ustępują, a on może rozpychać ich.
 3. **Wędkowanie:** łapiesz ryby, omijasz stary but.
 4. **Wieża pingwinów:** układasz je jeden na drugim, aż wszystko runie.
 5. **Kręgle:** pingwin jest kulą. Kręgle też są pingwinami.

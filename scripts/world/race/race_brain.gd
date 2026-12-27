@@ -47,6 +47,8 @@ static func think(race: RaceRound, who: Racer, delta: float) -> void:
 		var ahead := other.s - who.s
 		if other != who and ahead > 0.2 and ahead < 5.0 and other.speed < who.speed + 0.5:
 			seen.append(Vector3(ahead, other.u, -1.6))
+		elif other != who and other.human and not other.done() and absf(ahead) < 4.0:  # room for the player beside it
+			seen.append(Vector3(0.0, other.u, -5.0))
 	var most := track.half_at(who.s + 6.0) - 0.7
 	var island := track.island(who.s + 7.0)
 	var best := who.goal

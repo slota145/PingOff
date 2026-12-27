@@ -358,9 +358,9 @@ static func game_open(id: String) -> bool:
 ## Its tracks are the climates of the slide: price of each.
 const RACE_TRACKS: Dictionary[String, int] = {"mountain": 0, "cave": 0, "aurora": 0, "pirate": 150, "candy": 200}
 ## Coins for every place, on top of those from the ice.
-const RACE_COINS: Array[int] = [45, 35, 30, 20, 15, 15]
+const RACE_COINS: Array[int] = [45, 35, 25, 20]
 ## How the opponents (0 = easy, 1 = hard) change after every place.
-const RACE_LEVEL: Array[float] = [0.07, 0.02, 0.0, -0.05, -0.08, -0.10]
+const RACE_LEVEL: Array[float] = [0.07, 0.02, -0.04, -0.08]
 const RACE_START := 0.05
 
 

@@ -1,6 +1,6 @@
 class_name RaceRound
 extends RefCounted
-## The rules of the belly race: six penguins on a RaceTrack, presents with powers, obstacles, bumps, places. No pictures and no nodes but the
+## The rules of the belly race: four penguins on a RaceTrack, presents with powers, obstacles, bumps, places. No pictures and no nodes but the
 ## track itself; race.gd listens to the signals. The one in front gets things to defend itself, the last ones what brings them back.
 
 signal coin(who: Racer, thing: Dictionary)
@@ -20,7 +20,7 @@ signal thrown(shot: Dictionary)
 signal gone(shot: Dictionary)
 signal finished(who: Racer)
 
-const COUNT := 6
+const COUNT := 4
 const CRUISE := 15.0
 const FASTER := 2.6
 const BOOST := 6.0
@@ -70,10 +70,10 @@ func _init(way: RaceTrack, who: Array[String], level: float, race_seed: int) -> 
 		one.species = who[i]
 		one.human = i == 0
 		one.s = RaceTrack.GRID
-		one.u = -3.75 + 1.5 * float(grid[i])
+		one.u = (float(grid[i]) - (who.size() - 1) / 2.0) * 2.1
 		one.goal = one.u
 		one.lane = random.randf_range(-3.0, 3.0)
-		one.skill = clampf(lerpf(0.05, 0.85, level) + (i - 3) * 0.10, 0.0, 1.0)
+		one.skill = clampf(lerpf(0.05, 0.85, level) + (i - 2) * 0.15, 0.0, 1.0)
 		racers.append(one)
 	me = racers[0]
 	_rank(true)
@@ -108,7 +108,7 @@ func wanted_speed(who: Racer) -> float:
 		speed += 2.0
 	if who.human:
 		# the last ones get a little wind from behind
-		speed += 0.18 * (who.place - 1)
+		speed += 0.3 * (who.place - 1)
 	else:
 		speed += -0.9 + 1.5 * who.skill + clampf((me.s - who.s) * BAND, -BAND_MOST * (1.15 - who.skill * 0.5), BAND_MOST)
 	if who.slow > 0.0 and not who.strong():
@@ -145,8 +145,6 @@ func _move(who: Racer, delta: float) -> void:
 		var quick := 15.0 if who.human else 5.5
 		who.u = move_toward(who.u, lerpf(who.u, who.goal, 1.0 - exp(-(14.0 if who.human else 5.0) * delta)), quick * delta)
 	who.u += who.shove * delta
-	if who.human:
-		who.goal += who.shove * delta
 	who.shove = move_toward(who.shove, 0.0, 16.0 * delta)
 	_keep_in(who)
 	who.swerve = lerpf(who.swerve, (who.u - before) / maxf(delta, 0.001), 1.0 - exp(-10.0 * delta))
@@ -398,6 +396,7 @@ func _fly_shots(delta: float) -> void:
 
 # --- each other ---
 
+## Computers give way to the player and are never able to push it (szef: "they keep shoving me and I can do nothing"); among themselves they jostle.
 func _bump() -> void:
 	for i in racers.size():
 		for j in range(i + 1, racers.size()):
@@ -408,14 +407,24 @@ func _bump() -> void:
 			if along > 1.15 or aside > 0.95 or absf(a.h - b.h) > 0.9 or time < 1.5 or a.done() or b.done():
 				continue
 			if a.rocket > 0.0 != (b.rocket > 0.0):
-				_hurt(b if a.rocket > 0.0 else a, "rocket")
+				var weak := b if a.rocket > 0.0 else a
+				if not weak.human:
+					_hurt(weak, "rocket")
 			var way := signf(a.u - b.u) if aside > 0.02 else (1.0 if a.index % 2 else -1.0)
-			a.shove = maxf(absf(a.shove), 3.6) * way
-			b.shove = maxf(absf(b.shove), 3.6) * -way
+			_push(a, way, b.human)
+			_push(b, -way, a.human)
 			var pair := i * 8 + j
 			if time > _bumps.get(pair, 0.0):
 				bumped.emit(a, b)
-			_bumps[pair] = time + 0.6
+			_bumps[pair] = time + 1.2
+
+
+func _push(who: Racer, way: float, by_player: bool) -> void:
+	if who.human:
+		return
+	who.shove = maxf(absf(who.shove), 5.0 if by_player else 3.6) * way
+	if by_player and absf(who.u + way * 0.3) > track.half_at(who.s) - 0.5:  # no room at the bank: it falls behind
+		who.speed = minf(who.speed, me.speed * 0.8)
 
 
 func _rank(quiet := false) -> void:

@@ -408,13 +408,13 @@ func buy_race_track(id: String) -> bool:
 
 ## A finished race: coins and the best place, saved at once. Returns {coins: all together, prize: for the place, best: a better place than ever}.
 func race_over(id: String, place: int, found: int) -> Dictionary:
-	var prize := Catalog.RACE_COINS[clampi(place, 1, 6) - 1]
+	var prize := Catalog.RACE_COINS[clampi(place, 1, Catalog.RACE_COINS.size()) - 1]
 	var better: bool = place < int(race.best.get(id, 7))
 	if better:
 		race.best[id] = place
 	race.races += 1
 	race.wins += int(place == 1)
-	race.level = clampf(float(race.level) + Catalog.RACE_LEVEL[clampi(place, 1, 6) - 1], 0.0, 1.0)
+	race.level = clampf(float(race.level) + Catalog.RACE_LEVEL[clampi(place, 1, Catalog.RACE_LEVEL.size()) - 1], 0.0, 1.0)
 	race.seen = true
 	ride = 0
 	add_coins(prize + found)

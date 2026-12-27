@@ -1,6 +1,6 @@
 class_name Race
 extends Node3D
-## The belly race (docs/references/race_scene.jpg): six penguins, three lamps, presents with powers and a podium. This scene shows what the rules
+## The belly race (docs/references/race_scene.jpg): four penguins, three lamps, presents with powers and a podium. This scene shows what the rules
 ## (race/race_round.gd) decide. A dragged finger steers, the big button uses what was in the present.
 
 ## Metres to the side for a finger dragged across the whole screen.
@@ -132,7 +132,7 @@ func _gate(what: String, s: float) -> void:
 	track.keep(node, s + 6.0)
 
 
-## Six on the start: the player and five others from the whole album.
+## Four on the start: the player and three others from the whole album.
 func _grid(race_seed: int) -> void:
 	for actor in actors:
 		actor.queue_free()
@@ -524,7 +524,6 @@ func _on_guarded(who: Racer, _by: String) -> void:
 func _on_bumped(one: Racer, two: Racer) -> void:
 	if one == me or two == me:
 		_sound("race_bump", "egg_land", -8.0)
-		_shake = maxf(_shake, 0.35)
 	if _near(one.s):
 		Puff.burst(self, (actors[one.index].position + actors[two.index].position) * 0.5, 8, 80.0, 2.5, Color("#f4fbff"), 0.07, 0.5)
 

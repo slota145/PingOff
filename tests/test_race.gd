@@ -6,6 +6,7 @@ func run() -> void:
 	_tracks()
 	_rules()
 	_powers()
+	_manners()
 	_saved()
 	await _on_screen()
 	await _leaving()
@@ -54,7 +55,7 @@ func _rules() -> void:
 	var seconds := 0.0
 	for i in 10:
 		var track := _track(100 + i)
-		var race := RaceRound.new(track, ["kaniek", "blue", "king", "chick", "robot", "ola"], 0.05, i)
+		var race := RaceRound.new(track, ["kaniek", "blue", "king", "robot"], 0.05, i)
 		race.me.skill = 0.3
 		while not race.over and race.time < 120.0:
 			RaceBrain.think(race, race.me, 1.0 / 30.0)
@@ -63,16 +64,16 @@ func _rules() -> void:
 				ok = ok and not is_nan(who.u) and absf(who.u) <= track.half_at(who.s) and (who.high() or track.island(who.s) <= absf(who.u) + 0.01 or who.done())
 		ok = ok and race.over
 		var all := race.order().map(func(who: Racer) -> int: return who.place)
-		ok = ok and all == [1, 2, 3, 4, 5, 6]
+		ok = ok and all == [1, 2, 3, 4]
 		places.append(race.me.place)
 		seconds += race.me.time / 10.0
 		track.free()
 	check(ok, "ten races: everybody stays on the ice and gets a place of its own")
 	check(seconds > 40.0 and seconds < 75.0, "a race takes about a minute (%.0f s)" % seconds)
-	check(places.count(1) >= 3 and places.max() <= 6, "a beginner can win: %s" % [places])
+	check(places.count(1) >= 3 and places.max() <= 4, "a beginner can win: %s" % [places])
 	# without touching anything
 	var track := _track(5)
-	var race := RaceRound.new(track, ["kaniek", "blue", "king", "chick", "robot", "ola"], 0.05, 5)
+	var race := RaceRound.new(track, ["kaniek", "blue", "king", "robot"], 0.05, 5)
 	while not race.me.done() and race.time < 120.0:
 		race.step(1.0 / 30.0)
 	check(race.me.done(), "without touching the screen the finish comes too (place %d, %.0f s)" % [race.me.place, race.me.time])
@@ -84,7 +85,7 @@ func _powers() -> void:
 	track.things.clear()
 	track._all_ramps.clear()
 	for what in RaceRound.LUCK:
-		var race := RaceRound.new(track, ["kaniek", "blue", "king", "chick", "robot", "ola"], 0.5, 1)
+		var race := RaceRound.new(track, ["kaniek", "blue", "king", "robot"], 0.5, 1)
 		var me := race.me
 		for who in race.racers:
 			who.s = 100.0 + who.index * 9.0
@@ -115,6 +116,31 @@ func _powers() -> void:
 				check(race._hurt(me, "snowball") and me.slip > 0.0 and not race._hurt(me, "ball"), "the next one does, and then there is peace for a while")
 			"slime":
 				check(race.shots.any(func(shot: Dictionary) -> bool: return shot.kind == "slime") or hits[0] > 0, "it lies there or somebody has slipped")
+	track.free()
+
+
+## The others never push the player off its way; it may push them.
+func _manners() -> void:
+	var track := _track(3)
+	track.things.clear()
+	track._all_ramps.clear()
+	track.islands.clear()
+	for u: float in [0.0, 3.6, -3.6]:
+		var race := RaceRound.new(track, ["kaniek", "blue", "king", "robot"], 0.5, 1)
+		var far := 0.0
+		var hits := [0]
+		race.hit.connect(func(who: Racer, _by: String) -> void: hits[0] += int(who.human))
+		race.time = 5.0
+		for who in race.racers:
+			who.s = 100.0 + who.index * 0.4
+			who.u = u + (who.index - 1) * 0.3 if who.index else u
+			who.goal = who.u
+			who.speed = 16.0
+		race.racers[1].rocket = 2.0
+		for i in 90:
+			race.step(1.0 / 30.0)
+			far = maxf(far, absf(race.me.u - u))
+		check(far < 0.02 and hits[0] == 0 and race.me.speed > 15.0, "in a crowd at %.1f m the player stays where the finger is (%.2f m)" % [u, far])
 	track.free()
 
 
@@ -162,7 +188,7 @@ func _on_screen() -> void:
 	for id: String in Catalog.RACE_TRACKS:
 		race.choose_track(id)
 		await wait_frames(3)
-		check(race.where == id and race.actors.size() == 6, "the track " + id)
+		check(race.where == id and race.actors.size() == 4, "the track " + id)
 	save.coins = 0
 	race.start()
 	check(race.state == "choose", "a closed track does not start without coins")

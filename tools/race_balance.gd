@@ -21,7 +21,7 @@ func _run() -> void:
 		track.random.seed = int(args[3]) * 1000 + i if args.size() > 3 else i
 		track._phase = Vector3(i, i * 2, i * 3)
 		track._plan()
-		var race := RaceRound.new(track, ["kaniek", "blue", "king", "chick", "robot", "ola"], float(args[2]), i)
+		var race := RaceRound.new(track, ["kaniek", "blue", "king", "robot"], float(args[2]), i)
 		race.me.skill = float(args[1])
 		for what: String in ["hit", "used", "crashed", "opened", "boosted", "guarded"]:
 			race.connect(what, func(who: Racer, _b: Variant) -> void: if who.human: counts[what] = counts.get(what, 0.0) + 1.0)
