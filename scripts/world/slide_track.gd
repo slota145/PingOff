@@ -435,7 +435,21 @@ static func _shadow_mesh(radius: float) -> PlaneMesh:
 
 ## Width of the land on one side: the coast winds too.
 func shore(s: float, side: float) -> float:
-	return 13.5 + half_at(s) - HALF + 2.2 * sin(s / 13.0 + side * 2.0 + _phase.y) + 1.2 * sin(s / 5.3 + side)
+	var coast := 13.5 + half_at(s) - HALF + 2.2 * sin(s / 13.0 + side * 2.0 + _phase.y) + 1.2 * sin(s / 5.3 + side)
+	var closer := _closer(s)
+	return coast if closer <= 0.0 else maxf(coast - closer, half_at(s) + 5.5)
+
+
+## How much closer the sea is in the climate of this place; it changes slowly at the gates, and the hill at the start is always wide.
+func _closer(s: float) -> float:
+	var here := theme_at(s).closer
+	var end := border(s)
+	var begin := end - LEVEL
+	if s > end - 20.0:
+		here = lerpf(here, theme_at(end + 0.1).closer, (s - end + 20.0) / 40.0)
+	elif s < begin + 20.0 and level(s) > 0:
+		here = lerpf(theme_at(begin - 0.1).closer, here, (s - begin + 20.0) / 40.0)
+	return here * smoothstep(START, START + 25.0, s)
 
 
 ## The cross-section: [u, height above the middle of the ice, colour, is it ice].
@@ -455,7 +469,7 @@ func _section(s: float) -> Array[Array]:
 		slope_ = [
 			[wide, 0.30, bed, 1.0], [wide, 0.30, wall, 0.6], [wide + 0.12, bank - 0.22, wall, 0.6],
 			[wide + 0.04 + edge, bank - 0.14, snow, 0.0], [wide + 0.28 + edge, bank, snow, 0.0], [wide + 0.9, bank + 0.06, snow, 0.0],
-			[wide + 2.4, bank + 0.05, ground, 0.0], [wide + 5.4, bank + 0.25 + hill, ground, 0.0], [coast - 2.0, 0.75 + hill * 0.6, ground, 0.0],
+			[wide + 2.4, bank + 0.05, ground, 0.0], [minf(wide + 5.4, coast - 2.05), bank + 0.25 + hill, ground, 0.0], [coast - 2.0, 0.75 + hill * 0.6, ground, 0.0],
 			[coast, 0.25, ground, 0.0], [coast + 0.25, 0.0, wall, 0.3], [coast + 0.6, -3.0, wall, 0.3]]
 		if side < 0:
 			slope_.reverse()
