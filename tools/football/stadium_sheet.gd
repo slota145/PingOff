@@ -1,6 +1,6 @@
 extends SceneTree
 ## Pictures of a football stadium as the match shows it: tools/football/stadium_sheet.gd -- <id> <folder> [part ...]
-## Writes <folder>/<id>_{left,middle,right,goal_left,goal_right,above,party}.png and prints triangles and draw calls. Parts: only pictures with these names.
+## Writes <folder>/<id>_{left,middle,right,goal_left,goal_right,above,party}.png and prints triangles and draw calls. Parts: only pictures with these names; "noshadows" = as on a weak phone.
 ## xvfb-run -a -s "-screen 0 1200x540x24" godot --path . --fixed-fps 30 --audio-driver Dummy -s res://tools/football/stadium_sheet.gd -- snow /tmp/pictures
 
 
@@ -12,12 +12,13 @@ func _go() -> void:
 	var args := OS.get_cmdline_user_args()
 	var id := args[0]
 	var folder := args[1]
-	var only := args.slice(2)
+	var only := Array(args.slice(2))
 	DirAccess.make_dir_recursive_absolute(folder)
 	root.size = Vector2i(1200, 540)
 	root.msaa_3d = Viewport.MSAA_4X
 	var stadium: Node3D = (load("res://scripts/world/football/football_stadium.gd") as GDScript).new()
-	stadium.set("shadows", not OS.get_cmdline_args().has("--no-shadows"))
+	stadium.set("shadows", not only.has("noshadows"))
+	only.erase("noshadows")
 	root.add_child(stadium)
 	stadium.call("build", id)
 	var camera := Camera3D.new()
@@ -52,12 +53,14 @@ func _go() -> void:
 		var name := "goal_left" if side < 0 else "goal_right"
 		if only.is_empty() or only.has(name):
 			ball.position = Vector3(10.9 * side, 1.0, 0.7)
-			stadium.call("bulge", side < 0, ball.position + Vector3(0.4 * side, 0, 0), 1.0)
-			stadium.set("joy", 1.0)
 			camera.fov = 50
 			camera.position = Vector3(2.0 * side, 2.5, 3.2)
 			camera.look_at(Vector3(10.0 * side, 1.0, -0.6))
-			await _picture("%s/%s_%s.png" % [folder, id, name])
+			await process_frame
+			await process_frame
+			stadium.call("bulge", side < 0, ball.position + Vector3(0.4 * side, 0, 0), 1.0)
+			stadium.set("joy", 1.0)
+			await _picture("%s/%s_%s.png" % [folder, id, name], 3)
 	if only.is_empty() or only.has("above"):
 		camera.fov = 40
 		camera.position = Vector3(0, 40, 14)
@@ -115,8 +118,8 @@ func _info(rid: RID, kind: int, what: int) -> int:
 	return RenderingServer.viewport_get_render_info(rid, kind, what)
 
 
-func _picture(file: String) -> void:
-	for i in 5:
+func _picture(file: String, wait := 5) -> void:
+	for i in wait:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(file)

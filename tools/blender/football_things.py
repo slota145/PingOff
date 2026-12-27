@@ -15,7 +15,7 @@ from slide_kit import M, box, put  # noqa: E402
 from stadium_snow import C, TAU, cap_line, flag_cloth, group, look, lump, mix, paint, raw, save, smooth  # noqa: E402,F401
 
 SNOW, ICE, ICE_LIGHT, ICE_DARK = "#fbfdff", "#8cc9ea", "#d8f1fc", "#5f9fce"
-GOLD, GOLD_LIGHT, GOLD_DARK = "#f5b62c", "#ffe58a", "#b8720f"
+GOLD, GOLD_LIGHT, GOLD_DARK = "#ffc534", "#fff0a0", "#d98a1a"
 
 
 DETAIL = [1.0]  # how round everything is; the stadiums ask for less
@@ -55,7 +55,7 @@ def heap(size, at=(0, 0, 0), seed=0.0, around=16):
     """A flat puddle of snow under something."""
     return paint(sheet("heap", lambda u, v: (at[0] + size[0] * (1 - v) * (1 + 0.10 * math.sin(TAU * u * 3 + seed) + 0.05 * math.sin(TAU * u * 5 + 2 * seed)) * math.cos(TAU * u),
                                              at[1] + size[1] * (1 - v) * (1 + 0.10 * math.sin(TAU * u * 3 + seed) + 0.05 * math.sin(TAU * u * 5 + 2 * seed)) * math.sin(TAU * u),
-                                             at[2] + size[2] * (1 - (1 - v) ** 3.2)), few(around), 3, M(C(SNOW)), closed=True))
+                                             at[2] + size[2] * (1 - (1 - v) ** 3.2)), few(around, 11), 3, M(C(SNOW)), closed=True))
 
 
 def star(r, thick, color, light, kind="glow", points=5, dim=0.48):
@@ -77,29 +77,47 @@ def star(r, thick, color, light, kind="glow", points=5, dim=0.48):
 # --- the gift ---
 
 def gift():
-    h, s = 0.36, 0.40
+    """A box of clear ice: one mesh of glass whose faces never cover each other in the wrong order (the body first, then the lid), a star that needs no light."""
+    s, white = 0.40, "#f6fcff"
+
+    def pane(size, z, alpha):
+        return paint(box(size, (0, 0, z), C("#bfe6fa")), "glass", lambda p, n, c: mix("#6cc4f2", "#e8f9ff", 0.6 * smooth(-0.1, 0.8, p.z - 0.2 * p.x)), 0.4)
+    def open_top(part):
+        """Without the face hidden under the lid: one veil less over the star."""
+        import bmesh
+        bm = bmesh.new()
+        bm.from_mesh(part.data)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z > 0.9], context="FACES")
+        bm.to_mesh(part.data)
+        bm.free()
+        return part
+    glass = [open_top(pane((2 * s, 2 * s, 0.56), 0.30, 0.4)), pane((2 * s + 0.10, 2 * s + 0.10, 0.18), 0.66, 0.4)]
     parts = []
-    glass = [paint(box((2 * s, 2 * s, 0.56), (0, 0, 0.30), C("#bfe6fa")), "glass", lambda p, n, c: mix("#8fd0f2", "#f4fcff", 0.25 + 0.5 * smooth(0.0, 0.6, p.z + 0.3 * p.x)), 0.4),
-             ]
-    lid = [paint(box((2 * s + 0.09, 2 * s + 0.09, 0.17), (0, 0, 0.655), C("#d8f2ff")), "ice", icy, 0.7)]
-    lid += [paint(box((2 * s + 0.12, 0.17, 0.19), (0, 0, 0.655), C("#f6fcff")), "ice", None, 0.6), paint(box((0.17, 2 * s + 0.12, 0.20), (0, 0, 0.655), C("#f6fcff")), "ice", None, 0.6)]
-    frame = []
-    for a in range(4):  # ribbons run down only at the corners of each side, so the star stays free in the middle
-        frame.append(paint(tube("edge", [(s, s, 0.03), (s, s, 0.57)], 0.035, M(C("#eefaff")), around=6, steps=1, up=(1, 0, 0)), "ice", None, 0.6))
-        frame.append(paint(tube("edge", [(-s, s, 0.035), (s, s, 0.035)], 0.035, M(C("#a9dcf4")), around=6, steps=1), "ice", None, 0.6))
-        frame.append(paint(box((0.09, 0.03, 0.56), (-0.27, s + 0.006, 0.30), C("#f6fcff")), "ice", None, 0.6))
-        frame.append(paint(box((0.09, 0.03, 0.56), (0.27, s + 0.006, 0.30), C("#f6fcff")), "ice", None, 0.6))
-        for p in frame:
-            put(p, (0, 0, 0), math.pi / 2)
-    bow = []
+
+    def rods(half, z0, z1, r, color):
+        for k in range(4):
+            one = [paint(tube("edge", [(half, half, z0), (half, half, z1)], r, M(C(color)), around=6, steps=1, up=(1, 0, 0)), "ice", None, 0.6)]
+            one += [paint(tube("edge", [(-half, half, z), (half, half, z)], r, M(C(color)), around=6, steps=1), "ice", None, 0.6) for z in (z0, z1)]
+            for p in one:
+                parts.append(put(p, (0, 0, 0), k * math.pi / 2))
+    rods(s, 0.03, 0.56, 0.022, "#a4dbf5")
+    rods(s + 0.05, 0.575, 0.745, 0.026, "#d4f1fd")
+    for k in range(4):  # the ribbon: beside the star on every side, over the lid in the middle
+        for x in (-0.29, 0.29):
+            parts.append(put(paint(box((0.075, 0.02, 0.54), (x, s + 0.006, 0.30), C(white)), "ice", None, 0.6), (0, 0, 0), k * math.pi / 2))
+    for turn in (0, math.pi / 2):
+        parts.append(put(paint(box((2 * s + 0.14, 0.13, 0.03), (0, 0, 0.76), C(white)), "ice", None, 0.6), (0, 0, 0), turn))
+        for x in (-1, 1):
+            parts.append(put(paint(box((0.025, 0.13, 0.20), ((s + 0.06) * x, 0, 0.66), C(white)), "ice", None, 0.6), (0, 0, 0), turn))
     for x in (-1, 1):
-        loop = [(0.03 * x, 0, 0.76), (0.17 * x, 0, 0.93), (0.33 * x, 0, 0.97), (0.38 * x, 0, 0.86), (0.24 * x, 0, 0.78), (0.03 * x, 0, 0.77)]
-        bow.append(paint(tube("bow", loop, [0.03, 0.05, 0.055, 0.055, 0.05, 0.03], M(C("#cdeefd")), around=6, steps=3, wide=2.2, up=(0, 1, 0.01)), "ice", icy, 0.7))
-        bow.append(paint(tube("end", [(0.02 * x, -0.03, 0.77), (0.13 * x, -0.20, 0.79), (0.20 * x, -0.36, 0.76)], [0.02, 0.028, 0.03], M(C("#e6f7ff")), around=5, steps=2, wide=2.4), "ice", None, 0.7))
-    bow.append(paint(blob("knot", (0.085, 0.08, 0.075), (0, 0, 0.79), M(C("#f6fcff")), around=9, rings=6), "ice", None, 0.6))
-    group("Gift", lid + frame + bow + parts)
+        loop = [(0.03 * x, 0, 0.79), (0.14 * x, 0, 0.92), (0.26 * x, 0, 0.95), (0.30 * x, 0, 0.87), (0.19 * x, 0, 0.80), (0.03 * x, 0, 0.79)]
+        parts.append(paint(tube("bow", loop, [0.02, 0.03, 0.034, 0.034, 0.03, 0.02], M(C("#cdeefd")), around=6, steps=3, wide=2.6, up=(0, 1, 0.01)), "ice", icy, 0.7))
+        parts.append(paint(tube("end", [(0.02 * x, -0.03, 0.79), (0.11 * x, -0.17, 0.80), (0.17 * x, -0.30, 0.785)], [0.018, 0.024, 0.026], M(C(white)), around=5, steps=2, wide=2.2), "ice", None, 0.7))
+    parts.append(paint(blob("knot", (0.07, 0.065, 0.06), (0, 0, 0.81), M(C(white)), around=9, rings=6), "ice", None, 0.6))
+    group("Gift", parts)
     group("Glass", glass)
-    group("Star", [put(star(0.27, 0.10, "#ffb21e", "#fff3a0"), (0, 0, 0.31)), put(star(0.055, 0.02, "#ffe27a", "#ffffff", points=4, dim=0.3), (0.25, -0.24, 0.13)), put(star(0.05, 0.02, "#ffe27a", "#ffffff", points=4, dim=0.3), (-0.26, -0.2, 0.47))], (0, 0.31, 0))
+    sparks = [put(star(r, r * 0.3, "#ffd65c", "#ffffff", points=4, dim=0.3), at) for r, at in ((0.06, (0.27, -0.27, 0.12)), (0.05, (-0.27, -0.24, 0.50)), (0.05, (0.26, 0.2, 0.52)))]
+    group("Star", [star(0.35, 0.13, "#ff9f0a", "#ffe45a")] + [put(p, (0, 0, -0.36)) for p in sparks]).location = (0, 0, 0.36)
 
 
 # --- the cup ---
@@ -120,7 +138,7 @@ def cup():
         for y in (-1, 1):
             parts.append(paint(blob("eye", (0.020, 0.012, 0.020), (0.425 * s, 0.056 * y, 0.865), M(C("#5a3208")), around=7, rings=5), "gold", None, 0.2))
     parts.append(put(star(0.12, 0.035, "#ffd34d", "#fff6b8", "gold"), (0, -0.305, 0.66), 0, 1.0, 0.10))
-    group("Cup", parts)
+    group("Cup", [put(p, (0, 0, 0), 0, 1.075) for p in parts])
 
 
 def plate(points, thick, kind="gold", color=GOLD, tint=gold):
@@ -147,13 +165,15 @@ def bumper():
             return mix(sky, "#4fb3d4", 0.5)
         if p.z < 0.40 and n.x * p.x + n.y * p.y > 0:
             a = abs(a)
-            return np.array(linear(sun if a < 42 or 90 < a < 150 else pink if a < 55 or 78 < a < 90 else sky))
+            return np.array(linear(sun if a < 52 or 108 < a < 128 else pink if a < 72 or 142 < a < 162 else sky))
         k = (a + 360) % 90
         return np.array(linear(sun if 18 < k < 38 else pink if 52 < k < 72 else sky))
-    prof = [(0.60, 0.0), (0.70, 0.035), (0.735, 0.10), (0.725, 0.13), (0.75, 0.22), (0.75, 0.30), (0.725, 0.385), (0.735, 0.41), (0.715, 0.50), (0.64, 0.575), (0.53, 0.60), (0.42, 0.57), (0.35, 0.49), (0.33, 0.36), (0.30, 0.22), (0.0, 0.20)]
-    m = 36
-    verts, faces, colors = [], [], []
-    ring = sheet("ring", lambda u, v: (prof[round(v * (len(prof) - 1))][0] * math.sin(TAU * u), -prof[round(v * (len(prof) - 1))][0] * math.cos(TAU * u), prof[round(v * (len(prof) - 1))][1]), m, len(prof) - 1, M(C(sky)), closed=True)
+    prof = [(0.60, 0.0), (0.71, 0.04), (0.728, 0.115), (0.73, 0.125), (0.75, 0.25), (0.728, 0.39), (0.73, 0.405), (0.70, 0.53), (0.61, 0.59), (0.50, 0.595), (0.39, 0.54), (0.335, 0.42), (0.31, 0.22), (0.0, 0.20)]
+    cuts = []
+    for k in range(4):  # two points at every edge of a stripe, so the edges are sharp
+        cuts += [math.radians(90 * k + a) for a in (0, 9, 17.6, 18.4, 28, 37.6, 38.4, 45, 51.6, 52.4, 62, 71.6, 72.4, 81)]
+    m = len(cuts)
+    ring = sheet("ring", lambda u, v: (prof[round(v * (len(prof) - 1))][0] * math.sin(cuts[round(u * m) % m]), -prof[round(v * (len(prof) - 1))][0] * math.cos(cuts[round(u * m) % m]), prof[round(v * (len(prof) - 1))][1]), m, len(prof) - 1, M(C(sky)), closed=True)
     parts = [paint(ring, "ice", lambda p, n, c: mix(stripes(p, n, c), "#3f8fb4", 0.5 * (math.hypot(p.x, p.y) < 0.34)), 0.55)]
 
     def on(a, z, size, color, out=0.0):
@@ -170,7 +190,7 @@ def bumper():
 # --- the strip ---
 
 def strip():
-    parts = [heap((1.12, 0.80, 0.035), (0, 0, -0.005), 1.0, 20)]
+    parts = [heap((1.22, 0.96, 0.035), (0, 0, -0.005), 1.0, 22)]
     frame = "#8f9fbe"
     for y in (-0.62, 0.62):
         parts.append(paint(box((1.8, 0.07, 0.055), (0, y, 0.032), C(frame)), "ice", None, 0.7))
@@ -197,20 +217,32 @@ def strip():
 def cannon_parts():
     """1.25 m long, the barrel points forward (-Y) and up."""
     red, blue, yellow = "#ee4f4a", "#3f8fdd", "#ffcb3d"
-    n = 8 * few(3, 2)
-    prof = [(0.02, -0.52), (0.09, -0.50), (0.10, -0.45), (0.20, -0.43), (0.27, -0.36), (0.315, -0.20), (0.315, 0.0), (0.285, 0.22), (0.25, 0.46), (0.305, 0.48), (0.325, 0.53), (0.305, 0.59), (0.235, 0.60), (0.20, 0.55), (0.19, 0.30), (0.0, 0.28)]
+    n = 24 if DETAIL[0] == 1.0 else 12
+    prof = [(0.02, -0.52), (0.09, -0.50), (0.10, -0.45), (0.20, -0.43), (0.27, -0.36), (0.315, -0.20), (0.318, -0.07), (0.318, -0.055), (0.296, 0.115), (0.294, 0.125), (0.268, 0.34), (0.25, 0.46), (0.305, 0.48), (0.325, 0.53), (0.305, 0.59), (0.235, 0.60), (0.20, 0.55), (0.19, 0.30), (0.0, 0.28)]
 
     def skin(p, nn, c):
-        k = 0.5 + 0.5 * math.cos(math.atan2(p.y, p.x) * 8)
         if math.hypot(p.x, p.y) < 0.24 and p.z > 0.27:
             return np.array(linear("#22365e"))
         if p.z < -0.40 or p.z > 0.47:
             return np.array(linear(blue))
         if p.z > 0.12:
-            return np.array(linear(blue if k < 0.5 or p.z > 0.4 else yellow))
-        return np.array(linear(yellow if p.z > -0.05 and k > 0.5 or p.z > 0.05 else red))
-    barrel = paint(sheet("barrel", lambda u, v: (prof[round(v * 15)][0] * math.cos(TAU * u), prof[round(v * 15)][0] * math.sin(TAU * u), prof[round(v * 15)][1]), n, 15, M(C(red)), closed=True), "ice", skin, 0.7)
-    fuse = [paint(tube("fuse", [(0, 0.12, -0.42), (0, 0.24, -0.50), (0, 0.30, -0.60)], 0.022, M(C("#a4703c")), around=5, steps=2), "paint")]
+            return np.array(linear(blue))
+        return np.array(linear(yellow if p.z > -0.06 else red))
+    barrel = paint(sheet("barrel", lambda u, v: (prof[round(v * 18)][0] * math.cos(TAU * u), prof[round(v * 18)][0] * math.sin(TAU * u), prof[round(v * 18)][1]), n, 18, M(C(red)), closed=True), "ice", skin, 0.7)
+    fuse = []
+    zig = n // 2 if n > 12 else 8
+    for low, high, color in ((0.119, -0.01, blue), (-0.075, 0.05, red)):  # teeth of the stripes: blue ones down, red ones up
+        verts = []
+        for i in range(zig):
+            for a, z in ((i, low), (i + 0.5, low), (i + 1, low), (i + 0.5, high)):
+                r = float(np.interp(z, [-0.055, 0.34], [0.318, 0.268])) + 0.008
+                verts.append((r * math.cos(TAU * a / zig), r * math.sin(TAU * a / zig), z))
+        teeth = _object("teeth", verts, [f for i in range(zig) for f in ((i * 4, i * 4 + 1, i * 4 + 3), (i * 4 + 1, i * 4 + 2, i * 4 + 3))], M(C(color)))
+        for p in teeth.data.polygons:
+            if p.normal.x * p.center.x + p.normal.y * p.center.y < 0:
+                p.flip()
+        fuse.append(paint(teeth, "ice", None, 0.7))
+    fuse.append(paint(tube("fuse", [(0, 0.12, -0.42), (0, 0.24, -0.50), (0, 0.30, -0.60)], 0.022, M(C("#a4703c")), around=5, steps=2), "paint"))
     parts = [put(p, (0, 0.0, 0.52), 0, 1.0, math.radians(52)) for p in [barrel] + fuse]
     for s in (-1, 1):
         side = [(-0.42, 0.10), (0.46, 0.10), (0.46, 0.22), (0.14, 0.30), (0.09, 0.60), (-0.09, 0.60), (-0.16, 0.30), (-0.42, 0.22)]
@@ -222,9 +254,10 @@ def cannon_parts():
             p.use_smooth = False
         from stadium_snow import outward
         parts.append(paint(outward(cheek), "ice", None, 0.6))
-        parts.append(paint(blob("bolt", (0.03, 0.06, 0.06), (x + 0.045 * s, 0, 0.50), M(C("#b9c4d8")), around=8, rings=5), "ice"))
+        if DETAIL[0] == 1.0:
+            parts.append(paint(blob("bolt", (0.03, 0.06, 0.06), (x + 0.045 * s, 0, 0.50), M(C("#b9c4d8")), around=8, rings=5), "ice"))
         for r, w, c in ((0.215, 0.10, "#3f4766"), (0.135, 0.12, red), (0.055, 0.15, yellow)):
-            wheel = turned([(0.0, -w / 2), (r * 0.94, -w / 2), (r, -w / 2 + 0.015), (r, w / 2 - 0.015), (r * 0.94, w / 2), (0.0, w / 2)], C(c), 14)
+            wheel = turned([(r, -w / 2), (r, w / 2), (0.0, w / 2)] if DETAIL[0] < 1 and s > 0 else [(0.0, -w / 2), (r, -w / 2), (r, w / 2)] if DETAIL[0] < 1 else [(0.0, -w / 2), (r * 0.94, -w / 2), (r, -w / 2 + 0.015), (r, w / 2 - 0.015), (r * 0.94, w / 2), (0.0, w / 2)], C(c), 14)
             parts.append(paint(put(wheel, (x + 0.10 * s, -0.12, 0.215), 0, 1.0, 0, math.pi / 2), "ice", None, 0.6))
     parts.append(paint(box((0.66, 0.10, 0.09), (0, 0.38, 0.16), C("#c98d22")), "ice"))
     return parts
@@ -316,7 +349,7 @@ def lamp_parts(frame="#86c4ea", snow=SNOW, light="#fff6cf"):
                     lens.data.flip_normals()
                 head.append(lens)
     if snow:
-        head.append(cap_line([(-w * 0.95, 0, h + 0.02), (0, 0, h + 0.06), (w * 0.95, 0, h + 0.02)], 0.13, snow, "paint", 0.9, 3.0, 8))
+        head.append(cap_line([(-w * 0.95, 0, h + 0.02), (0, 0, h + 0.06), (w * 0.95, 0, h + 0.02)], 0.13, snow, "paint", 0.9, 3.0, few(12, 7), 0.22))
         head.append(paint(blob("drip", (0.09, 0.10, 0.15), (w * 0.93, -0.03, h - 0.08), M(C(snow)), around=8, rings=6)))
         head.append(paint(blob("drip", (0.08, 0.10, 0.11), (-w * 0.93, -0.03, h - 0.05), M(C(snow)), around=8, rings=6)))
     return parts + [put(p, (0, 0, 1.60), 0, 1.0, 0.16) for p in head]
@@ -352,7 +385,7 @@ def little_fish(x, y, size, away, color="#ff9d2e", dark="#c25f12"):
 
 def fish_flag(color="#2fb9cf", tip="#7fe3ec"):
     """The cloth of the corner flag, its origin on the pole in the middle of the hem."""
-    return flag_cloth(color, tip, 0.92, 0.54, [little_fish(0.30, -0.01, 0.34, s * 0.010) for s in (-1, 1)])
+    return flag_cloth(color, tip, 0.92, 0.54, [little_fish(0.31, -0.01, 0.42, s * 0.010) for s in (-1, 1)])
 
 
 def corner_flag():
@@ -379,13 +412,13 @@ def snowman_parts():
 def fan():
     """0.9 m tall, about 190 triangles, wings spread; they are lifted by the shader."""
     coat, scarf, white, orange = 0.6, 0.3, "#ffffff", "#ff9a2e"
-    prof = [(0.17, 0.02), (0.29, 0.14), (0.30, 0.32), (0.235, 0.50), (0.25, 0.64), (0.20, 0.79), (0.0, 0.88)]
+    prof = [(0.17, 0.02), (0.285, 0.16), (0.275, 0.36), (0.235, 0.56), (0.225, 0.76), (0.0, 0.88)]
     parts = []
 
     def flat(place, what, kind_alpha=1.0, shade=0.6):
         parts.append(paint(place, "paint", None, shade, kind_alpha))
         return parts[-1]
-    flat(sheet("body", lambda u, v: (prof[round(v * 6)][0] * math.sin(TAU * (u + 0.0625)), -prof[round(v * 6)][0] * 0.9 * math.cos(TAU * (u + 0.0625)), prof[round(v * 6)][1]), 8, 6, M(C(white)), closed=True), None, coat)
+    flat(sheet("body", lambda u, v: (prof[round(v * 5)][0] * math.sin(TAU * (u + 0.0625)), -prof[round(v * 5)][0] * 0.9 * math.cos(TAU * (u + 0.0625)), prof[round(v * 5)][1]), 8, 5, M(C(white)), closed=True), None, coat)
 
     def patch(x, z, rx, rz, y, bulge, color, n=8, alpha=1.0, curve=0.0):
         verts = [(x, y - bulge, z)] + [(x + rx * math.sin(TAU * (i + 0.5) / n), y + curve * abs(math.sin(TAU * (i + 0.5) / n)), z + rz * math.cos(TAU * (i + 0.5) / n)) for i in range(n)]
@@ -393,7 +426,7 @@ def fan():
         if sum(p.normal.y for p in part.data.polygons) > 0:
             part.data.flip_normals()
         flat(part, None, alpha, 0.2)
-    patch(0, 0.29, 0.215, 0.22, -0.245, 0.055, white, 8, curve=0.07)
+    patch(0, 0.29, 0.205, 0.235, -0.268, 0.045, white, 8, curve=0.075)
     for s in (-1, 1):
         patch(0.075 * s, 0.665, 0.115, 0.115, -0.215, 0.035, white, 7, curve=0.05)
     for s in (-1, 1):
@@ -417,7 +450,7 @@ def fan():
         part.data.flip_normals()
     flat(part, None, 1.0, 0.5)
     ring = [(0.255, 0.45), (0.295, 0.51), (0.255, 0.57)]
-    flat(sheet("scarf", lambda u, v: (ring[round(v * 2)][0] * math.sin(TAU * u), -ring[round(v * 2)][0] * 0.95 * math.cos(TAU * u), ring[round(v * 2)][1]), 9, 2, M(C(white)), closed=True), None, scarf)
+    flat(sheet("scarf", lambda u, v: (ring[round(v * 2)][0] * math.sin(TAU * u), -ring[round(v * 2)][0] * 0.95 * math.cos(TAU * u), ring[round(v * 2)][1]), 8, 2, M(C(white)), closed=True), None, scarf)
     end = [(0.06, -0.285, 0.49), (0.17, -0.27, 0.49), (0.20, -0.32, 0.27), (0.08, -0.33, 0.27)]
     part = _object("end", end, [(0, 1, 2, 3)], M(C(white)))
     if part.data.polygons[0].normal.y > 0:

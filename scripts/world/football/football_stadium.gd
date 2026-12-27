@@ -33,7 +33,7 @@ var _beat := 0.0
 var _front := -1.0
 
 
-static func ready(which: String) -> bool:
+static func exists(which: String) -> bool:
 	return ResourceLoader.exists(FILE % which + ".glb") and FileAccess.file_exists(FILE % which + ".json")
 
 
@@ -52,8 +52,8 @@ static func painted(model: Node) -> void:
 
 
 func build(which: String) -> void:
-	id = which if ready(which) else "snow"
-	if not ready(id):
+	id = which if exists(which) else "snow"
+	if not exists(id):
 		push_warning("No football stadium: %s" % id)
 		return
 	data = JSON.parse_string(FileAccess.get_file_as_string(FILE % id + ".json"))
@@ -90,7 +90,7 @@ func _process(delta: float) -> void:
 			_hits[i] += delta
 			var t := _hits[i]
 			if _nets[i]:
-				var swing := cos(t * 11.0) * exp(-t * 2.6) * smoothstep(0.0, 0.05, t) if t < 3.0 else 0.0
+				var swing := cos(t * 8.5) * exp(-t * 2.4) * smoothstep(0.0, 0.05, t) if t < 3.0 else 0.0
 				_nets[i].set_shader_parameter("push", _powers[i] * swing)
 				_nets[i].set_shader_parameter("shiver", _powers[i] * exp(-t * 2.2) if t < 3.0 else 0.0)
 
@@ -218,7 +218,7 @@ func _hang_flags(model: Node3D) -> void:
 			var cloth: MeshInstance3D = clothes[i]
 			many.multimesh.set_instance_transform(i, _place(cloth, model))
 			many.multimesh.set_instance_color(i, Color.WHITE)
-			cloth.queue_free()
+			cloth.free()
 		many.material_override = look
 		add_child(many)
 
@@ -347,7 +347,7 @@ func _aurora() -> void:
 				brush.set_color(Color(1, 1, 1, (1.0 - pow(absf(x) / FootballPitch.LONG, 4.0) * 0.8) * (1.0 if absf(j + corner.y - 3.0) < 2.5 else 0.15)))
 				brush.set_uv(Vector2(x, z))
 				brush.add_vertex(Vector3(x, 0.02, z))
-	_veil(brush.commit(), {"floor_light": 1.0, "low": Color(0.12, 0.62, 0.42), "high": Color(0.55, 0.20, 0.75), "strength": 0.34})
+	_veil(brush.commit(), {"floor_light": 1.0, "low": Color(0.10, 0.80, 0.42), "high": Color(0.75, 0.15, 0.80), "strength": 0.5})
 
 
 func _veil(mesh: Mesh, numbers: Dictionary) -> void:

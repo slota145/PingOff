@@ -51,7 +51,7 @@ def look(kind):
             links.new(back.outputs[0], nodes["Material Output"].inputs["Surface"])
         if kind == "glass":
             mat.blend_method = "BLEND"
-            nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.42
+            nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.20
     return mat
 
 
@@ -255,11 +255,24 @@ def lines(color, kind="paint", wide=0.14, y=0.012):
     return parts
 
 
+def skates(color, count=16, seed=3, kind="paint"):
+    """Thin traces of skates and bellies on the ice."""
+    rnd = random.Random(seed)
+    parts = []
+    while len(parts) < count:
+        x, z, a, r = rnd.uniform(-9, 9), rnd.uniform(-5, 5), rnd.uniform(0, TAU), rnd.uniform(3, 7)
+        long = rnd.uniform(1.2, 2.8) / r
+        way = [(x + r * (math.cos(a + long * t) - math.cos(a)), z + r * (math.sin(a + long * t) - math.sin(a))) for t in np.linspace(0, 1, 6)]
+        if all(outside(*p) < -0.4 for p in way):
+            parts.append(stroke(way, color, 0.05, 0.008, kind))
+    return parts
+
+
 # --- the walls, the goals ---
 
-def wall_path(front, step=0.34):
+def wall_path(front, step=0.46):
     """The way of one wall from goal to goal, cut off at the posts: [(x, z, nx, nz, metres)]."""
-    ring = around(0.0, step, 14)
+    ring = around(0.0, step, 10)
     ring = [p for p in ring if (p[1] > 0) == front and not (abs(p[0]) > LONG - 0.01 and abs(p[1]) < MOUTH + 2 * POST)]
     ring.sort(key=lambda p: -math.atan2(p[1], p[0]) if front else math.atan2(p[1], p[0]))
     z = (MOUTH + 2 * POST) * (1 if front else -1)
@@ -320,14 +333,14 @@ def goal_frame(bar, side=1, thick=POST, kind="ice", tint=None, around_=8):
         parts.append(rod([(top, y, z * s), (x1, 0.05, z * s)], r * 0.75))
         parts.append(rod([(x0, 0.05, z * s), (x1, 0.05, z * s)], r * 0.75))
         for p in ((x0, y), (top, y), (x1, 0.05)):
-            parts.append(paint(blob("joint", (r * 1.16,) * 3, (p[0] * side, -z * s, p[1]), M(C(bar)), around=8, rings=6), kind, tint, 0.8))
+            parts.append(paint(blob("joint", (r * 1.16,) * 3, (p[0] * side, -z * s, p[1]), M(C(bar)), around=7, rings=4), kind, tint, 0.8))
     parts.append(rod([(x0, y, -z), (x0, y, z)]))
     parts.append(rod([(top, y, -z), (top, y, z)], r * 0.75))
     parts.append(rod([(x1, 0.05, -z), (x1, 0.05, z)], r * 0.75))
     return parts
 
 
-def goal_net(name, side, color, cell=0.27, wide=0.036, kind="net"):
+def goal_net(name, side, color, cell=0.29, wide=0.036, kind="net"):
     """Ropes as narrow ribbons with a point at every knot, so the game can make the net bulge. The origin is the middle of the goal line on the ground."""
     top, back, high = 0.85, DEEP + POST * 0.4, TALL + POST
     z = MOUTH + POST * 0.6
@@ -426,7 +439,7 @@ def stand(x, z, turn, width, plank, plank_dark, cap, rows=3, seats=None, shade=N
     count = max(3, round(width / 0.52))
     for i in range(count):
         add((width / count * 0.86, 0.06, first * 0.98), ((i + 0.5) / count * width - width / 2, -0.02, first / 2 - 0.02), plank if i % 2 else plank_dark)
-    parts.append(cap_line([(-width / 2 - 0.05, -0.04, first + 0.05), (0, -0.05, first + 0.07), (width / 2 + 0.05, -0.04, first + 0.05)], 0.085, cap, kind, 0.8, seed))
+    parts.append(cap_line([(-width / 2 - 0.05, -0.04, first + 0.05), (0, -0.05, first + 0.07), (width / 2 + 0.05, -0.04, first + 0.05)], 0.085, cap, kind, 0.8, seed, step=1.5))
     back = deep * rows
     top = h + 0.85
     if rail:
@@ -451,10 +464,10 @@ def stand(x, z, turn, width, plank, plank_dark, cap, rows=3, seats=None, shade=N
     return parts
 
 
-def cap_line(points, radius, color, kind="paint", flat=0.8, seed=0.0, around_=5):
+def cap_line(points, radius, color, kind="paint", flat=0.8, seed=0.0, around_=5, step=1.1):
     """A roll of snow lying on something, thicker here and thinner there."""
     pts = [np.array(p, float) for p in points]
-    much = max(2, round(sum(np.linalg.norm(b - a) for a, b in zip(pts, pts[1:])) / 0.8))
+    much = max(2, round(sum(np.linalg.norm(b - a) for a, b in zip(pts, pts[1:])) / step))
     long = [0.0]
     for a, b in zip(pts, pts[1:]):
         long.append(long[-1] + np.linalg.norm(b - a))
@@ -466,11 +479,11 @@ def cap_line(points, radius, color, kind="paint", flat=0.8, seed=0.0, around_=5)
     return paint(tube("cap", way, size, M(C(color)), around=around_, steps=1, wide=1.0 / flat), kind)
 
 
-def tree(x, z, size, green, snow, shade=None, around_=7, y=0.0, dark="#8f5a38"):
+def tree(x, z, size, green, snow, shade=None, around_=8, y=0.0, dark="#8f5a38"):
     parts = [turned([(0.30, -0.4), (0.21, 1.1)], C(dark), 5)]
     for k, (r, low, h) in enumerate(((1.50, 0.75, 1.45), (1.20, 1.70, 1.35), (0.85, 2.60, 1.60))):
-        parts.append(turned([(r * 0.2, low + 0.12), (r, low), (r * 0.72, low + 0.34)], C(green), around_ + 1, 0.12, (around_ + 1) // 2, phase=k * 1.3))
-        parts.append(turned([(r * 0.93, low + 0.16), (r * 0.66, low + 0.55), (0.03, low + h)], C(snow), around_ + 1, 0.13, (around_ + 1) // 2, phase=k * 1.3))
+        parts.append(turned([(r * 0.2, low + 0.12), (r, low), (r * 0.72, low + 0.34)], C(green), around_ + 1, 0.11, (around_ + 1) // 3, phase=k * 1.3))
+        parts.append(turned([(r * 0.80, low + 0.20), (r * 0.60, low + 0.58), (0.03, low + h)], C(snow), around_ + 1, 0.12, (around_ + 1) // 3, phase=k * 1.3))
     for p in parts:
         paint(p)
     if shade:
@@ -611,17 +624,17 @@ def hills(x, z, d):
 def main():
     import football_things as things
     reset()
-    things.DETAIL[0] = 0.62
+    things.DETAIL[0] = 0.58
     seats, shade, parts = [], Shade(), []
-    parts.append(floor("#b5e0f5", "#86c6ea", "#eaf7fd", scratches))
-    parts += lines("#ffffff")
+    parts.append(floor("#bde4f6", "#8fcbec", "#eaf7fd", scratches))
+    parts += lines("#ffffff") + skates("#e9f8ff", 14, 5)
     for front, seed in ((True, 1.0), (False, 2.6)):
         parts.append(snow_wall(front, ICE, ICE_DARK, ICE_LIGHT, SNOW, seed))
     for side in (-1, 1):
         parts += goal_frame("#7fc0e8", side, tint=lambda p, n, c: mix(c, "#dff4fd", 0.55 * max(0.0, n.z) + 0.25 * (math.sin(p.z * 5 + p.y * 4) > 0.5)))
         x = LONG * side
         for z in (-MOUTH - POST, MOUTH + POST):
-            parts.append(paint(blob("cap", (0.24, 0.42, 0.13), (x, -z * 0.93, TALL + 0.30), M(C(SNOW)), around=10, rings=6), "ice"))
+            parts.append(paint(blob("cap", (0.24, 0.42, 0.13), (x, -z * 0.93, TALL + 0.26), M(C(SNOW)), around=10, rings=6), "ice"))
             parts.append(paint(blob("cap", (0.22, 0.22, 0.14), (x + side * 0.85, -z, TALL + 0.24), M(C(SNOW)), around=8, rings=5), "ice"))
             parts.append(paint(blob("foot", (0.30, 0.26, 0.15), (x + side * (DEEP + 0.15), -z * 1.03, 0.0), M(C(SNOW)), around=8, rings=5), "ice"))
     for i, (x, z, turn, width) in enumerate(STANDS):
@@ -633,7 +646,7 @@ def main():
             px, pz = turn_at(x, z, turn, s * width / 2, -3.12 if i > 2 else -2.2)
             high = 3.75 if i > 2 else 3.45
             parts.append(paint(log((px, -pz, 0), (px, -pz, high), 0.07, C(PLANK), 7)))
-            parts.append(paint(blob("knob", (0.12, 0.12, 0.11), (px, -pz, high + 0.05), M(C(SNOW)), around=6, rings=4)))
+            parts.append(paint(blob("knob", (0.12, 0.12, 0.11), (px, -pz, high + 0.05), M(C(SNOW)), around=5, rings=3)))
             ends.append((px, high - 0.12, pz))
         hung, line = pennants(*ends, 0.42, 12 if width < 7.5 else 14, FLAGS)
         cloth.append(hung)
@@ -651,7 +664,7 @@ def main():
     for x, z, turn in CANNONS:
         parts += move(things.cannon_parts(), x, z, turn, 0.95)
         shade.add(x, z, 0.8, 0.5)
-    for x, z, turn in ((-12.35, -9.3, 0.5), (12.35, -9.3, -0.5), (-14.6, 6.6, 2.0), (14.6, 6.6, -2.0)):
+    for x, z, turn in ((-12.35, -9.3, 0.5), (12.35, -9.3, -0.5)):
         parts += move(things.lamp_parts(), x, z, turn, 1.1)
         shade.add(x, z, 0.9, 0.5)
     parts += move(things.drum_parts(), -4.12, -8.2, 0.3, 1.1)
@@ -660,16 +673,16 @@ def main():
     shade.add(4.12, -8.3, 0.7, 0.5)
     parts += igloo(-16.6, -10.2, 0.75, 2.3, "#f4faff", "#a9cbe8", "#3f6f9f", shade)
     parts += igloo(17.4, -9.8, -0.75, 2.0, "#f4faff", "#a9cbe8", "#3f6f9f", shade)
-    for x, z, size in ((-20.6, -7.6, 1.15), (-20.2, -13.0, 1.3), (-13.0, -13.4, 1.05), (-9.0, -14.2, 1.2), (-4.1, -12.6, 0.85), (-1.4, -15.2, 1.2), (4.2, -12.8, 0.9), (7.4, -14.8, 1.25), (12.6, -13.6, 1.05),
+    for x, z, size in ((-20.6, -7.6, 1.15), (-20.2, -13.0, 1.3), (-13.0, -13.4, 1.05), (-4.1, -12.6, 0.85), (-7.6, -14.6, 1.25), (4.1, -13.0, 1.0), (8.4, -14.8, 1.25), (12.6, -13.6, 1.05),
                        (20.8, -12.4, 1.35), (21.4, -7.0, 1.1), (-19.6, 5.2, 1.2), (19.8, 5.4, 1.2), (-22.4, 0.6, 1.3), (22.6, 0.0, 1.3), (-16.5, 10.5, 1.0), (16.8, 10.2, 1.0)):
         parts += tree(x, z, size, "#3f8f78" if int(x) % 2 else "#4fa184", SNOW, shade, y=hills(x, z, outside(x, z)) - 0.15)
     for side in (-1, 1):
         parts += fence([(side * x, z) for x, z in ((14.9, 3.6), (14.6, 5.2), (13.6, 8.4), (11.6, 9.4), (9.4, 9.7))], PLANK, PLANK_DARK, SNOW)
     for x, z, r in ((-13.3, -4.9, 0.7), (13.2, -4.8, 0.6), (-12.6, 3.7, 0.55), (12.8, 3.6, 0.6), (-12.3, -11.2, 0.9), (12.4, -11.4, 1.0), (-19.2, 2.8, 0.9), (19.0, 2.6, 0.8)):
-        parts.append(paint(blob("heap", (r * 1.3, r, r * 0.55), (x, -z, 0), M(C(SNOW)), around=10, rings=6)))
+        parts.append(paint(blob("heap", (r * 1.3, r, r * 0.55), (x, -z, 0), M(C(SNOW)), around=9, rings=4)))
 
     def snow(x, z, d):
-        c = mix(SNOW, BLUE_SNOW, 0.55 * shade.at(x, z) * 1.3 + 0.35 * (1 - smooth(0.6, 1.8, d)) + 0.12 * lump(x * 0.7 + z * 0.9, 2.0))
+        c = mix("#f1f7fd", BLUE_SNOW, 0.7 * shade.at(x, z) + 0.40 * (1 - smooth(0.6, 1.8, d)) + 0.10 + 0.32 * max(0.0, lump(x * 0.55 + z * 1.0, 2.0) * lump(x * 0.35 - z * 0.5, 0.7)))
         return mix(c, "#cfe6f8", 0.7 * smooth(14, 44, d))
     parts.append(ground(hills, snow))
     tally = {}
@@ -679,7 +692,7 @@ def main():
     print("model   ", sorted(tally.items(), key=lambda q: -q[1]))
     group("Stadium", parts)
     for side, name in ((-1, "NetLeft"), (1, "NetRight")):
-        goal_net(name, side, "#e9e2d6")
+        goal_net(name, side, "#c9b496")
     save("stadium_snow")
     write("stadium_snow", {"seats": seats, "cannons": [[x, 0.9, z, turn] for x, z, turn in CANNONS],
                            "sky": {"top": "#5aa9ea", "horizon": "#d6ecfb", "ground": "#cfe6f8"},
