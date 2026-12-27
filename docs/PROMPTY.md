@@ -477,3 +477,37 @@ Rakieta, śnieżka, tarcza, magnes / śluz, wielka kula, zamieć, skrzydła. Do�
 ```text
 Game icon sheet for a cute penguin sliding race for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 round icons, all the same size, clearly separated, nothing overlapping. Exactly the same style, medallions and colors as the attached picture: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. Every icon is a round icy light blue medallion with a white rim and one object in the middle. Row 1: a small red and white toy rocket with a flame; a snowball with speed lines; a round shining blue bubble shield; a red horseshoe magnet pulling golden coins. Row 2: a puddle of shiny green fish slime; a giant rolling snowball; a small cloud with a snowstorm; a pair of white wings. Objects stay fully inside their medallion. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
 ```
+
+## 24. Ostatni na krze
+
+### 24a. Widok zza pleców
+
+```text
+Mobile game screenshot concept for a cute penguin last-one-standing snowball game for small children, landscape 16:9, third person camera close behind the shoulder of the player. A chubby cartoon penguin with a red scarf seen from behind, holding a chunky colorful toy snow launcher, stands on a snowy hill and looks over a large snowy island. In front: soft snow walls to hide behind, a wooden cabin, fir trees, an open treasure chest glowing golden, two other funny penguins of different kinds sliding on their bellies and throwing snowballs. Far away: a candy land with giant lollipops, a pirate ship frozen in a bay, a glowing crystal cave and a blue sea with ice floes breaking off the shore. Playful and friendly, only snow, no blood, no realistic weapons. Glossy soft 3D toy style, simple big shapes, bright cheerful colors, clean readable composition. Original design, no text, no letters, no numbers, no logos, no user interface, no watermark.
+```
+
+### 24b. Mapa wyspy
+
+Dołącz obrazek z trasami wyścigu (`race_tracks.jpg`) oraz areny piratów i słodyczy z bitwy.
+
+```text
+Map of one large snowy island for a cute penguin adventure game for small children, landscape 16:9, seen from high above at a three-quarter angle, the whole island visible, surrounded by a bright blue sea with ice floes. Seven clearly different places joined by snowy paths: a big mountain with a cable car in the middle; a penguin town with wooden cabins and igloos; a pirate bay with a frozen ship and palms; a candy land with giant lollipops and cakes; a cave entrance with glowing blue and purple crystals; a fir forest with a frozen lake; a harbor with a lighthouse and colorful containers. Around the edge the ice is cracking and pieces float away. Glossy soft 3D toy style, simple big shapes, bright cheerful colors, every place easy to recognize from its silhouette. No characters. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 24c. Śmieszne śniegowe wyrzutnie
+
+```text
+3D model reference sheet of silly toy snow launchers for a cute penguin game for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 separate objects, nothing overlapping, all seen from the side and pointing to the right. They are playful toys, chunky and rounded, nothing realistic. Row 1: a wooden slingshot with a snowball; a hand cranked snowball blaster made of blue pipes with a glass tank full of snowballs; a wide trumpet shaped launcher that blows a cloud of snow; a long striped candy cane straw launcher with a small round spyglass. Row 2: a big launcher shaped like an open mouthed orange fish; a green watermelon launcher with a fat short barrel; a yellow hair dryer that blows icy wind with swirls; a fishing rod with a big suction cup. Glossy soft 3D toy style, simple big shapes, bright cheerful colors. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 24d. Rzeczy na wyspie
+
+```text
+3D model reference sheet for a cute penguin island adventure game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 separate objects, nothing overlapping, all seen from the same three-quarter view. Row 1: a closed wooden treasure chest with ice corners and a fish shaped lock; the same chest open and glowing golden; a supply crate hanging under a colorful balloon; a steaming mug of hot cocoa with marshmallows. Row 2: a shiny blue bubble shield bottle; a basket of snowballs; a wall made of snow bricks; a ramp made of ice blocks. Row 3: a wooden sled with a small motor and a propeller; a round trampoline made of a jellyfish; a penguin frozen inside a cute clear ice cube with a surprised face; a golden winner crown with fish shaped tips. Glossy soft 3D toy style, simple big shapes, bright cheerful colors. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 24e. Zrzut nad wyspą
+
+```text
+Mobile game screenshot concept for a cute penguin game for small children, landscape 16:9. A huge friendly flying whale airship with a wooden gondola, colorful garlands and small propellers floats high above a snowy island. Chubby cartoon penguins of clearly different kinds happily jump out of it: one glides under a striped umbrella, one hangs from a bunch of balloons, one wears a paper wing glider, one falls belly first with wings stretched out and a huge smile. Far below: the snowy island with a mountain, a candy land, a pirate bay and a small town, blue sea and white clouds around. Glossy soft 3D toy style, simple big shapes, bright cheerful colors, joyful mood, clean composition. Original design, no text, no letters, no numbers, no logos, no user interface, no watermark.
+```

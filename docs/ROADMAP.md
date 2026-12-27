@@ -75,13 +75,15 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
   pięć tras (piraci i słodycze za monety)
 - [x] **0.17.0 Klimaty zjazdu** (pomysł autora): za każdą lodową bramą inna kraina, po piątej od początku; te same krainy są trasami wyścigu
 - [ ] Próba na telefonie: płynność wyścigu i nowych krain, czy rywale nie są za łatwi albo za trudni
+- [ ] **Ostatni na krze** (wybór szefa, decyzja autora: następna duża gra, przed piłką nożną): widok zza pleców, zrzut na wyspę, kilka rodzajów
+  broni zbieranych na miejscu; wygrywa ostatni pingwin. Prompty 24a–e. Propozycje, jeszcze bez decyzji autora: 12 pingwinów z komputera, kra pęka od
+  brzegów, śmieszne śniegowe wyrzutnie, przyjaciel do pary, który pomaga wstać, jeden przycisk do budowania muru, mecz na 3–4 minuty; robione etapami
 - [ ] **Album zdjęć:** aparat i śmieszne scenki do złapania
 
 Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, które rośnie dzięki opiece.
 
 ## Później
 
-- [ ] Pomysł autora: „ostatni pingwin na krze”, duża wyspa, która się kurczy (decyzja autora: zdecydowanie później)
 - [ ] **Nowe gry (pomysły szefa i autora, na przyszłość).** Kolejność zatwierdzona przez autora:
   piłka nożna, samochodziki, motorówka, fabryka. Kursywą propozycje, jeszcze bez decyzji autora:
   - **Wyścigi samochodzików** (szef): gokarty z mocami zbieranymi na trasie (autor). *Gaz sam, gracz tylko skręca; każdy pingwin ma swój
