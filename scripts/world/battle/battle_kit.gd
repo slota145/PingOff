@@ -114,6 +114,14 @@ func piece(what: Mesh, look: Material = null) -> MeshInstance3D:
 	return node
 
 
+## The picture of somebody else: a kit may lift or cover it for a moment, in show() only (every frame begins with the usual picture).
+func actor_of(who: BattleFighter) -> BattleActor:
+	for node in actor.get_parent().get_children():
+		if node is BattleActor and (node as BattleActor).fighter == who:
+			return node
+	return null
+
+
 func enemies() -> Array[BattleFighter]:
 	return battle.fighters.filter(func(who: BattleFighter) -> bool: return who.team != me.team and who.playing())
 
