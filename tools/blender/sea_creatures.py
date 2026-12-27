@@ -26,8 +26,21 @@ def grin(f, heap, x, z, wide, deep, up=0.35, step=0.05, dark="#8e2030", tongue="
     heap.pieces(sticker(f, shape, (x - wide * 1.15, x + wide * 1.15, z - deep * 1.15, z + deep), step, [(None, dark), (lambda u, w: np.hypot((u - x) / (0.62 * wide), (w - z + deep) / (0.55 * deep)) - 1, tongue)], lift))
 
 
-def leaf(points, thick, color, heap, both=0.0):
-    """A soft flat fin through [(place, half width)], lying across the direction (1, 0, 0) or, for both > 0, turned."""
+def fin(outline, thick, color, heap, middle=None, low=None):
+    """A soft flat fin: a closed outline of points in a plane; its middle is thicker by `thick` on both sides."""
+    p = A(outline, float)
+    m = p.mean(0) if middle is None else A(middle, float)
+    n = sum(np.cross(p[i] - m, p[(i + 1) % len(p)] - m) for i in range(len(p)))
+    n /= np.linalg.norm(n)
+    k = len(p)
+    v = np.concatenate([p, [m + n * thick, m - n * thick]])
+    out = (p - m) / np.linalg.norm(p - m, axis=1)[:, None]
+    f = [(k, i, (i + 1) % k) for i in range(k)] + [(k + 1, (i + 1) % k, i) for i in range(k)]
+    v = np.concatenate([v[:k], v[:k], v[k:]])
+    f = [(2 * k, i, (i + 1) % k) for i in range(k)] + [(2 * k + 1, k + (i + 1) % k, k + i) for i in range(k)]
+    normals = np.concatenate([n + out * 0.6, -n + out * 0.6, [n, -n]])
+    normals /= np.linalg.norm(normals, axis=1)[:, None]
+    heap.faces(v, f, A([lin(color)] * k + [lin(low or color)] * k + [lin(color), lin(low or color)]), normals=normals, shade=0.35)
 
 
 # --- friends ---
@@ -39,13 +52,16 @@ def whale():
     line = lambda p: p[:, 2] - 0.02 + 0.10 * np.clip(-p[:, 1] - 1.0, -1, 2) - 0.10 * np.maximum(p[:, 1] + 0.3, 0) * -1 + 0.0  # noqa: E731
     mouth = lambda p: p[:, 2] - (0.24 - 0.12 * np.clip(-p[:, 1] - 0.9, 0, 3) ** 1.0) + 0.55 * np.maximum(p[:, 1] + 0.75, 0)  # noqa: E731
     one = Heap()
-    grooves = [(lambda p, k=k: np.maximum(mouth(p) + 0.10, np.abs(np.arctan2(p[:, 0], 0.55 - p[:, 2]) - k * 0.26) - 0.022), "#b9cde4") for k in range(-5, 6)]
-    one.pieces(body(f, (-1.5, -2.9, -1.3), (1.5, 2.4, 1.5), 0.13, 1000, blue, [(mouth, white)] + grooves), field=f,
+    one.pieces(body(f, (-1.5, -2.9, -1.3), (1.5, 2.4, 1.5), 0.13, 860, blue, [(mouth, white)]), field=f,
                soft=[((s * 1.02, -1.55, 0.35), (0.20, 0.24, 0.13), "#f39ab8") for s in (-1, 1)] + [((0, -0.6, 1.2), (0.9, 1.4, 0.25), "#5a97dc")])
     one.set(dots(f, [(0.42, -0.35, 1.0, 0.09), (0.58, -0.10, 0.9, 0.07), (0.30, -0.08, 1.0, 0.06), (-0.45, -0.4, 1.0, 0.09), (-0.6, -0.15, 0.9, 0.07), (-0.3, -0.12, 1.0, 0.06), (0.55, -0.62, 1.0, 0.05), (-0.62, -0.66, 0.98, 0.05)], "#74aae6", 0.01, 7))
     one.set(dots(f, [(0, -1.05, 1.2, 0.15)], dark, 0.008, 9)).set(dots(f, [(0, -1.05, 1.2, 0.09)], "#17304f", 0.02, 9))
     ring = [A((0.15 * math.cos(a), -1.05 + 0.15 * math.sin(a), 1.175)) for a in np.linspace(0, TAU, 11)[:-1]]
     one.pieces(rope(ring + ring[:2], 0.03, "#5a97dc", 12, 4, (0, 0.05, 1)))
+    for k in range(-4, 5):   # folds of the throat
+        a = k * 0.27
+        q = pull(f, [(1.3 * math.sin(a * t), -1.35 - 1.5 * math.cos(a * t) * t ** 0.3, -0.10 - 0.95 * (1 - t) ** 1.3) for t in np.linspace(1.0, 0.15, 6)])
+        one.pieces(rope(q, [0.004, 0.017, 0.017, 0.004], "#a9c1de", 7, 3, (0.9, 0, 0.1)))
     # smile and eyes on the sides
     for s in (-1, 1):
         pts = A([(s * a, b, c) for a, b, c in ((1.3, -1.95, 0.12), (1.3, -1.45, 0.17), (1.3, -1.05, 0.22), (1.35, -0.86, 0.36))])
@@ -102,9 +118,6 @@ def dolphin():
     jaw = ell((0, -1.02, -0.155), (0.11, 0.28, 0.05), turn(rx=0.22))
     g = melt(0.07, f, beak)
     g = melt(0.03, g, jaw)
-    dorsal = melt(0.03, cone((0, 0.10, 0.40), (0, 0.38, 0.72), 0.10, 0.02), cone((0, 0.32, 0.34), (0, 0.42, 0.68), 0.07, 0.02))
-    dorsal_ = lambda p: dorsal(p * (2.2, 1, 1) - A((0, 0, 0))) / 1.6  # noqa: E731
-    g = melt(0.06, g, dorsal_)
     low = lambda p: p[:, 2] + 0.10 + 0.25 * np.abs(p[:, 0]) + np.where(p[:, 1] < -0.45, 0.03 + 0.10 * (p[:, 1] + 0.45), 0.20 * (p[:, 1] + 0.45))  # noqa: E731
     one = Heap().pieces(body(g, (-0.6, -1.6, -0.6), (0.6, 1.2, 0.95), 0.055, 780, blue, [(low, white)]), field=g, soft=[((s * 0.30, -0.80, -0.02), (0.08, 0.10, 0.05), "#f5a3bd") for s in (-1, 1)])
     one.pieces(ball((0, -0.93, -0.105), (0.115, 0.27, 0.035), "#d8505c", turn(rx=0.12), 9, 4))
@@ -118,11 +131,15 @@ def dolphin():
         one.pieces(ball(ring[2 * k] + (ring[2 * k] - A((0, -0.36, 0.10))) * 0.13 + (0, -0.02, 0), (0.026,) * 3, "#ffffff", None, 5, 3))
     knot((0, -0.42, -0.30), RED, one, 0.16, (0, -0.1, -1), 1.1)
     tail_at = (0, 0.72, -0.08)
-    t = melt(0.05, way([(0, 0.70, -0.08), (0, 1.0, -0.20), (0, 1.30, -0.42)], [0.19, 0.115, 0.06]), *[ell((s * 0.22, 1.46, -0.53), (0.27, 0.13, 0.04), turn(rx=-0.6, rz=0.5 * s)) for s in (-1, 1)])
+    t = melt(0.05, way([(0, 0.70, -0.08), (0, 1.0, -0.20), (0, 1.30, -0.42)], [0.19, 0.115, 0.06]))
     two = Heap().pieces(body(t, (-0.6, 0.4, -0.9), (0.6, 1.8, 0.2), 0.045, 260, blue, [(lambda p: p[:, 2] + 0.13 + 0.20 * (p[:, 1] - 0.72) * 3 + 0.25 * np.abs(p[:, 0]) + np.where(p[:, 1] > 1.2, 1, 0), white)]), field=t)
+    fin([(0, -0.02, 0.40), (0, 0.10, 0.60), (0, 0.28, 0.78), (0, 0.46, 0.84), (0, 0.42, 0.70), (0, 0.42, 0.52), (0, 0.48, 0.32)], 0.06, blue, one, (0, 0.22, 0.48))
     for s in (-1, 1):
-        w = ell((s * 0.42, -0.10, -0.22), (0.10, 0.27, 0.045), turn(rx=-0.5, rz=0.5 * s, ry=0.6 * s))
-        one.pieces(body(w, (-0.8, -0.6, -0.7), (0.8, 0.5, 0.2), 0.045, 90, blue, []), field=None)
+        o = A((s * 0.27, -0.28, -0.12))
+        fin([o + A(q) * (s, 1, 1) for q in ((0, -0.13, 0.02), (0.14, -0.10, -0.12), (0.30, 0.02, -0.28), (0.40, 0.22, -0.40), (0.30, 0.24, -0.34), (0.14, 0.17, -0.19), (0, 0.15, 0))], 0.05, blue, one)
+    for s in (-1, 1):
+        o, back, down = A((0, 1.24, -0.38)), A((0, 0.72, -0.60)), A((1.0, 0, 0))
+        fin([o + down * s * x + back * y for x, y in ((0, -0.08), (0.16, 0.10), (0.36, 0.34), (0.47, 0.60), (0.30, 0.52), (0.12, 0.44), (0, 0.36))], 0.045, blue, two)
     return {"Body": (one, (0, 0, 0)), "Tail": (two, tail_at)}, 1.12, {"water": "the origin is the middle of the body"}
 
 
@@ -140,14 +157,14 @@ def turtle():
     puffy = lambda p: dome(p) - 0.055 * np.clip(seam(p) / 0.22, 0, 1) ** 0.6  # noqa: E731
     shell = cut(0.05, puffy, lambda p: 0.10 - p[:, 2])
     one = Heap()
-    b = body(shell, (-1.3, -1.3, 0.0), (1.3, 1.6, 1.25), 0.062, 950, "#6b9a3a")
+    b = body(shell, (-1.3, -1.3, 0.0), (1.3, 1.6, 1.25), 0.066, 640, "#6b9a3a")
     one.pieces(b, field=shell)
     one.paint(lambda v, n, c: c * (0.50 + 0.62 * np.clip(seam(v) / 0.20, 0, 1) ** 0.8)[:, None] + lin("#c6d65a") * (0.20 * np.clip(seam(v) / 0.5 - 0.4, 0, 1) * (n[:, 2] > 0.2))[:, None])
     # the rim and the pale belly
-    rim = [(1.10 * math.sin(a), 0.15 - 1.28 * math.cos(a), 0.10) for a in np.linspace(0, TAU, 25)[:-1]]
-    one.pieces(rope(rim + rim[:2], 0.115, "#8bb84a", 26, 6, (0, 0.05, 1)))
+    rim = [(1.10 * math.sin(a), 0.15 - 1.28 * math.cos(a), 0.10) for a in np.linspace(0, TAU, 19)[:-1]]
+    one.pieces(rope(rim + rim[:2], 0.115, "#8bb84a", 20, 5, (0, 0.05, 1)))
     under = cut(0.05, ell((0, 0.15, 0.05), (1.05, 1.22, 0.50)), lambda p: p[:, 2] - 0.08)
-    one.pieces(body(under, (-1.2, -1.2, -0.6), (1.2, 1.5, 0.2), 0.13, 120, "#efd79a"), field=None)
+    one.pieces(body(under, (-1.2, -1.2, -0.6), (1.2, 1.5, 0.2), 0.13, 70, "#efd79a"), field=None)
     one.pieces(rope([(0, 1.3, 0.05), (0, 1.62, 0.02), (0, 1.80, 0.12)], [0.12, 0.07, 0.015], green, 4, 5))
     # sand, palm, flower
     top = lambda a, k: sand if k else "#e2c07c"  # noqa: E731
@@ -171,7 +188,7 @@ def turtle():
     one.pieces(ball((-0.33, -0.075, 1.36), (0.035, 0.025, 0.035), "#ffd84a", None, 6, 3))
     head_at = (0, -0.95, 0.18)
     g = melt(0.14, cone((0, -0.80, 0.10), (0, -1.30, 0.38), 0.27, 0.27), ell((0, -1.50, 0.56), (0.42, 0.42, 0.38)), ell((0, -1.70, 0.44), (0.33, 0.27, 0.23)))
-    two = Heap().pieces(body(g, (-0.7, -2.2, -0.4), (0.7, -0.4, 1.2), 0.07, 420, light), field=g, soft=[((s * 0.34, -1.70, 0.44), (0.09, 0.1, 0.06), "#ff9d8f") for s in (-1, 1)])
+    two = Heap().pieces(body(g, (-0.7, -2.2, -0.4), (0.7, -0.4, 1.2), 0.07, 330, light), field=g, soft=[((s * 0.34, -1.70, 0.44), (0.09, 0.1, 0.06), "#ff9d8f") for s in (-1, 1)])
     grin(g, two, 0, 0.40, 0.21, 0.13, 0.35, 0.06)
     for s in (-1, 1):
         at = onto(g, [s * 0.205], [0.66], -2.3)[0]
@@ -184,7 +201,7 @@ def turtle():
         at, tip = A(at), A(tip)
         d = tip - at
         w = melt(0.06, cone(at, at + d * 0.5, 0.15, 0.11), ell(at + d * 0.62, (np.linalg.norm(d) * 0.52, r, 0.065), turn(ry=0.16, rz=math.atan2(d[1], d[0]) + 0.25 * (1 if "B" not in name else -1))))
-        fin = Heap().pieces(body(w, np.minimum(at, tip) - 0.4, np.maximum(at, tip) + 0.4, 0.06, 170, green), field=w)
+        fin = Heap().pieces(body(w, np.minimum(at, tip) - 0.4, np.maximum(at, tip) + 0.4, 0.06, 120, green), field=w)
         fin.set(dots(w, [(*(at + d * k + A((0.03 * i, 0.09 * (-1) ** i, 0.12))), 0.06 - 0.008 * i) for i, k in enumerate((0.42, 0.58, 0.72, 0.88))], "#a8dc78", 0.008, 6))
         parts[name] = (fin, tuple(at))
         parts[name[:-1] + "R"] = (mirrored(fin), (-at[0], at[1], at[2]))
@@ -259,7 +276,7 @@ def gull_fly():
     for s in (-1, 1):
         one.pieces(rope([(s * 0.10, 0.25, -0.16), (s * 0.11, 0.55, -0.14), (s * 0.12, 0.72, -0.12)], [0.03, 0.026, 0.045], "#ffb021", 3, 4))
     w = melt(0.05, ell((0.60, -0.06, 0.09), (0.50, 0.24, 0.055), turn(ry=-0.10, rz=-0.12)), ell((1.05, 0.02, 0.13), (0.42, 0.18, 0.045), turn(rz=0.28)), *[ell((1.34, 0.05 + 0.10 * k, 0.13), (0.24, 0.055, 0.035), turn(rz=0.28 + 0.22 * k)) for k in (-1, 0, 1)])
-    left = Heap().pieces(body(w, (0.0, -0.5, -0.2), (1.8, 0.6, 0.4), 0.05, 280, grey, [(lambda p: 1.17 - p[:, 0] - 0.3 * p[:, 1], tip), (lambda p: np.maximum(0.17 - p[:, 1] - 0.10 * p[:, 0], p[:, 0] - 1.05), white)]), field=w)
+    left = Heap().pieces(body(w, (0.0, -0.5, -0.2), (1.8, 0.6, 0.4), 0.05, 280, grey, [(lambda p: 1.17 - p[:, 0] - 0.3 * p[:, 1], tip)]), field=w)
     at = (0.17, 0.0, 0.08)
     return {"Body": (one, (0, 0, 0)), "WingL": (left, at), "WingR": (mirrored(left), (-at[0], *at[1:]))}, 1.0, {"water": "it flies: the origin is the middle of the body"}
 
@@ -332,14 +349,19 @@ def gull_boat():
     wave = turn(ry=-1.75)
     for (x, y, z, yaw), cloth, dotted, patch, poses in (((0.48, -1.10, 0.12, 0.35), "#2f8fd8", False, True, {}), ((-0.48, -1.10, 0.12, -0.35), RED, False, False, {"ArmR": turn(ry=1.9)}),
                                                        ((0.52, 0.42, 0.42, 0.7), RED, True, False, {"ArmL": wave}), ((-0.52, 0.42, 0.42, -0.6), "#ffc22e", False, True, {"ArmR": up @ turn(ry=0.4)})):
-        crew.set(joined(C.gull(0.36, cloth, dotted, patch), poses), (x, z, -y), yaw, 1.0)
+        crew.set(joined(C.gull(0.3, cloth, dotted, patch), poses), (x, z, -y), yaw, 1.0)
     oars = {}
     for s in (1, -1):
         h = Heap().pieces(rope([(s * 0.45, 0.35, 1.02), (s * 1.12, 0.15, 0.80), (s * 2.0, -0.12, 0.08)], [0.05, 0.05, 0.045], "#c98d53", 3, 5, (0, 1, 0)))
-        blade = ell((s * 2.28, -0.20, -0.14), (0.42, 0.19, 0.045), turn(ry=s * 0.69, rz=-s * 0.29))
-        h.pieces(body(blade, (min(s * 1.7, s * 2.8), -0.7, -0.7), (max(s * 1.7, s * 2.8), 0.3, 0.4), 0.06, 70, "#c98d53"))
+        d, w = unit_((s * 0.88, -0.27, -0.72)), A((0, 1.0, -0.375)) / 1.07
+        o = A((s * 1.95, -0.10, 0.12))
+        fin([o + d * x + w * y for x, y in ((0, -0.05), (0.15, -0.17), (0.75, -0.20), (0.82, 0), (0.75, 0.20), (0.15, 0.17), (0, 0.05))], 0.05, "#d09a5e", h)
         oars["OarL" if s > 0 else "OarR"] = (h, (s * 1.12, 0.15, 0.80))
     return {"Body": (one, (0, 0, 0)), **oars, "Crew": (crew, (0, 0, 0.1))}, 1.0, {}
+
+
+def unit_(a):
+    return A(a, float) / np.linalg.norm(a)
 
 
 def C_box(size, at, color, rot=None):
@@ -362,14 +384,19 @@ def C_box(size, at, color, rot=None):
 def ringed_log(a, b, r, heap, around=9, bark="#b0713c", cut_="#e6bd84"):
     """A log with its year rings at both ends."""
     a, b = A(a, float), A(b, float)
-    heap.pieces(rope([a, (a + b) / 2, b], [r, r * 1.03, r], bark, 3, around, (0.02, 0.01, 1)))
     d = (b - a) / np.linalg.norm(b - a)
     s = np.cross(d, (0, 0, 1.0))
     s /= np.linalg.norm(s)
     u = np.cross(s, d)
+    ring = [s * math.cos(t) + u * math.sin(t) for t in np.linspace(0, TAU, around + 1)[:-1]]
+    v = [e + q * r for e in (a, (a + b) / 2, b) for q in ring]
+    f = [(k * around + i, k * around + (i + 1) % around, (k + 1) * around + (i + 1) % around, (k + 1) * around + i) for k in range(2) for i in range(around)]
+    if np.dot(np.cross(v[f[0][1]] - v[f[0][0]], v[f[0][2]] - v[f[0][0]]), ring[0]) < 0:
+        f = [q[::-1] for q in f]
+    heap.faces(v, f, A([lin(bark) * (1.0 if k % 2 else 0.86) for _ in range(3) for k in range(around)]), normals=ring * 3, shade=0.45)
     for end, way_ in ((a, -d), (b, d)):
         for q, color in ((0.98, cut_), (0.62, "#cf9a5e"), (0.42, cut_)):
-            pts = [end + way_ * (0.012 * (3 - 2 * q) + r * 0.7 * 0.0) + r * q * (s * math.cos(t) + u * math.sin(t)) for t in np.linspace(0, TAU, around + 1)[:-1]]
+            pts = [end + way_ * 0.012 * (3 - 2.5 * q) + r * q * (s * math.cos(t) + u * math.sin(t)) for t in np.linspace(0, TAU, around + 1)[:-1]]
             heap.faces(pts, [tuple(range(around))], [color] * around, "paint_both", normals=[way_] * around)
 
 
@@ -378,7 +405,7 @@ def walrus_raft():
     one = Heap()
     for k in range(5):
         x = (k - 2) * 0.62
-        ringed_log((x, -2.2 - 0.10 * (k % 2), 0.08), (x, 2.2 + 0.12 * ((k + 1) % 2), 0.08), 0.30, one, 8)
+        ringed_log((x, -2.2 - 0.10 * (k % 2), 0.08), (x, 2.2 + 0.12 * ((k + 1) % 2), 0.08), 0.31, one, 9)
     for y in (-1.6, 1.6):
         for k in (-1, 1):
             path = [(-1.62, y + 0.06 * k, 0.05)] + [(x, y + 0.06 * k, 0.08 + (0.36 if i % 2 else 0.31)) for i, x in enumerate(np.linspace(-1.35, 1.35, 9))] + [(1.62, y + 0.06 * k, 0.05)]
@@ -390,7 +417,7 @@ def walrus_raft():
     for k in range(4):
         d = A((math.cos(k * math.pi / 4 + 0.2), 0, math.sin(k * math.pi / 4 + 0.2)))
         one.pieces(rope([c - d * 0.66, c + d * 0.66], 0.034, "#c98d53", 2, 4, (0, 1, 0)))
-    man = C.walrus(0.8, RED, True)
+    man = C.walrus(0.7, RED, True)
     heap = joined(man, {"ArmL": turn(rx=-1.25, rz=-0.35), "ArmR": turn(rx=-1.25, rz=0.35)})
     big = Heap().set(heap, (0, 0.36, -0.30), 0, 1.28)
     return {"Body": (one, (0, 0, 0)), "Captain": (big, (0, 0.30, 0.36))}, 1.0, {}
@@ -459,7 +486,7 @@ def tentacle(points, radii, count=12, around=7, suck=True, first=0.35, inner=(0,
 def octopus_head(q=1.0, big_hat=True):
     """Head of the great octopus, 2 units tall over the water, with its hat."""
     f = melt(0.30, ell((0, 0.05, 1.18), (0.66, 0.60, 0.66)), cone((0, 0, 0.75), (0, 0, 0.15), 0.52, 0.60))
-    one = Heap().pieces(body(f, (-1.0, -1.0, -0.7), (1.0, 1.0, 2.1), 0.10, 520, PINK, [], q), field=f, soft=[((s * 0.45, -0.44, 0.88), (0.12, 0.14, 0.08), "#ff93a6") for s in (-1, 1)] + [((-0.2, -0.45, 1.55), (0.3, 0.3, 0.2), "#ff9db4")])
+    one = Heap().pieces(body(f, (-1.0, -1.0, -0.7), (1.0, 1.0, 2.1), 0.10, 480, PINK, [], q), field=f, soft=[((s * 0.45, -0.44, 0.88), (0.12, 0.14, 0.08), "#ff93a6") for s in (-1, 1)] + [((-0.2, -0.45, 1.55), (0.3, 0.3, 0.2), "#ff9db4")])
     for s in (-1, 1):
         at = onto(f, [s * 0.255], [1.06], -1.4)[0]
         one.pieces(eye_at(at, slope(f, at[None])[0] * 0.5 + A((0, -0.5, 0)), 0.115, 1.4))

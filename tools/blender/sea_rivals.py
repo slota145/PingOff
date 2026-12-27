@@ -26,6 +26,21 @@ def flip(p):
     return np.stack([p[..., 0], -p[..., 2], p[..., 1]], -1)
 
 
+class Side(Hull):
+    """A hull with fewer ribs."""
+
+    def columns(self, many=22):
+        s = set(np.round(np.linspace(0, 1, min(many, 11) + 1)[:-1], 4)) | {0.965, 0.99, 1.0}
+        for (a, p), (b, q) in zip(self.sheer, self.sheer[1:]):
+            if abs(p - q) > 0.25 and b - a < self.length * 0.2:
+                s |= {round((a + (b - a) * k - self.back) / self.length, 4) for k in (0, 0.33, 0.67, 1)}
+        out = []
+        for q in sorted(s):
+            if not out or q - out[-1] > 0.012 or q == 1.0:
+                out.append(q)
+        return out
+
+
 class Rival(Ship):
     """A ship with fewer triangles, places for its crew instead of a walking grid, and soft skins (more) next to the parts of the kit."""
 
@@ -33,6 +48,19 @@ class Rival(Ship):
         super().__init__(name, hull, colors, seed)
         self.more = {}      # node -> Heap in Blender axes, in the place where it is on the ship
         self.wide = hull.beam
+
+    def shell(self, *args, **more):
+        """Also closes the hair's breadth between the rows of planks."""
+        super().shell(*args, **more)
+        many = [len(self.hull.columns(q)) for q in (args[:1] or (22,))][0] * 3
+        ss = self.hull.columns(args[0] if args else 22)
+        for _, m in self.nodes["Hull"]:
+            if len(m.v) == many and len(m.f) > 6 and len(m.f[0]) == 4:
+                side = np.sign(m.v[:, 0].sum())
+                for j, q in enumerate(ss):
+                    m.v[j * 3] += (side * 0.006 * (q < 1), 0, 0.006 * (q > 0.9))
+            elif len(m.v) == 6 and len(m.f) == 2:
+                m.v[:2, 2] -= 0.006
 
     # cheaper parts
 
@@ -59,6 +87,160 @@ class Rival(Ship):
             keep = [i for i, q in enumerate(f) if abs(v[q[0]][0] - v[q[3]][0]) + abs(v[q[1]][0] - v[q[2]][0]) > 0.03]
             if keep:
                 self.add("Hull", Mesh(v, [f[i] for i in keep], [c[i] for i in keep], True))
+
+    def rim(self, wide=0.36, high=0.2, color="trim"):
+        dark, light = lin(self.color(color + "_dark") if color + "_dark" in self.colors else self.color(color)), lin(self.color(color))
+        path = self.loop(up=-0.04)
+        w = wide / 2
+        self.add("Hull", sweep(path, [(-w, 0), (-w, high * 0.6), (-w * 0.6, high), (w * 0.6, high), (w, high * 0.6), (w, 0)][::-1], lambda k, p: light if k in (1, 2, 3, 4) else light * 0.6 + dark * 0.4, closed=True))
+        self.rails.append((A([p + A((0, high - 0.02, 0)) for p in path[:len(path) // 2 + 1]]), wide))
+
+    def wale(self, y, color="trim", high=0.2, thick=0.09, rise=None, z0=None, z1=None, stern=True):
+        h = self.hull
+        rise = h.line_[1] if rise is None else rise
+        path = []
+        for s in h.columns(9):
+            z = h.back + h.length * s
+            if (h.back if z0 is None else z0) - 0.01 <= z <= (h.front if z1 is None else z1):
+                q = y + rise * abs(z / h.front) ** 2.2
+                path.append((h.at(s, q) + 0.03, q, h.z(s, q)))
+        a, b = lin(self.color(color)), lin(self.color(color + "_dark") if color + "_dark" in self.colors else self.color(color)) * 0.85
+        # `aside` is to the right of the way, the left side is wanted
+        m = sweep(path, [(0.05, -high / 2), (-thick, -high * 0.35), (-thick, high * 0.35), (0.05, high / 2)], lambda k, p: a if k in (2, 3) else b, caps=False)
+        self.add("Hull", m, both_sides=True)
+        if stern and z0 is None:
+            q = y + rise
+            self.add("Hull", box((2 * h.at(0, q) + 0.16, high, thick * 2), (0, q, h.z(0, q) - 0.03), self.color(color)))
+
+    def mast(self, x, z, low, high, r=0.27, thin=0.12, collar=True, knob="gold"):
+        c = lin(self.color("mast"))
+        ys = np.linspace(low, high, 4)
+        self.add("Hull", tube([(x, y, z) for y in ys], list(np.linspace(r, thin, 4)), [c * k for k in (0.85, 1.03, 0.97, 1.0)], 8))
+        if collar:
+            self.add("Hull", lathe([(r + 0.20, 0), (r + 0.16, 0.14), (r, 0.26)], (x, low, z), self.color("iron"), around=8, closed=False),
+                     lathe([(r, 0), (r + 0.06, 0.03), (r + 0.06, 0.24), (r, 0.27)], (x, low + 1.05, z), self.color("rope"), around=8, closed=False))
+        if knob:
+            self.add("Hull", ball(thin * 1.6, (x, high + thin, z), self.color(knob), 7, 5))
+        self.tops = max(self.tops, high)
+
+    def yard(self, y, z, long, r=0.10, x=0.0):
+        h, c, t = long / 2, lin(self.color("mast")), lin(self.color("rope"))
+        self.add("Hull", tube([(x - h, y, z), (x, y, z), (x + h, y, z)], [r * 0.75, r, r * 0.75], c, 6))
+        for q, w in ((-0.86 * h, 0.07), (0.86 * h, 0.07), (0, 0.2)):
+            self.add("Hull", tube([(x + q - w, y, z), (x + q + w, y, z)], r * 1.3, t, 6))
+        self.add("Hull", box((0.2, 0.16, 0.34), (x, y, z - 0.18), t))
+        self.spars.append((A((x - h, y + r * 0.7, z)), A((x + h, y + r * 0.7, z)), r))
+
+    def nest(self, x, z, y, r=1.02, high=0.72, shift=0.32):
+        c, n = (x, y, z + shift), 10
+        dark, wood, trim = self.color("wood_dark"), self.color("wood"), self.color("trim")
+        self.add("Hull", lathe([(0.2, -0.36), (r * 0.80, -0.03), (r * 0.86, 0.0), (r * 0.99, high)], c, [dark, dark, lin(wood) * 0.85, wood], around=n, closed=False))
+        inner = lathe([(r * 0.76, 0.02), (r * 0.92, high)], c, dark, around=n, closed=False)
+        inner.f = [q[::-1] for q in inner.f]
+        inner.solid = False
+        self.add("Hull", inner, Mesh([A(c) + A((r * 0.8 * math.sin(a), 0.03, r * 0.8 * math.cos(a))) for a in np.linspace(0, TAU, n + 1)[:-1]], [tuple(range(n))], dark))
+        self.add("Hull", torus((x, y + high, z + shift), r * 0.96, 0.085, wood, (0, 1, 0), n, 4), torus((x, y + 0.12, z + shift), r * 0.88, 0.06, trim, (0, 1, 0), n, 3))
+        self.nest_at = (c, r, high)
+
+    def wheel(self, z, floor, r=0.52, x=0.0, up=0.98):
+        o = A((x, floor + up, z))
+        self.origin("Wheel", o)
+        c = lin(self.color("wood"))
+        m = [torus(o, r, 0.065, c * 0.9, (0, 0, 1), 12, 4), ball((0.13, 0.13, 0.12), o, self.color("trim"), 6, 4)]
+        for k in range(4):
+            a = TAU * k / 8
+            d = A((math.cos(a), math.sin(a), 0))
+            m.append(tube([o - d * (r + 0.24), o + d * (r + 0.24)], 0.042, c, 4))
+        self.add("Wheel", *m)
+        self.add("Hull", box((0.30, up + 0.14, 0.24), (x, floor + up / 2, z + 0.24), c * 0.9), box((0.6, 0.16, 0.5), (x, floor + 0.08, z + 0.24), self.color("wood_dark")))
+        return [x, floor, z - 0.80, 0.0]
+
+    def gun(self, side, number, z, floor, size=1.0, out=0.42, along=None):
+        """Like the kit's, with a third of its triangles."""
+        name = "Gun%s%d" % ("L" if side > 0 else "R", number)
+        wall, s = self.hull.half(z, floor + 0.4), size
+        long = 1.42 * s
+        x0, y = wall + out - long, 0.80 * s
+        self.origin(name, (side * x0, floor, z))
+        iron, dark = lin(self.color("iron")), self.color("iron_dark")
+        x1 = min(wall - WALL - 0.14 - x0, 1.0 * s)
+        cut = lathe([(0.0, -0.10), (0.07, 0.0), (0.20, 0.08), (0.245, 0.28), (0.20, 0.36), (0.175, 1.10), (0.24, 1.18), (0.24, 1.30), (0.14, 1.30)], (0.12, 0, 0), [dark, dark, iron, iron * 1.15, iron, iron, iron * 1.15, iron, dark], (1, 0, 0), 8, False)
+        cut.v = cut.v * s + A((0, y, 0))
+        hole = Mesh([A((1.415, y / s, 0)) * s + A((0, 0.145 * s * math.cos(a), 0.145 * s * math.sin(a))) for a in np.linspace(0, TAU, 9)[:-1]], [tuple(range(8))[::-1]], self.color("bore"))
+        hole.f = [q[::-1] for q in hole.f] if np.cross(hole.v[1] - hole.v[0], hole.v[2] - hole.v[0])[0] > 0 else hole.f
+        m = [cut, hole, box((x1, 0.12 * s, 0.5 * s), (x1 / 2, 0.26 * s, 0), self.color("wood_dark"))]
+        for q in (-1, 1):
+            m.append(slab([(0, 0.17), (x1 / s, 0.17), (x1 / s, 0.80), (0.55, 0.78), (0.0, 0.42)], 0.12, self.color("wood")).move((0, 0, q * 0.27 * s), size=s))
+            for x in (0.18 * s, x1 - 0.16 * s):
+                m.append(lathe([(0.17 * s, 0), (0.17 * s, 0.11 * s)], (x, 0.17 * s, q * 0.33 * s - (0.11 * s if q < 0 else 0)), self.color("wood_dark"), (0, 0, 1), 6))
+        for q in m:
+            if side < 0:
+                q.mirror()
+            q.move((side * x0, floor, z))
+        self.add(name, *m)
+        self.ports[side].append([side * (x0 + long), floor + y, z])
+        self.gunners[side].append([side * (x0 - 0.62), floor, z, side * SIDE])
+
+    def muzzle(self, p, yaw, size=1.0, frame="trim", mirror=False):
+        """A window with a muzzle in it; it looks along yaw."""
+        s, iron = size, lin(self.color("iron"))
+        m = [box((0.60 * s, 0.56 * s, 0.10), (0, 0, 0.09), self.color("bore"))]
+        for q in (-1, 1):
+            m += [box((0.12 * s, 0.78 * s, 0.2), (q * 0.35 * s, 0, 0.05), self.color(frame)), box((0.60 * s, 0.12 * s, 0.2), (0, q * 0.33 * s, 0.05), self.color(frame))]
+        m += [lathe([(0.17 * s, 0.1), (0.17 * s, 0.30), (0.225 * s, 0.33), (0.225 * s, 0.45), (0.13 * s, 0.45)], (0, 0, 0), [iron, iron, iron * 1.15, iron * 1.1, iron * 0.7], (0, 0, 1), 8, False),
+              Mesh([(0.135 * s * math.cos(a), 0.135 * s * math.sin(a), 0.445) for a in np.linspace(0, TAU, 9)[:-1]], [tuple(range(8))], self.color("bore"))]
+        for q in m:
+            q.move(p, yaw)
+            self.add("Hull", q.mirror() if mirror else q)
+
+    def port_gun(self, z, y, size=1.0, lid=None, sides=(1, -1)):
+        for side in sides:
+            p, n = self.hull.skin(z, y, 1)
+            n = unit((n[0], 0, n[2]))
+            self.muzzle(p, math.atan2(n[0], n[2]), size, "trim", side < 0)
+            e = p + n * 0.45
+            self.ports[side].append([side * e[0], e[1], e[2]])
+
+    def lantern(self, at, size=1.0, arm=None, glow=None):
+        s, iron, at = size, self.color("iron_dark"), A(at, float)
+        m = [lathe([(0.03, 0.03), (0.09, -0.13), (0.25, -0.27), (0.24, -0.33)], (0, 0, 0), iron, around=6), lathe([(0.12, -0.82), (0.18, -0.78), (0.16, -0.69)], (0, 0, 0), iron, around=6)]
+        for k in range(3):
+            d = A((math.cos(TAU * k / 3), 0, math.sin(TAU * k / 3)))
+            m.append(tube([d * 0.215 + A((0, -0.30, 0)), d * 0.165 + A((0, -0.72, 0))], 0.024, iron, 3, False))
+        for q in m:
+            self.add("Hull", q.move(at, size=s))
+        self.add("Glow", lathe([(0.14, -0.71), (0.175, -0.52), (0.20, -0.31)], (0, 0, 0), [self.color("glow_edge"), "#fff2c0", self.color("glow")], around=6).move(at, size=s), kind="glow")
+        if arm is not None:
+            arm = A(arm, float)
+            self.add("Hull", tube([arm, (arm + at) / 2 + A((0, 0.22, 0)), at], 0.04, iron, 4))
+
+    def edge(self, name, shape, o, color="emblem", wide=0.022):
+        """A golden line along the border of a square sail."""
+        for a, b in (((-0.9, 0.06), (0.9, 0.06)), ((0.9, 0.06), (0.9, 0.93)), ((0.9, 0.93), (-0.9, 0.93)), ((-0.9, 0.93), (-0.9, 0.06))):
+            self.decal(name, shape, o, [[A(a) + (A(b) - a) * t for t in np.linspace(0, 1, 6)]], self.color(color), wide)
+
+    def heap(self, path, wide, high, seed=0, rag=0.25):
+        """Soft snow along a line, with fewer sides than the kit's."""
+        rnd = random.Random(seed)
+        path = [A(p, float) for p in path]
+        if len(path) == 5:
+            path = [path[0], path[1], path[3], path[4]]
+        n = len(path)
+        v, c, f = [], [], []
+        up = A((0, 1.0, 0))
+        prof = [(-0.52, -0.12), (-0.36, 0.86), (0.36, 0.86), (0.52, -0.12)]
+        for i in range(n):
+            d = path[min(i + 1, n - 1)] - path[max(i - 1, 0)]
+            side = unit(np.cross(up, unit(d)))
+            k = math.sin(math.pi * (0.06 + 0.88 * i / (n - 1))) ** 0.5 * (1 + rag * rnd.uniform(-1, 1))
+            for q, h in prof:
+                hang = 0.6 * rnd.random() * high if h < 0 else 0
+                v.append(path[i] + side * q * wide * (0.6 + 0.4 * k) + up * (h * high * k - hang))
+                c.append(lin(self.color("snow")) if h > 0 else mix(self.color("snow_low"), self.color("snow"), 0.2))
+        m = len(prof)
+        f = [(i * m + k, i * m + k + m, i * m + k + m + 1, i * m + k + 1) for i in range(n - 1) for k in range(m - 1)]
+        f += [tuple(range(m)), tuple((n - 1) * m + k for k in range(m))[::-1]]
+        return Mesh(v, f, c, solid=True)
 
     def posts(self, path, up=0.6, gap=0.8, color="wood", rail="trim", wide=0.24):
         """A light balustrade."""
@@ -139,12 +321,12 @@ class Rival(Ship):
         for i in range(n):
             a, b = i * 4, i * 4 + 4
             f += [(a + 1, b + 1, b + 3, a + 3)[::-1], (a + 2, a + 3, b + 3, b + 2), (a, b, b + 1, a + 1)]
-        f += [(0, 1, 3, 2), (n * 4, n * 4 + 2, n * 4 + 3, n * 4 + 1)]
+        f = [q if i % 3 == 0 else q[::-1] for i, q in enumerate(f)] + [(0, 2, 3, 1), (n * 4, n * 4 + 1, n * 4 + 3, n * 4 + 2)]
         m = Mesh(v, f, self.color(color), True, solid=True)
         self.add("Hull", m if side > 0 else m.mirror())
         for z in (z0 + 0.08 * (z1 - z0), z1 - 0.08 * (z1 - z0)):
             p, k = self.hull.skin(z, y, side)
-            self.add("Hull", ball(0.05, p + k * out, self.color("iron"), 5, 3))
+            self.add("Hull", ball(0.055, p + k * out, self.color("iron"), 4, 3))
 
     # soft things
 
@@ -201,7 +383,7 @@ class Rival(Ship):
             f.write("{\n" + ",\n".join("%s: %s" % (json.dumps(k), json.dumps(data[k], separators=(",", ":"))) for k in sorted(data, key=order.index)) + "\n}\n")
 
 
-def begin(name, hull, colors, main, back, wall, front, back_rail=0.55, stairs=(1.35,), many=13, stem="trim", steps_long=1.5):
+def begin(name, hull, colors, main, back, wall, front, back_rail=0.55, stairs=(1.35,), many=13, stem="trim", steps_long=1.5, gap=0.9):
     """Hull, two decks, the wall between them and stairs: what all of them have."""
     s = Rival("rival_" + name, hull, colors)
     s.shell(many, main, 0.5)
@@ -214,7 +396,7 @@ def begin(name, hull, colors, main, back, wall, front, back_rail=0.55, stairs=(1
         s.stairs(x, wall, wall + steps_long, main, back, 1.25)
     s.keep_free = [(wall, wall + steps_long + 0.3, main)]
     if back_rail:
-        s.round_the_stern(hull.top(hull.back), wall + 0.15, back_rail)
+        s.round_the_stern(hull.top(hull.back), wall + 0.15, back_rail, gap=gap)
     s.rudder(1.2, 0.85)
     return s
 
@@ -223,8 +405,8 @@ def begin(name, hull, colors, main, back, wall, front, back_rail=0.55, stairs=(1
 
 def gull():
     """13 m: old boards, sails full of patches."""
-    main, back, wall = 1.75, 3.0, -2.6
-    hull = Hull(13.0, 5.4, [(-6.5, 3.15), (-2.5, 3.15), (-1.3, 2.4), (3.0, 2.4), (6.5, 3.15)], planks=6, line=(1.55, 0.55), stern=0.78, bow=0.55)
+    main, back, wall = 1.98, 3.1, -2.6
+    hull = Side(13.0, 5.4, [(-6.5, 3.15), (-2.5, 3.15), (-1.3, 2.4), (3.0, 2.4), (6.5, 3.15)], planks=6, line=(1.55, 0.55), stern=0.78, bow=0.55)
     s = begin("gull", hull, {"hull": "#b5793f", "hull_low": "#93592f", "trim": "#c98f45", "trim_dark": "#8f5f2c", "deck": "#cfa066", "sail": "#f3e6c8", "blue": "#7f97a8", "blue_sail": "#6d9cc0",
                              "ochre": "#e0ac4c", "red": "#d5706a", "green": "#7db46c", "lilac": "#9c86a6"}, main, back, wall, 5.9, stairs=(1.45,))
     s.wale(0.5)
@@ -287,31 +469,34 @@ def gull():
 
 def walrus():
     """15 m: thick logs and ice."""
-    main, back, wall = 1.9, 3.1, -3.4
-    hull = Hull(15.0, 6.0, [(-7.5, 3.5), (-3.3, 3.5), (-2.0, 2.65), (3.4, 2.65), (7.5, 3.35)], planks=5, line=(1.6, 0.5), stern=0.86, bow=0.46)
+    main, back, wall = 2.0, 3.2, -3.4
+    hull = Side(15.0, 6.0, [(-7.5, 3.5), (-3.3, 3.5), (-2.0, 2.65), (3.4, 2.65), (7.5, 3.35)], planks=5, line=(1.6, 0.5), stern=0.86, bow=0.46)
     ice, light, deep = "#a9d8ee", "#e4f5fd", "#74b6d8"
     s = begin("walrus", hull, {"hull": "#9a6440", "hull_low": "#7b4c30", "trim": ice, "trim_dark": deep, "deck": "#b98a60", "wood": "#a06a42", "mast": "#a06a40", "sail": "#f1e4c8", "stone": "#8f99a6"}, main, back, wall, 6.9,
               0, stairs=(1.6,), stem="wood_dark")
     helm = s.wheel(-4.6, back, 0.5)
     # a rim of ice with icicles
     path = s.loop(up=0.08)
-    s.add("Hull", sweep(path, bar(0.62, 0.26, 0.11), lambda k, p: lin(light) if k in (3, 4) else lin(ice), closed=True))
+    s.add("Hull", sweep(path, [(-0.32, 0), (-0.34, 0.16), (-0.18, 0.28), (0.18, 0.28), (0.34, 0.16), (0.32, 0)][::-1], lambda k, p: lin(light) if k in (2, 3) else lin(ice), closed=True))
     rnd = random.Random(4)
-    for i in range(26):
-        z = -7.0 + 13.2 * i / 25
+    for i in range(20):
+        z = -7.0 + 13.6 * i / 19
         for side in (1, -1):
             y = hull.top(z) + 0.08
             p, n = hull.skin(z, y - 0.1, side)
-            r, l = rnd.uniform(0.09, 0.17), rnd.uniform(0.25, 0.75) * (0.6 if i % 2 else 1)
-            s.add("Hull", tube([p + n * 0.14, p + n * 0.13 - A((0, l * 0.5, 0)), p + n * 0.10 - A((0, l, 0))], [r * 1.3, r * 0.75, 0.01], [lin(light), lin(ice), lin(light)], 5, False))
+            r, l = rnd.uniform(0.13, 0.22), rnd.uniform(0.35, 0.9) * (0.6 if i % 2 else 1)
+            s.add("Hull", tube([p + n * 0.14, p + n * 0.13 - A((0, l * 0.5, 0)), p + n * 0.10 - A((0, l, 0))], [r * 1.3, r * 0.75, 0.01], [lin(light), lin(ice), lin(light)], 4, False))
     # bundles of logs along the sides
     for side in (1, -1):
+        for z, y, w, h in ((5.2, 1.7, 1.3, 0.7), (4.0, 1.2, 0.9, 0.45), (6.1, 1.0, 0.8, 0.8)):    # sheets of ice at the bow
+            p, n = hull.skin(z, y, side)
+            s.add("Hull", slab([(-0.5 * w, -0.2 * h), (-0.2 * w, -0.5 * h), (0.15 * w, -0.3 * h), (0.5 * w, -0.45 * h), (0.42 * w, 0.2 * h), (0.1 * w, 0.5 * h), (-0.35 * w, 0.4 * h)], 0.14, ice, light).move(p, math.atan2(n[0], n[2])))
         for k, (y, out) in enumerate(((0.05, 0.38), (0.62, 0.42), (1.19, 0.34))):
             a, b = -5.6 + 0.35 * (k % 2), 3.3 - 0.3 * (k % 2)
             zs = np.linspace(a, b, 6)
             w = [hull.half(z, y) + out - 0.10 for z in zs]
             pts = [(side * q, y, z) for q, z in zip(w, zs)]
-            s.add("Hull", tube(pts, 0.31, [s.vary("wood", 0.12) for _ in zs], 8, False))
+            s.add("Hull", tube(pts, 0.31, [s.vary("wood", 0.12) for _ in zs], 7, False))
             for e, d in ((pts[0], -1), (pts[-1], 1)):
                 for r, c, u in ((0.31, "#d9ab74", 0.0), (0.20, "#bf8a55", 0.012), (0.13, "#d9ab74", 0.02)):
                     s.add("Hull", Mesh([A(e) + A((r * math.cos(t), r * math.sin(t), d * u)) for t in np.linspace(0, TAU, 9)[:-1]], [tuple(range(8))[::d]], c, True))
@@ -321,8 +506,7 @@ def walrus():
                 s.add("Hull", tube([(side * (w - 0.1), 1.62, z + q), (side * (w + 0.45), 1.58, z + q), (side * (w + 0.68), 1.15, z + q), (side * (w + 0.70), 0.0, z + q), (side * (w + 0.3), -0.4, z + q)], 0.06, s.color("rope"), 4))
         for z in (-2.6, -0.9, 1.0):   # bands of stone
             w = hull.half(z, 0.7)
-            s.add("Hull", sweep([(side * (hull.half(z, 2.6) + 0.06), 2.72, z), (side * (hull.half(z, 1.6) + 0.12), 1.60, z), (side * (w + 0.70), 1.25, z), (side * (w + 0.74), -0.3, z)], [(-0.05, -0.15), (0.05, -0.15), (0.05, 0.15), (-0.05, 0.15)], s.color("stone")) if False else
-                  tube([(side * (hull.half(z, 2.6) + 0.04), 2.75, z), (side * (hull.half(z, 1.6) + 0.10), 1.62, z), (side * (w + 0.66), 1.28, z), (side * (w + 0.70), -0.3, z)], 0.15, s.color("stone"), 4))
+            s.add("Hull", tube([(side * (hull.half(z, 2.6) + 0.04), 2.75, z), (side * (hull.half(z, 1.6) + 0.10), 1.62, z), (side * (w + 0.66), 1.28, z), (side * (w + 0.70), -0.3, z)], 0.19, s.color("stone"), 4))
         s.gun(side, 0, 0.6, main, 1.05)
         for z in (-5.9, -4.5):         # panes of ice in the back
             p, n = hull.skin(z, 2.65, side)
@@ -330,22 +514,20 @@ def walrus():
     for g in (-1.75, 0.1, 1.8):
         for side in (1, -1):
             w = hull.half(g, 0.62) + 0.62
-            m = [box((0.80, 0.80, 0.16), (0, 0, 0), s.color("stone")), box((0.56, 0.56, 0.18), (0, 0, 0.01), s.color("bore")), lathe([(0.19, 0.0), (0.18, 0.30), (0.24, 0.34), (0.24, 0.46), (0.15, 0.46), (0.12, 0.36)], (0, 0, 0), [s.color("iron")] * 4 + [s.color("iron_dark"), s.color("bore")], (0, 0, 1), 8, False),
-                 card([(0.13 * math.cos(a), 0.13 * math.sin(a), 0.37) for a in np.linspace(0, TAU, 9)[:-1]], s.color("bore"))]
-            s.add("Hull", *[q.move((side * w, 0.66, g), side * SIDE) for q in m])
+            s.muzzle((side * w, 0.66, g), side * SIDE, 1.05, "stone")
             s.ports[side].append([side * (w + 0.5), 0.66, g])
     # a block of ice round the foot of the bow
     for x, y, z, r, k in ((0, 0.3, 6.6, 1.0, 1), (0.95, 0.0, 5.7, 0.95, 2), (-0.95, 0.05, 5.7, 0.95, 3), (0.35, -0.2, 7.5, 0.7, 4), (-0.45, -0.15, 7.3, 0.7, 5), (1.7, -0.2, 4.6, 0.8, 6), (-1.7, -0.2, 4.6, 0.8, 7)):
-        s.soft("Hull", K.Heap().set(K.lump((r, r, r * 1.25), light, deep, k, 6, 3, 0.18, True), (x, y - 0.9, z), k * 1.3))
+        s.soft("Hull", K.Heap().set(K.lump((r, r, r * 1.25), ice, "#5fa9cf", k, 6, 3, 0.18, True), (x, y - 0.9, z), k * 1.3))
     # masts with snow caps
     for z, top, r in ((3.4, 9.6, 0.33), (-0.9, 11.8, 0.36)):
         s.mast(0, z, main, top, r, r * 0.82, True, None)
-        s.add("Hull", lathe([(r * 0.95, -0.35), (r * 1.05, -0.15), (r * 1.02, 0.05), (r * 0.6, 0.16), (0.0, 0.18)], (0, top, z), [ice, light, light, "#ffffff", "#ffffff"], around=8, closed=False))
+        s.add("Hull", lathe([(r * 0.85, -0.55), (r * 1.02, -0.25), (r * 1.0, 0.10), (r * 0.8, 0.16), (0.0, 0.17)], (0, top, z), [ice, light, light, "#ffffff", "#ffffff"], around=9, closed=False))
     s.yard(8.3, 3.85, 4.6, 0.15)
     s.yard(9.9, -0.42, 5.2, 0.15)
     s.sail("Sail1", 3.85, 8.2, 4.4, 4.0, 4.3, 0.85, panels=4)
     s.sail("Sail0", -0.42, 9.8, 5.2, 4.6, 4.9, 0.9, panels=4)
-    s.nest(0, -0.9, 10.6, 0.78, 0.66, 0.0)
+    s.nest(0, -0.9, 10.5, 0.82, 0.70, 0.0)
     s.mast(0, -4.0, back, 8.2, 0.2, 0.13, knob=None)
     s.gaff("Sail2", -4.0, 6.7, 8.1, 2.8, 5.2)
     s.bowsprit((0, 3.0, 5.9), (0, 3.9, 9.1), 0.34)
@@ -364,8 +546,8 @@ def walrus():
 
 def fox():
     """16 m: white and gold with purple sails."""
-    main, back, wall = 2.0, 3.35, -3.4
-    hull = Hull(16.0, 5.8, [(-8, 3.75), (-3.2, 3.5), (-2.0, 2.65), (3.6, 2.65), (8.0, 3.55)], planks=7, line=(1.7, 0.6), stern=0.76, bow=0.72)
+    main, back, wall = 2.2, 3.4, -3.4
+    hull = Side(16.0, 5.8, [(-8, 3.75), (-3.2, 3.5), (-2.0, 2.65), (3.6, 2.65), (8.0, 3.55)], planks=7, line=(1.7, 0.6), stern=0.76, bow=0.72)
     s = begin("fox", hull, {"hull": "#f1ece6", "hull_low": "#cdc6cc", "seam": "#a99ca8", "trim": "#e9b84a", "trim_dark": "#b98527", "deck": "#e6d9c8", "deck_seam": "#a9978a", "inside": "#d9cfcc", "wood": "#efe8e2", "wood_dark": "#b7a9b4",
                             "mast": "#e6dcd6", "rope": "#c9a566", "sail": "#6b3aa8", "sail_fold": "#4d2684", "emblem": "#f0be4e", "flag": "#7a43bb", "lilac": "#a58bd0", "lilac_dark": "#8068b0"}, main, back, wall, 7.4, stairs=(1.45,))
     s.wale(0.35, "lilac", 0.2)
@@ -379,12 +561,13 @@ def fox():
         s.yard(y, z, long, 0.09)
         for q in (-1, 1):
             s.add("Hull", ball(0.13, (q * long / 2, y, z), s.color("trim"), 6, 4))
-    shape, o = s.sail("Sail0", main_z + 0.33, 7.65, 4.5, 4.4, 4.7, 0.9, panels=4, border="emblem")
-    s.sail("Sail0", main_z + 0.33, 10.55, 8.05, 3.3, 4.1, 0.65, panels=4, rows=5, border="emblem")
+    shape, o = s.sail("Sail0", main_z + 0.33, 7.65, 4.5, 4.4, 4.7, 0.9, panels=4, rows=6)
+    s.edge("Sail0", shape, o)
+    s.edge("Sail0", *s.sail("Sail0", main_z + 0.33, 10.55, 8.05, 3.3, 4.1, 0.65, panels=4, rows=5))
     whole_fish(s, "Sail0", shape, o, 2.3, 2 / 4.3, 1 / 3.15)
-    s.sail("Sail1", fore + 0.3, 6.65, 4.3, 3.7, 4.0, 0.7, panels=4, rows=5, border="emblem")
-    s.sail("Sail1", fore + 0.3, 9.05, 7.0, 2.7, 3.4, 0.5, panels=4, rows=5, border="emblem")
-    s.jib("Sail2", (0, 7.7, 5.2), (0, 4.6, 10.0), (0, 4.0, 6.6), 0.28, "emblem")
+    s.edge("Sail1", *s.sail("Sail1", fore + 0.3, 6.65, 4.3, 3.7, 4.0, 0.7, panels=4, rows=5))
+    s.edge("Sail1", *s.sail("Sail1", fore + 0.3, 9.05, 7.0, 2.7, 3.4, 0.5, panels=4, rows=5))
+    s.jib("Sail2", (0, 7.7, 5.2), (0, 4.6, 10.0), (0, 4.0, 6.6), 0.28)
     s.nest(0, main_z, 11.1, 0.72, 0.6, 0.0)
     s.flag("Flag0", (0, 13.1, main_z - 0.1), 1.9, 0.85)
     s.mast(0, -4.0, back, 8.9, 0.17, 0.09)
@@ -419,10 +602,10 @@ def whole_fish(s, name, shape, o, size, ku, kv, middle=0.5):
     """A golden fish on a sail."""
     at = lambda x, y: (x * size * ku, middle - y * size * kv)  # noqa: E731
     c = s.color("emblem")
-    body = [(-0.5 + 0.78 * (1 - math.cos(math.pi * t)) / 2, 0.20 * math.sin(math.pi * t) ** 0.8) for t in np.linspace(0, 1, 9)]
+    body = [(-0.5 + 0.78 * (1 - math.cos(math.pi * t)) / 2, 0.19 * math.sin(math.pi * t) ** 0.75 * (1 - 0.25 * t)) for t in np.linspace(0, 1, 9)]
     s.patch(name, shape, o, [at(x, y) for x, y in body] + [at(x, -y) for x, y in body[-2:0:-1]], c)
-    s.patch(name, shape, o, [at(*p) for p in ((0.22, 0.0), (0.34, 0.09), (0.50, 0.22), (0.43, 0.0), (0.50, -0.22), (0.34, -0.09))], c)
-    s.patch(name, shape, o, [at(*p) for p in ((-0.18, 0.17), (-0.02, 0.33), (0.12, 0.26), (0.10, 0.14))], c)
+    s.patch(name, shape, o, [at(*p) for p in ((0.20, 0.0), (0.33, 0.12), (0.54, 0.26), (0.44, 0.0), (0.54, -0.26), (0.33, -0.12))], c)
+    s.patch(name, shape, o, [at(*p) for p in ((-0.22, 0.17), (-0.08, 0.27), (0.08, 0.23), (0.06, 0.15))], c)
     dark = s.color("sail_fold")
     s.decal(name, shape, o, [[at(-0.27 + 0.06 * math.sin(t), 0.16 * math.cos(t)) for t in np.linspace(0.3, 2.8, 5)]], dark, 0.012)
 
@@ -430,18 +613,18 @@ def whole_fish(s, name, shape, o, size, ku, kv, middle=0.5):
 def curl(s, at, size, color="trim"):
     """A golden scroll under the bowsprit."""
     pts = []
-    for t in np.linspace(0, 1, 16):
+    for t in np.linspace(0, 1, 13):
         a = -0.6 + t * 8.2
         r = size * (1 - 0.78 * t)
         pts.append(A(at) + A((0, r * math.sin(a), r * math.cos(a))))
-    s.add("Hull", tube(pts, list(np.linspace(0.17, 0.09, 16)), s.color(color), 6), tube([A(at) + A((0, -0.9, -0.75)), A(at) + A((0, -0.75, 0.1)), pts[0]], [0.10, 0.15, 0.17], s.color(color), 6))
+    s.add("Hull", tube(pts, list(np.linspace(0.17, 0.09, 13)), s.color(color), 5), tube([A(at) + A((0, -0.9, -0.75)), A(at) + A((0, -0.75, 0.1)), pts[0]], [0.10, 0.15, 0.17], s.color(color), 6))
 
 
 def bear():
     """14 m: a round barrel of a ship, honey runs over its rim."""
-    main, back, wall = 1.9, 3.05, -2.9
+    main, back, wall = 2.2, 3.3, -2.9
     honey, light = "#f2a81d", "#ffc94a"
-    hull = Hull(14.0, 7.4, [(-7, 3.75), (-3.0, 3.75), (-1.7, 2.75), (2.9, 2.75), (7, 3.5)], planks=6, line=(1.6, 0.35), stern=0.80, bow=0.44, rake=(3.6, 2.2), tumble=0.16)
+    hull = Side(14.0, 7.4, [(-7, 3.75), (-3.0, 3.75), (-1.7, 2.75), (2.9, 2.75), (7, 3.5)], planks=6, line=(1.6, 0.35), stern=0.80, bow=0.44, rake=(3.6, 2.2), tumble=0.16)
     s = begin("bear", hull, {"hull": "#dd9a3f", "hull_low": "#b8692c", "seam": "#8a4c20", "trim": "#eda92a", "trim_dark": "#c77f17", "deck": "#c98a55", "deck_seam": "#7c4a2a", "wood": "#b8763f", "inside": "#c98a3f", "mast": "#a4663a",
                              "sail": "#fdf0cf", "sail_fold": "#ecd6a2", "honey": "#f6b93c", "flag": "#f5a623"}, main, back, wall, 6.4, 0, stairs=(2.0,), stem="wood")
     s.wale(0.2, "wood", 0.3, 0.05)
@@ -452,13 +635,13 @@ def bear():
     rnd = random.Random(8)
     for k, z in enumerate((6.2, 5.55, 4.8, 4.1, 3.2, -4.0, -5.0)):     # drops running down
         for side in (1, -1):
-            l = (1.0, 1.35, 0.8, 1.15, 0.6, 0.8, 1.1)[k] * (1 if side > 0 else 0.8)
+            l = (1.0, 1.55, 1.0, 1.15, 0.6, 0.8, 1.1)[k] * (1 if side > 0 else 0.8)
             y = hull.top(z)
             pts, r = [], []
             for t in np.linspace(0, 1, 5):
                 p, n = hull.skin(z, y + 0.1 - l * t, side)
                 pts.append(p + n * 0.07)
-                r.append((0.42, 0.30, 0.20, 0.22, 0.25)[int(round(t * 4))])
+                r.append((0.42, 0.30, 0.20, 0.22, 0.25)[int(round(t * 4))] * (1.0, 1.35, 1.25, 1.15, 1, 1, 1.1)[k])
             m = tube(pts, r, [lin(honey), lin(light), lin(honey), lin(light), lin(light)], 7, False)
             p, n = hull.skin(z, y - l * 0.5, side)
             c = A(pts[len(pts) // 2])
@@ -496,8 +679,8 @@ def bear():
 def crab():
     """14 m: half ship, half giant crab."""
     main, back, wall = 2.0, 3.3, -1.7
-    red, dark, belly = "#dd3b30", "#b0261f", "#eccb98"
-    hull = Hull(11.0, 5.0, [(-5.5, 3.75), (-1.6, 3.6), (0.4, 2.2), (5.5, 2.2)], planks=6, line=(1.6, 0.45), stern=0.84, bow=0.5)
+    red, dark, belly = "#e2402f", "#b0261f", "#eccb98"
+    hull = Side(11.0, 5.0, [(-5.5, 3.75), (-1.6, 3.6), (0.4, 2.2), (5.5, 2.2)], planks=6, line=(1.6, 0.45), stern=0.84, bow=0.5)
     s = Rival("rival_crab", hull, {"hull": "#a96f42", "hull_low": "#83502f", "trim": "#d5392f", "trim_dark": "#a3261f", "deck": "#c4915c", "sail": "#fbf0dc", "sail_fold": "#e6d2b0", "red": "#dd3f35", "flag": "#e0382f", "wood": "#b87a48"})
     s.wide = 9.4
     s.shell(12, main, 0.5)
@@ -518,52 +701,46 @@ def crab():
     upper = lambda p: K.cut(0.05, lambda q: dome(base(q)), lambda q: 0.02 - (q[:, 2] - c[2]))(p)  # noqa: E731
     under = lambda p: K.cut(0.05, ell((0, -c[1], c[2] - 0.02), (1.05, 1.13, 0.72)), lambda q: (q[:, 2] - c[2]) - 0.03)(p)  # noqa: E731
     box_ = ((-1.4, -c[1] - 1.5, c[2] - 0.9), (1.4, -c[1] + 1.5, c[2] + 0.8))
-    shell_ = K.Heap().pieces(skin(upper, *box_, 0.085, 820, red), field=upper)
 
-    def seams(v, n, col):
-        """Plates: darker lines from the middle outwards and one round."""
-        q = v - A((0, -c[1], c[2]))
-        r = np.hypot(q[:, 0] / 1.20, q[:, 1] / 1.28)
-        a = np.arctan2(q[:, 0], -q[:, 1])
-        ray = np.abs(np.sin(a * 5)) * r
-        k_ = 0.40 * np.exp(-(ray / 0.10) ** 2) * (r > 0.45) + 0.40 * np.exp(-((r - 0.52) / 0.035) ** 2) + 0.25 * (r > 0.95)
-        return col * (1 - k_)[:, None]
-    shell_.paint(seams)
-    shell_.pieces(skin(under, *box_, 0.10, 420, belly), field=under)
-    line = [K.lin("#9c6f46")] * 3
+    shell_ = K.Heap().pieces(skin(upper, *box_, 0.085, 560, red), field=upper)
+    lines = [[(0.52 * math.cos(a), 0.52 * math.sin(a)) for a in np.linspace(0, TAU, 19)]]      # gaps between the plates, from above
+    lines += [[(q * math.cos(a), q * math.sin(a)) for q in (0.53, 0.70, 0.85, 0.97)] for a in np.linspace(0, TAU, 10)[:-1] + 0.16]
+    for line in lines:
+        pts = A([(1.2 * x, -c[1] - 1.28 * y, c[2] + 0.05 + 0.58 * math.sqrt(max(1 - x * x - y * y, 0))) for x, y in line])
+        for _ in range(30):
+            pts = pts - K.slope(upper, pts) * np.clip(upper(pts), -0.04, 0.04)[:, None]
+        shell_.pieces(K.rope(pts, 0.014, "#93201c", len(pts), 3, (0.02, 0.01, 1)))
+    shell_.pieces(skin(under, *box_, 0.10, 260, belly), field=under)
     for side in (-1, 1):   # its mouth
         pts = [A((side * x, -c[1] - 1.5, c[2] + z)) for x, z in ((0.0, -0.17), (0.10, -0.21), (0.20, -0.16), (0.32, -0.20), (0.45, -0.12), (0.56, -0.17))]
         pts = [onto_front(under, p) for p in pts]
-        shell_.pieces(K.rope(pts, [0.02, 0.026, 0.026, 0.010], "#8d6240", 10, 5, (0, 0, 1)))
-        for x, z in ((0.10, -0.34), (0.30, -0.33)):
-            p = onto_front(under, A((side * x, -c[1] - 1.5, c[2] + z)))
-            shell_.pieces(K.rope([p + (0, 0, 0.10), p, p - (0, -0.02, 0.10)], [0.006, 0.012, 0.004], "#b98d5e", 4, 4))
+        shell_.pieces(K.rope(pts, [0.02, 0.026, 0.026, 0.010], "#8d6240", 9, 4, (0, 0, 1)))
     for i in range(18):    # small points along the edge of the shell
         a = TAU * (i + 0.5) / 18
         x, y = math.sin(a), -math.cos(a)
         if y > 0.72:
             continue
         p = A((1.19 * x, -c[1] + 1.27 * y, c[2] + 0.04))
-        shell_.pieces(K.rope([p - (0.05 * x, 0.05 * y, 0), p + (0.12 * x, 0.12 * y, -0.01)], [0.085, 0.02], dark, 2, 5, (0, 0, 1)))
+        shell_.pieces(K.rope([p - (0.05 * x, 0.05 * y, 0), p + (0.12 * x, 0.12 * y, -0.01)], [0.085, 0.02], dark, 2, 4, (0, 0, 1)))
     s.soft("Hull", K.Heap().set(shell_, size=k))
     # eyes
     for side in (-1, 1):
         o = A((side * 1.35, 4.05, 4.45))
-        s.add("Hull", tube([o + A((0, -1.7, -0.6)), o + A((0, -0.9, -0.25)), o], [0.36, 0.30, 0.34], red, 8), ball((0.74, 0.80, 0.70), o + A((0, 0, -0.12)), red, 12, 8))
+        s.add("Hull", tube([o + A((0, -1.7, -0.6)), o + A((0, -0.9, -0.25)), o], [0.36, 0.30, 0.34], red, 8), ball((0.74, 0.80, 0.70), o + A((0, 0, -0.12)), red, 10, 6))
         yaw = side * 0.16
-        s.add("Hull", ball((0.60, 0.66, 0.52), (0, 0, 0), "#ffffff", 12, 8).move(o + A((side * 0.03, 0, 0.16)), yaw), ball((0.34, 0.40, 0.16), (0, 0, 0.42), "#17151c", 10, 6).move(o + A((side * 0.03, -0.02, 0.16)), yaw),
-              ball((0.11, 0.13, 0.06), (-0.12, 0.16, 0.56), "#ffffff", 7, 4).move(o + A((side * 0.03, -0.02, 0.16)), yaw))
+        s.add("Hull", ball((0.60, 0.66, 0.52), (0, 0, 0), "#ffffff", 10, 7).move(o + A((side * 0.03, 0, 0.16)), yaw), ball((0.34, 0.40, 0.16), (0, 0, 0.42), "#17151c", 9, 5).move(o + A((side * 0.03, -0.02, 0.16)), yaw),
+              ball((0.11, 0.13, 0.06), (-0.12, 0.16, 0.56), "#ffffff", 6, 3).move(o + A((side * 0.03, -0.02, 0.16)), yaw))
     # claws with wooden pincers
     for side, letter in ((1, "L"), (-1, "R")):
         name = "Claw" + letter
         a = A((2.35, 0.95, 4.2))
         s.origin(name, a * A((side, 1, 1)))
-        m = [tube([a, (3.1, 1.15, 5.0)], [0.36, 0.40], red, 8), tube([(3.02, 1.12, 4.9), (3.22, 1.18, 5.12)], 0.30, "#4d4a55", 8), tube([(3.15, 1.15, 5.05), (3.30, 1.0, 5.75)], [0.42, 0.5], red, 8)]
-        m += [ball((0.92, 0.98, 1.02), (3.30, 0.95, 6.35), red, 12, 8, dark)]
-        for up, wide, tip, bend in ((0.42, 0.50, 2.05, 0.55), (-0.42, 0.40, 1.60, -0.45)):
+        m = [tube([a, (3.1, 1.15, 5.0)], [0.36, 0.40], red, 8), tube([(3.02, 1.12, 4.9), (3.22, 1.18, 5.12)], 0.45, "#4d4a55", 8), tube([(3.15, 1.15, 5.05), (3.30, 1.0, 5.75)], [0.42, 0.5], red, 8)]
+        m += [ball((1.0, 1.06, 1.08), (3.30, 0.95, 6.30), red, 10, 7, dark)]
+        for up, wide, tip, bend in ((0.44, 0.60, 2.05, 0.55), (-0.44, 0.48, 1.60, -0.45)):
             pts = [A((3.25, 0.95 + up * 0.8, 6.8)), A((3.10, 0.95 + up * 1.9, 7.4)), A((2.90, 0.95 + up * 1.8, 8.05 if up > 0 else 7.9)), A((2.75, 0.95 + up * 0.55, 8.6 if up > 0 else 8.3))]
             m.append(tube(pts, [wide, wide * 0.82, wide * 0.52, 0.05], ["#a9683a", "#b97843", "#c98d53", "#d9a56c"], 8))
-        m.append(torus((3.28, 0.95, 6.78), 0.80, 0.11, dark, (-0.1, 0, 1), 12, 5))
+        m.append(torus((3.28, 0.95, 6.78), 0.90, 0.12, dark, (-0.1, 0, 1), 10, 4))
         for t in (0.6, 2.5, 3.9, 5.6):
             d = A((math.cos(t), math.sin(t), 0)) * 0.94
             m.append(ball(0.10, A((3.30, 0.95, 6.45)) + d * A((0.97, 1.0, 1)), "#a8adb8", 6, 4))
@@ -594,14 +771,12 @@ def crab():
     for q in (-1, 1):
         s.window(-4.4, 2.35, 0.46, 0.66, (q,))
         s.window(-3.2, 2.35, 0.46, 0.66, (q,))
-        s.lantern((q * 2.85, 3.6, -5.6), 0.95, (q * 2.0, 3.9, -5.3))
+        s.lantern((q * 2.85, 3.6, -5.6), 1.05, (q * 2.0, 3.9, -5.3))
     s.roof = 3.6
     s.ground = s._tree(["Hull"])
     for q in (-1, 1):      # cannons on the shell
         y = s.floor({}, q * 2.0, 1.6)
         shell_gun(s, q, 0, (q * 1.45, y + 0.02, 1.7))
-    for i in range(4):     # rails for the snow
-        pass
     ring = [(3.45 * math.sin(a), 1.75, 2.0 + 3.65 * math.cos(a)) for a in np.linspace(0.5, 2.4, 8)]
     s.rails.append((A(ring), 0.5))
     s.rails.append((A([(2.4 * math.sin(a), 2.66, 2.0 + 2.5 * math.cos(a)) for a in np.linspace(0.3, 2.3, 7)]), 0.5))
@@ -627,10 +802,10 @@ def shell_gun(s, side, number, at):
 
 def octopus():
     """20 m: the ship of the great pink octopus, who sits in the middle of it."""
-    main, back, wall = 2.2, 3.6, -5.2
-    hull = Hull(20.0, 7.4, [(-10, 4.0), (-5.0, 3.9), (-3.4, 2.95), (4.8, 2.95), (10, 3.9)], planks=6, line=(1.9, 0.6), stern=0.78, bow=0.66, keel=-1.8)
+    main, back, wall = 2.45, 3.75, -5.2
+    hull = Side(20.0, 7.4, [(-10, 4.0), (-5.0, 3.9), (-3.4, 2.95), (4.8, 2.95), (10, 3.9)], planks=6, line=(1.9, 0.6), stern=0.78, bow=0.66, keel=-1.8)
     s = begin("octopus", hull, {"hull": "#a9683c", "hull_low": "#85502f", "trim": "#dcaa45", "trim_dark": "#a4752a", "deck": "#c4915c", "sail": "#fbf0d8", "sail_fold": "#dfcba4", "emblem": "#e2834f", "flag": "#e2553f", "roof": "#6fa0a8"},
-              main, back, wall, 9.0, stairs=(2.05,))
+              main, back, wall, 9.0, stairs=(2.05,), gap=1.25)
     s.wale(0.45, "wood_dark", 0.24)
     s.wale(2.0, high=0.18, stern=False)
     helm = s.wheel(-6.5, back, 0.52)
@@ -651,7 +826,6 @@ def octopus():
     s.jib("Sail2", (0, 8.9, 6.6), (0, 5.0, 12.2), (0, 4.4, 8.2), 0.32)
     s.rope((0, 12.2, fore), (0, 5.1, 12.4))
     s.bunting((0, 12.1, fore), (0, 14.4, main_z), 0.9, 7, 0.55)
-    s.bunting((0, 14.4, main_z), (0, 10.3, -6.2), 0.4, 4, 0.55)
     curl(s, (0, 2.75, 10.3), 0.66)
     for q in (-1, 1):
         for g in (-8.4, -7.0):
@@ -672,9 +846,9 @@ def octopus():
         s.port_gun(g, 1.3, 1.0)
     # the captain
     import sea_creatures as C
-    size = 2.15
-    o = A((0, main - 0.15, 0.9))
-    head, _ = C.octopus_head()
+    size = 2.55
+    o = A((0.35, main - 0.35, 0.9))
+    head, _ = C.octopus_head(0.61)
     s.origin("Head", o)
     s.soft("Head", K.Heap().set(head, tuple(o), 0, size))
     for i, (side, front) in enumerate(((1, True), (-1, True), (1, False), (-1, False))):
@@ -683,24 +857,25 @@ def octopus():
         ways = []
         far = zz + (1.4 if front else -0.9)
         w = hull.half(far, 3.1)
-        ways = [a, (side * (w * 0.62), main + 1.05, zz + (0.5 if front else -0.3)), (side * (w + 0.05), 3.75, far), (side * (w + 0.62), 2.7, far + (0.35 if front else -0.1)), (side * (hull.half(far, 1.4) + 0.42), 1.5, far + (0.9 if front else -0.35)),
+        ways = [a, (side * (w * 0.62), main + 1.05, zz + (0.5 if front else -0.3)), (side * (w - 0.05), 4.0, far), (side * (w + 0.70), 2.7, far + (0.35 if front else -0.1)), (side * (hull.half(far, 1.4) + 0.42), 1.5, far + (0.9 if front else -0.35)),
                 (side * (hull.half(far, 0.7) + 0.55), 0.85, far + (1.7 if front else -0.9)), (side * (hull.half(far, 0.9) + 0.75), 1.15, far + (2.4 if front else -1.4))]
         name = "Arm%d" % i
         s.origin(name, a)
-        pts = K.curve(ways, 17)
-        r = np.interp(np.linspace(0, 1, 17), np.linspace(0, 1, 7), [0.60, 0.50, 0.42, 0.34, 0.26, 0.18, 0.05])
-        arm = K.Heap().pieces(K.rope(flip(pts), r, C.PINK, 17, 8, (0, 1, 0.01)))
+        pts = K.curve(ways, 15)
+        r = np.interp(np.linspace(0, 1, 15), np.linspace(0, 1, 7), [0.85, 0.72, 0.60, 0.48, 0.36, 0.25, 0.07])
+        arm = K.Heap().pieces(K.rope(flip(pts), r, C.PINK, 15, 7, (0, 1, 0.01)))
         d = np.gradient(pts, axis=0)
-        for j in range(8, 16):
+        for j in range(7, 14, 1):
             t = unit(d[j])
             u = A((side * 0.3, 0.2, 1.0 if front else -1.0))
             u = unit(u - t * np.dot(u, t))
             v = np.cross(t, u)
-            for e in (-0.32, 0.32) if j % 2 else (0.0,):
+            for e in ((-1) ** j * 0.25,):
                 p = pts[j] + (u * 0.90 + v * e) * r[j]
-                arm.pieces(K.ball(flip(p), (r[j] * 0.36,) * 3, C.PINK_LIGHT, None, 6, 4))
+                arm.pieces(K.ball(flip(p), (r[j] * 0.36,) * 3, C.PINK_LIGHT, None, 5, 3))
         s.soft(name, arm)
-    s.snow()
+    s.spars = s.spars[:5]
+    s.snow(3)
     s.done([(1.2, 7.4, 0.4), (-1.3, 7.0, -0.4), (2.0, 4.9, 0.9), (-2.0, 4.6, -0.9), (1.3, -7.6, 0.4)], helm)
 
 

@@ -65,7 +65,7 @@ func _go() -> void:
 	if FileAccess.file_exists("res://assets/models/sea/rivals.json"):
 		ships = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/sea/rivals.json"))
 	var columns := mini(4 if way in ["each", "up"] else 2, names.size())
-	var one := Vector2i(480, 480) if way in ["each", "up"] else Vector2i(760, 500)
+	var one := Vector2i(480, 480) if way in ["each", "up"] else Vector2i(700, 500)
 	var sheet := Image.create(one.x * columns, one.y * ceili(names.size() / float(columns)), false, Image.FORMAT_RGB8)
 	for i in names.size():
 		var model := _model(names[i])
@@ -86,7 +86,7 @@ func _go() -> void:
 				number += 1
 		model.rotation.y = -0.65 + PI * float(way == "back")
 		var middle := box.get_center()
-		var far := box.size.length() * (2.35 if way in ["each", "up"] else 1.95)
+		var far := box.size.length() * (2.35 if way in ["each", "up"] else 1.42)
 		camera.position = middle + Vector3(0, 0.36, 1).normalized() * far
 		camera.look_at(middle)
 		for k in 3:
