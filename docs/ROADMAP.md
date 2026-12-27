@@ -105,5 +105,5 @@ Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, k
     wychodzenie na ląd, inne okręty do bitew: za wygraną złoto, a po przegranej podanie dłoni z gratulacjami.
     *Gracz tylko steruje i strzela śnieżkami, załoga pracuje sama, a każdy pingwin jest dobry w czymś innym; statku nie da się stracić; zapis na bieżąco;
     ulepszanie statku za monety. Etapami: 1) morze, statek, załoga, bitwy, mapa i skarby, pokład; 2) wyspy do zwiedzania i zadania;
-    3) wnętrze statku i kolejne morza.* Prompty: `docs/PROMPTY.md`, część 27
+    3) wnętrze statku i kolejne morza.* Prompty: `docs/PROMPTY.md`, część 27, obrazki: `docs/references/sea_*.jpg`
 - [ ] Kolejne minigierki, zagrody, czapki, dorastanie piskląt

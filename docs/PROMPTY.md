@@ -614,7 +614,7 @@ Game icon sheet for a cute penguin kart racing game for small children, landscap
 
 ## 27. Piracki galeon
 
-Pomysł autora: zamiast motorówki galeon z załogą z naszych pingwinów, na ładnie falującej wodzie. Najpierw 27a, potem dołączaj go do następnych.
+Pomysł autora: zamiast motorówki galeon z załogą z naszych pingwinów, na ładnie falującej wodzie. Gotowe obrazki: `docs/references/sea_*.jpg`.
 
 ### 27a. Rejs
 
