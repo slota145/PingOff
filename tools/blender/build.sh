@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 scripts=("$@")
-(( ${#scripts[@]} )) || scripts=(penguins.py scenery.py enclosure.py "enclosure.py 1" "enclosure.py 2" toys.py eggs.py slide.py treasure.py places.py wear_head.py wear_head_2.py wear_head_3.py wear_body.py wear_body_2.py pets_land.py pets_land_2.py pets_sea.py pets_sea_2.py decor.py decor_2.py house.py furniture_0.py furniture_1.py furniture_2.py furniture_3.py arena.py battle_props.py battle_heaven.py battle_night.py battle_team.py arena_2.py arena_3.py)
+(( ${#scripts[@]} )) || scripts=(penguins.py scenery.py enclosure.py "enclosure.py 1" "enclosure.py 2" toys.py eggs.py slide.py treasure.py places.py wear_head.py wear_head_2.py wear_head_3.py wear_body.py wear_body_2.py pets_land.py pets_land_2.py pets_sea.py pets_sea_2.py decor.py decor_2.py house.py furniture_0.py furniture_1.py furniture_2.py furniture_3.py arena.py battle_props.py battle_heaven.py battle_night.py battle_team.py battle_sport.py arena_2.py arena_3.py)
 for script in "${scripts[@]}"; do
     read -r file names <<<"$script"
     # shellcheck disable=SC2086
