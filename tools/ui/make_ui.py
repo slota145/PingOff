@@ -1,7 +1,8 @@
 """Cuts the buttons and tool icons out of the author's mockup (docs/references/ui_game.jpg) into assets/ui/,
 and makes the app icon from docs/references/icon.jpg. Needs Pillow, numpy, opencv-python-headless.
 Usage: python3 tools/ui/make_ui.py, or only a part: python3 tools/ui/make_ui.py house (the ice house)
-or ice (windows, cards, wide buttons and the list of games from ui_windows.jpg, ui_buttons.jpg and ui_games.jpg)."""
+or ice (windows, cards, wide buttons and the list of games from ui_windows.jpg, ui_buttons.jpg and ui_games.jpg)
+or race (the belly race: medals of the powers, the card in the list of games, cards of the tracks)."""
 import json
 import os
 import sys
@@ -471,9 +472,36 @@ def ice():
     cv2.imwrite(os.path.join(OUT, "games_back.jpg"), (small * (1 - a) + rows * a).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 90])
 
 
+def race():
+    """The belly race: race_powers.jpg, race_scene.jpg, race_tracks.jpg, and two arenas of the battle for the tracks that look like them."""
+    art, size, r = reference("race_powers"), 192, 245
+    ys, xs = np.mgrid[0:size, 0:size] - (size - 1) / 2
+    alpha = np.clip(242.5 / r * size / 2 - np.hypot(xs, ys) + 0.5, 0, 1)
+    for i, name in enumerate("rocket snowball bubble magnet slime ball storm wings".split()):
+        x, y = 426 + round(i % 4 * 574.3), 365 + i // 4 * 558
+        part = cv2.resize(art[y - r:y + r, x - r:x + r], (size, size), interpolation=cv2.INTER_AREA)
+        save("race_" + name, np.dstack([part, (alpha * 255).astype(np.uint8)]))
+    # the card: the frame is the same as in the other cards, only the middle is new
+    cards = [cv2.imread(os.path.join(OUT, "game_%s.jpg" % name)) for name in ("slide", "battle", "fishing")]
+    frame = np.median(cards, axis=0)
+    h, w = frame.shape[:2]
+    ys, xs = np.mgrid[0:h, 0:w]
+    inset, corner = 2.5, 60
+    dx, dy = (np.maximum(np.abs(v - (n - 1) / 2) - (n / 2 - inset - corner), 0) for v, n in ((xs, w), (ys, h)))
+    a = np.clip(corner - np.hypot(dx, dy) + 0.5, 0, 1)[..., None]
+    picture = cv2.resize(reference("race_scene")[453:1449, 1082:1742], (w, h), interpolation=cv2.INTER_AREA)
+    cv2.imwrite(os.path.join(OUT, "game_race.jpg"), (frame * (1 - a) + picture * a).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 93])
+    print("ui game_race")
+    for name, (sheet, x, y, wide) in {"mountain": ("race_tracks", 330, 60, 1048), "cave": ("race_tracks", 100, 780, 1110), "aurora": ("race_tracks", 120, 1550, 1125),
+            "pirate": ("battle_arena_2", 205, 205, 915), "candy": ("battle_arena_3", 440, 62, 860)}.items():
+        part = reference(sheet)[y:y + round(wide * 2 / 3), x:x + wide]
+        cv2.imwrite(os.path.join(OUT, "race_track_%s.jpg" % name), cv2.resize(part, (480, 320), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 90])
+        print("ui race_track_" + name)
+
+
 if __name__ == "__main__":
-    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"]):
-        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals}[sys.argv[1]]()
+    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"], ["race"]):
+        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "race": race}[sys.argv[1]]()
         sys.exit()
     battle_pictures()
     medals()
@@ -505,5 +533,6 @@ if __name__ == "__main__":
     save("task_slide", cv2.resize(art, None, fx=0.8, fy=0.8, interpolation=cv2.INTER_AREA).astype(np.uint8))
     save("button_powers", on_button(plain, cv2.imread(os.path.join(OUT, "shop_turbo.png"), cv2.IMREAD_UNCHANGED), 170))  # from tools/shop_pictures.gd
     ice()
+    race()
     house_buttons()
     app_icon()
