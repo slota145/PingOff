@@ -344,6 +344,7 @@ const GAMES: Dictionary[String, Dictionary] = {
 	"slide": {"scene": "res://scenes/slide.tscn", "mark": "task_slide", "unit": " m", "frozen": false},
 	"battle": {"scene": "res://scenes/battle.tscn", "mark": "battle_cup", "unit": "", "frozen": false},
 	"race": {"scene": "res://scenes/race.tscn", "mark": "battle_crown", "unit": "", "frozen": false},
+	"floe": {"scene": "res://scenes/floe.tscn", "mark": "floe_crown", "unit": "", "frozen": false},
 	"hockey": {"scene": "", "mark": "", "unit": "", "frozen": true},
 	"fishing": {"scene": "", "mark": "", "unit": "", "frozen": true},
 }

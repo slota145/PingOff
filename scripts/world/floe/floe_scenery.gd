@@ -94,6 +94,36 @@ func build(things: Array[Dictionary]) -> void:
 		add_child(node)
 
 
+## What nobody touches: the ropes of the cable car and ice in the sea all round. Only what has its model.
+func build_far() -> void:
+	if ResourceLoader.exists(FILE % "cable"):
+		var cable := MeshInstance3D.new()
+		cable.mesh = mesh("cable")
+		cable.name = "Cable"
+		add_child(cable)
+	var random := RandomNumberGenerator.new()
+	random.seed = 11
+	for kind: String in ["iceberg_0", "iceberg_1", "iceberg_2", "floe_0", "floe_1"]:
+		if not ResourceLoader.exists(FILE % kind):
+			continue
+		var small := kind.begins_with("floe")
+		var many := MultiMesh.new()
+		many.transform_format = MultiMesh.TRANSFORM_3D
+		many.use_custom_data = true
+		many.mesh = mesh(kind)
+		many.instance_count = 16 if small else 7
+		for i in many.instance_count:
+			var way := Vector2.from_angle((i + random.randf_range(0.1, 0.9)) * TAU / many.instance_count)
+			# outside of the ground one can swim in
+			var at := way * (minf(94.0 / maxf(absf(way.x), 0.01), 70.0 / maxf(absf(way.y), 0.01)) + (random.randf_range(0, 25) if small else random.randf_range(12, 70)))
+			many.set_instance_transform(i, Transform3D(Basis(Vector3.UP, random.randf() * TAU) * Basis.from_scale(Vector3.ONE * random.randf_range(0.8, 1.5)), Vector3(at.x, 0, at.y)))
+			many.set_instance_custom_data(i, Color.WHITE)
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = many
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+
+
 static func _place(thing: Dictionary, sunk: float) -> Transform3D:
 	var base: float = thing.base
 	return Transform3D(Basis(Vector3.UP, thing.turn) * Basis(Vector3.BACK, sunk * 0.35 * sin(float(thing.at.x))) * Basis.from_scale(Vector3.ONE * float(thing.size)),

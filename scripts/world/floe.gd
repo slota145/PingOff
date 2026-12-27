@@ -77,6 +77,7 @@ func _ready() -> void:
 	_scenery = FloeScenery.new()
 	add_child(_scenery)
 	_scenery.build(game.things)
+	_scenery.build_far()
 	var many := MultiMeshInstance3D.new()
 	_balls = MultiMesh.new()
 	_balls.transform_format = MultiMesh.TRANSFORM_3D
@@ -447,7 +448,7 @@ func _camera(delta: float) -> void:
 			if game.land.blocked(head - way * back + Vector3(0, -0.25, 0)):
 				free = maxf(0.7, back - far / 10.0)
 				break
-	var goal := head - way * free
+	var goal := head - way * free + Vector3(0, 0.8 * (1.0 - free / far), 0)  # over the head in a tight corner
 	goal.y = maxf(goal.y, 0.6)
 	_eye = goal if delta >= 1.0 else _eye.lerp(goal, 1.0 - exp(-14.0 * delta))
 	_shake = maxf(0.0, _shake - delta * 2.5)
