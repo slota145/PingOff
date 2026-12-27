@@ -58,6 +58,7 @@ func _ready() -> void:
 	add_child(ball)
 	_build()
 	_line_up()
+	ball.warm_up()
 
 
 func _on_quality_changed() -> void:
@@ -537,6 +538,7 @@ func _on_turned(phase: String) -> void:
 		"kickoff":
 			hud.calm(false)
 			ball.look = ""
+			ball.clear()
 			for actor in actors:
 				actor.penguin.calm()
 				actor.face = false
@@ -566,6 +568,11 @@ func _over() -> void:
 	else:
 		_sound("cheer", -10.0)
 	ball.hide()
+	for side in 2:
+		if won == (side == 0):
+			keepers[side].cheer()
+		else:
+			keepers[side].sad()
 	for id: int in _gifts.keys():
 		_gifts[id].queue_free()
 	_gifts.clear()
