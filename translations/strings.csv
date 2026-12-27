@@ -138,6 +138,8 @@ UPDATE_UP_TO_DATE,Masz najnowszą wersję!,You have the latest version!
 UPDATE_AVAILABLE,Jest nowa wersja!,There is a new version!
 UPDATE_DOWNLOAD,Pobierz,Get it
 UPDATE_DOWNLOADING,Pingwiny niosą paczkę...,Penguins are carrying the parcel...
+UPDATE_LEFT,Pingwiny niosą paczkę... Jeszcze %d MB,Penguins are carrying the parcel... %d MB to go
+UPDATE_WAITING,Czekam na internet. Nic nie przepadnie!,Waiting for the internet. Nothing is lost!
 UPDATE_READY,Gotowe! Zamknij grę i włącz ją jeszcze raz.,Done! Close the game and open it again.
 UPDATE_CLOSE_GAME,Zamknij grę,Close the game
 UPDATE_NEED_FULL,Duża aktualizacja: pobierz i zainstaluj nowy plik gry.,Big update: download and install the new game file.

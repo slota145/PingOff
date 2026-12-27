@@ -72,6 +72,13 @@ printf '{"build": %d, "commit": "%s"}\n' "$build" "$commit" > "$project/build_in
 
 rm -rf "$out" && mkdir -p "$out"
 "$godot" --headless --path "$project" --import >/dev/null 2>&1 || true
+# the same models in every build, so that updates are small (a fixed version: another one packs differently)
+zstandard="0.25.0"
+if [[ "$(python3 -c 'import zstandard; print(zstandard.__version__)' 2>/dev/null)" != "$zstandard" ]]; then
+    python3 -m pip install -q --target "$out/python" "zstandard==$zstandard"
+    export PYTHONPATH="$out/python"
+fi
+python3 "$project/tools/ci/steady_imports.py" "$project/.godot/imported"
 export_one() {  # mode preset file
     echo "Exporting $2 ($1) -> ${3#"$project"/}"
     "$godot" --headless --path "$project" "--export-$1" "$2" "$3" >"$out/export.log" 2>&1 || true
@@ -85,8 +92,11 @@ export_one release Android "$out/Wypingwiniaj.apk"
 export_one pack Android "$out/game.pck"
 rm -f "$out/export.log"
 
+pack_number() { python3 -c 'import struct,sys; h=open(sys.argv[1],"rb").read(40); assert h[:4]==b"GDPC"; at=int(sys.argv[2]); print(struct.unpack("<Q",h[at:at+8])[0])' "$1" "$2"; }
 pack_info() {
-    printf '{"size": %d, "sha256": "%s"}' "$(stat -c %s "$1")" "$(sha256sum "$1" | cut -d' ' -f1)"
+    # dir = where its list of files begins, files = where the first file begins (scripts/core/update_fetch.gd fetches it first)
+    printf '{"size": %d, "sha256": "%s", "dir": %d, "files": %d}' "$(stat -c %s "$1")" "$(sha256sum "$1" | cut -d' ' -f1)" \
+        "$(pack_number "$1" 32)" "$(pack_number "$1" 24)"
 }
 printf '{"build": %d, "commit": "%s", "version": "%s", "godot": "%s", "base": %d, "pack": %s}\n' \
     "$build" "$commit" "$game_version" "$version" "$base" \

@@ -16,15 +16,17 @@ func _ready() -> void:
 	%Options.pressed.connect(_open.bind(Game.OPTIONS))
 	%Changelog.pressed.connect(_open.bind(Game.INFO))
 	_update_button.pressed.connect(_on_update_pressed)
-	Updater.state_changed.connect(_on_update_state)
+	Game.fetch.state_changed.connect(_on_update_state)
 	_refresh()
-	if Updater.enabled and Updater.state == "idle":
-		Updater.check()
+	if Updater.enabled and Game.fetch.state == "idle":
+		Game.fetch.check()
 
 
 func _process(_delta: float) -> void:
-	if Updater.state == "downloading":
-		_update_progress.value = Updater.progress()
+	if Game.fetch.state in ["downloading", "waiting"]:
+		_update_progress.value = Game.fetch.progress()
+		if Game.fetch.state == "downloading" and Game.fetch.needed > 0:
+			_update_note.text = tr("UPDATE_LEFT") % maxi(1, ceili(Game.fetch.left()))
 
 
 ## Android back button: closes the open window, then the game.
@@ -54,31 +56,33 @@ func _on_overlay_closed() -> void:
 
 func _refresh() -> void:
 	%Version.text = Game.version_label()
-	_on_update_state(Updater.state)
+	_on_update_state(Game.fetch.state)
 
 
 func _on_update_pressed() -> void:
-	match Updater.state:
+	match Game.fetch.state:
 		"available":
-			Updater.download()
+			Game.fetch.download()
 		"ready":
 			get_tree().quit()  # the new pack loads on the next start
 		"need_full":
 			OS.shell_open(Updater.APK_URL)
 		"error":
-			Updater.check()
+			Game.fetch.check()
 
 
 func _on_update_state(state: String) -> void:
 	_update_bar.visible = Updater.enabled and state not in ["idle", "checking", "up_to_date"]
-	_update_button.visible = state != "downloading"
-	_update_progress.visible = state == "downloading"
+	_update_button.visible = state not in ["downloading", "waiting"]
+	_update_progress.visible = state in ["downloading", "waiting"]
 	match state:
 		"available":
 			_update_note.text = "UPDATE_AVAILABLE"
 			_update_button.text = "UPDATE_DOWNLOAD"
 		"downloading":
 			_update_note.text = "UPDATE_DOWNLOADING"
+		"waiting":
+			_update_note.text = "UPDATE_WAITING"
 		"ready":
 			_update_note.text = "UPDATE_READY"
 			_update_button.text = "UPDATE_CLOSE_GAME"

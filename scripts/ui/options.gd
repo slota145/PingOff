@@ -49,12 +49,12 @@ func _ready() -> void:
 	_volume.drag_ended.connect(_on_volume_drag_ended)
 	_music.value = Game.music_volume()
 	_music.value_changed.connect(Game.set_music_volume)
-	_check.pressed.connect(Updater.check)
+	_check.pressed.connect(Game.fetch.check)
 	_version.mouse_filter = Control.MOUSE_FILTER_STOP
 	_version.custom_minimum_size.y = 56
 	_version.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_version.gui_input.connect(_on_version_input)
-	Updater.state_changed.connect(_refresh.unbind(1))
+	Game.fetch.state_changed.connect(_refresh.unbind(1))
 	_refresh()
 
 
@@ -122,16 +122,16 @@ func _on_secret_changed(text: String) -> void:
 
 func _refresh() -> void:
 	_version.text = Game.version_label()
-	_check.disabled = not Updater.enabled or Updater.state in ["checking", "downloading", "ready"]
+	_check.disabled = not Updater.enabled or Game.fetch.state in ["checking", "downloading", "waiting", "ready"]
 	if not Updater.enabled:
 		_update_note.text = tr("UPDATE_ONLY_EXPORTED")
 		return
-	match Updater.state:
+	match Game.fetch.state:
 		"checking":
 			_update_note.text = tr("UPDATE_CHECKING")
 		"up_to_date":
 			_update_note.text = tr("UPDATE_UP_TO_DATE")
-		"available", "downloading", "ready", "need_full":
+		"available", "downloading", "waiting", "ready", "need_full":
 			_update_note.text = tr("UPDATE_SEE_MENU")
 		"error":
 			_update_note.text = tr("UPDATE_ERROR")

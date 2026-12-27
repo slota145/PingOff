@@ -33,6 +33,8 @@ var settings := ConfigFile.new()
 var _going := false
 var music := Music.new()
 var smooth := Smooth.new()
+## New versions of the game (it goes on in every scene).
+var fetch := UpdateFetch.new()
 
 
 ## To another scene, after everything of this moment is done: the back button of the phone comes while the tree is busy, and then it cannot be
@@ -54,6 +56,7 @@ func _ready() -> void:
 	Ice.dress(get_tree().root.theme if get_tree().root.theme else ThemeDB.get_project_theme())
 	add_child(music)
 	add_child(smooth)
+	add_child(fetch)
 	load_settings()
 	get_tree().node_added.connect(_on_node_added)
 
