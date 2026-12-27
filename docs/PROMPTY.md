@@ -861,3 +861,39 @@ Dołącz `docs/references/football_icons.jpg`.
 ```text
 Game icon sheet for a cute penguin snowball game for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 round icons, all the same size, clearly separated, nothing overlapping. Exactly the same style, medallions and colors as the attached picture: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. Every icon is a round icy light blue medallion with a white rim and one object in the middle. Row 1: an island with a parachute above it; a blue penguin and an orange penguin face to face; three snowballs flying in different directions; a big round angry-funny snowman with a crown. Row 2: an ice castle tower; a pirate ship; a pink candy; a glider with a rainbow. Objects stay fully inside their medallion. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
 ```
+
+## 31. Ostatni na krze: wielki boss, Król Bałwanów
+
+Wszyscy razem na jednego olbrzyma. Najpierw 31a, potem 31b (reszta ma pasować do nich).
+
+### 31a. Walka z Królem
+
+Dołącz `docs/references/floe_scene.jpg`.
+
+```text
+Mobile game screenshot concept of a funny boss fight for a cute penguin snowball game for small children, landscape 16:9, low camera behind the shoulder of one chubby penguin with a red scarf, like in the attached picture. In the middle of a round snowy arena stands one gigantic snowman king, as tall as a four-storey house, with a golden crown, a huge carrot nose, thick grumpy eyebrows, three big glowing round buttons on his belly and long arms of tree branches with mittens. He is grumpy in a silly way, not scary at all. Eight tiny penguins with different scarves run around him and throw snowballs with bright colorful trails, one snowball splashes on his nose and he pulls a funny face. He lifts one giant snowball above his head, a big soft orange circle on the snow shows where it will land. Very big contrast between the tiny penguins and the giant king. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors. Clear and easy to read at first sight. Original design, no text, no letters, no numbers, no logos, no user interface, no watermark.
+```
+
+### 31b. Król z każdej strony i coraz mniejszy
+
+Dołącz obrazek 31a.
+
+```text
+3D character reference sheet of one funny gigantic snowman king for a cute penguin snowball game for small children, landscape 4:3, a clean grid of exactly 3 columns and 2 rows, 6 separate figures, clearly separated, nothing overlapping, exactly the same character as in the attached picture. Row 1, the same size and the same relaxed pose with arms held away from the body: front view; side view; back view with a short royal red cape. Row 2, three stages of the same king getting smaller and friendlier, all in front view: a big grumpy king with an icy armor of blue ice plates on his belly and shoulders; a middle-sized surprised king without armor, the crown crooked, some snow fallen off; a tiny cute happy snowman with a crown much too big for his head, smiling and opening his arms for a hug. Golden crown, huge carrot nose, thick eyebrows, three big round glowing buttons, arms of tree branches with mittens. Glossy soft 3D toy style, simple big smooth shapes, very clear silhouette, easy to model and animate. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 31c. Arena Króla
+
+Dołącz `docs/references/floe_castle.jpg` i obrazek 31a.
+
+```text
+3D game map concept for a boss fight in a cute penguin snowball game for small children, landscape 16:9, seen from high above at an angle so that the whole arena fits in the picture with some water around it, in the same style as the attached pictures. One round snowy arena floating alone in a turquoise icy sea. In the middle a wide flat empty round place of smooth ice with a big snowflake pattern, where a giant will stand. Around it a wide ring-shaped path in soft snow with low snow walls and ice blocks to hide behind, all arranged evenly in a circle, four gentle ramps up to four wide round lookout platforms with colorful flags, four bouncy pink jelly cushions for jumping high, and behind them a giant royal ice throne with golden decorations and two frozen waterfalls. Wide paths, big simple blocks, nothing tiny. No penguins, no snowman. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors. Original design, no text, no letters, no numbers, no logos, no user interface, no watermark.
+```
+
+### 31d. Rzeczy Króla
+
+Dołącz `docs/references/floe_things.jpg` i obrazek 31a.
+
+```text
+3D model reference sheet of funny things for a snowman king boss fight in a cute penguin snowball game for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 separate objects, all about the same size, clearly separated, nothing overlapping, all seen from the same front three-quarter view, the same style as in the attached pictures. Row 1: a giant snowball with a silly grumpy face; a small cheeky snowman helper with a bucket on his head; another small snowman helper who hides behind a big snowflake shield; a giant carrot stuck in the snow like a rocket. Row 2: a round wave ring of snow and ice pieces rolling outwards; a big snow cannon for two penguins, blue with golden rings and a wide barrel; a steaming cup of hot cocoa with marshmallows and a red heart; a huge open royal treasure chest full of golden coins with a fish symbol. Friendly and silly, nothing scary. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors, very different silhouettes, easy to model. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
