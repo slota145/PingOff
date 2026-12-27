@@ -1,5 +1,5 @@
 extends SceneTree
-## Calculates the island of "the last one on the floe" (FloeShape) into assets/floe/land.res and draws a map: build/floe_map.png.
+## Calculates the island of "the last one on the floe" (FloeShape) and the small arenas (FloeArena) into assets/floe/land*.res and draws a map: build/floe_map.png.
 ## godot --headless --path . -s res://tools/floe/bake.gd
 
 
@@ -42,4 +42,48 @@ func _initialize() -> void:
 	image.resize(FloeLand.WIDE * 6, FloeLand.LONG * 6, Image.INTERPOLATE_NEAREST)
 	image.save_png("res://build/floe_map.png")
 	print("land ", data.heights.size(), " highest ", Array(data.heights).max())
+	for map in FloeArena.MAPS:
+		_arena(map)
 	quit()
+
+
+## A small arena: its ground, its ways and its map (assets/ui/floe_map_<id>.png).
+func _arena(map: String) -> void:
+	var data := FloeData.new()
+	for y in FloeLand.LONG:
+		for x in FloeLand.WIDE:
+			var one := FloeArena.at(map, FloeLand.FROM + Vector2(x, y))
+			data.heights.append(one[0])
+			data.grounds.append(one[1])
+			data.zones.append(0)
+	var file := "res://assets/floe/land_%s.res" % map
+	ResourceSaver.save(data, file, ResourceSaver.FLAG_COMPRESS)
+	data.take_over_path(file)  # what FloeLand reads now
+	var land := FloeLand.new(map)
+	land.data = data
+	FloeLayout.build(land)
+	FloeNav.bake(land, data)
+	ResourceSaver.save(data, file, ResourceSaver.FLAG_COMPRESS)
+	var wide := Vector2i(FloeArena.EDGE) * 2
+	const ZOOM := 4
+	var image := Image.create(wide.x * ZOOM, wide.y * ZOOM, false, Image.FORMAT_RGBA8)
+	var snow: Color = {"castle": Color("#eaf4fc"), "port": Color("#f3dda2"), "candy": Color("#fbe3b4")}[map]
+	for y in image.get_height():
+		for x in image.get_width():
+			var p := Vector2(x + 0.5, y + 0.5) / ZOOM - FloeArena.EDGE
+			var high := land.snow(p)
+			var c := snow
+			if high > 1.9:
+				c = snow.lerp(FloeScenery.TEAMS[0 if p.x < 0.0 else 1], 0.45)
+			for i in land.near(p):
+				var solid := land.solids[i]
+				if FloeLand._within(solid, p, 0.0) and not solid.kind == "banner":
+					high = maxf(high, FloeLand.top_at(solid, p))
+					c = c.lerp({"castle": Color("#7fb9dd"), "port": Color("#a06a3c"), "candy": Color("#ff8fb4")}[map], 0.6 if not solid.has("push") else 0.35)
+			var water := 0.0 if high < 0.0 else 1.0
+			if map == "candy" and high < 0.0 and FloeArena.inside(p) > 1.0:
+				c = Color("#8a5232")
+				water = 1.0
+			image.set_pixel(x, y, Color(c, water))
+	image.save_png("res://assets/ui/floe_map_%s.png" % map)
+	print(map, ": ", data.spots.size(), " places to walk, ", data.links.size() / 2, " ways")

@@ -39,6 +39,8 @@ var turbo := 0.0
 ## Slowed down by cold wind.
 var cold := 0.0
 var since_hit := 99.0
+## Seconds during which nothing hurts, after coming back (FloeMatch).
+var safe := 0.0
 var melt := 0.0
 var helped := 0.0
 var hits := 0

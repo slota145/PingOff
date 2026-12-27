@@ -577,9 +577,13 @@ func _on_screen() -> void:
 			await process_frame
 	check(scene.voyage.jobs >= 2, "jobs work on the screen, too")
 	scene.robot = true
+	var sailed := 0.0
 	for i in 900:
+		var from: Vector2 = scene.voyage.me.at
 		await process_frame
-	check(is_instance_valid(scene) and scene.voyage.me.speed > 0.0, "half a minute without trouble")
+		sailed += from.distance_to(scene.voyage.me.at)
+	# not the speed of one moment: now and then the ship stands still for a few seconds
+	check(is_instance_valid(scene) and sailed > 40.0, "half a minute without trouble (%d m)" % sailed)
 	scene.robot = false
 	var pier := SeaChart.pier(SeaChart.HOME)
 	if scene.state == "shake":

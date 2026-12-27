@@ -21,16 +21,20 @@ const CELLS := Vector2i(36, 26)
 const SINK := 2.6
 const SOLID_GRID := 4.0
 
+## "" = the big island; castle, port, candy: the small arenas (FloeArena).
+var map := ""
 var data: FloeData
-## What stands around: {at: Vector2, turn, half: Vector2 (a box) or r (round), low, top, sees: shots fly over or through}.
+## What stands around: {at: Vector2, turn, half: Vector2 (a box) or r (round), low, top}. A ramp also has lean (how much the top rises for every metre
+## along its own x; top is then the height of the middle) and perhaps thick (a plank: free under it). push: Vector2, metres a second for who stands on it.
 var solids: Array[Dictionary] = []
 var _near: Dictionary[Vector2i, PackedInt32Array] = {}
 ## 0 = firm, up to 1 = under water; and cells which tremble already (-1..0).
 var sunk := PackedFloat32Array()
 
 
-func _init() -> void:
-	data = load("res://assets/floe/land.res")
+func _init(map_ := "") -> void:
+	map = map_
+	data = load("res://assets/floe/land%s.res" % ("_" + map if map else ""))
 	sunk.resize(CELLS.x * CELLS.y)
 
 
@@ -57,10 +61,30 @@ func ground(at: Vector2, feet: float) -> float:
 		var solid := solids[i]
 		if gone > 0.35:
 			break
-		var top: float = solid.top
+		var top := top_at(solid, at)
 		if top > best and top <= feet + 0.55 and _within(solid, at, 0.0):
 			best = top
 	return best
+
+
+## The height of its top there; beside it: at its nearest edge.
+static func top_at(solid: Dictionary, at: Vector2) -> float:
+	if not solid.has("lean"):
+		return solid.top
+	var half: Vector2 = solid.half
+	return float(solid.top) + float(solid.lean) * clampf((at - (solid.at as Vector2)).rotated(-float(solid.turn)).x, -half.x, half.x)
+
+
+static func low_at(solid: Dictionary, at: Vector2) -> float:
+	return top_at(solid, at) - float(solid.thick) if solid.has("thick") else float(solid.low)
+
+
+## The thing somebody stands on, or an empty one.
+func under(at: Vector2, feet: float) -> Dictionary:
+	for i in near(at):
+		if absf(top_at(solids[i], at) - feet) < 0.12 and _within(solids[i], at, 0.0):
+			return solids[i]
+	return {}
 
 
 func made_of(at: Vector2) -> Ground:
@@ -114,7 +138,7 @@ static func _within(solid: Dictionary, at: Vector2, more: float) -> bool:
 func keep_out(at: Vector2, feet: float, radius: float) -> Vector2:
 	for i in near(at):
 		var solid := solids[i]
-		if float(solid.top) <= feet + 0.55 or float(solid.low) > feet + 1.1 or not _within(solid, at, radius):
+		if not _within(solid, at, radius) or top_at(solid, at) <= feet + 0.55 or low_at(solid, at) > feet + 1.1:
 			continue
 		var q: Vector2 = at - solid.at
 		if solid.has("r"):
@@ -138,7 +162,7 @@ func blocked(p: Vector3, eaves := false) -> bool:
 		return true
 	for i in near(at):
 		var solid := solids[i]
-		if p.y < float(solid.top) and p.y > float(solid.low) and _within(solid, at, 0.0):
+		if _within(solid, at, 0.0) and p.y < top_at(solid, at) and p.y > low_at(solid, at):
 			return true
 		if eaves and solid.kind == "house" and p.y > float(solid.low) + 1.7 and p.y < float(solid.top) + 1.6 and _within(solid, at, 0.95):
 			return true

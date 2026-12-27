@@ -6,6 +6,8 @@ extends Node3D
 const FILE := "res://assets/models/floe/%s.glb"
 const TINTS: Array[Color] = [Color("#ff6b5e"), Color("#4da3ff"), Color("#ffc83d"), Color("#5fcf6c"), Color("#ff9a3d"), Color("#b07bff")]
 
+const TEAMS: Array[Color] = [Color("#3f8df2"), Color("#ff8a2a")]
+
 static var _meshes: Dictionary[String, Mesh] = {}
 
 ## For every thing: [MultiMesh, number in it].
@@ -46,7 +48,7 @@ static func _paint() -> ShaderMaterial:
 
 static func _block(kind: String) -> Mesh:
 	var tool := SurfaceTool.new()
-	for part: Array in FloeLayout.KINDS.get(kind, {"parts": [[0.0, 0.0, 0.3, 0.0, 0.6]]}).parts:
+	for part: Array in FloeLayout.about(kind).parts:
 		var shape: PrimitiveMesh
 		if part.size() == 5:
 			shape = CylinderMesh.new()
@@ -58,6 +60,11 @@ static func _block(kind: String) -> Mesh:
 		else:
 			shape = BoxMesh.new()
 			shape.size = Vector3(part[2] * 2, part[5] - part[4], part[3] * 2)
+			if part.size() > 6:
+				var slope := Transform3D(Basis(Vector3(1, part[6], 0), Vector3.UP, Vector3.BACK), Vector3(part[0], part[5] - 0.2, part[1]))
+				shape.size.y = 0.4
+				tool.append_from(shape, 0, slope)
+				continue
 		tool.append_from(shape, 0, Transform3D(Basis(), Vector3(part[0], (part[-1] + part[-2]) / 2.0, part[1])))
 	var look := StandardMaterial3D.new()
 	look.albedo_color = Color.from_hsv(fmod(kind.hash() * 0.0001, 1.0), 0.4, 0.9)
@@ -88,10 +95,10 @@ func build(things: Array[Dictionary]) -> void:
 			_where[i] = [many, k]
 			many.set_instance_transform(k, _place(things[i], 0.0))
 			many.set_instance_color(k, Color.WHITE)
-			many.set_instance_custom_data(k, TINTS[i % TINTS.size()].srgb_to_linear() if kind in ["container", "gumdrop", "lollipop"] else Color.WHITE)
+			many.set_instance_custom_data(k, tint(things[i], i).srgb_to_linear() if things[i].has("team") or kind in ["container", "gumdrop", "lollipop"] else Color.WHITE)
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = many
-		if FloeLayout.KINDS[kind].get("thin", false):
+		if FloeLayout.about(kind).get("thin", false):
 			node.visibility_range_end = 75.0
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
@@ -127,6 +134,11 @@ func build_far() -> void:
 		node.multimesh = many
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
+
+
+## Blue for the half of the first team, orange for the other one.
+static func tint(thing: Dictionary, i: int) -> Color:
+	return TEAMS[int(thing.team)] if thing.has("team") else TINTS[i % TINTS.size()]
 
 
 static func _place(thing: Dictionary, sunk: float) -> Transform3D:

@@ -20,6 +20,8 @@ signal cracking(cell: int)
 signal warned(stage: int)
 signal crate_coming(at: Vector2)
 signal hooked(who: FloeFighter, victim: FloeFighter)
+## The small arenas (FloeMatch): somebody is back.
+signal returned(who: FloeFighter)
 signal finished
 
 const TEAMS := 6
@@ -40,6 +42,8 @@ const STAGES: Array[Vector2] = [Vector2(0, 110), Vector2(45, 66), Vector2(80, 45
 const TREMBLE := 4.0
 const SINKING := 2.2
 
+## last: the big island; team, solo: FloeMatch.
+var mode := "last"
 var land: FloeLand
 var things: Array[Dictionary] = []
 var fighters: Array[FloeFighter] = []
@@ -73,24 +77,22 @@ var wide := 0.80
 var grid: AStarGrid2D
 
 
-func _init(species: Array[String], how_hard: float, seed_ := randi()) -> void:
+func _init(species: Array[String], how_hard: float, seed_ := randi(), mode_ := "last", map := "") -> void:
 	random.seed = seed_
 	level = how_hard
-	land = FloeLand.new()
+	mode = mode_
+	land = FloeLand.new(map)
 	things = FloeLayout.build(land)
+	_set_up(species)
+
+
+func _set_up(species: Array[String]) -> void:
 	heart = [Vector2(-19, -33), Vector2(-5, 18), Vector2(20, 14), Vector2(28, -17), Vector2(18, 24), Vector2(-12, 5), Vector2(-20, 26)][random.randi() % 7]
 	var a := random.randf() * TAU
 	whale_way = Vector2.from_angle(a)
 	whale_from = Vector2(0, -2) - whale_way * 82.0 + whale_way.orthogonal() * random.randf_range(-14, 14)
 	for i in TEAMS * 2:
-		var who := FloeFighter.new()
-		who.index = i
-		who.team = i / 2
-		who.species = species[i]
-		who.human = i == 0
-		who.brain = FloeBot.new(self, who)
-		fighters.append(who)
-	me = fighters[0]
+		_add(species[i], i / 2, FloeBot)
 	_make_grid()
 	var places: Array[Vector2] = FloeLayout.CHESTS.duplicate()
 	for i in places.size():
@@ -103,6 +105,17 @@ func _init(species: Array[String], how_hard: float, seed_ := randi()) -> void:
 			if walkable(at) and land.snow(at) > 0.8 and FloeLayout._free(land, at, 0.7):
 				break
 		drop_loot(FloeGuns.roll(random) if i % 3 != 2 else _treat(), at)
+
+
+func _add(species: String, team: int, brain: GDScript) -> void:
+	var who := FloeFighter.new()
+	who.index = fighters.size()
+	who.team = team
+	who.species = species
+	who.human = who.index == 0
+	who.brain = brain.new(self, who)
+	fighters.append(who)
+	me = fighters[0]
 
 
 ## Lets go of everything, so that nothing stays in memory.
@@ -246,6 +259,7 @@ func _move(who: FloeFighter, delta: float) -> void:
 	if who.cold > 0.0:
 		speed *= 0.6
 	var flat := Vector2(who.move.x, who.move.z)
+	var carried := Vector2.ZERO
 	if who.swims:
 		flat = flat.lerp(want * SWIM, 1.0 - exp(-5.0 * delta))
 		who.belly = false
@@ -275,6 +289,13 @@ func _move(who: FloeFighter, delta: float) -> void:
 			flat -= slope.normalized() * 14.0 * delta
 	else:
 		flat = flat.lerp(want * maxf(speed, flat.length()), 1.0 - exp(-(0.6 if who.leap else 2.6) * delta))
+	if who.floor and land.map:  # belts carry along, slides make one slide
+		var under := land.under(here, who.at.y)
+		if under.has("push"):
+			carried = under.push
+			if under.kind == "slide":
+				who.belly = true
+				who.yaw = lerp_angle(who.yaw, atan2(carried.x, carried.y), 1.0 - exp(-9.0 * delta))
 	if who.jump and who.floor and who.state == "play":
 		who.move.y = JUMP
 		who.floor = false
@@ -282,7 +303,7 @@ func _move(who: FloeFighter, delta: float) -> void:
 		who.jumps += 1
 	who.jump = false
 	# across
-	var to := here + flat * delta
+	var to := here + (flat + carried) * delta
 	if not who.human:  # the others make room; the player is never pushed
 		for other in fighters:
 			if other != who and other.state in ["play", "down"]:
@@ -339,7 +360,7 @@ func _touch(who: FloeFighter, high: float) -> void:
 	var hard := -who.move.y
 	who.at.y = high
 	for i in land.near(who.ground_at()):
-		if land.solids[i].kind == "jelly" and FloeLand._within(land.solids[i], who.ground_at(), 0.2) and absf(float(land.solids[i].top) - high) < 0.2 and who.state != "down":
+		if (land.solids[i].kind as String).begins_with("jelly") and FloeLand._within(land.solids[i], who.ground_at(), 0.2) and absf(float(land.solids[i].top) - high) < 0.2 and who.state != "down":
 			who.move.y = BOUNCE
 			who.leap = false
 			who.jumps += 1
@@ -403,7 +424,7 @@ func _feel(who: FloeFighter, delta: float) -> void:
 	if who.swims and (land.sunk[FloeLand.cell_index(here)] > 0.5 or here.distance_to(heart) > ring + 14.0) and time > STAGES[1].x:
 		_lose(who, null, (5.0 if who.human else 9.0) * delta, false)
 	var other := friend(who)
-	if other.state == "down" and other.at.distance_to(who.at) < 2.3 and who.state == "play":
+	if other != who and other.state == "down" and other.at.distance_to(who.at) < 2.3 and who.state == "play":
 		other.helped += delta * (1.5 if who.human else 1.0)
 		if other.helped >= HELP:
 			other.state = "play"
@@ -436,7 +457,7 @@ func _leave(who: FloeFighter) -> void:
 
 ## Snow on a penguin. by = null: cold water.
 func _lose(who: FloeFighter, by: FloeFighter, much: float, shown := true) -> void:
-	if who.state != "play" or over:
+	if who.state != "play" or over or who.safe > 0.0:
 		return
 	who.since_hit = 0.0
 	if by:
@@ -459,6 +480,11 @@ func _lose(who: FloeFighter, by: FloeFighter, much: float, shown := true) -> voi
 	who.belly = false
 	if by:
 		by.knocked += 1
+	_full(who, by)
+
+
+## Full of snow: an ice cube.
+func _full(who: FloeFighter, by: FloeFighter) -> void:
 	var other := friend(who)
 	if other.active() or other.state == "fly":
 		who.state = "down"
@@ -489,6 +515,11 @@ func _count() -> void:
 
 
 # --- throwing ---
+
+## How long the others leave the player alone after the landing.
+func grace() -> float:
+	return lerpf(22.0, 3.0, level)
+
 
 func enemies(a: FloeFighter, b: FloeFighter) -> bool:
 	return a.team != b.team
@@ -678,10 +709,10 @@ func _treat() -> Dictionary:
 	return {"what": ["cocoa", "cocoa", "shield", "shield", "basket"][random.randi() % 5]}
 
 
-func drop_loot(what: Dictionary, at: Vector2) -> void:
+func drop_loot(what: Dictionary, at: Vector2, feet := NAN) -> void:
 	_loot_id += 1
 	what.id = _loot_id
-	what.at = Vector3(at.x, land.ground(at, land.snow(at) + 3.0), at.y)
+	what.at = Vector3(at.x, land.ground(at, land.snow(at) + 3.0 if is_nan(feet) else feet), at.y)
 	what.fresh = time
 	loot[_loot_id] = what
 

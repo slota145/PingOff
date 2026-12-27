@@ -7,3 +7,6 @@ extends Resource
 @export var zones := PackedByteArray()
 ## What the ground is made of: FloeLand.Ground.
 @export var grounds := PackedByteArray()
+## The arenas only: where the computer can walk, on every floor (FloeNav), and what leads where (pairs of numbers).
+@export var spots := PackedVector3Array()
+@export var links := PackedInt32Array()

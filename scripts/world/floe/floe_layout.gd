@@ -88,6 +88,8 @@ const CABLE: Dictionary[Vector2, float] = {Vector2(-4.0, 1.4): 0.6, Vector2(2.5,
 
 
 static func build(land: FloeLand) -> Array[Dictionary]:
+	if land.map:
+		return FloeArena.build(land)
 	var out_: Array[Dictionary] = []
 	for thing in THINGS:
 		_put(land, out_, thing[0], Vector2(thing[1], thing[2]), deg_to_rad(thing[3]), thing[4] if thing.size() > 4 else 1.0, thing[5] if thing.size() > 5 else NAN)
@@ -122,8 +124,16 @@ static func _put(land: FloeLand, out_: Array[Dictionary], kind: String, at: Vect
 	if kind in ["rock", "heap", "barrel"]:  # on a slope they sit in the snow
 		for way: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
 			base = minf(base, land.snow(at + way * 0.9 * size))
+	put(land, out_, kind, at, turn, base, size)
+
+
+static func about(kind: String) -> Dictionary:
+	return KINDS[kind] if KINDS.has(kind) else FloeArena.KINDS.get(kind, {"parts": [[0.0, 0.0, 0.3, 0.0, 0.6]]})
+
+
+static func put(land: FloeLand, out_: Array[Dictionary], kind: String, at: Vector2, turn: float, base: float, size := 1.0) -> void:
 	var numbers := PackedInt32Array()
-	for part: Array in KINDS[kind].parts:
+	for part: Array in about(kind).parts:
 		numbers.append(land.solids.size())
 		# a turn round y of the model is a turn the other way on the map, where y goes down
 		var middle := at + (Vector2(part[0], part[1]) * size).rotated(-turn)
@@ -131,4 +141,10 @@ static func _put(land: FloeLand, out_: Array[Dictionary], kind: String, at: Vect
 			land.add_solid({"at": middle, "r": float(part[2]) * size, "low": base + float(part[3]) * size, "top": base + float(part[4]) * size, "kind": kind})
 		else:
 			land.add_solid({"at": middle, "turn": -turn, "half": Vector2(part[2], part[3]) * size, "low": base + float(part[4]) * size, "top": base + float(part[5]) * size, "kind": kind})
+			if part.size() > 6:
+				land.solids[-1].lean = float(part[6])
+			if part.size() > 7:
+				land.solids[-1].thick = float(part[7]) * size
+			if about(kind).has("push"):
+				land.solids[-1].push = Vector2.RIGHT.rotated(-turn) * float(about(kind).push)
 	out_.append({"kind": kind, "at": at, "turn": turn, "size": size, "base": base, "solids": numbers})

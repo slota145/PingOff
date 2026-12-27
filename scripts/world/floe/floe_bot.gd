@@ -204,7 +204,7 @@ func _look_for(game: FloeRound) -> void:
 		var far := other.at.distance_to(who.at)
 		if other.human or game.friend(other).human:
 			# nobody hunts the player right after the landing, and never three at once
-			if other.human and (other.landed < lerpf(22.0, 3.0, game.level) or _hunters(game, other) >= (1 if game.level < 0.35 else 2 if game.level < 0.8 else 3)) and _angry != other:
+			if other.human and (other.landed < game.grace() or _hunters(game, other) >= (1 if game.level < 0.35 else 2 if game.level < 0.8 else 3)) and _angry != other:
 				continue
 			far += 3.0 * (1.0 - game.level)
 		if other == _enemy:
