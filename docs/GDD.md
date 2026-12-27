@@ -297,6 +297,19 @@ i wychodzić na ląd (ląd w etapie 2). Wygląd: `docs/references/sea_*.jpg`. Re
 - Statki: łódka za darmo, żaglówka 200, galeon 500, złoty okręt 1200. Większy ma więcej załogi i armat.
 - Podróż zapisuje się na bieżąco: miejsce, skarby i zadania.
 
+### Piracki galeon na lądzie (wersja 0.22.0, etap 2)
+
+**Ustalone z autorem:** można zejść ze statku i zwiedzać wyspy. Reszta to propozycje:
+
+- Przy pomoście każdej z 12 wysp świeci przycisk z pomostem. Schodzi kapitan i dwoje z załogi, świat na morzu wtedy czeka.
+- Lewy kciuk chodzi, palec po ekranie obraca kamerę, jeden duży przycisk robi to, co w danym miejscu można. Czerwone kropki prowadzą do celu.
+- **Skarb:** trzy kopnięcia łopatą i skrzynia (50 monet). Zawsze czekają dwa, najpierw tam, gdzie brakuje gwiazdki. Do tego małe kopczyki (8 monet).
+- **Zguby:** jeden pingwin na raz szuka trzech rzeczy (pisklaki, rybki, muszle, klejnoty, misie; 40 monet). Pisklaki idą za kapitanem.
+- **Zabawy:** 2–4 na wyspie (10 monet za pierwszą zabawę przy każdym wejściu na wyspę). Nie da się przegrać ani spaść do wody.
+- **Gwiazdki wyspy:** skarb, pomoc, zabawa. Komplet to 100 monet raz na wyspę; gwiazdki widać na mapie.
+- Monety leżą na ścieżkach i wracają po dwóch minutach. Przycisk ze statkiem sam prowadzi z powrotem na pokład.
+- Statek i załogę zmienia się w porcie, w stoczni.
+
 ## Wygląd
 
 Krągłe, zabawkowe 3D, duże głowy, miękkie światło, śnieg z niebieskim cieniem. Ekran w poziomie.

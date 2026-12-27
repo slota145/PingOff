@@ -25,6 +25,9 @@ func _go() -> void:
 	await process_frame
 	await process_frame
 	var game: Node = current_scene
+	if game.voyage == null:
+		quit(1)
+		return
 	game.voyage.random.seed = 5
 	var me: RefCounted = game.voyage.me
 	if "choose" in what:
@@ -72,6 +75,9 @@ func _go() -> void:
 		if sea[0] in what:
 			_put(game, sea[1], sea[2], 60)
 			await _shot("10_" + sea[0], 70)
+	if "land" in what:  # ashore on the islands named in the fifth argument; "plays" = everything there is to play with too
+		for id: String in args[4].split(" "):
+			await _land(game, id, what)
 	if "finds" in what:  # the whale, somebody in the water, a treasure
 		_put(game, game.voyage.whale + Vector2(-16, -16), PI / 4.0, 30)
 		await _shot("11_whale", 45)
@@ -107,6 +113,68 @@ func _go() -> void:
 				await _shot("22_shake_" + rival.kind, 50)
 				game._farewell()
 	quit()
+
+
+func _land(game: Node, id: String, what: String) -> void:
+	var pier: Vector3 = load("res://scripts/world/sea/sea_chart.gd").pier(id)
+	_put(game, Vector2(pier.x, pier.y), pier.z, 10)
+	await _shot("40_%s_pier" % id, 10)
+	game.voyage.buried.assign([{"island": id, "spot": 1}])
+	game.voyage.help = {"island": id, "kind": ["chicks", "fish", "shell", "gem", "teddy"][id.length() % 5]}
+	game.press("pier")
+	var shore: Node3D = game._shore
+	var land: RefCounted = shore.land
+	await _shot("41_%s_ashore" % id, 25)
+	var way: PackedVector2Array = land.deck.way(land.at, land.spots[0].at)
+	land.go_to(way[int(way.size() * 0.55)])
+	await _shot("42_%s_walk" % id, 45)
+	if "treasure" in what:
+		land.go_to(land.spots[0].at)
+		await _wait_way(land)
+		await _shot("43_%s_cross" % id, 30)
+		for k in 3:
+			game.press("shovel")
+			if k == 1:
+				await _shot("44_%s_dig" % id, 5)
+			for i in 16:
+				await process_frame
+		await _shot("45_%s_chest" % id, 14)
+	if "help" in what:
+		land.go_to(land.help.at)
+		await _wait_way(land)
+		await _shot("46_%s_help" % id, 20)
+		for item: Dictionary in land.help.items:
+			land.go_to(item.at)
+			await _wait_way(land)
+		await _shot("47_%s_items" % id, 5)
+		land.go_to(land.help.at)
+		await _wait_way(land)
+		await _shot("48_%s_thanks" % id, 12)
+	if "plays" in what:
+		for stop: String in land.stops:
+			if land.stops[stop].kind == "ships":
+				continue
+			land.go_to(land.stops[stop].at)
+			await _wait_way(land)
+			for i in 20:
+				await process_frame
+			game.press("star")
+			await _shot("50_%s_%s" % [id, stop], 62)
+			await _shot("50_%s_%s_2" % [id, stop], 28)
+			root.disable_3d = true
+			while not shore._play.is_empty():
+				await process_frame
+	shore._leave()
+	await _shot("60_%s_away" % id, 25)
+
+
+func _wait_way(land: RefCounted) -> void:
+	root.disable_3d = true
+	for i in 900:
+		await process_frame
+		if land.path.is_empty():
+			return
+	print("ERROR: the way was too long")
 
 
 func _put(game: Node, at: Vector2, yaw: float, _frames: int) -> void:

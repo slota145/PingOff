@@ -1,5 +1,15 @@
 # Co nowego
 
+## 0.22.0 – Hej, ląd!
+
+- **Schodzimy na wyspy!** Podpłyń do pomostu i stuknij w obrazek z pomostem. Kapitan idzie zwiedzać z dwójką przyjaciół.
+- **Kop skarby!** Idź po czerwonych kropkach do X i stukaj w łopatę. Hop, wyskakuje skrzynia!
+- **Pomagaj:** ktoś zgubił pisklaki, rybki albo misie. Znajdziesz je?
+- **Zabawy na każdej wyspie:** gorąca kąpiel pod wulkanem, skoki na grzybach, grające kryształy, kokosy, ślizganie po lodzie i kamienna ryba, która pluje monetami!
+- **Latarnia i wielki grzyb:** wskocz na sam szczyt i popatrz na całe morze.
+- **Trzy gwiazdki na każdej wyspie.** Zdobądź wszystkie, a dostaniesz wielką nagrodę!
+- Nowy statek i nową załogę wybierzesz teraz w porcie, w stoczni.
+
 ## 0.21.0 – Piracki galeon!
 
 - **Wielka przygoda na morzu!** Wybierz załogę z pingwinów, złap ster i płyń, dokąd chcesz. Ile tylko chcesz!

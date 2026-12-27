@@ -173,6 +173,11 @@ func _light() -> void:
 	add_child(sun)
 
 
+## Ashore the camera is near: finer shadows.
+func near_shadows(on: bool) -> void:
+	sun.directional_shadow_max_distance = 32.0 if on else 60.0
+
+
 ## Colours of this place.
 func show_weather(here: Vector2) -> void:
 	var parts := SeaChart.weather(here)

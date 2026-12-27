@@ -31,6 +31,10 @@ const QUEST_COINS := 45
 const WHALE_COINS := 20
 const OPEN_TREASURES := 3
 const REST := 150.0
+## So many treasures lie buried on islands at once, and after so many seconds an island has something new.
+const BURIED := 2
+const GROWS := 120.0
+const LAND_COINS := 50
 const PICK := 4.5
 ## Where the others live: kind and place.
 const HOMES: Array[Array] = [["gull", Vector2(-292, -192)], ["gull", Vector2(-40, 96)], ["crab", Vector2(-98, -152)], ["crab", Vector2(-420, 20)], ["walrus", Vector2(200, -290)],
@@ -54,6 +58,13 @@ var crosses: Array[int] = []
 ## Known from a bottle: a rich one.
 var rich := -1
 var found := 0
+## Buried treasures: [{island, spot}]; somebody on land who needs help: {island, kind} (one at a time).
+var buried: Array[Dictionary] = []
+var help: Dictionary = {}
+## Which stars of which island the player has (SeaLand.TREASURE and so on).
+var stars: Dictionary = {}
+## When somebody was last on an island.
+var visited: Dictionary[String, float] = {}
 var jobs := 0
 var whale := Vector2.ZERO
 var whale_waits := 0.0
@@ -75,7 +86,8 @@ var _bump := 0.0
 var _fishing := 25.0
 
 
-func _init(ship: String, crew_: Array, state: Dictionary, seed_ := 0) -> void:
+func _init(ship: String, crew_: Array, state: Dictionary, seed_ := 0, stars_ := {}) -> void:
+	stars = stars_
 	random.seed = seed_ if seed_ != 0 else randi()
 	shore = SeaShore.new()
 	me = SeaShip.new(ship, true)
@@ -93,6 +105,9 @@ func _init(ship: String, crew_: Array, state: Dictionary, seed_ := 0) -> void:
 	rich = state.get("rich", -1)
 	for one: Dictionary in state.get("quests", []):
 		quests.append(one.duplicate())
+	for one: Dictionary in state.get("buried", []):
+		buried.append(one.duplicate())
+	help = (state.get("help", {}) as Dictionary).duplicate()
 	_free_start()
 	_refill()
 	for one in HOMES:
@@ -105,7 +120,7 @@ func _init(ship: String, crew_: Array, state: Dictionary, seed_ := 0) -> void:
 ## What has to be kept for the next time.
 func memory() -> Dictionary:
 	return {"at": [snappedf(me.at.x, 0.1), snappedf(me.at.y, 0.1), snappedf(me.yaw, 0.001)], "level": level, "found": found, "jobs": jobs, "crosses": crosses.duplicate(), "rich": rich,
-		"quests": quests.duplicate(true)}
+		"quests": quests.duplicate(true), "buried": buried.duplicate(true), "help": help.duplicate()}
 
 
 func _free_start() -> void:
@@ -172,7 +187,94 @@ func _refill() -> void:
 	while quests.size() < 2:
 		var other: String = quests[0].kind if not quests.is_empty() else ""
 		quests.append(_new_quest("parcel" if other == "rescue" else "rescue"))
+	while buried.size() < BURIED:
+		buried.append({"island": _island_without(SeaLand.TREASURE), "spot": random.randi() % 5})
+	if help.is_empty():
+		help = {"island": _island_without(SeaLand.HELP), "kind": SeaLand.LOST[0] if stars.is_empty() else SeaLand.LOST[random.randi() % SeaLand.LOST.size()]}
 	marks_changed.emit()
+
+
+## An island where this star is still missing (any other when there is none), the nearest ones first.
+func _island_without(star: int) -> String:
+	var all := SeaChart.islands()
+	all.assign(all.filter(func(one: String) -> bool: return not buried.any(func(other: Dictionary) -> bool: return other.island == one) and help.get("island", "") != one))
+	var new_ := all.filter(func(one: String) -> bool: return int(stars.get(one, 0)) & star == 0)
+	if new_.is_empty():
+		return all[random.randi() % all.size()]
+	new_.sort_custom(func(a: String, b: String) -> bool: return me.at.distance_to(_pier(a)) < me.at.distance_to(_pier(b)))
+	return new_[random.randi() % mini(3, new_.size())]
+
+
+# --- going ashore ---
+
+## The island at whose pier the ship is, or "".
+func at_pier() -> String:
+	if foe:
+		return ""
+	for id in SeaChart.islands():
+		if me.at.distance_to(_pier(id)) < 34.0:
+			return id
+	return ""
+
+
+## The ship lies down at the pier; the rules of the island.
+func land(id: String, seed_ := 0) -> SeaLand:
+	var pier := SeaChart.pier(id)
+	me.at = Vector2(pier.x, pier.y)
+	me.yaw = pier.z
+	me.speed = 0.0
+	me.steer = 0.0
+	paused = true
+	var dig := -1
+	for one in buried:
+		if one.island == id:
+			dig = int(one.spot)
+	var fresh: bool = not visited.has(id) or time - visited[id] > GROWS
+	if fresh:
+		visited[id] = time
+	return SeaLand.new(id, dig, help.kind if help.get("island", "") == id else "", fresh, seed_)
+
+
+func leave_land() -> void:
+	paused = false
+	me.sail = 1.0
+	# the bow looks at the open sea
+	var out := (_pier_now() - SeaChart.at(_last_land())).normalized()
+	me.at += out * 5.0
+	me.yaw = atan2(out.x, out.y)
+
+
+func _last_land() -> String:
+	var best := SeaChart.HOME
+	for id in SeaChart.islands():
+		if me.at.distance_to(_pier(id)) < me.at.distance_to(_pier(best)):
+			best = id
+	return best
+
+
+func _pier_now() -> Vector2:
+	return _pier(_last_land())
+
+
+func unearthed(id: String) -> void:
+	for one in buried.duplicate():
+		if one.island == id:
+			buried.erase(one)
+			found += 1
+	_refill()
+
+
+func thanked() -> void:
+	help = {}
+	jobs += 1
+	_refill()
+
+
+## True when this was the last of the three stars.
+func star(id: String, which: int) -> bool:
+	var had: int = int(stars.get(id, 0))
+	stars[id] = had | which
+	return had != 7 and int(stars[id]) == 7
 
 
 func _new_quest(kind: String) -> Dictionary:
@@ -207,6 +309,10 @@ func marks() -> Array[Dictionary]:
 		out.append({"kind": "treasure" if one != rich else "bottle", "at": treasure_at(one)})
 	for quest in quests:
 		out.append({"kind": ("pier" if quest.have else quest.kind), "at": quest_at(quest), "job": quest.kind})
+	for one in buried:
+		out.append({"kind": "dig", "at": _pier(one.island), "island": one.island})
+	if not help.is_empty():
+		out.append({"kind": "help", "at": _pier(help.island), "island": help.island})
 	for rival in rivals:
 		if not rival.small() and rival.state in ["sail", "fight"]:
 			out.append({"kind": "ship", "at": rival.at, "who": rival.kind})
@@ -288,6 +394,7 @@ func _pick_up(delta: float) -> void:
 func step(delta: float) -> void:
 	time += delta
 	if paused:
+		whale_waits -= delta
 		me.speed = move_toward(me.speed, 0.0, delta * 8.0)
 		return
 	if mate:

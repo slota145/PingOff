@@ -10,7 +10,8 @@ var bars: Array[Dictionary] = []
 var _time := 0.0
 var _art: Dictionary[String, Texture2D] = {}
 
-const PICTURES: Dictionary[String, String] = {"treasure": "treasure", "bottle": "chest", "rescue": "rescue", "parcel": "parcel", "pier": "pier", "ship": "rival", "whale": "whale"}
+const PICTURES: Dictionary[String, String] = {"treasure": "treasure", "bottle": "chest", "rescue": "rescue", "parcel": "parcel", "pier": "pier", "ship": "rival", "whale": "whale", "dig": "shovel", "help": "steps", "play": "star",
+	"ships": "ship_galleon", "aboard": "ship"}
 
 
 func _ready() -> void:
@@ -33,7 +34,7 @@ func _draw() -> void:
 	var middle := size / 2.0
 	for mark in marks:
 		if not _art.has(mark.kind):
-			_art[mark.kind] = picture(mark.kind)
+			_art[mark.kind] = load("res://assets/ui/%s.png" % mark.file) if mark.has("file") else picture(mark.kind)
 		var behind := camera.is_position_behind(mark.at)
 		var there := camera.unproject_position(mark.at)
 		if behind:
@@ -54,7 +55,14 @@ func _draw() -> void:
 			var point := way if not seen else Vector2.DOWN
 			var side := point.orthogonal()
 			draw_colored_polygon(PackedVector2Array([there + point * (r + 36.0), there + point * (r + 4.0) + side * 22.0, there + point * (r + 4.0) - side * 22.0]), Color("#ffd23c"))
+		if mark.has("file"):
+			draw_circle(there, r + 2.0, Color.WHITE, true, -1.0, true)
 		draw_texture_rect(_art[mark.kind], Rect2(there - Vector2.ONE * r, Vector2.ONE * r * 2.0), false, Color(1, 1, 1, 1.0 if mark.chosen else 0.92))
+		if mark.has("all"):  # how many are found already
+			for i: int in mark.all:
+				var dot := there + Vector2((i - (mark.all - 1) * 0.5) * 30.0, -r - 24.0)
+				draw_circle(dot, 13.0, Color.WHITE, true, -1.0, true)
+				draw_circle(dot, 9.0, Color("#3fc45a") if i < mark.have else Color("#b9cfe0"), true, -1.0, true)
 	for bar in bars:
 		if camera.is_position_behind(bar.at):
 			continue

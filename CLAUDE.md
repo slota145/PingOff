@@ -112,6 +112,8 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   (wspólne: `sea_hull.py`, `sea_land.py`, `sea_harbor.py`), wybrane: `tools/blender/build.sh "sea_islands.py harbor"`; miejsca na pokładach i mapy wysp: `assets/models/sea/*.json` (nie edytuj).
   Po zmianie wysp albo `sea_chart.gd`: `godot --headless --path . -s res://tools/sea/bake_shore.gd`. Podgląd `tools/sea/*_sheet.gd`, zrzuty `tools/sea/shots.gd`, karty statków `tools/sea/pictures.gd`,
   ikonki `tools/ui/make_ui.py sea`, wyrównanie sił `tools/sea/balance.gd`, materiały `tools/sea/keys.gd`.
+- Galeon na lądzie: zasady `scripts/world/sea/sea_land.gd` (`PLAYS`: co jest do zabawy na której wyspie), obraz i zabawy `sea_land_view.gd` (współrzędne modelu wyspy), gwiazdki `Save.sea.stars`,
+  zrzuty `tools/sea/shots.gd -- <folder> galleon "land treasure help plays" 4 "palm_a"`.
 - Zimny start: silnik potrafi stanąć na zawsze, gdy nowy rodzaj materiału pojawia się zaraz po wczytaniu modeli. `ShaderWarm.run()` (`scripts/core/shader_warm.gd`)
   szykuje shadery przed modelami; nowy rodzaj materiału w piłce dopisz w `KINDS` (`tools/football/keys.gd` je wypisze).
 - Płynność: `scripts/core/smooth.gd` (`Game.smooth`) sam zmniejsza ostrość 3D, gdy telefon nie nadąża. Licznik klatek: hasło „klatki” w tym samym polu co tajne hasło autora.

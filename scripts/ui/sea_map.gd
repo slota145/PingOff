@@ -20,6 +20,16 @@ func _ready() -> void:
 	sheet.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	sheet.custom_minimum_size = Vector2(WIDE, WIDE * 9.0 / 16.0)
 	box.add_child(sheet)
+	for id in SeaChart.islands():  # the stars of every island
+		var bits := int(Save.sea.stars.get(id, 0))
+		var at := SeaChart.on_map(SeaChart.at(id)) * sheet.custom_minimum_size + Vector2(-33, 20)
+		for i in 3:
+			var star := Hud.picture_of(load("res://assets/ui/battle_star.png"), 22)
+			star.size = Vector2(22, 22)
+			star.position = at + Vector2(i * 22, 0)
+			star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			star.modulate = Color.WHITE if bits & (1 << i) else Color(0.25, 0.30, 0.40, 0.35)
+			sheet.add_child(star)
 	var used: Array[Vector2] = []
 	var i := 0
 	for mark in marks:

@@ -24,6 +24,7 @@ var _go: Button
 var _price: PanelContainer
 var _window: Screen
 var _white: ColorRect
+var _stars: HBoxContainer
 
 
 func _ready() -> void:
@@ -185,6 +186,40 @@ func _sailor(slot: int, species: String, crew: Array) -> Button:
 func too_poor() -> void:
 	Ice.shake(_go)
 	_bar.shake()
+
+
+# --- ashore ---
+
+## The three stars of this island: a treasure, somebody helped, something played with. bits < 0 = not on land; new_ = this one was just won.
+func show_stars(bits: int, new_ := 0) -> void:
+	if is_instance_valid(_stars):
+		_stars.queue_free()
+	_stars = null
+	if bits < 0:
+		return
+	_stars = HBoxContainer.new()
+	_stars.name = "Stars"
+	_stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stars.add_theme_constant_override("separation", 14)
+	_stars.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_run.add_child(_stars)
+	_stars.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	for i in 3:
+		var have := bits & (1 << i) != 0
+		var one := Hud.picture_of(load("res://assets/ui/sea_%s.png" % ["shovel", "rescue", "star"][i]), 76)
+		one.custom_minimum_size = Vector2(76, 76)
+		one.pivot_offset = Vector2(38, 38)
+		one.modulate = Color.WHITE if have else Color(0.80, 0.88, 1.0, 0.66)
+		_stars.add_child(one)
+		if have:
+			var tick := Hud.picture_of(load("res://assets/ui/battle_star.png"), 40)
+			tick.size = Vector2(40, 40)
+			tick.position = Vector2(46, 44)
+			one.add_child(tick)
+		if new_ == 1 << i:
+			var pop := one.create_tween()
+			one.scale = Vector2.ONE * 2.4
+			pop.tween_property(one, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 # --- sailing ---

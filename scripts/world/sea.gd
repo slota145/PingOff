@@ -10,7 +10,7 @@ const FRIENDS: Dictionary[String, String] = {"gull": "gull", "walrus": "walrus",
 @onready var camera: Camera3D = %Camera
 @onready var hud: SeaHud = %Hud
 
-## choose (which ship, who sails), sail (at the wheel), deck (walking), nest (up in the crow's nest), rod (fishing), shake (hands after a battle)
+## choose (which ship, who sails), sail (at the wheel), deck (walking), nest (up in the crow's nest), rod (fishing), shake (hands after a battle), land (ashore on an island)
 var state := "choose"
 var world: SeaWorld
 var voyage: SeaVoyage
@@ -48,6 +48,8 @@ var _wide := 1.0
 var _rod_node: Node3D
 var _bobber: Node3D
 var _line: MeshInstance3D
+var _shore: SeaLandView
+var _aboard := -20.0
 
 
 func _ready() -> void:
@@ -62,6 +64,9 @@ func _ready() -> void:
 	hud.course_chosen.connect(set_course)
 	hud.pad.pressed.connect(press)
 	hud.pad.turned.connect(func(by: Vector2) -> void:
+		if state == "land":
+			_shore.look(by)
+			return
 		_look.x -= by.x * 3.2
 		_look.y = clampf(_look.y + by.y * 1.6, -0.45, 0.6))
 	hud.marks.camera = camera
@@ -108,7 +113,7 @@ func _launch() -> void:
 	for node: Node3D in [_bobber, _line]:
 		if is_instance_valid(node):
 			node.queue_free()
-	voyage = SeaVoyage.new(ship, crew, memory)
+	voyage = SeaVoyage.new(ship, crew, memory, 0, Save.sea.stars)
 	voyage.fired.connect(_on_fired)
 	voyage.fell.connect(_on_fell)
 	voyage.fight_began.connect(_on_fight_began)
@@ -134,6 +139,7 @@ func _launch() -> void:
 	course = Vector2.INF
 	_jump = true
 	_age = 0.0
+	_aboard = -20.0
 	hud.show_choice(ship, crew)
 	world.show_weather(voyage.me.at)
 	for actor: SeaShipActor in actors.values():
@@ -195,6 +201,7 @@ func start() -> void:
 	Save.save_game()
 	state = "sail"
 	_age = 0.0
+	_aboard = -20.0
 	hud.sail()
 	voyage.me.sail = 1.0
 	Sounds.play(self, "ship_horn", -12.0)
@@ -211,6 +218,9 @@ func start() -> void:
 # --- thumbs ---
 
 func press(what: String) -> void:
+	if state == "land":
+		_shore.press(what)
+		return
 	match what:
 		"cannon":
 			if state in ["sail", "deck"]:
@@ -226,7 +236,7 @@ func press(what: String) -> void:
 		"wheel":
 			_back_to_wheel()
 		"pier":
-			_harbour()
+			_go_ashore()
 		"ladder":
 			_climb()
 		"rod":
@@ -400,10 +410,86 @@ func _fly_fish() -> void:
 	fly.tween_callback(fish.queue_free)
 
 
-## At the pier of the home island: another ship, another crew.
-func _harbour() -> void:
-	if state != "sail" or not _at_home():
+# --- ashore ---
+
+func _go_ashore() -> void:
+	var id := voyage.at_pier()
+	if state != "sail" or id == "":
 		return
+	var pier := SeaChart.pier(id)
+	if course != Vector2.INF and course.distance_to(Vector2(pier.x, pier.y)) < 3.0:
+		course = Vector2.INF
+	var rules := voyage.land(id)
+	state = "land"
+	_shore = SeaLandView.new()
+	world.get_node(id).add_child(_shore)
+	_shore.earned.connect(_earn)
+	_shore.word.connect(func(key: String, color: Color, big: bool) -> void: hud.shout(key, color, big))
+	_shore.starred.connect(_on_star)
+	_shore.unearthed.connect(func() -> void:
+		voyage.unearthed(id)
+		_keep())
+	_shore.thanked.connect(func() -> void:
+		voyage.thanked()
+		_keep())
+	_shore.left.connect(_go_aboard)
+	_shore.ships.connect(_harbour)
+	_shore.set_up(rules, world, crew)
+	_shore.robot = robot
+	world.near_shadows(true)
+	hud.pad.let_go()
+	hud.show_stars(int(Save.sea.stars.get(id, 0)))
+	hud.flash()
+	_jump = true
+	Game.music.play("island_song")
+	Sounds.play(self, "bell", -9.0)
+	Sounds.play(self, "sea_gull", -10.0)
+	_keep()
+
+
+func _leave_shore() -> void:
+	if is_instance_valid(_shore):
+		_shore.queue_free()
+	_shore = null
+	hud.show_stars(-1)
+	world.near_shadows(false)
+	hud.pad.let_go()
+	voyage.leave_land()
+	Game.music.play("sea_song")
+	hud.flash()
+	_look = Vector2.ZERO
+	_jump = true
+
+
+func _go_aboard() -> void:
+	if state != "land":
+		return
+	_leave_shore()
+	state = "sail"
+	_aboard = _age
+	Sounds.play(self, "sea_sail", -6.0)
+	mine.cheer("wave")
+	_keep()
+
+
+func _on_star(which: int) -> void:
+	var id := _shore.land.id
+	var had := int(Save.sea.stars.get(id, 0))
+	var whole := voyage.star(id, which)
+	hud.show_stars(int(Save.sea.stars[id]), which if had & which == 0 else 0)
+	if whole:
+		get_tree().create_timer(1.5).timeout.connect(func() -> void:
+			hud.shout("SEA_ISLAND", Color("#ffe14d"), true, 1.2)
+			Sounds.play(self, "battle_won", -5.0)
+			_earn(SeaLand.ALL_COINS, mine.position + Vector3(0, 4, 0)))
+	Save.save_game()
+
+
+## In the harbour: another ship, another crew.
+func _harbour() -> void:
+	if state != "land":
+		return
+	_leave_shore()
 	state = "choose"
 	voyage.me.speed = 0.0
 	_keep()
@@ -414,13 +500,10 @@ func _harbour() -> void:
 	Sounds.play(self, "bell", -8.0)
 
 
-func _at_home() -> bool:
-	var pier := SeaChart.pier(SeaChart.HOME)
-	return voyage.me.at.distance_to(Vector2(pier.x, pier.y)) < 38.0
 
 
 func open_map() -> void:
-	if state in ["sail", "deck", "nest", "rod"]:
+	if state in ["sail", "deck", "nest", "rod", "land"]:
 		Sounds.play(self, "click", -6.0)
 		hud.open_map(voyage.marks(), voyage.me.at, voyage.me.yaw, course)
 
@@ -446,8 +529,12 @@ func _process(delta: float) -> void:
 	_age += delta
 	var me := voyage.me
 	var still := hud.window_open() or state == "choose"
-	if state != "choose" and not still:
+	if state == "land" and not still:
+		var stick := hud.pad.stick if hud.pad.stick != Vector2.ZERO else Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+		_shore.move(delta, stick)
+	elif state not in ["choose", "land"] and not still:
 		_thumbs(delta)
+	if state != "choose" and not still:
 		voyage.step(delta)
 		_noted += delta
 		if _noted > NOTE:
@@ -460,7 +547,7 @@ func _process(delta: float) -> void:
 		var actor := actors[one]
 		actor.pose(delta, one == me or one.at.distance_to(me.at) < SEE)
 	animals.whale_at = voyage.whale
-	animals.move(delta, me, course if state != "shake" else Vector2.INF, not still)
+	animals.move(delta, me, course if state not in ["shake", "land"] else Vector2.INF, not still)
 	_show_things()
 	_show_balls()
 	if state in ["deck", "rod"] and not still:
@@ -500,10 +587,17 @@ func _show_hud() -> void:
 	pad.wheel = state == "sail"
 	pad.ring = me.loaded
 	pad.calls = ""
+	var at_pier := voyage.at_pier() if state == "sail" else ""
 	match state:
+		"land":
+			pad.ring = 1.0
+			pad.buttons.assign(_shore.buttons())
+			pad.calls = pad.buttons[0]
 		"sail":
-			pad.buttons.assign(["cannon", "anchor" if me.sail > 0.5 else "sail", "steps", "pier" if _at_home() else ""])
-			if me.sail < 0.5:
+			pad.buttons.assign(["cannon", "anchor" if me.sail > 0.5 else "sail", "steps", "pier" if at_pier != "" else ""])
+			if at_pier != "" and _age > _aboard + 14.0 and fmod(_age, 9.0) < 5.0:
+				pad.calls = "pier"
+			elif me.sail < 0.5:
 				pad.calls = "sail"
 			elif voyage.foe and me.loaded >= 1.0 and me.at.distance_to(voyage.foe.at) < SeaShip.RANGE:
 				pad.calls = "cannon"
@@ -520,6 +614,10 @@ func _show_hud() -> void:
 			pad.calls = "rod" if _hooked else ""
 		_:
 			pad.buttons.assign(["", "", "", ""])
+	if state == "land":
+		hud.marks.marks = _shore.marks()
+		hud.marks.bars = []
+		return
 	var marks: Array[Dictionary] = []
 	var far := 420.0 if state == "nest" else 150.0
 	for mark in voyage.marks():
@@ -680,6 +778,11 @@ func _camera(delta: float) -> void:
 			eye = mine.global_transform * (pair + Vector3(cos(turn) * 3.5, 1.7, sin(turn) * 3.5))
 			aim = mine.global_transform * (pair + Vector3(0, 0.95, 0))
 			camera.fov = 57.0
+	if state == "land":
+		eye = _shore.eye
+		aim = _shore.aim
+		camera.fov = _shore.lens
+		quick = 1.0 - exp(-11.0 * delta)
 	# the ship itself moves on: only what changes besides is softened
 	_set_eye(eye, aim, 1.0 if delta == 0.0 else quick, 0.0 if hud.window_open() or voyage.paused else me.speed * delta)
 
@@ -694,6 +797,9 @@ func _set_eye(eye: Vector3, aim: Vector3, quick: float, moved: float) -> void:
 	if _eye.distance_squared_to(_aim) > 0.01:
 		camera.look_at(_aim)
 	for one in mine.crew:  # nobody stands in front of the camera
+		if state == "land" and one.index < SeaLandView.TEAM:
+			(one.who as Node3D).visible = false
+			continue
 		(one.who as Node3D).visible = one.index == 0 or _eye.distance_squared_to((one.who as Node3D).global_position + Vector3.UP) > 4.0
 
 

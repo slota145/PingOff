@@ -538,7 +538,12 @@ func kart_over(id: String, place: int, found: int) -> Dictionary:
 
 static func _known_sea(saved: Variant) -> Dictionary:
 	var data: Dictionary = saved if saved is Dictionary else {}
-	var out_ := {"ships": [], "ship": "boat", "crew": [], "voyage": {}, "wins": maxi(0, int(_number(data.get("wins")))), "seen": data.get("seen") is bool and data.seen}
+	var out_ := {"ships": [], "ship": "boat", "crew": [], "voyage": {}, "wins": maxi(0, int(_number(data.get("wins")))), "seen": data.get("seen") is bool and data.seen, "stars": {}}
+	var stars_: Variant = data.get("stars")
+	if stars_ is Dictionary:
+		for id: Variant in stars_:
+			if _is_island(id):
+				out_.stars[id] = clampi(int(_number(stars_[id])), 0, 7)
 	for list: Array in [["ships", Catalog.SHIPS], ["crew", Catalog.RARITY]]:
 		var some: Variant = data.get(list[0])
 		if some is Array:
@@ -571,7 +576,20 @@ static func _known_sea(saved: Variant) -> Dictionary:
 				if one is Dictionary and keep.quests.size() < 2 and one.get("kind") in ["rescue", "parcel"] and one.get("to") is String and SeaChart.PLACES.has(one.to):
 					keep.quests.append({"kind": one.kind, "from": int(_number(one.get("from"))) if one.kind == "rescue" else SeaChart.HOME, "to": one.to,
 						"have": one.get("have") is bool and one.have, "who": int(_number(one.get("who")))})
+		keep.buried = []
+		if trip.get("buried") is Array:
+			for one: Variant in trip.buried:
+				if one is Dictionary and keep.buried.size() < SeaVoyage.BURIED and _is_island(one.get("island")):
+					keep.buried.append({"island": one.island, "spot": clampi(int(_number(one.get("spot"))), 0, 4)})
+		keep.help = {}
+		var asks: Variant = trip.get("help")
+		if asks is Dictionary and _is_island(asks.get("island")) and asks.get("kind") in SeaLand.LOST:
+			keep.help = {"island": asks.island, "kind": asks.kind}
 	return out_
+
+
+static func _is_island(id: Variant) -> bool:
+	return id is String and SeaChart.PLACES.has(id) and SeaChart.PLACES[id].has("walk")
 
 
 func has_ship(id: String) -> bool:

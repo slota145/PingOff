@@ -14,6 +14,7 @@ func run() -> void:
 	_finding()
 	_jobs()
 	_crew()
+	_ashore()
 	_saved()
 	await _on_screen()
 
@@ -278,6 +279,87 @@ func _jobs() -> void:
 	check(steps.size() >= 12 and "rescue_done" in steps and "parcel_done" in steps and trip.jobs >= 6 and trip.quests.size() == 2, "jobs are done and new ones come")
 
 
+## The captain walks there by the thumb of a player who only follows the dots.
+func _follow(land: SeaLand, goal: Vector2, seconds := 90.0) -> bool:
+	var time := 0.0
+	while time < seconds:
+		if land.at.distance_to(goal) < 1.4:
+			return true
+		var way := land.deck.way(land.at, goal)
+		if way.is_empty():
+			return false
+		var next := way[-1]
+		for one in way:
+			if one.distance_to(land.at) > 0.9:
+				next = one
+				break
+		for i in 6:
+			land.step(STEP, (next - land.at).normalized())
+			time += STEP
+	return false
+
+
+func _ashore() -> void:
+	for id in SeaChart.islands():
+		var land := SeaLand.new(id, 2, "chicks", true, 11)
+		var log: Array[String] = []
+		land.dug.connect(func(_spot: Dictionary, left: int) -> void: log.append("dug%d" % left))
+		land.opened.connect(func(spot: Dictionary) -> void: log.append(spot.kind))
+		land.helped.connect(func(what: String, _at: Vector2) -> void: log.append(what))
+		var got := [0]
+		land.picked.connect(func(_at: Vector2) -> void: got[0] += 1)
+		var all := true
+		for stop: Dictionary in land.stops.values():
+			all = all and _follow(land, stop.at) and land.stop_here() != ""
+		check(all and land.stops.size() >= 2, "%s: everything to play with can be reached on foot" % id)
+		all = land.spots.size() == 1 + SeaLand.MOUNDS
+		for spot in land.spots:
+			all = all and _follow(land, spot.at) and land.near() == "shovel"
+			for i in 3:
+				land.dig(Vector2(1, 0))
+			all = all and spot.open
+		check(all and log.count("chest") == 1 and log.count("find") == 2 and log.count("dug0") == 3, "%s: the treasure and the small things can be dug out" % id)
+		all = _follow(land, land.help.at) and land.help.asked and land.help.items.size() == 3
+		for item: Dictionary in land.help.items:
+			all = all and item.at.distance_to(land.help.at) > 2.0 and _follow(land, item.at) and item.have
+		check(all and _follow(land, land.help.at) and land.help.done and log.count("done") == 1, "%s: somebody is helped" % id)
+		check(got[0] >= 6, "%s: coins lie on the way (%d)" % [id, got[0]])
+		land.go_to(land.pier)
+		for i in 900:
+			land.step(STEP, Vector2.ZERO)
+		check(land.at.distance_to(land.pier) < 0.5 and land.near() == "ship", "%s: the way back to the ship" % id)
+		for i in 400:  # a thumb that does not look where it goes
+			land.step(STEP, Vector2.from_angle(sin(i * 0.05) * 6.0))
+			all = all and land.deck.height(land.at) > SeaDeck.NO
+		check(all, "%s: nobody falls into the water" % id)
+	var trip := _trip()
+	check(trip.buried.size() == SeaVoyage.BURIED and not trip.help.is_empty() and trip.buried[0].island != trip.buried[1].island, "treasures and somebody who needs help wait on islands")
+	check(trip.at_pier() == SeaChart.HOME, "the very first pier is right beside the ship")
+	trip.me.at = Vector2(40, -60)
+	check(trip.at_pier() == "", "nobody can go ashore on the open sea")
+	var id: String = trip.buried[0].island
+	var pier := SeaChart.pier(id)
+	trip.me.at = Vector2(pier.x, pier.y) + Vector2(10, 5)
+	check(trip.at_pier() == id, "but at a pier")
+	var land := trip.land(id, 5)
+	check(land.spots[0].kind == "chest" and trip.paused, "the treasure is on this island and the sea waits")
+	trip.unearthed(id)
+	check(trip.buried.size() == 2 and not trip.buried.any(func(one: Dictionary) -> bool: return one.island == id), "the next treasure waits somewhere else")
+	check(not trip.star(id, SeaLand.TREASURE) and not trip.star(id, SeaLand.HELP) and trip.star(id, SeaLand.PLAY) and not trip.star(id, SeaLand.PLAY), "three stars and the island is explored, once")
+	trip.leave_land()
+	_go(trip, 6.0)
+	check(not trip.paused and trip.me.at.distance_to(Vector2(pier.x, pier.y)) > 12.0, "the ship sails away from the pier")
+	check(trip.land(id, 5).coins.is_empty(), "the coins need some time to come back")
+	trip.leave_land()
+	for i in 40:  # endless
+		var one: String = trip.buried[0].island
+		trip.star(one, SeaLand.TREASURE)
+		trip.unearthed(one)
+		trip.star(trip.help.island, SeaLand.HELP)
+		trip.thanked()
+	check(trip.buried.size() == 2 and not trip.help.is_empty() and SeaChart.islands().all(func(one: String) -> bool: return trip.stars.get(one, 0) & 3 == 3), "there is always something new, and every island gets its turn")
+
+
 func _crew() -> void:
 	var plain := SeaShip.new("boat", true)
 	var ship := SeaShip.new("boat", true)
@@ -294,10 +376,12 @@ func _saved() -> void:
 	trip.me.at = Vector2(77, 210)
 	trip.found = 5
 	save.sea.voyage = trip.memory()
+	save.sea.stars["igloo"] = 5
 	var back: Dictionary = save._known_sea(JSON.parse_string(JSON.stringify(save.sea)))
 	var again := SeaVoyage.new("sloop", ["kaniek"], back.voyage, 8)
 	check(again.me.at.distance_to(trip.me.at) < 0.5 and again.crosses == trip.crosses and again.found == 5 and again.quests.size() == 2 and again.quests[0].kind == trip.quests[0].kind, "the voyage goes on where it was")
-	for bad: Variant in [null, 5, "x", [], {"ships": 3, "crew": [1, "nobody"], "voyage": {"at": ["a", 2, 3], "crosses": [99, -4, "q"], "rich": 55, "quests": [{}, 4, {"kind": "rescue", "from": "z", "to": "nowhere"}]}},
+	check(int(back.stars.igloo) == 5 and again.buried == trip.buried and again.help == trip.help, "stars, treasures and help on land are remembered")
+	for bad: Variant in [null, 5, {"stars": {"nowhere": 3, "igloo": "x", "berg_a": 7}, "voyage": {"buried": [{"island": "berg_a"}, 3, {}], "help": {"island": "igloo", "kind": "bomb"}}}, {"stars": [], "voyage": {"buried": 4, "help": []}}, "x", [], {"ships": 3, "crew": [1, "nobody"], "voyage": {"at": ["a", 2, 3], "crosses": [99, -4, "q"], "rich": 55, "quests": [{}, 4, {"kind": "rescue", "from": "z", "to": "nowhere"}]}},
 			{"voyage": {"at": [INF, NAN, 0], "crosses": {}, "quests": 1}}]:
 		var known: Dictionary = save._known_sea(bad)
 		var one := SeaVoyage.new(known.ship, ["kaniek"], known.voyage, 2)
@@ -437,7 +521,53 @@ func _on_screen() -> void:
 	if scene.state == "shake":
 		scene._farewell()
 	scene.voyage.me.at = Vector2(pier.x, pier.y)
+	await process_frame
 	scene.press("pier")
+	check(scene.state == "land" and scene._shore.team.size() == 3, "the captain and two more go ashore")
+	await process_frame
+	var land: SeaLand = scene._shore.land
+	var started: Vector2 = land.at
+	var stick := InputEventScreenTouch.new()
+	stick.position = root.get_final_transform() * Vector2(190, 560)
+	stick.pressed = true
+	Input.parse_input_event(stick)
+	var pull := InputEventScreenDrag.new()
+	pull.position = root.get_final_transform() * Vector2(190, 470)
+	Input.parse_input_event(pull)
+	for i in 30:
+		await process_frame
+	check(land.at.distance_to(started) > 1.5 and land.at.y < started.y, "the thumb leads the captain onto the island")
+	stick = stick.duplicate()
+	stick.pressed = false
+	Input.parse_input_event(stick)
+	scene._shore.robot = true
+	for i in 6000:
+		await process_frame
+		if scene.state != "land":
+			break
+	check(scene.state == "sail" and int(save.sea.stars.get("harbor", 0)) & SeaLand.PLAY != 0, "everything on the island is played with, then back on board")
+	for id in SeaChart.islands():  # and everywhere else
+		scene.voyage.buried.assign([{"island": id, "spot": 0}])
+		scene.voyage.help = {"island": id, "kind": SeaLand.LOST[id.length() % 5]}
+		pier = SeaChart.pier(id)
+		scene.voyage.me.at = Vector2(pier.x, pier.y)
+		scene.voyage.foe = null
+		scene._go_ashore()
+		scene._shore.robot = true
+		for i in 7000:
+			await process_frame
+			if scene.state != "land":
+				break
+		check(scene.state == "sail" and int(save.sea.stars.get(id, 0)) == 7, "%s: all three stars (%s, %d)" % [id, scene.state, int(save.sea.stars.get(id, 0))])
+	pier = SeaChart.pier(SeaChart.HOME)
+	scene.voyage.me.at = Vector2(pier.x, pier.y)
+	scene._go_ashore()
+	await process_frame
+	scene._shore.age = 1.0
+	land = scene._shore.land
+	land.at = land.stops.shipyard.at
+	check(scene._shore.buttons()[0] == "ship_galleon", "the shipyard has a button")
+	scene.press("ship_galleon")
 	check(scene.state == "choose", "at home one can change the ship")
 	scene.choose_ship("boat")
 	scene.start()
