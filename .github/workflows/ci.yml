@@ -59,6 +59,8 @@ jobs:
       - name: Install Godot
         run: tools/ci/install_godot.sh "$GODOT_VERSION"
       - name: Build Android
+        env:
+          LAST_PACK: https://github.com/${{ github.repository }}/releases/download/nightly/game.pck
         run: tools/build.sh
       - name: Upload builds
         uses: actions/upload-artifact@v4

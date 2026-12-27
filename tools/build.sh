@@ -8,7 +8,7 @@
 # 1.3 GB archive), Android build-tools, editor paths to the Android SDK and Java.
 # Signing: the test key from the repository (tools/android/debug.keystore, password "android"), the same
 # everywhere, so a new APK installs over the old one. It is NOT a Google Play key.
-# Usage: tools/build.sh          (GODOT=<path> to use another Godot binary)
+# Usage: tools/build.sh          (GODOT=<path> to use another Godot binary, LAST_PACK=<address of the released game.pck> for small updates)
 set -euo pipefail
 
 project="$(cd "$(dirname "$0")/.." && pwd)"
@@ -79,6 +79,16 @@ if [[ "$(python3 -c 'import zstandard; print(zstandard.__version__)' 2>/dev/null
     export PYTHONPATH="$out/python"
 fi
 python3 "$project/tools/ci/steady_imports.py" "$project/.godot/imported"
+# models which differ from those of the last release by rounding only stay as they were (LAST_PACK: an address or a file; without it nothing happens)
+if [[ -n "${LAST_PACK:-}" ]]; then
+    last="$out/last.pck"
+    if curl -sSLf --retry 3 -o "$last" "$LAST_PACK"; then
+        python3 "$project/tools/ci/keep_old.py" "$project/.godot/imported" "$last" || echo "::warning::keep_old.py failed: a bigger update"
+    else
+        echo "::warning::No last release: a bigger update"
+    fi
+    rm -f "$last"
+fi
 export_one() {  # mode preset file
     echo "Exporting $2 ($1) -> ${3#"$project"/}"
     "$godot" --headless --path "$project" "--export-$1" "$2" "$3" >"$out/export.log" 2>&1 || true
