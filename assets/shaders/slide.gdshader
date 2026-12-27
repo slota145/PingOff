@@ -26,6 +26,9 @@ void fragment() {
 	float cloudy = 0.5 + 0.5 * sin(UV.x * 1.3 + sin(UV.y * 0.31) * 2.0) * sin(UV.y * 0.42);
 	vec3 frozen = tint * (0.95 + 0.09 * cloudy) + lines * 0.16;
 	ALBEDO = mix(tint, frozen, ice);
+	// the light also takes away the blue of the shade
+	float strong = max(glow.r, max(glow.g, glow.b));
+	ALBEDO *= mix(vec3(1.0), 0.35 + 0.65 * glow / max(strong, 0.01), strong * 0.85);
 	EMISSION = glow * tint;
 	ROUGHNESS = mix(0.95, 0.16, ice);
 	SPECULAR = mix(0.2, 0.5, ice);
