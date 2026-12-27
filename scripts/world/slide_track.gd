@@ -535,6 +535,7 @@ func keep(node: Node3D, to: float) -> void:
 func fences(theme: SlideTheme, to: float) -> void:
 	var posts: Array[Transform3D] = []
 	var ropes: Array[Transform3D] = []
+	_fence_at = maxf(_fence_at, _planted)  # the climate before may have had no fences
 	while _fence_at < to:
 		_fence(posts, ropes, _fence_at, _fence_side)
 		for i in random.randi_range(2, 3):
