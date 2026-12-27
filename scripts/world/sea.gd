@@ -294,6 +294,7 @@ func _rod() -> void:
 		var captain := mine.captain()
 		if not fish.is_empty():
 			captain.at = Vector2(fish[0][0], fish[0][2])
+			captain.up = float(fish[0][1])
 			captain.yaw = float(fish[0][3])
 		_cast()
 	elif state == "rod":
@@ -321,7 +322,10 @@ func _cast() -> void:
 func _stop_fishing() -> void:
 	state = "deck"
 	_hooked = false
-	(mine.captain().who as Penguin).carry = 0.0
+	var captain := mine.captain()
+	captain.up = NAN
+	captain.at = mine.deck.nearest(captain.at)
+	(captain.who as Penguin).carry = 0.0
 
 
 func _fly_fish() -> void:
@@ -450,7 +454,7 @@ func _show_hud() -> void:
 		"deck":
 			var near := _near_what()
 			pad.ring = me.loaded if near == "cannon" else 1.0
-			pad.buttons.assign([near, "wheel", "", ""])
+			pad.buttons.assign([near, "" if near == "wheel" else "wheel", "", ""])
 			pad.calls = near if near != "cannon" or voyage.foe else ""
 		"nest":
 			pad.buttons.assign(["ladder", "wheel", "", ""])
@@ -586,7 +590,9 @@ func _camera(delta: float) -> void:
 			var local := Vector3(captain.at.x, (captain.who as Node3D).position.y, captain.at.y)
 			var turn := _walk_yaw + _look.x if state == "deck" else float(captain.yaw) - 0.5
 			var way := Vector3(sin(turn), 0, cos(turn))
-			eye = mine.global_transform * (local - way * 5.2 + Vector3(0, 2.9 + _look.y * 3.0, 0))
+			var from := local - way * 5.2 + Vector3(0, 2.9 + _look.y * 3.0, 0)
+			from.y = maxf(from.y, mine.deck.height(Vector2(from.x, from.z)) + 2.4)  # over the stairs
+			eye = mine.global_transform * from
 			aim = mine.global_transform * (local + way * 2.0 + Vector3(0, 0.9, 0))
 			camera.fov = 62.0
 			quick = 1.0 - exp(-9.0 * delta)
@@ -615,6 +621,8 @@ func _camera(delta: float) -> void:
 		_eye = (_eye + by).lerp(eye, quick)
 		_aim = (_aim + by).lerp(aim, quick)
 	_eye.y = maxf(_eye.y, 1.6)
+	for one in mine.crew:  # nobody stands in front of the camera
+		(one.who as Node3D).visible = one.index == 0 or _eye.distance_squared_to((one.who as Node3D).global_position + Vector3.UP) > 4.0
 	camera.position = _eye
 	if _eye.distance_squared_to(_aim) > 0.01:
 		camera.look_at(_aim)

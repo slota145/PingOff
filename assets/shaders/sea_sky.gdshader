@@ -33,6 +33,13 @@ float puffs(vec2 p) {
 	return soft(p) * 0.58 + soft(p * 2.3 + 7.0) * 0.28 + soft(p * 5.1 + 3.0) * 0.14;
 }
 
+// how thick the clouds are here, and how dark
+vec2 heap(float a, float y) {
+	float x = a * 3.2 + clock * 0.004;
+	float body = puffs(vec2(x * 2.0, y * 13.0)) + puffs(vec2(x, 2.0) * 1.3) * 0.55 - y * 3.1 - 0.34;
+	return vec2(body, body - puffs(vec2(x * 2.0 + 0.10, y * 13.0 + 0.7)) * 0.42 + 0.22);
+}
+
 void fragment() {
 	vec3 d = normalize(way);
 	float y = max(d.y, 0.0);
@@ -54,15 +61,15 @@ void fragment() {
 		float curtain = smoothstep(band - 0.015, band + 0.02, y) * smoothstep(band + 0.36, band, y) * (0.60 + 0.40 * sin(a * 46.0 + sin(a * 9.0 + clock * 0.4) * 3.0));
 		c += mix(vec3(0.10, 0.85, 0.50), vec3(0.45, 0.30, 0.85), smoothstep(0.0, 0.3, y - band)) * curtain * aurora * 0.55;
 	}
-	c = mix(c, light, smoothstep(0.9962, 0.9970, near) * disc);
-	// big puffy clouds stand low over the sea
-	vec2 p = vec2(atan(d.x, d.z) * 3.2 + clock * 0.004, 0.0);
-	float tall = puffs(vec2(p.x, 2.0) * 1.3);
-	float form = puffs(vec2(p.x * 2.0, y * 13.0));
-	float body = form + tall * 0.55 - y * 3.1 - 0.34;
-	float there = smoothstep(0.10, 0.16, body) * smoothstep(-0.01, 0.02, d.y);
-	float lit = smoothstep(0.10, 0.52, body - puffs(vec2(p.x * 2.0 + 0.10, y * 13.0 + 0.7)) * 0.42 + 0.22);
-	c = mix(c, mix(cloud, shade, lit), there * 0.92);
+	c = mix(c, light, smoothstep(0.9962, 0.9970, near) * smoothstep(0.4, 0.9, disc));
+	// big puffy clouds stand low over the sea; where the circle closes two pictures melt into each other
+	float round_ = atan(d.x, d.z);
+	vec2 one = heap(round_, y);
+	if (round_ > 2.4) {
+		one = mix(one, heap(round_ - TAU, y), smoothstep(2.4, PI, round_));
+	}
+	float there = smoothstep(0.10, 0.16, one.x) * smoothstep(-0.01, 0.02, d.y);
+	c = mix(c, mix(cloud, shade, smoothstep(0.10, 0.52, one.y)), there * 0.92);
 	c = mix(horizon, c, smoothstep(-0.01, 0.07, d.y));
 	ALBEDO = c;
 }

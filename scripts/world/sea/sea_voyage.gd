@@ -241,7 +241,7 @@ func _pick_up(delta: float) -> void:
 	if _barrels <= 0.0 and things.size() < BARRELS:
 		_barrels = 1.5
 		_float_barrel()
-	for one in crosses.duplicate():
+	for one: int in crosses.duplicate():
 		var there := treasure_at(one)
 		if me.touches(there, arm):
 			crosses.erase(one)
@@ -352,7 +352,7 @@ func steer_to(ship: SeaShip, goal: Vector2, _delta: float) -> void:
 	for turn: float in [0.0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8, 1.1, -1.1, 1.5, -1.5, 2.0, -2.0]:
 		# once it has begun to go round on one side it stays there
 		var way := straight + turn * (1.0 if ship.round_ >= 0.0 else -1.0)
-		if shore.free(ship.at, ship.at + Vector2(sin(way), cos(way)) * look, wide):
+		if shore.open(ship.at, ship.at + Vector2(sin(way), cos(way)) * look, wide):
 			best = way
 			if absf(turn) > 0.6:
 				ship.round_ = signf(turn) * (1.0 if ship.round_ >= 0.0 else -1.0)

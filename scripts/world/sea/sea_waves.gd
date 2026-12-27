@@ -2,7 +2,7 @@ class_name SeaWaves
 extends RefCounted
 ## The waves of the open sea. The same numbers as in assets/shaders/sea_waves.gdshaderinc, so that ships really float on what is drawn.
 
-const WAVES: Array[Vector4] = [Vector4(0.105, 0.050, 0.95, 0.36), Vector4(-0.062, 0.142, 1.18, 0.25), Vector4(0.225, -0.170, 1.62, 0.13)]
+const WAVES: Array[Vector4] = [Vector4(0.105, 0.050, 0.95, 0.48), Vector4(-0.062, 0.142, 1.18, 0.33), Vector4(0.225, -0.170, 1.62, 0.17)]
 
 
 static func height(at: Vector2, time: float) -> float:

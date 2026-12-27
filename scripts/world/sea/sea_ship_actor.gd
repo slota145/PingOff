@@ -169,14 +169,21 @@ func _crew_lives(delta: float) -> void:
 						who.trick(["wave", "hop", "dance", "stretch", "flap", "signature"][randi() % 6])
 						one.waits = randf_range(5.0, 12.0)
 					else:
-						var free_ := stand.filter(func(spot: Array) -> bool: return crew.all(func(other: Dictionary) -> bool: return other == one or (other.at as Vector2).distance_to(Vector2(spot[0], spot[2])) > 1.2
-							and Vector2(other.spot[0], other.spot[2]).distance_to(Vector2(spot[0], spot[2])) > 1.2))
+						var free_ := stand.filter(_nobody_at.bind(one))
 						if not free_.is_empty():
 							send(one, free_[randi() % free_.size()])
 						one.waits = randf_range(6.0, 14.0)
 			who.waddle = lerpf(who.waddle, 0.0 if path.is_empty() else 1.0, 1.0 - exp(-8.0 * delta))
 			who.walked = one.walks
 		_stand(one, delta)
+
+
+func _nobody_at(spot: Array, me: Dictionary) -> bool:
+	var place := Vector2(spot[0], spot[2])
+	for other in crew:
+		if other != me and (place.distance_to(other.at) < 1.2 or place.distance_to(Vector2(other.spot[0], other.spot[2])) < 1.2):
+			return false
+	return true
 
 
 ## Everybody to the guns on this side.

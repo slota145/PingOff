@@ -39,7 +39,7 @@ func _draw() -> void:
 		if behind:
 			there = middle + (middle - there).normalized() * 3000.0
 			there.y = maxf(there.y, middle.y)
-		var seen := not behind and Rect2(Vector2.ZERO, size).grow(-30).has_point(there)
+		var seen := not behind and there.x > 30 and there.y > 30 and there.x < size.x - 30 and there.y < size.y - 30
 		if not seen and not mark.chosen:
 			continue
 		var r := 40.0 if mark.chosen else 27.0

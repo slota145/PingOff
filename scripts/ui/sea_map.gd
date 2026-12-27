@@ -4,7 +4,7 @@ extends Screen
 
 signal chosen(mark: Dictionary)
 
-const WIDE := 1130.0
+const WIDE := 1010.0
 
 var marks: Array[Dictionary] = []
 var here := Vector2.ZERO

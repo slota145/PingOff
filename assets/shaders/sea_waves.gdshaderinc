@@ -3,7 +3,7 @@
 const vec4 WAVE_A = vec4(0.105, 0.0, 0.050, 0.95);
 const vec4 WAVE_B = vec4(-0.062, 0.0, 0.142, 1.18);
 const vec4 WAVE_C = vec4(0.225, 0.0, -0.170, 1.62);
-const vec3 HIGH = vec3(0.36, 0.25, 0.13);
+const vec3 HIGH = vec3(0.48, 0.33, 0.17);
 
 // height and its slope along x and z
 vec3 sea_wave(vec2 p, float t) {

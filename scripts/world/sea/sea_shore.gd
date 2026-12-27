@@ -65,7 +65,7 @@ func off(here: Vector2, within := 60.0) -> Dictionary:
 
 
 ## Is the straight way free for a ship so wide?
-func free(from: Vector2, to: Vector2, wide: float) -> bool:
+func open(from: Vector2, to: Vector2, wide: float) -> bool:
 	for land in lands:
 		if Geometry2D.get_closest_point_to_segment(land.middle, from, to).distance_to(land.middle) > land.far + wide:
 			continue

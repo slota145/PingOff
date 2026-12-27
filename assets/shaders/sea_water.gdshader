@@ -21,11 +21,9 @@ void vertex() {
 	VERTEX.y += world.y;
 }
 
-float cell(vec2 p, float t) { // thin moving net of light
-	p += 0.55 * vec2(sin(p.y * 0.71 + t * 0.6), cos(p.x * 0.83 - t * 0.5));
-	vec2 a = abs(fract(p) - 0.5);
-	vec2 b = abs(fract(mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p * 0.77 + 0.3) - 0.5);
-	return min(max(a.x, a.y), max(b.x, b.y));
+float net(vec2 p, float t) { // outlines of soft cells which flow into each other
+	float v = sin(p.x * 0.52 + 1.9 * sin(p.y * 0.27 + t * 0.7)) + sin(p.y * 0.58 + 1.9 * sin(p.x * 0.24 - t * 0.6));
+	return abs(v) + 0.10 * sin(p.x * 1.3 - p.y * 1.1);
 }
 
 void fragment() {
@@ -37,24 +35,28 @@ void fragment() {
 	vec3 n = normalize(vec3(-w.y * 1.7 - small.x, 1.0, -w.z * 1.7 - small.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	float land = texture(shore, (p - edge.xy) / edge.zw).r * 30.0;
-	float high = w.x / 0.74;
+	float high = w.x / 0.98;
 	vec3 c = mix(deep, shallow, clamp(0.36 + 0.42 * high + 1.3 * small.x, 0.0, 1.0));
 	c = mix(shallow * 1.12, c, smoothstep(1.0, 17.0, land));
-	float net = cell(p * 0.17, clock * 0.5);
-	float lines = smoothstep(0.40, 0.445, net) * close;
 	float wander = sin(p.x * 0.13 + clock * 0.21) * sin(p.y * 0.11 - clock * 0.17);
-	c = mix(c, foam, lines * (0.10 + 0.22 * smoothstep(0.0, 0.7, high + wander * 0.5)));
-	// foam on the tops
+	float mesh = net(p, clock);
+	float lines = smoothstep(0.17, 0.04, mesh) * close;
+	c = mix(c, foam, lines * (0.12 + 0.40 * smoothstep(-0.1, 0.7, high + wander * 0.6)));
+	// foam on the tops, torn like lace
 	float torn = 0.20 * sin(p.x * 0.9 + sin(p.y * 0.7) * 1.7) + 0.16 * sin(p.y * 1.4 - p.x * 0.5);
-	float top = smoothstep(0.60, 0.80, high + (torn + wander * 0.35) * 0.55) * (1.0 - smoothstep(60.0, 240.0, far));
-	c = mix(c, foam, top * 0.80);
+	float lace = smoothstep(1.25, 0.15, mesh);
+	float top = smoothstep(0.62, 0.90, high + (torn + wander * 0.4) * 0.5 - 0.40 * (1.0 - lace)) * (1.0 - smoothstep(60.0, 240.0, far));
+	c = mix(c, foam, top * 0.85);
 	// rings that come to the shore
 	float ring = sin(land * 1.15 + clock * 1.1 + torn * 2.4);
 	float beach = (smoothstep(0.55, 0.85, ring) * smoothstep(9.0, 2.5, land) * 0.7 + smoothstep(2.6 + torn * 2.0, 1.0, land)) * (1.0 - smoothstep(180.0, 420.0, far));
 	c = mix(c, foam, clamp(beach, 0.0, 0.92));
-	// glitter
-	float spark = smoothstep(0.985, 1.0, sin(p.x * 2.3 + clock * 1.3) * sin(p.y * 2.9 - clock * 1.7)) * close;
-	c += spark * 0.35;
+	// glitter on the sides that look to the sun
+	vec2 g = p * 1.1;
+	vec2 k = floor(g);
+	float r = fract(sin(dot(k, vec2(12.9898, 78.233))) * 43758.5453);
+	float spark = smoothstep(0.20, 0.0, length(fract(g) - 0.5)) * step(0.90, r) * smoothstep(0.6, 1.0, sin(clock * 3.0 + r * 900.0)) * (1.0 - smoothstep(20.0, 70.0, far));
+	c += spark * 0.55;
 	c = mix(c, haze, smoothstep(90.0, 560.0, far));
 	ALBEDO = c * 0.80;
 	EMISSION = c * (0.20 + glow * (0.25 + 0.9 * max(top, lines * 0.6) + 0.5 * clamp(beach, 0.0, 1.0)));
