@@ -28,6 +28,7 @@ var _tilt := 0.0
 func set_up(fighter: FloeFighter) -> void:
 	who = fighter
 	penguin = Slide._penguin(who.species)
+	penguin.adaptive = true  # a light twin farther from the camera
 	add_child(penguin)
 	_size = float(Penguin.SHAPES[who.species]["head_z"]) / 1.2
 	_gun = _part(null)
