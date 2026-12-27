@@ -1,5 +1,14 @@
 # Co nowego
 
+## 0.18.0 – Ostatni na krze!
+
+- **Wielka nowa gra!** Wyskocz z latającego wieloryba i wyląduj na śnieżnej wyspie.
+- **Grasz w parze z przyjacielem.** Gdy zamienisz się w kostkę lodu, on Cię rozmrozi. Ty też go ratuj!
+- **Szukaj skrzyń.** Jest w nich osiem śmiesznych wyrzutni: proca, trąbka, rybia bazuka, arbuzowy moździerz...
+- **Uważaj, lód pęka!** Biegnij do środka wyspy.
+- **Skacz na meduzach i zjeżdżaj na brzuchu** z wielkiej góry.
+- **Gra dba o płynność:** gdy telefon się męczy, sama mu pomaga.
+
 ## 0.17.1 – Koniec z przepychaniem!
 
 - **Na wyścigu nikt Cię już nie popchnie.** To Ty rozpychasz innych!
