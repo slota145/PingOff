@@ -268,6 +268,8 @@ def save(name, light):
     for o in bpy.data.objects:
         if o.type != "MESH":
             continue
+        while o.data.uv_layers:  # nothing has a picture: a fifth of the file less
+            o.data.uv_layers.remove(o.data.uv_layers[0])
         for slot in o.material_slots:
             if slot.material.name == "paint_glow":
                 kind = "far" if o.name == "Far" else "glow"
