@@ -155,7 +155,7 @@ func _grid() -> void:
 	for racer in race.racers:
 		var actor := KartActor.new()
 		add_child(actor)
-		actor.set_up(racer, track, Color(world.data.get("dust", "#f4fbff")))
+		actor.set_up(racer, track, Color(Color(world.data.get("dust", "#f4fbff")), 0.6))
 		actors.append(actor)
 		actor.visible = racer == me  # the others come with the lamps
 		actor.pose(0.0)

@@ -37,6 +37,7 @@ func _ready() -> void:
 
 func _make_choice() -> void:
 	super()
+	(_pick.get_node("List") as Control).position = Vector2(-370, -40)  # not in front of the kart
 	_garage = Button.new()
 	_garage.name = "Garage"
 	_garage.custom_minimum_size = Vector2(196, 176)

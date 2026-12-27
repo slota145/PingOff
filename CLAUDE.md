@@ -101,6 +101,11 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   boisko `football_pitch.gd`; superstrzały `football_shots.gd`: nowy pingwin musi mieć swój w `OF`), `scripts/ui/football_*.gd`, liczby `Catalog.FOOTBALL_*`, ikonki `tools/ui/make_ui.py football`.
   Modele `tools/blender/football_*.py` i `stadium_<id>.py` (wspólne części: `stadium_snow.py`, `stadium_candy.py`), małe modele przez `FootballStadium.painted()`. Podgląd `tools/football/*_sheet.gd`,
   wyrównanie sił `tools/football/balance.gd`, zrzuty meczu `tools/football/shots.gd -- <folder> [stadion]`.
+- Samochodziki: `scenes/kart.tscn`, `scripts/world/kart.gd` (obraz), `scripts/world/kart/` (zasady bez grafiki: `kart_round.gd`, komputer `kart_brain.gd`, trasa `kart_track.gd`),
+  `scripts/ui/kart_*.gd` (`kart_pad.gd`: kierownica i gaz), liczby `Catalog.KART*`, `Save.kart`, ikonki `tools/ui/make_ui.py kart`. Kształt tras: `kart_shape.gd`, po zmianie
+  `godot --headless --path . -s res://tools/kart/bake.gd` i budowa światów. Światy: `tools/blender/kart_{town,room,dino,space}.py` (wspólne: `kart_road.py`, `kart_soft.py`), gra czyta je w
+  `kart_world.gd` (ruch po nazwach węzłów). Auta: `tools/blender/kart_cars.py`, `kart_cars_2.py`, `kart_car.gd`, obrazki `tools/kart/pictures.gd`. Rzeczy na drodze: `kart_things.py`.
+  Podgląd `tools/kart/*_sheet.gd`, wyrównanie sił `tools/kart/balance.gd`, zrzuty wyścigu `tools/kart/shots.gd -- <folder> [trasa] [auto] [pingwin]`, rodzaje materiałów `tools/kart/keys.gd`.
 - Zimny start: silnik potrafi stanąć na zawsze, gdy nowy rodzaj materiału pojawia się zaraz po wczytaniu modeli. `ShaderWarm.run()` (`scripts/core/shader_warm.gd`)
   szykuje shadery przed modelami; nowy rodzaj materiału w piłce dopisz w `KINDS` (`tools/football/keys.gd` je wypisze).
 - Płynność: `scripts/core/smooth.gd` (`Game.smooth`) sam zmniejsza ostrość 3D, gdy telefon nie nadąża. Licznik klatek: hasło „klatki” w tym samym polu co tajne hasło autora.

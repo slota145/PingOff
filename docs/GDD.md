@@ -265,6 +265,22 @@ Wygląd: `docs/references/football_*.jpg`. Reszta to propozycje:
 - Monety: 70 za wygraną, 35 za przegraną, 5 za gola (najwyżej za 6). Trzy wygrane to puchar i 120 monet. Przegrana niczego nie zabiera.
 - Rywale słabną po przegranej gracza i mocnieją po wygranej.
 
+### Wyścigi samochodzików (wersja 0.20.0)
+
+Ustalenia autora: gokarty z mocami zbieranymi na trasie (pomysł szefa); trasy mają być szerokie, żeby nie złościła ciasnota; przycisk gazu, żeby gra
+różniła się od jazdy na brzuszku (na próbę). Wygląd: `docs/references/kart_*.jpg`. Reszta to propozycje:
+
+- Lewy kciuk kręci kierownicą, prawy trzyma pedał. Kciuk na guziku mocy też trzyma gaz, a przejechanie z pedału na guzik odpala moc. Przełącznik „Gaz sam”
+  na ekranie wyboru zdejmuje pedał.
+- Kto wciśnie gaz tuż przed zielonym światłem, dostaje szybki start.
+- Auto samo trochę pomaga w zakrętach. Mocny skręt z gazem to drift: niebieskie albo złote iskry i odrzut po wyprostowaniu.
+- Pięciu zawodników, dwa okrążenia, około minuty. Droga ma 14–17 m szerokości, a najciaśniejszy zakręt promień 17 m. Banda tylko trochę zwalnia.
+- Nikt nie spycha gracza. Cudza moc przeszkadza mu najwyżej ułamek sekundy (chmura trochę dłużej), potem przez pięć sekund jest bezpieczny.
+- Osiem mocy: papryczka, bańka, śnieżka, rybka w kałuży, magnes, chmura, tęcza, pingwin-balon. Ostatni dostaje szybkie, pierwszy spokojne.
+- Bez mocy guzik trąbi, a jadący tuż przed graczem ustępuje. Pojazdy mają różne klaksony, ale jeżdżą tak samo, więc można brać ulubiony.
+- Trasy: miasteczko i pokój za darmo, dinozaury 150, kosmos 200. Pojazdy: dwa za darmo, reszta po 60–300 monet.
+- Monety za miejsca: 60/48/38/30/25 i te zebrane z drogi. Rywale trzymają się blisko i dopasowują poziom.
+
 ## Wygląd
 
 Krągłe, zabawkowe 3D, duże głowy, miękkie światło, śnieg z niebieskim cieniem. Ekran w poziomie.

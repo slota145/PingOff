@@ -23,7 +23,7 @@ func _shoot() -> void:
 	save.path = "user://lists.json"
 	save.penguins.assign(load("res://scripts/core/catalog.gd").RARITY.keys())
 	save.coins = 300
-	for one: String in ["slide", "race", "battle", "floe", "football"]:
+	for one: String in ["slide", "race", "battle", "floe", "football", "kart"]:
 		change_scene_to_file("res://scenes/%s.tscn" % one)
 		await _wait(50)
 		root.get_texture().get_image().save_png("%s/%s_choose.png" % [out, one])

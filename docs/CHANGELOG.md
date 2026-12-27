@@ -1,5 +1,15 @@
 # Co nowego
 
+## 0.20.0 – Wyścigi samochodzików!
+
+- **Nowa wielka gra!** Wsiadaj do samochodzika, wciśnij zielony pedał i jedź!
+- **Dwanaście pojazdów:** wanna z kaczuszką, pączek, jajko na sprężynach, dinozaur, rakieta, straż pożarna, złota karoca... Każdy pingwin może wsiąść do każdego!
+- **Cztery szerokie trasy:** śnieżne miasteczko, pokój z ogromnymi zabawkami, kraina dinozaurów i tęczowa droga w kosmosie.
+- **Drift:** skręcaj mocno z gazem. Lecą iskry, a potem masz odrzut!
+- **W lodowych kostkach są moce:** papryczka-rakieta, bańka, naburmuszona śnieżka, magnes, śnieżna chmurka, tęcza, rybka w kałuży i pingwin-balon.
+- **Trąbka:** zatrąb, a ten przed Tobą zjedzie na bok. Dinozaur ryczy, a straż pożarna robi „i-o, i-o”!
+- Zmęczony kciuk? Włącz **„Gaz sam”**.
+
 ## 0.19.0 – Piłka nożna!
 
 - **Nowa gra: pingwini mecz 3 na 3!** Wybierz trzy pingwiny i strzelaj gole.

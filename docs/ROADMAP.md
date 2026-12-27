@@ -88,11 +88,9 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
   - [ ] lekkie pingwiny też w zatoce, wyścigu i bitwie
 - [x] **Wybór pingwina z listy** we wszystkich grach zamiast strzałek (pomysł autora)
 - [x] **0.19.0 Piłka nożna** (decyzja autora): mecz 3 na 3 z superstrzałami, cztery stadiony, puchar. Opis: `docs/GDD.md`. Autorowi super się gra
+- [x] **0.20.0 Wyścigi samochodzików** (pomysł szefa): dwanaście pojazdów, cztery szerokie trasy, moce, drift, gaz z przełącznikiem „Gaz sam”. Opis: `docs/GDD.md`.
+  Do sprawdzenia na telefonie: czy pedał gazu się podoba, płynność, trudność.
 - [ ] Próba na telefonie: płynność meczu, czy rywale nie są za łatwi albo za trudni. Potem może: turniej, mecz we dwoje na jednym telefonie, stroje
-- [ ] **Wyścigi samochodzików** (następna duża gra, pomysł szefa): gokarty z mocami zbieranymi na trasie. Obrazki: `docs/references/kart_*.jpg`.
-  Autor: trasy mają być bardzo szerokie, żeby nie złościła ciasnota (14 m i więcej, zjazd ma 5 m); przycisk gazu na próbę, żeby gra różniła się od
-  jazdy na brzuszku. Propozycje: przełącznik „gaz sam”; w ostrym zakręcie z gazem auto samo driftuje i zbiera odrzut; pięciu zawodników; dwanaście
-  pojazdów, każdy pingwin wsiada do każdego; cztery trasy, dwa okrążenia; nikt nie spycha gracza, a moce rywali spowalniają go tylko na chwilę
 - [ ] **Album zdjęć:** aparat i śmieszne scenki do złapania
 
 Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, które rośnie dzięki opiece.
