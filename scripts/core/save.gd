@@ -50,6 +50,8 @@ var floe: Dictionary = _known_floe(null)
 ## Football: {level: how good the others are, 0..1; matches; wins; goals; cup: wins towards the next cup; cups; fields: bought ones; mates: the two who
 ## play along; seen: the hands have shown the buttons}.
 var football: Dictionary = _known_football(null)
+## Kart racing: {level, races, wins, tracks and cars: bought ones, car: the last one, best: {track: best place}, auto: the gas presses itself, seen}.
+var kart: Dictionary = _known_kart(null)
 ## Today: {day, tasks: [{kind, goal, done, taken}], bonus (taken), treasure (dug out)}.
 var daily: Dictionary = {}
 ## The ice house: rooms, furniture ({room, x, z, turn}; room "" = in the box), patterns ("wall_ice"), what each room looks like ({wall, floor}).
@@ -94,6 +96,12 @@ func open_everything() -> void:
 	for id: String in Catalog.RACE_TRACKS:
 		if not race_open(id):
 			race.tracks.append(id)
+	for id: String in Catalog.KART_TRACKS:
+		if not kart_open(id):
+			kart.tracks.append(id)
+	for id: String in Catalog.KARTS:
+		if not has_kart(id):
+			kart.cars.append(id)
 	save_game()
 
 
@@ -293,7 +301,7 @@ func save_game() -> void:
 	if file == null:
 		push_warning("Cannot write the save")
 		return
-	file.store_string(JSON.stringify({"version": VERSION, "battle": battle, "race": race, "floe": floe, "football": football, "coins": coins, "love": love,
+	file.store_string(JSON.stringify({"version": VERSION, "battle": battle, "race": race, "floe": floe, "football": football, "kart": kart, "coins": coins, "love": love,
 		"penguins": penguins, "out": out, "again": again, "things": things, "away_things": away_things, "dress": dress, "plain": plain, "eggs": eggs, "dry": dry, "records": records, "bay": bay, "toys": toys, "powers": powers, "finds": finds, "daily": daily, "ride": ride, "sorry": sorry, "seen": seen,
 		"house": {"rooms": rooms, "furniture": furniture, "patterns": patterns, "looks": looks, "now": room_now}}))
 	file.close()
@@ -377,6 +385,7 @@ func load_game() -> void:
 	race = _known_race(data.get("race"))
 	floe = _known_floe(data.get("floe"))
 	football = _known_football(data.get("football"))
+	kart = _known_kart(data.get("kart"))
 	coins_changed.emit(coins)
 
 
@@ -451,6 +460,72 @@ func floe_over(place: int, cubes: int) -> Dictionary:
 	add_coins(prize)
 	save_game()
 	return {"coins": prize, "best": better}
+
+
+# --- kart racing ---
+
+static func _known_kart(saved: Variant) -> Dictionary:
+	var data: Dictionary = saved if saved is Dictionary else {}
+	var out_ := {"level": clampf(_number(data.get("level", 0.0)), 0.0, 1.0), "races": maxi(0, int(_number(data.get("races")))), "wins": maxi(0, int(_number(data.get("wins")))),
+		"tracks": [], "cars": [], "car": "red", "best": {}, "auto": data.get("auto") is bool and data.auto, "seen": data.get("seen") is bool and data.seen}
+	for list: Array in [["tracks", Catalog.KART_TRACKS], ["cars", Catalog.KARTS]]:
+		var some: Variant = data.get(list[0])
+		if some is Array:
+			for id: Variant in some:
+				if id is String and (list[1] as Dictionary).has(id) and not id in out_[list[0]]:
+					out_[list[0]].append(id)
+	var car: Variant = data.get("car")
+	if car is String and Catalog.KARTS.has(car) and (Catalog.KARTS[car] == 0 or car in out_.cars):
+		out_.car = car
+	var best: Variant = data.get("best")
+	if best is Dictionary:
+		for id: Variant in best:
+			if id is String and Catalog.KART_TRACKS.has(id) and int(_number(best[id])) in range(1, 6):
+				out_.best[id] = int(_number(best[id]))
+	return out_
+
+
+func kart_open(id: String) -> bool:
+	return Catalog.KART_TRACKS[id] == 0 or id in kart.tracks
+
+
+func has_kart(id: String) -> bool:
+	return Catalog.KARTS[id] == 0 or id in kart.cars
+
+
+func buy_kart_track(id: String) -> bool:
+	return not kart_open(id) and _buy_for_kart(id, Catalog.KART_TRACKS[id], kart.tracks)
+
+
+func buy_kart(id: String) -> bool:
+	return not has_kart(id) and _buy_for_kart(id, Catalog.KARTS[id], kart.cars)
+
+
+func _buy_for_kart(id: String, price: int, list: Array) -> bool:
+	if coins < price:
+		return false
+	list.append(id)
+	add_coins(-price)
+	save_game()
+	return true
+
+
+## A finished race: coins, saved at once. Returns {coins: all together, prize, best: a better place than ever}.
+func kart_over(id: String, place: int, found: int) -> Dictionary:
+	var at := clampi(place, 1, Catalog.KART_COINS.size()) - 1
+	var prize := Catalog.KART_COINS[at]
+	var better: bool = place < int(kart.best.get(id, 6))
+	if better:
+		kart.best[id] = place
+	kart.races += 1
+	kart.wins += int(place == 1)
+	kart.level = clampf(float(kart.level) + Catalog.KART_LEVEL[at], 0.0, 1.0)
+	kart.seen = true
+	ride = 0
+	add_coins(prize + found)
+	progress("coins", found)
+	save_game()
+	return {"coins": prize + found, "prize": prize, "best": better}
 
 
 # --- football ---
@@ -797,6 +872,8 @@ func game_score(id: String) -> int:
 		return int(floe.wins)
 	if id == "football":
 		return int(football.cups)
+	if id == "kart":
+		return int(kart.wins)
 	return int(records.get(id, 0))
 
 

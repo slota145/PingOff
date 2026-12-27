@@ -94,7 +94,7 @@ func _make_choice() -> void:
 	row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_choose.add_child(row)
-	for id: String in Catalog.RACE_TRACKS:
+	for id: String in _prices():
 		var card := Button.new()
 		card.name = id
 		card.custom_minimum_size = Vector2(158, 124)
@@ -145,6 +145,24 @@ func _make_run() -> void:
 	_run.add_child(_button)
 
 
+# --- what another race (KartHud) has of its own ---
+
+func _prices() -> Dictionary[String, int]:
+	return Catalog.RACE_TRACKS
+
+
+func _is_open(id: String) -> bool:
+	return Save.race_open(id)
+
+
+func _best() -> Dictionary:
+	return Save.race.best
+
+
+func _card_picture(id: String) -> String:
+	return "res://assets/ui/race_track_%s.jpg" % id
+
+
 # --- choosing ---
 
 func open_list() -> void:
@@ -171,13 +189,13 @@ func show_choice(species: String, track: String, others: bool) -> void:
 	_pick.visible = others
 	for id in _cards:
 		_show_card_of(id, id == track)
-	var open := Save.race_open(track)
+	var open := _is_open(track)
 	if is_instance_valid(_price):
 		_price.queue_free()
 	_go.text = "SLIDE_GO" if open else ""
 	_go.icon = load("res://assets/icons/play.svg") if open else null
 	if not open:
-		_price = Ice.price(Catalog.RACE_TRACKS[track], Save.coins >= Catalog.RACE_TRACKS[track], 50)
+		_price = Ice.price(_prices()[track], Save.coins >= _prices()[track], 50)
 		_price.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 		_price.grow_horizontal = Control.GROW_DIRECTION_BOTH
 		_price.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -190,18 +208,18 @@ func _show_card_of(id: String, chosen: bool) -> void:
 		card.remove_child(old)
 		old.queue_free()
 	var look := Ice.card(card, Ice.SKY, Ice.ORANGE if chosen else Color.TRANSPARENT, chosen, false, 0.5)
-	var file := "res://assets/ui/race_track_%s.jpg" % id
+	var file := _card_picture(id)
 	if ResourceLoader.exists(file):
 		look.picture = load(file)
 		(card.get_theme_stylebox("pressed") as IceBox).picture = look.picture
-	if not Save.race_open(id):
+	if not _is_open(id):
 		var lock := Hud.picture_of(load("res://assets/ui/lock.png"), 66)
 		lock.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 		lock.position = -Vector2(33, 33)
 		card.add_child(lock)
-	elif Save.race.best.has(id):
+	elif _best().has(id):
 		var best := RaceMedal.new()
-		best.place = Save.race.best[id]
+		best.place = _best()[id]
 		best.position = Vector2(112, 78)
 		card.add_child(best)
 

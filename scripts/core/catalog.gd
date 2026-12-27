@@ -346,6 +346,7 @@ const GAMES: Dictionary[String, Dictionary] = {
 	"race": {"scene": "res://scenes/race.tscn", "mark": "battle_crown", "unit": "", "frozen": false},
 	"floe": {"scene": "res://scenes/floe.tscn", "mark": "floe_crown", "unit": "", "frozen": false},
 	"football": {"scene": "res://scenes/football.tscn", "mark": "football_cup", "unit": "", "frozen": false},
+	"kart": {"scene": "res://scenes/kart.tscn", "mark": "kart_cup", "unit": "", "frozen": false},
 	"hockey": {"scene": "", "mark": "", "unit": "", "frozen": true},
 	"fishing": {"scene": "", "mark": "", "unit": "", "frozen": true},
 }
@@ -379,6 +380,16 @@ const FOOTBALL_GOALS := 6
 const FOOTBALL_CUP := 3
 const FOOTBALL_CUP_COINS := 120
 const FOOTBALL_LEVEL: Array[float] = [0.08, -0.08]
+
+## Kart racing: price of every track and every kart, what its horn sounds like, coins for every place and how the opponents change after it.
+## All karts drive the same: the youngest should take the one they like.
+const KART_TRACKS: Dictionary[String, int] = {"town": 0, "room": 0, "dino": 150, "space": 200}
+const KARTS: Dictionary[String, int] = {"red": 0, "sledge": 0, "fish": 60, "bath": 80, "egg": 100, "donut": 120, "pirate": 150, "dino": 180, "rocket": 200, "fire": 220,
+	"monster": 250, "royal": 300}
+const KART_HORNS: Dictionary[String, String] = {"fish": "bubbles", "bath": "duck", "egg": "boing", "pirate": "ship_horn", "dino": "kart_roar", "fire": "kart_siren", "monster": "horn",
+	"royal": "floe_trumpet", "sledge": "bell"}
+const KART_COINS: Array[int] = [60, 48, 38, 30, 25]
+const KART_LEVEL: Array[float] = [0.08, 0.02, -0.03, -0.06, -0.09]
 
 
 # --- the ice house (house.gd) ---

@@ -103,6 +103,20 @@ FLOE_CANDY,Słodka kraina,Candy land
 FLOE_PIRATE,Zatoka piratów,Pirate bay
 FLOE_CRYSTAL,Kryształy,Crystals
 FLOE_HARBOR,Port,Harbour
+KART_AUTO,Gaz sam,Auto gas
+KART_LAST,Ostatnie kółko!,Last lap!
+KART_RED,Strzała,Arrow
+KART_SLEDGE,Lodówka,Ice cube
+KART_FISH,Rybka,Fishy
+KART_BATH,Wanna,Bathtub
+KART_EGG,Jajko,Egg
+KART_DONUT,Pączek,Donut
+KART_PIRATE,Okręt,Ship
+KART_DINO,Dino,Dino
+KART_ROCKET,Rakieta,Rocket
+KART_FIRE,Straż,Fire truck
+KART_MONSTER,Monster,Monster
+KART_ROYAL,Karoca,Coach
 RACE_OPPS,Ojej!,Oops!
 SLIDE_BOOM,BUM!,BOOM!
 VERSION,Wersja %s,Version %s

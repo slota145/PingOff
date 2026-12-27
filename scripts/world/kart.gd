@@ -1,0 +1,659 @@
+extends Node3D
+## Kart racing (docs/references/kart_scene.jpg): the picture, the sounds and the thumbs. The rules are in kart/kart_round.gd.
+
+const LAMP := 0.85
+const NOTE := 3.0
+## The podium stands on the road after the start.
+const PODIUM := 30.0
+const TOPS: Array[Vector3] = [Vector3(0, 1.45, 0), Vector3(-1.75, 1.0, 0), Vector3(1.75, 0.75, 0)]
+
+static var favourite := ""
+static var where := "town"
+
+@onready var camera: Camera3D = %Camera
+@onready var hud: KartHud = %Hud
+
+## choose, ready (lamps), run, finish (rolling out), card (podium)
+var state := "choose"
+var species := "kaniek"
+var track: KartTrack
+var world: KartWorld
+var race: KartRound
+var me: KartRacer
+var actors: Array[KartActor] = []
+var result: Dictionary = {}
+## The computer drives for the player, too (tests and pictures).
+var robot := false
+var _things: Node3D
+var _cubes: Dictionary[int, Node3D] = {}
+var _coins: Dictionary[int, MeshInstance3D] = {}
+var _lights: Node3D
+var _shots: Array[Dictionary] = []
+var _age := 0.0
+var _lit := 0
+var _view := Vector3(0, 0, 1)
+var _high := 0.0
+var _shake := 0.0
+var _noted := 0.0
+var _combo := 0
+var _combo_left := 0.0
+var _banked := true
+var _engine: AudioStreamPlayer
+var _slip: AudioStreamPlayer
+var _honk := 0.0
+
+
+func _ready() -> void:
+	ShaderWarm.run()
+	Game.music.play("kart_song")
+	Game.quality_changed.connect(_on_quality_changed)
+	hud.back_pressed.connect(go_back)
+	hud.chosen.connect(choose)
+	hud.car_chosen.connect(choose_car)
+	hud.track_chosen.connect(choose_track)
+	hud.go_pressed.connect(start)
+	hud.again_pressed.connect(func() -> void: Game.go(Game.KART))
+	hud.power_pressed.connect(press)
+	_engine = Sounds.loop(self, "kart_engine", -60.0)
+	_engine.play()
+	_slip = Sounds.loop(self, "kart_drift", -60.0)
+	_slip.play()
+	if not favourite in Save.penguins:
+		favourite = Save.penguins[0]
+	species = favourite
+	if not Save.kart_open(where):
+		where = "town"
+	_lay()
+
+
+func _on_quality_changed() -> void:
+	world.shadows = Game.shadows()
+
+
+# --- choosing ---
+
+func _lay() -> void:
+	for old: Node in [world, _things]:
+		if old:
+			old.queue_free()
+	_cubes.clear()
+	_coins.clear()
+	_shots.clear()
+	for actor in actors:
+		actor.queue_free()
+	actors.clear()
+	track = KartTrack.new(where)
+	_things = Node3D.new()
+	add_child(_things)
+	for strip in track.strips:
+		_put(KartKit.light("strip"), strip.s, strip.u, 0.03)
+	for cube in track.cubes:
+		var node := KartKit.light("cube")
+		_put(node, cube.s, cube.u, 1.1)
+		_cubes[cube.id] = node
+	for one in track.coins:
+		var node := MeshInstance3D.new()
+		node.mesh = SlideTheme.common()["Coin"]
+		node.scale = Vector3.ONE * 1.9
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_put(node, one.s, one.u, track.ramp_at(one.s) + 0.75)
+		_coins[one.id] = node
+	_put(KartKit.model("gate"), 0.0, 0.0, 0.0)
+	_lights = KartKit.model("lights")
+	_put(_lights, 5.0, -track.half_at(5.0) - 1.3, 0.0)
+	for s: float in [18.0, track.long - 16.0]:
+		for side: float in [-1.0, 1.0]:
+			_put(KartKit.model("tires"), s, side * (track.half_at(s) + 1.6), 0.0)
+	for s: float in _bends():
+		var side := -signf(track.bend_at(s))
+		var arrow := KartKit.model("arrow")
+		_put(arrow, s, side * (track.half_at(s) + 2.0), 0.0)
+		arrow.rotation.y += PI
+		arrow.scale.x = side  # it points into the bend
+	world = KartWorld.new()
+	world.shadows = Game.shadows()
+	add_child(world)
+	world.build(where)
+	_grid()
+
+
+## Where a sign before a bend helps: the sharpest place of every long bend.
+func _bends() -> Array[float]:
+	var out: Array[float] = []
+	var s := 30.0
+	while s < track.long - 20.0:
+		var bend := absf(track.bend_at(s))
+		if bend > 0.019 and bend >= absf(track.bend_at(s - 6.0)) and bend >= absf(track.bend_at(s + 6.0)) and (out.is_empty() or s - out.back() > 55.0):
+			out.append(s)
+		s += 3.0
+	return out
+
+
+func _put(node: Node3D, s: float, u: float, up: float) -> void:
+	var way := KartActor.direction(track, s, 0.0)
+	node.position = track.at(s, u) + Vector3.UP * up
+	node.rotation = Vector3(-atan(track.slope_at(s)) if up < 0.1 and absf(u) < 6.0 else 0.0, atan2(way.x, way.z), 0)
+	_things.add_child(node)
+
+
+func _grid() -> void:
+	for actor in actors:
+		actor.queue_free()
+	actors.clear()
+	var others: Array[String] = []
+	for one: String in Catalog.RARITY:
+		if one != species:
+			others.append(one)
+	others.shuffle()
+	var cars: Array[String] = []
+	for one: String in Catalog.KARTS:
+		if one != Save.kart.car:
+			cars.append(one)
+	cars.shuffle()
+	race = KartRound.new(track, ([species] as Array[String]) + others.slice(0, KartRound.COUNT - 1), ([Save.kart.car] as Array[String]) + cars.slice(0, KartRound.COUNT - 1), Save.kart.level, randi())
+	me = race.me
+	for racer in race.racers:
+		var actor := KartActor.new()
+		add_child(actor)
+		actor.set_up(racer, track, Color(world.data.get("dust", "#f4fbff")))
+		actors.append(actor)
+	race.coin.connect(_on_coin)
+	race.opened.connect(_on_opened)
+	race.got.connect(_on_got)
+	race.used.connect(_on_used)
+	race.boosted.connect(_on_boosted)
+	race.jumped.connect(_on_jumped)
+	race.landed.connect(_on_landed)
+	race.hit.connect(_on_hit)
+	race.guarded.connect(_on_guarded)
+	race.rubbed.connect(_on_rubbed)
+	race.honked.connect(_on_honked)
+	race.squashed.connect(_on_squashed)
+	race.overtook.connect(_on_overtook)
+	race.lapped.connect(_on_lapped)
+	race.thrown.connect(_on_thrown)
+	race.gone.connect(_on_gone)
+	race.finished.connect(_on_finished)
+	hud.show_all(species, Save.kart.car, where, Save.penguins.size() > 1)
+	_camera(0.0)
+
+
+func choose(one: String) -> void:
+	if state != "choose" or not one in Save.penguins:
+		return
+	species = one
+	favourite = one
+	_grid()
+	Puff.burst(self, actors[0].position + Vector3(0, 1, 0), 24)
+	actors[0].penguin.trick("wave")
+	actors[0].penguin.quack()
+
+
+func choose_car(id: String) -> void:
+	if state != "choose" or not Save.has_kart(id):
+		return
+	Save.kart.car = id
+	Save.save_game()
+	_grid()
+	Puff.burst(self, actors[0].position + Vector3(0, 0.6, 0), 30, 80.0)
+	actors[0].car.bounce(1.0)
+	_horn(id, -4.0)
+
+
+func choose_track(id: String) -> void:
+	if state != "choose" or id == where:
+		return
+	where = id
+	_lay()
+
+
+# --- the race ---
+
+func start() -> void:
+	if state != "choose":
+		return
+	if not Save.kart_open(where):
+		if Save.buy_kart_track(where):
+			Sounds.play(self, "success", -4.0)
+			hud.show_all(species, Save.kart.car, where, Save.penguins.size() > 1)
+			_confetti(3.0)
+		else:
+			hud.too_poor()
+		return
+	state = "ready"
+	_age = 0.0
+	_banked = false
+	hud.run_with(race)
+	Sounds.play(self, "kart_rev", -5.0)
+	actors[0].penguin.quack()
+
+
+func press() -> void:
+	if state == "run" or state == "ready":
+		race.press(me)
+
+
+func _process(delta: float) -> void:
+	delta = minf(delta, 0.05)
+	_age += delta
+	_honk -= delta
+	if state == "ready" or state == "run":
+		_thumbs(delta)
+	match state:
+		"ready":
+			race.step(delta)
+			_lamps_go()
+		"run", "finish":
+			race.step(delta)
+			_run(delta)
+	for actor in actors:
+		if state != "card":
+			actor.pose(delta)
+			actor.car.rich = actor.who == me or absf(actor.who.s - me.s) < 45.0
+	_show_things()
+	_show_shots(delta)
+	_camera(delta)
+	_noises(delta)
+
+
+func _thumbs(delta: float) -> void:
+	var pad := hud.pad
+	var arrows := Input.get_axis("ui_left", "ui_right")
+	me.steer = pad.steer if arrows == 0.0 else arrows
+	me.gas = pad.gas or Input.is_action_pressed("ui_up")
+	if Input.is_action_just_pressed("ui_accept"):
+		press()
+	if robot and state == "run":
+		KartBrain.think(race, me, delta)
+
+
+func _lamps_go() -> void:
+	var lit := int((_age - 0.7) / LAMP) + 1 if _age > 0.7 else 0
+	if lit == _lit:
+		return
+	_lit = lit
+	hud.lamp(lit)
+	for i in 3:
+		var lamp := _lights.find_child(["Red", "Yellow", "Green"][i], true, false) as Node3D
+		if lamp:
+			lamp.visible = i == lit - 1
+	if lit < 3:
+		Sounds.play(self, "race_beep", -7.0)
+		for actor in actors:
+			actor.car.bounce(0.6)
+	else:
+		state = "run"
+		_age = 0.0
+		race.start()
+		Sounds.play(self, "race_go", -4.0)
+		hud.shout("RACE_START", Color("#8dff9a"), true)
+		get_tree().create_timer(0.9).timeout.connect(hud.lamp.bind(4))
+
+
+func _run(delta: float) -> void:
+	_combo_left -= delta
+	if _combo_left <= 0.0:
+		_combo = 0
+	hud.show_drive(race)
+	if state != "run":
+		return
+	_noted += delta
+	if _noted > NOTE:
+		_note()
+
+
+## The camera hangs behind the kart; it looks a little further into the bend than the kart.
+func _camera(delta: float) -> void:
+	match state:
+		"choose":
+			var at := track.at(me.s, me.u)
+			var way := KartActor.direction(track, me.s, 0.0)
+			var side := Vector3(-way.z, 0, way.x)
+			camera.position = at + way * 4.6 + side * (2.0 + 0.25 * sin(_age * 0.5)) + Vector3(0, 1.75, 0)
+			camera.look_at(at + Vector3(0, 0.95, 0))
+			camera.fov = 50.0
+			_view = way
+			_high = at.y
+			return
+		"card":
+			var foot := _podium_place()
+			camera.position = foot * Vector3(0, 2.3, 9.4)
+			camera.look_at(foot * Vector3(0, 1.75, 0))
+			camera.fov = 48.0
+			return
+	var quick := 1.0 - exp(-4.5 * delta)
+	var to := KartActor.direction(track, me.s + 5.0, me.turn * 0.55)
+	_view = _view.lerp(to, quick).normalized()
+	var at := track.at(me.s, me.u)
+	_high = lerpf(_high, at.y + me.high * 0.75, 1.0 - exp(-7.0 * delta))
+	at.y = _high
+	_shake = maxf(0.0, _shake - delta * 2.2)
+	var wobble := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.10
+	if state == "finish":  # round to the front: look how happy they are
+		var t := smoothstep(0.2, 1.8, _age)
+		var way := _view.rotated(Vector3.UP, t * 2.7)
+		camera.position = at - way * lerpf(6.4, 5.0, t) + Vector3(0, lerpf(3.1, 2.0, t), 0)
+		camera.look_at(at + Vector3(0, 1.0, 0))
+		return
+	camera.position = at - _view * 6.4 + Vector3(0, 3.1, 0) + wobble
+	camera.look_at(at + _view * 6.0 + Vector3(0, 0.75, 0) + wobble)
+	var fast := clampf((me.speed - KartRound.TOP) / 9.0, 0.0, 1.0)
+	camera.fov = lerpf(camera.fov, 62.0 + 13.0 * fast, 1.0 - exp(-5.0 * delta))
+
+
+func _noises(delta: float) -> void:
+	var on := state in ["ready", "run", "finish"]
+	var quick := 1.0 - exp(-6.0 * delta)
+	_engine.volume_db = lerpf(_engine.volume_db, (-15.0 if me.gas else -20.0) if on else -60.0, quick)
+	_engine.pitch_scale = lerpf(_engine.pitch_scale, clampf(0.75 + me.speed / 26.0 + (0.12 if state == "ready" and me.gas else 0.0), 0.7, 1.9), quick)
+	_slip.volume_db = lerpf(_slip.volume_db, -10.0 if me.drift != 0 and not me.flying and state == "run" else -60.0, 1.0 - exp(-10.0 * delta))
+	_slip.pitch_scale = 1.0 + 0.18 * me.glow()
+
+
+# --- what lies on the road ---
+
+func _seen(s: float) -> bool:
+	var far := track.ahead(me.s, s)
+	return far > -12.0 and far < 110.0
+
+
+func _show_things() -> void:
+	for cube in track.cubes:
+		var node := _cubes[cube.id]
+		var there := race.there(cube)
+		if there and not node.visible and _seen(cube.s):
+			node.scale = Vector3.ONE * 0.1
+			node.create_tween().tween_property(node, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		node.visible = there and _seen(cube.s)
+		if node.visible:
+			node.rotation.y = _age * 1.5 + int(cube.id)
+			node.position.y = track.at(cube.s, cube.u).y + 1.1 + 0.12 * sin(_age * 2.6 + int(cube.id))
+	for one in track.coins:
+		var node := _coins[one.id]
+		node.visible = _seen(one.s) and race.coin_there(one)
+		if node.visible:
+			node.rotation.y = _age * 3.0 - float(one.s) * 0.3
+
+
+func _on_thrown(shot: Dictionary) -> void:
+	var node := KartKit.model("snowball" if shot.kind == "snowball" else "puddle")
+	_things.add_child(node)
+	node.scale = Vector3.ONE * 0.2
+	node.create_tween().tween_property(node, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_shots.append({"shot": shot, "node": node})
+
+
+func _show_shots(delta: float) -> void:
+	for one in _shots:
+		var shot: Dictionary = one.shot
+		var node: Node3D = one.node
+		if not is_instance_valid(node):
+			continue
+		var rolls: bool = shot.kind == "snowball"
+		var way := KartActor.direction(track, shot.s, 0.0)
+		node.position = track.at(shot.s, shot.u) + Vector3.UP * (track.ramp_at(shot.s) + (0.7 if rolls else 0.04))
+		if rolls:
+			node.rotation = Vector3(node.rotation.x + delta * 13.0, atan2(way.x, way.z), 0)
+		else:
+			node.rotation.y = atan2(way.x, way.z) + PI  # the fish looks at who comes
+
+
+func _on_gone(shot: Dictionary) -> void:
+	for one: Dictionary in _shots.duplicate():
+		if is_same(one.shot, shot):
+			_shots.erase(one)
+			if is_instance_valid(one.node):
+				if _near(shot.s):
+					Puff.burst(self, (one.node as Node3D).position, 26, 80.0, 4.5, Color("#f4faff") if shot.kind == "snowball" else Color("#8fdcff"), 0.12, 0.8)
+				(one.node as Node).queue_free()
+
+
+func _near(s: float) -> bool:
+	var far := track.ahead(me.s, s)
+	return far > -10.0 and far < 50.0
+
+
+# --- what happens ---
+
+func _on_coin(who: KartRacer, thing: Dictionary) -> void:
+	if who != me:
+		return
+	_combo = _combo + 1 if _combo_left > 0.0 else 0
+	_combo_left = 0.7
+	Sounds.play(self, "coin", -7.0, 1.0 + 0.06 * mini(_combo, 14))
+	hud.set_coins(me.coins)
+	Puff.burst(self, _coins[thing.id].position, 7, 80.0, 3.0, Color("#ffd84d"), 0.07, 0.5)
+
+
+func _on_opened(who: KartRacer, thing: Dictionary) -> void:
+	if _near(thing.s):
+		Puff.burst(self, _cubes[thing.id].position, 24, 90.0, 5.0, Color("#bdf3ff"), 0.12, 0.7)
+	if who == me:
+		Sounds.play(self, "gift_break", -5.0)
+		if me.rolling > 0.0:
+			Sounds.play(self, "gift_roll", -9.0)
+
+
+func _on_got(who: KartRacer, _what: String) -> void:
+	if who == me:
+		Sounds.play(self, "race_pass", -12.0, 1.3)
+
+
+func _on_used(who: KartRacer, what: String) -> void:
+	if who == me:
+		actors[0].penguin.quack()
+	elif not _near(who.s):
+		return
+	var quiet := 0.0 if who == me else -8.0
+	match what:
+		"chili":
+			Sounds.play(self, "hot_hot", -4.0 + quiet)
+			Sounds.play(self, "kart_boost", -5.0 + quiet)
+		"bubble":
+			Sounds.play(self, "bubble_blow", -4.0 + quiet)
+		"magnet":
+			Sounds.play(self, "power", -4.0 + quiet, 1.2)
+		"rainbow":
+			Sounds.play(self, "rainbow_bridge", -4.0 + quiet)
+		"giant":
+			Sounds.play(self, "melon_giant", -4.0 + quiet)
+		"snowball":
+			Sounds.play(self, "snow_roll", -4.0 + quiet)
+		"fish":
+			Sounds.play(self, "fish_school", -5.0 + quiet)
+		"cloud":
+			Sounds.play(self, "storm_blow", -5.0 + quiet)
+
+
+func _on_boosted(who: KartRacer, how: String) -> void:
+	if who != me:
+		return
+	if how == "landing":
+		return
+	Sounds.play(self, "kart_boost", -8.0 if how == "blue" else -5.0, {"gold": 1.15, "start": 1.1}.get(how, 1.0))
+	Puff.burst(self, actors[0].position + Vector3(0, 0.4, 0), 18, 60.0, 4.0, Color("#ffd23c") if how in ["gold", "start"] else Color("#6ff5ff"), 0.08)
+
+
+func _on_jumped(who: KartRacer) -> void:
+	if who == me:
+		Sounds.play(self, "jump", -7.0, randf_range(0.95, 1.1))
+		actors[0].penguin.quack()
+
+
+func _on_landed(who: KartRacer) -> void:
+	actors[who.index].car.bounce(1.0)
+	if _near(who.s):
+		Puff.burst(self, actors[who.index].position, 18, 75.0, 3.6, Color(world.data.get("dust", "#f4fbff")), 0.12)
+	if who == me:
+		Sounds.play(self, "kart_land", -7.0)
+
+
+func _on_rubbed(who: KartRacer) -> void:
+	if who == me:
+		Sounds.play(self, "bumper", -14.0)
+		actors[0].car.bounce(0.4)
+
+
+func _on_hit(who: KartRacer, by: String) -> void:
+	if not _near(who.s):
+		return
+	Puff.burst(self, actors[who.index].position + Vector3(0, 0.8, 0), 24, 80.0, 4.5, Color("#8fdcff") if by == "fish" else Color("#f4faff"), 0.13, 0.8)
+	Sounds.play(self, {"fish": "slime_slip", "cloud": "storm_blow"}.get(by, "snow_hit"), -5.0 if who == me else -11.0)
+	actors[who.index].penguin.quack()
+	if who == me:
+		_shake = 0.8
+		hud.shout("RACE_OPPS", Color("#ff8a5c"))
+		if by == "cloud":
+			hud.storm()
+
+
+func _on_guarded(who: KartRacer, _by: String) -> void:
+	if _near(who.s):
+		Puff.burst(self, actors[who.index].position + Vector3(0, 0.9, 0), 28, 90.0, 5.5, Color("#8fe8ff"), 0.10, 0.6)
+		Sounds.play(self, "bubble_pop", -4.0 if who == me else -10.0)
+
+
+func _on_squashed(who: KartRacer, by: KartRacer) -> void:
+	if _near(who.s):
+		Sounds.play(self, "pillow_puff" if by == me else "bumper", -5.0)
+		Puff.burst(self, actors[who.index].position + Vector3(0, 0.6, 0), 20, 90.0, 4.5, Color("#f4fbff"), 0.12)
+		if by == me:
+			hud.shout("SLIDE_BOOM", Color("#ff8a5c"))
+
+
+func _on_honked(who: KartRacer) -> void:
+	if who == me and _honk <= 0.0:
+		_honk = 0.35
+		_horn(me.car, -5.0)
+		actors[0].car.bounce(0.4)
+
+
+func _horn(car: String, volume: float) -> void:
+	Sounds.play(self, Catalog.KART_HORNS.get(car, "kart_horn"), volume)
+
+
+func _on_overtook(who: KartRacer, two: KartRacer) -> void:
+	if state != "run" or _age < 2.0:
+		return
+	if who == me:
+		Sounds.play(self, "race_pass", -13.0, 1.15)
+		hud.place_changed(true)
+	elif two == me:
+		hud.place_changed(false)
+
+
+func _on_lapped(who: KartRacer, lap: int) -> void:
+	if who == me and lap == KartRound.LAPS:
+		hud.shout("KART_LAST", Color("#ffe14d"))
+		Sounds.play(self, "success", -7.0)
+
+
+func _on_finished(who: KartRacer) -> void:
+	if who != me:
+		return
+	state = "finish"
+	_age = 0.0
+	hud.over()
+	Sounds.play(self, "race_finish", -3.0)
+	Sounds.play(self, "cheer", -5.0)
+	world.wave()
+	hud.shout(tr("RACE_PLACE") % me.place if me.place > 1 else "RACE_WIN", Color("#ffe14d") if me.place == 1 else Color("#8fe8ff"), me.place == 1)
+	_confetti(me.s + 6.0)
+	bank()
+	get_tree().create_timer(3.0).timeout.connect(_to_podium)
+
+
+func _confetti(s: float) -> void:
+	for color: Color in [Color("#ff5f6d"), Color("#ffd23c"), Color("#5fd0ff"), Color("#8be36b")]:
+		Puff.burst(self, track.at(s, randf_range(-4.0, 4.0)) + Vector3(0, 1.6, 0), 24, 60.0, 9.0, color, 0.12, 1.8)
+
+
+# --- the podium ---
+
+func _podium_place() -> Transform3D:
+	var way := KartActor.direction(track, PODIUM, 0.0)
+	return Transform3D(Basis(Vector3.UP, atan2(-way.x, -way.z)), track.at(PODIUM, 0.0))
+
+
+func _to_podium() -> void:
+	if state != "finish":
+		return
+	race.hurry()
+	state = "card"
+	_age = 0.0
+	hud.white()
+	var foot := _podium_place()
+	var podium := KartKit.model("podium")
+	_things.add_child(podium)
+	podium.transform = foot
+	for node: Node3D in _cubes.values() + _coins.values():
+		node.hide()
+	for one in _shots:
+		if is_instance_valid(one.node):
+			(one.node as Node3D).hide()
+	var all := race.racers.duplicate()
+	all.sort_custom(func(a: KartRacer, b: KartRacer) -> bool: return a.place < b.place)
+	for i in all.size():
+		var actor := actors[all[i].index]
+		var at: Vector3 = TOPS[i] if i < 3 else Vector3([-3.6, 3.6][i - 3], 0.0, 0.9)
+		actor.step_out(podium, foot * Transform3D(Basis(Vector3.UP, 0.0 if i < 3 else -0.4 * signf(at.x)), at))
+		actor.penguin.eyes = "happy"
+		actor.penguin.wings = 0.0
+		actor.penguin.trick(["signature", "dance", "hop", "wave", "flap"][i])
+	if me.place == 1:
+		var cup := KartKit.model("cup")
+		podium.add_child(cup)
+		cup.position = Vector3(1.0, 1.45, 0.55)
+		cup.scale = Vector3.ONE * 0.1
+		cup.create_tween().tween_property(cup, "scale", Vector3.ONE * 0.9, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.5)
+	_confetti(PODIUM - 1.0)
+	Sounds.play(self, "confetti", -5.0)
+	Sounds.play(self, "cheer", -4.0)
+	var mine := actors[0].penguin
+	get_tree().create_timer(1.4).timeout.connect(func() -> void:
+		if state == "card" and is_instance_valid(mine):
+			hud.show_card(me.place, result, camera.unproject_position(mine.global_position)))
+
+
+# --- the money box ---
+
+## Whatever happens to the phone, the coins from the road are the player's.
+func _note() -> void:
+	_noted = 0.0
+	if state == "run" and me.coins != Save.ride:
+		Save.ride = me.coins
+		Save.save_game()
+
+
+func bank() -> void:
+	if _banked:
+		return
+	_banked = true
+	hud.hold_bank()
+	if me.done():
+		result = Save.kart_over(where, me.place, me.coins)
+	else:  # gone in the middle: only what was found
+		Save.ride = 0
+		Save.add_coins(me.coins)
+		Save.progress("coins", me.coins)
+		Save.save_game()
+
+
+func go_back() -> void:
+	if hud.close_window():
+		return
+	bank()
+	Game.go(Game.ENCLOSURE)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		go_back()
+	elif what == NOTIFICATION_APPLICATION_PAUSED and is_node_ready():
+		_note()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		go_back()
