@@ -695,3 +695,65 @@ Dołącz `docs/references/football_icons.jpg`.
 ```text
 Game icon sheet for a cute penguin pirate adventure game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 round icons, all the same size, clearly separated, nothing overlapping. Exactly the same style, medallions and colors as the attached picture: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. Every icon is a round icy light blue medallion with a white rim and one object in the middle. Row 1: a big red treasure cross; a rival ship with crossed fish bones; a penguin waving for help on an ice floe; a wrapped parcel. Row 2: a wooden pier with a flag; a penguin's footprints on sand; a shovel in sand; two penguin wings shaking hands. Row 3: a small whale with a water fountain; a message in a bottle; a rope ladder; a golden star. Objects stay fully inside their medallion. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
 ```
+
+## 28. Fabryka wynalazków
+
+Pomysł autora i młodego: jedna duża fabryka, taśmociągi, ramiona, zamówienia i poligon do testowania. Najpierw 28a, a potem dołączaj go do każdego następnego.
+
+### 28a. Fabryka w grze
+
+Dołącz obrazek kilku naszych pingwinów, np. arkusz modeli.
+
+```text
+Mobile game screenshot concept for a cute penguin toy factory building game for small children, landscape 16:9, high three-quarter camera looking down at one big open factory hall without a front wall and without a roof, like a dollhouse, standing on a snowy island by the sea. The floor is a clearly visible grid of big square tiles with much free space for building. Wide chunky conveyor belts carry big snowballs, wooden boards, shiny metal pipes and fish between a few big friendly rounded machines. Cute chubby robot arms with three-finger grabbers lift things from the belts into the machines. On the right a loading dock with three penguin customers waiting. Chubby penguins like in the attached picture work in yellow helmets. In the middle a finished funny toy snowball launcher rolls off the belt. Everything big, tidy and easy to understand at first sight. Glossy soft 3D toy style, simple big shapes, bright cheerful colors. Original design, no text, no letters, no numbers, no logos, no user interface, no watermark.
+```
+
+### 28b. Taśmy i ramiona
+
+```text
+3D model reference sheet of building parts for a cute penguin toy factory game for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 separate objects, nothing overlapping, all seen from the same high three-quarter view, the same style as in the attached picture. Every part stands on one square tile. Row 1: a straight wide conveyor belt with big arrow shapes on the rubber; a conveyor belt turning a corner; a belt splitter with one entrance and two exits; a short belt tunnel going under the floor. Row 2: a chubby yellow robot arm with a three-finger grabber, resting; the same robot arm reaching out and holding a snowball; a longer blue robot arm; a big wooden storage chest with an open lid. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors, easy to model. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 28c. Maszyny
+
+```text
+3D model reference sheet of friendly machines for a cute penguin toy factory game for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 separate machines, nothing overlapping, all seen from the same high three-quarter view, the same style as in the attached picture. Every machine is chubby and rounded, stands on a square base and shows clearly by its shape what it does. Row 1: a snow digger with a big round scoop on a snow pile; a fishing machine with a rod over a round ice hole; a small sawmill with a round saw and a log; a metal digger with a drill on a pile of shiny stones. Row 2: a snowball maker with a big round mold; a metal press which makes pipes; a spring winding machine with a huge spring; a big assembling machine with a glass dome, two small arms inside and a golden star on top. No characters. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors, a different main color for every machine. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 28d. Surowce i części
+
+```text
+3D model reference sheet of things carried on conveyor belts in a cute penguin toy factory game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 separate small objects, nothing overlapping, all the same size, all seen from the same high three-quarter view. Every object has a very simple shape and its own clear color, readable at a very small size. Row 1: a pile of white snow; a wooden log; a lump of shiny blue metal ore; a silver-blue fish. Row 2: a round snowball; a wooden board; a short metal pipe; a red metal spring. Row 3: a tin can with a fish picture; a swirl of whipped cream in a cup; a bunch of colorful feathers; a jar of soap bubbles. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 28e. Wynalazki
+
+```text
+3D model reference sheet of silly toy launchers invented by penguins for a cute factory game for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 separate objects, nothing overlapping, all seen from the same front three-quarter view, the same style as in the attached picture. Funny chubby toy machines on small wheels or a round stand, clearly toys, nothing like real weapons. Row 1: a snowball blower with a big funnel full of snowballs; a fish thrower shaped like a big open fish mouth; a soap bubble machine with a big ring; a cream pie catapult with a big spoon. Row 2: a tickling machine with many colorful feathers on long springs; a confetti party trumpet; a giant boxing glove on a spring coming out of a gift box; a golden rainbow machine with a small rocket shaped firework. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors, very different silhouettes. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 28f. Poligon
+
+```text
+Mobile game screenshot concept for a cute penguin toy testing field for small children, landscape 16:9, camera low behind a chubby penguin in a yellow helmet and big safety glasses, who stands behind a silly snowball blower on wheels and looks at the field ahead. A wide snowy meadow with funny targets at different distances: snowmen with pots on their heads, a tall tower of empty tin cans, big round wooden targets on springs, floating balloons, a wall of colorful ice blocks and a giant cream cake. Big snowballs fly in an arc, one tower is just falling apart with a splash of snow. In the back the colorful factory with chimneys puffing small white clouds. Cheering penguins behind a low fence on the side. Glossy soft 3D toy style, simple big shapes, bright cheerful colors. Same style as the attached picture. Original design, no text, no letters, no numbers, no logos, no user interface, no watermark.
+```
+
+### 28g. Zamówienia
+
+```text
+Concept picture of a loading dock for a cute penguin toy factory game for small children, landscape 16:9, high three-quarter camera. A wide conveyor belt from the factory ends at a big round golden drop-off plate. Behind it three funny vehicles wait next to each other for their orders, each with a different chubby penguin customer and a big empty white speech bubble above: a red sled with two huskies, a small round yellow truck with a snow plough, a tiny wooden boat at a pier. On the side a shelf with golden stars, a pile of wrapped parcels and golden coins with a fish symbol. Everything big and tidy, with much free space around every vehicle. Glossy soft 3D toy style, simple big shapes, bright cheerful colors. Same style as the attached picture. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 28h. Jak rośnie fabryka
+
+```text
+Four landscape panels in a clean 2x2 grid, separated by thin white lines, showing the same cute penguin toy factory growing bigger, for a game for small children, all seen from the same high three-quarter camera, open hall without a roof, empty floor made of big square tiles, no characters. Same style as the attached picture. Panel 1: a small wooden workshop on a snowy shore. Panel 2: a bigger hall with brick corners, round windows and one chimney. Panel 3: a large colorful factory with two chimneys, a loading dock and flags. Panel 4: a huge wonderful factory with golden pipes, crystal lamps, a big clock without numbers and an aurora in the sky. Glossy soft 3D toy style, simple big shapes, bright cheerful colors. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 28i. Ikony na przyciski
+
+Dołącz `docs/references/football_icons.jpg`.
+
+```text
+Game icon sheet for a cute penguin toy factory game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 round icons, all the same size, clearly separated, nothing overlapping. Exactly the same style, medallions and colors as the attached picture: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. Every icon is a round icy light blue medallion with a white rim and one object in the middle. Row 1: a conveyor belt; a yellow robot arm; a big gear wheel; a wooden chest. Row 2: a hammer; a round arrow for turning something around; a trash bin; a white penguin wing pointing. Row 3: a clipboard with a star; a round target; a glowing light bulb; a factory with a chimney. Objects stay fully inside their medallion. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
