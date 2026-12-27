@@ -15,6 +15,8 @@ static func _on_head(id: String) -> bool:
 
 ## Puts exactly these things on (and takes off the rest). The penguin must be in the scene already.
 static func dress(who: Penguin, ids: Array) -> void:
+	if not who.ready_to_dress():
+		return  # a light penguin wears nothing
 	for id: String in who.clothes.keys():
 		if not id in ids:
 			who.release(who.clothes[id])
