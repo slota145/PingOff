@@ -447,3 +447,33 @@ Olek, Ola, Pirat / Tęczuś, Arbuzik, Bogacz. Dołącz `docs/references/battle_a
 ```text
 Game icon sheet for a cute penguin snowball game for small children, landscape 3:2, a clean grid of exactly 3 columns and 2 rows, 6 round icons, all the same size, clearly separated, nothing overlapping. Exactly the same style, medallions and colors as the attached picture: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. Every icon is a round icy light blue medallion with a white rim and one object in the middle. Row 1: a cute small blue and white toy drone with four propellers dropping a snowball; a white string mop with a wooden handle sweeping up a wave of snow and soap bubbles; a small black pirate cannon on wooden wheels firing a big snowball. Row 2: a short bright rainbow arc flying forward with small snow sparkles; a round green striped watermelon with one red slice cut out and a few seeds flying; three shiny golden coins with a fish symbol bouncing in a zigzag. Objects stay fully inside their medallion. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
 ```
+
+## 23. Wyścig na brzuszkach
+
+### 23a. Trasa i wyścig
+
+Dołącz obrazek ze zjazdu.
+
+```text
+Mobile game screenshot concept for a cute penguin belly sliding race for small children, landscape 16:9, camera behind and slightly above the player. Six chubby cartoon penguins of clearly different kinds race down a wide snowy bobsleigh-like track on their bellies, wings stretched out, big happy faces, snow spraying behind them. The track has high soft snow banks, a split into two ways, a glowing blue speed strip, a snow ramp and floating gift boxes made of ice. Colorful flags along the edges, small penguin spectators cheering, snowy mountains and a bright blue sky behind. Glossy soft 3D toy style, simple big shapes, bright cheerful colors, clean readable composition. Original design, no text, no letters, no numbers, no logos, no user interface, no watermark.
+```
+
+### 23b. Rzeczy na trasie
+
+```text
+3D model reference sheet for a cute penguin belly sliding race for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 separate objects, nothing overlapping, all seen from the same three-quarter view. Glossy soft 3D toy style, simple big shapes, bright cheerful colors. Row 1: a floating gift box made of clear ice with a golden fish inside; a start gate made of snow and ice with three round lamps; a finish arch with checkered flags and garlands; a winners podium made of snow with three steps. Row 2: a glowing blue speed strip with arrows; a snow ramp with orange stripes; a rolling giant snowball; a funny snowman holding a stop sign without text. Row 3: a tunnel entrance made of blue ice crystals; a small wooden bridge covered with snow; a puddle of shiny green fish slime; a stand with tiny cheering penguins and flags. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 23c. Trzy trasy
+
+```text
+Three wide landscape panels stacked one above another, separated by thin white lines, each showing a different snowy sliding track for a cute penguin race game for small children, seen from behind and above, no characters. Panel 1: a sunny mountain track with fir trees, wooden fences and colorful flags. Panel 2: a track inside a huge ice cave with glowing blue and purple crystals, icicles and light beams. Panel 3: a night track under a green and pink aurora, with warm lanterns, small igloos with lit windows and a starry sky. Glossy soft 3D toy style, simple big shapes, bright cheerful colors, the track is always wide and easy to read. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 23d. Ikony mocy
+
+Rakieta, śnieżka, tarcza, magnes / śluz, wielka kula, zamieć, skrzydła. Dołącz `docs/references/battle_attacks_2.jpg`.
+
+```text
+Game icon sheet for a cute penguin sliding race for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 round icons, all the same size, clearly separated, nothing overlapping. Exactly the same style, medallions and colors as the attached picture: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. Every icon is a round icy light blue medallion with a white rim and one object in the middle. Row 1: a small red and white toy rocket with a flame; a snowball with speed lines; a round shining blue bubble shield; a red horseshoe magnet pulling golden coins. Row 2: a puddle of shiny green fish slime; a giant rolling snowball; a small cloud with a snowstorm; a pair of white wings. Objects stay fully inside their medallion. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
