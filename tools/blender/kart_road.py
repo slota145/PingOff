@@ -572,11 +572,12 @@ def ring(points, step=3.0):
     return out
 
 
-def land(world, height, colour, bounds, lines=(), inside=None, spacing=lambda x, z, gap: min(20.0, max(3.0, 1.6 + 0.35 * gap)), cut=True, step=2.0, seed=1):
+def land(world, height, colour, bounds, lines=(), inside=None, spacing=lambda x, z, gap: min(20.0, max(3.0, 1.6 + 0.35 * gap)), cut=True, step=2.0, seed=1, cuts=(), sharp=False):
     """The ground as a net of triangles that is fine near the road and joins its edge exactly.
     height(x, z, gap, level) -> y; gap = metres from the edge of the nearest road, level = the soft height of the roads around (return it near the road);
     colour(x, z, gap, y, normal) -> colour; bounds = (x0, x1, z0, z1); lines = closed lines [(x, z), ...] that shall be sharp (shores, carpets);
-    inside(x, z) -> bool: only there; cut=False: no hole for the road (it lies higher)."""
+    inside(x, z) -> bool: only there; cut=False: no hole for the road (it lies higher); cuts = open lines [(x, z), ...] that shall be sharp too; sharp=True: every triangle has its own colours and
+    colour gets two more numbers, the middle (x, z) of the triangle: ask with them what is there (planks, patterns), with the others for soft shadows."""
     track = world.track
     rnd = random.Random(seed)
     pts, edges = [], []
@@ -596,6 +597,10 @@ def land(world, height, colour, bounds, lines=(), inside=None, spacing=lambda x,
             loop(way)
     for line in lines:
         loop(list(line))
+    for line in cuts:
+        base = len(pts)
+        pts.extend(line)
+        edges.extend((base + i, base + i + 1) for i in range(len(line) - 1))
     x0, x1, z0, z1 = bounds
     loop(ring([(x0, z0), (x1, z0), (x1, z1), (x0, z1)], 18.0))
     fixed = np.array(pts)
@@ -627,8 +632,16 @@ def land(world, height, colour, bounds, lines=(), inside=None, spacing=lambda x,
         for i in f:
             normals[i] += q
     normals /= np.maximum(np.linalg.norm(normals, axis=1, keepdims=True), 1e-9)
-    colors = [rgb(colour(v[0], v[2], max(g - EDGE, 0.0), v[1], m)) for v, g, m in zip(verts, gap, normals)]
-    world.floor(verts, faces, colors)
+    if sharp:
+        many, colors = [], []
+        for f in faces:
+            m = flat[list(f)].mean(0)
+            for i in f:
+                many.append(verts[i])
+                colors.append(rgb(colour(verts[i][0], verts[i][2], max(gap[i] - EDGE, 0.0), verts[i][1], normals[i], m[0], m[1])))
+        world.floor(many, [(i, i + 1, i + 2) for i in range(0, len(many), 3)], colors)
+    else:
+        world.floor(verts, faces, [rgb(colour(v[0], v[2], max(g - EDGE, 0.0), v[1], m)) for v, g, m in zip(verts, gap, normals)])
     print("model   land: %d" % len(faces))
 
 

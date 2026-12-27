@@ -148,7 +148,7 @@ def bones(track, low=False):
         for side in (-1, 1):
             wide = track.half(s) + 2.1
             pts = [P(s - 0.8, side * wide, -0.8), P(s - 0.5, side * (wide + 1.1), 3.2), P(s - 0.1, side * (wide + 0.6) * swell, 7.4 * swell), P(s + 0.1, side * wide * 0.62, 10.9 * swell), P(s, side * 0.6, HIGH * (0.75 + 0.25 * swell) - 0.2)]
-            heap.pieces(rope(pts, [0.30, 0.42, 0.50, 0.46, 0.40], beasts.BONE, *((6, 4) if low else (9, 6)), (*[q - r for q, r in zip(P(s + 1, 0, 0), P(s, 0, 0))],)))
+            heap.pieces(rope(pts, [0.30, 0.42, 0.50, 0.46, 0.40], beasts.BONE, *((6, 4) if low else (9, 5)), (*[q - r for q, r in zip(P(s + 1, 0, 0), P(s, 0, 0))],)))
     # the back, the neck down to the head on the right, the tail down to the left
     top = HIGH + 0.1
     line = [(a - 10.0, 12.6, 5.9), (a - 7.6, 10.8, 8.4), (a - 5.6, 7.6, 10.6), (a - 3.4, 3.4, 12.0)] + [(a - 1 + (b - a + 2) * k / 8, 0, top + 0.35 * math.sin(math.pi * k / 8)) for k in range(9)] + \
@@ -168,7 +168,7 @@ def bones(track, low=False):
         yaw = math.atan2(d[1], d[0]) + math.pi / 2 + math.pi
         pitch = math.atan2(d[2], math.hypot(d[0], d[1]))
         heap.set(beasts.vertebra(r, thorn if thorn > 0.15 else 0, 6), (way[i][0], way[i][2], -way[i][1]), yaw + math.pi, tilt=pitch)
-        where += r * 1.9
+        where += r * 2.0
     # arms and legs beside the road
     for s, side, knee in ((a - 2.5, 1, 5.0), (a - 2.5, -1, 5.0), (b + 2.5, 1, 5.6), (b + 2.5, -1, 5.6)):
         w = track.half(s) + 3.4
@@ -194,7 +194,7 @@ def volcano():
     rnd = random.Random(4)
     waves = [(5, 0.3, 1.0), (9, 1.8, 0.55), (13, 4.0, 0.35)]
     prof = [(40, 0), (31, 5), (24, 12), (18.5, 20), (14, 29), (10.5, 38), (8.0, 46), (7.0, 49.5), (5.6, 48.5), (4.5, 45.5)]
-    around = 40
+    around = 32
 
     def wob(a, k):
         return 1 + 0.075 * sum(w * math.sin(m * a + p + k * 0.12) for m, p, w in waves) * (1.0 if k < 6 else 0.6)
@@ -248,7 +248,7 @@ def volcano():
 def smoke():
     h = Heap()
     for k, (x, y, z, r) in enumerate(((0, 0, 3, 4.2), (2.5, 1, 7.5, 5.0), (-2.2, -1, 8.5, 4.2), (6.5, 0, 12.5, 6.2), (1.5, 1.5, 13.5, 5.0), (12, -1, 17, 6.8), (6.5, 1, 19, 5.4), (19, 0, 20.5, 6.0), (14, 1, 23, 5.0), (26, 0, 23, 4.6))):
-        b = ball((x, y, z), (r, r, r * 0.88), "#f3dfe0", None, 9, 5)
+        b = ball((x, y, z), (r, r, r * 0.88), "#f3dfe0", None, 8, 4)
         k2 = smooth(-6, 14, b.v[:, 2])[:, None]
         b.shade = np.ones_like(b.v)
         b.soft = [((0.75 * (1 - k2)) * (0.5 - 0.5 * b.n[:, 2:]) + 0.35 * (1 - k2), lin("#ff9a5a")), (0.45 * k2 * (0.5 - 0.5 * b.n[:, 2:]), lin("#b8a0b8"))]
@@ -362,7 +362,7 @@ def spread(world, clear):
 
     def dry(x, z, r=1.0):
         return river(x, z) > r and all(math.hypot(x - a, z - b) > 34 * q for a, b, q, _ in VOLCANOES)
-    palms = [beasts.palm(k, 9.5 + k % 3, 9 - k % 2) for k in range(4)]
+    palms = [beasts.palm(k, 9.5 + k % 3, 8 - k % 2) for k in range(4)]
     small = [beasts.palm(k + 10, 9.0, 7, 3, True) for k in range(3)]
     ferns = [beasts.fern(k, 1.7) for k in range(3)] + [beasts.fern(9, 1.6, 7, 5, "#1f7a4a", "#5fd07a")]
     broads = [beasts.broad(k, 2.0) for k in range(2)]
@@ -384,7 +384,7 @@ def spread(world, clear):
     scatter(broads, 22, 2.4, 7.0, (0.9, 1.3), 24, apart=1.8)
     scatter(bushes, 40, 5.5, 15.0, (1.2, 2.4), 25, (-1, 1, 1), 1.4, low=[lump((1.7, 0.95, 1), col, dark, 3, 6, 3) for col, dark in GREENS])
     scatter(crown, 74, 20, 52, (5.0, 9.0), 26, (1,), 0.75, 0.6, low=woods)
-    scatter(crown, 26, 16, 26, (3.0, 4.2), 27, (-1,), 1.0, 0.6, low=woods)
+    scatter(crown, 20, 16, 26, (3.0, 4.2), 27, (-1,), 1.0, 0.6, low=woods)
     scatter([beasts.rock(k) for k in range(4)], 26, 2.2, 9.0, (0.8, 1.5), 28, apart=2.0)
     blossoms = [beasts.flower(1, "#ff8fc0"), beasts.flower(2, "#ffd84a"), beasts.flower(3, "#ffffff"), beasts.flower(4, "#c79bff")]
     blades = [tuft(6, 0.95, "#3f9a3c", "#9fe052", 50 + k, 0.09) for k in range(3)]
@@ -416,7 +416,7 @@ def animals(world):
         world.set(necks[kind][0], at, turn, size, low=simple[kind])
         root = (at[0] + size * (nx * math.cos(turn) - ny * math.sin(turn)), at[1] + size * nz, at[2] - size * (nx * math.sin(turn) + ny * math.cos(turn)))
         if k == 2:  # the far one stands still: one draw call less
-            world.set(necks[kind][1], root, turn, size)
+            world.set(necks[kind][1], root, turn, size, low=beasts.far(beasts.long_neck, *colors[kind])[1])
             continue
         node("SwayNeck%d" % (k + 1), Heap().set(necks[kind][1], size=size), root, None, turn)
     st, tr, st2, tr2 = ((make(*c), beasts.far(make, *c)) for make, c in ((beasts.stego, ()), (beasts.trike, ()), (beasts.stego, ("#f08a6a", "#ffe6c0", "#f7c948")), (beasts.trike, ("#b48be6", "#f4e6ff", "#ffb03c"))))

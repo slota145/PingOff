@@ -151,6 +151,8 @@ def node(name, heap, at=(0, 0, 0), parent=None, turned=0.0):
     mesh.polygons.foreach_set("loop_total", np.full(len(tris), 3))
     for kind in heap.parts:
         mesh.materials.append(look(kind))
+        if kind == "glowfar":  # may have been made by the kit
+            mesh.materials[-1].use_backface_culling = False
     mesh.polygons.foreach_set("material_index", slots)
     mesh.polygons.foreach_set("use_smooth", np.ones(len(tris), bool))
     mesh.update(calc_edges=True)
