@@ -441,6 +441,7 @@ func _show_info() -> void:
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build.add_child(_info)
 	_info.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_info.position.x = 116.0  # beside the bulb
 	_info.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_info.offset_bottom = -CARD.y - 16
 	_info.offset_top = _info.offset_bottom
