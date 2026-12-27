@@ -9,7 +9,11 @@ const CLIPS: Array[String] = ["snow_boom", "egg_land", "jump", "splash", "coin",
 	"cheer", "confetti", "fanfare", "crystal", "bubbles", "scrub", "cannon", "rocket", "roar", "rumble", "egg_upgrade", "glide", "shower", "dig", "quack_2", "bell",
 	"throw", "snow_hit", "snowman", "star_ready", "star_olek", "star_ola", "fish",
 	"horn", "poof", "herd", "scoop", "bow_shot", "tree_light", "star_dust", "rainbow_gallop", "wing_heart", "angel_choir",
-	"pepper_hop", "hot_hot", "kettle", "shield_dong", "visor", "hobby_horse", "bat_throw", "bats", "disc", "viking_boat", "swarm", "honey"]
+	"pepper_hop", "hot_hot", "kettle", "shield_dong", "visor", "hobby_horse", "bat_throw", "bats", "disc", "viking_boat", "swarm", "honey",
+	"snow_step", "snow_flop", "bush_rustle", "ice_freeze", "ice_thaw", "crowd_yay", "heart_back", "clock_tick", "golden_time", "battle_won", "battle_lost"]
+## Louder than this is a loud sound; only one at a time: the next one within so many milliseconds is quieter.
+const LOUD := -8.5
+const ALONE := 350
 
 var _drops: Array[CPUParticles3D] = []
 var _big: Array[CPUParticles3D] = []
@@ -24,6 +28,11 @@ var _voices: Array[AudioStreamPlayer] = []
 var _next_voice := 0
 var _streams: Dictionary[String, AudioStream] = {}
 var _last: Dictionary[String, int] = {}
+var _loud_at := -9999
+## Wind and birds, all the time and very quiet; a big snowball rolling (how near it is: 0..1).
+var rolling := 0.0
+var _wind: AudioStreamPlayer
+var _roll: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -50,6 +59,9 @@ func _ready() -> void:
 		add_child(voice)
 		_voices.append(voice)
 	learn(CLIPS)
+	_wind = Sounds.loop(self, "battle_wind", -20.0)
+	_wind.play()
+	_roll = Sounds.loop(self, "snow_roll", -60.0)
 
 
 ## Sounds of a kit.
@@ -110,6 +122,11 @@ func sound(clip: String, volume := -8.0, pitch := 1.0, gap := 45) -> void:
 	if now - _last.get(clip, -9999) < gap:
 		return
 	_last[clip] = now
+	if volume > LOUD:
+		if now - _loud_at < ALONE and not clip.begins_with("battle_"):  # the end of a round is always heard
+			volume -= 7.0
+		else:
+			_loud_at = now
 	var voice := _voices[_next_voice]
 	_next_voice = (_next_voice + 1) % _voices.size()
 	voice.stream = _streams[clip]
@@ -119,6 +136,9 @@ func sound(clip: String, volume := -8.0, pitch := 1.0, gap := 45) -> void:
 
 
 func _process(delta: float) -> void:
+	_roll.volume_db = move_toward(_roll.volume_db, lerpf(-34.0, -17.0, rolling) if rolling > 0.0 else -60.0, delta * 120.0)
+	if _roll.playing != (_roll.volume_db > -58.0):
+		_roll.playing = not _roll.playing
 	for i in RINGS:
 		if _ring_age[i] >= _ring_long[i]:
 			if _rings[i].visible:

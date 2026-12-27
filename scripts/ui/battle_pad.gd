@@ -80,6 +80,7 @@ func set_star(value: float) -> void:
 ## No snowball ready: the button shakes its head.
 func refuse() -> void:
 	_kick = 1.0
+	Sounds.play(self, "star_wait", -19.0, 1.4)
 
 
 func let_go() -> void:
@@ -142,6 +143,7 @@ func _press(finger: int, at: Vector2) -> void:
 			return
 		if aims_star and star < 1.0:
 			_shine = 0.3
+			Sounds.play(self, "star_wait", -12.0)
 			return
 		_aim_finger = finger
 		_aim_from = at

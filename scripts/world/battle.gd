@@ -48,6 +48,9 @@ var _threw := false
 var _banked := true
 var _bushes := PackedInt32Array()
 var _beep := 0
+var _walked := 0.0
+var _cold := PackedByteArray()
+var _yay := 0.0
 var _busy := false
 
 
@@ -276,6 +279,7 @@ func start(seed_ := randi(), arena := 0) -> void:
 		if who.kit:
 			who.kit.field = _shows
 			who.kit.actor = actors[who.index]
+			who.kit.actors = actors
 			who.kit.effects = _effects
 			_effects.learn(who.kit.own("CLIPS", []))
 			who.kit.ready()
@@ -288,6 +292,9 @@ func start(seed_ := randi(), arena := 0) -> void:
 	_age = 0.0
 	_noted = 0.0
 	_look = battle.fighters[0].at
+	_cold.resize(6)
+	_cold.fill(0)
+	_yay = 0.0
 	state = "ready"
 	hud.show_round(battle, actors, camera)
 	_move_camera(1.0)
@@ -335,11 +342,17 @@ func _process(delta: float) -> void:
 				_bushes[i] = battle.fighters[i].bush
 				if _bushes[i] >= 0 or battle.fighters[i].velocity.length_squared() > 0.5:
 					_stage.rustle(battle.fighters[i].at)
+					if state == "play":
+						_effects.sound("bush_rustle", (-14.0 if i == 0 else -20.0) + _near(battle.fighters[i].at), randf_range(0.9, 1.15), 150)
 	_stage.see_through(battle.fighters[0].bush if state == "play" else -1)
 	_shows.move(step, battle.fighters)
 	for who in battle.fighters:
 		if who.kit:
 			who.kit.show(step)
+	if state == "play":
+		_quiet_sounds(step)
+	else:
+		_effects.rolling = 0.0
 	_shake = maxf(0.0, _shake - delta * 2.6)
 	_move_camera(delta)
 
@@ -393,7 +406,7 @@ func _play(delta: float) -> void:
 		_note()
 	var left := ceili(battle.left())
 	if left <= 5 and left > 0 and left != _beep:
-		_effects.sound("beep", -12.0, 1.0 + 0.1 * (5 - left))
+		_effects.sound("clock_tick", -9.0, 1.0 + 0.09 * (5 - left))
 	_beep = left
 
 
@@ -482,18 +495,19 @@ func _on_block(who: BattleFighter, block: Dictionary, at: Vector2) -> void:
 		"zone":
 			if block.get("look", "") == "grove":
 				_shows.grow_tree(who, at, block.seconds)
-				_effects.ring(at, block.radius, Color("#8df0a6"), 0.7)
+				_effects.ring(at, block.radius, Color("#8fdcff"), 0.7)
 				_effects.sound("tree_light", -7.0 + _near(at))
 		"boom":
 			_effects.ring(who.at, block.radius, Color("#bfeaff") if block.has("freeze") else color.lightened(0.3), 0.4)
 			_effects.puff(Vector3(who.at.x, 0.2, who.at.y), Color("#eaf6ff"), 0.13, 6.0, 0.6, true, 88.0)
-			_effects.sound("crystal" if block.has("freeze") else "roar" if who.species == "dino" else "snow_boom", -6.0 + _near(who.at), 0.8)
+			_effects.sound("ice_freeze" if block.has("freeze") else "roar" if who.species == "dino" else "snow_boom", -6.0 + _near(who.at), 0.8)
 			_shake = maxf(_shake, 0.7)
 		"heal":
 			_effects.ring(who.at, minf(block.radius, 4.0), Color("#ff8fb0"), 0.6)
 			_effects.sound("crystal", -14.0 + _near(who.at), 1.3, 250)
 		"shield":
 			_effects.ring(who.at, minf(block.radius + 1.0, 5.0), Color("#9fdcff"), 0.6)
+			_effects.sound("crystal", -13.0 + _near(who.at), 1.1, 250)
 		"sweep":
 			_effects.puff(Vector3(who.at.x, 0.3, who.at.y) + Vector3(who.show_way.x, 0, who.show_way.y) * 1.2, Color("#f2fbff"), 0.10, 6.0, 0.4, true, 55.0, Vector3(who.show_way.x, 0.35, who.show_way.y))
 		"dash":
@@ -574,7 +588,10 @@ func _on_splat(shot: BattleShot, big: float) -> void:
 	_effects.puff(Vector3(shot.at.x, shot.height * 0.6 + 0.1, shot.at.y), color, 0.06 + 0.02 * big, 2.6 + big, 0.45, big > 0.9, 75.0)
 	if shot.splash > 0.0:
 		_effects.ring(shot.at, shot.splash, Color(1, 1, 1, 0.9), 0.3)
-	_effects.sound("snow_boom" if big > 0.9 else "snow_hit", (-15.0 if big > 0.9 else -21.0) + _near(shot.at), randf_range(1.2, 1.6), 60)
+	if big > 0.9:
+		_effects.sound("snow_boom", -15.0 + _near(shot.at), randf_range(1.2, 1.6), 60)
+	elif shot.marks == 0:  # onto a wall or the ground; whoever is hit has a sound of its own
+		_effects.sound("snow_flop", -17.0 + _near(shot.at), randf_range(0.9, 1.25), 60)
 
 
 func _on_bounced(at: Vector2) -> void:
@@ -594,7 +611,7 @@ func _on_snowman(who: BattleFighter, by: BattleFighter) -> void:
 	_effects.sound("snowman", -4.0 + _near(who.at))
 	if by.index == 0:
 		hud.shout("BATTLE_SNOWMAN", Color("#8fd8ff"), false, camera.unproject_position(Vector3(who.at.x, 2.3, who.at.y)))
-		_effects.sound("success", -10.0)
+		_cheer(-12.0, 1.0)
 	if who.index == 0 or by.index == 0:
 		_shake = maxf(_shake, 0.8)
 
@@ -617,10 +634,41 @@ func _on_fish_taken(one: BattleRound.Fish, who: BattleFighter) -> void:
 		_effects.sound("fish", -5.0, 1.0 + 0.05 * who.fish)
 	elif who.team == 0:
 		_effects.sound("fish", -15.0, 1.2)
+	if who.team == 0 and battle.team_fish(0) in [4, 7, 9]:  # the audience counts, too
+		_cheer(-17.0, 6.0)
 	hud.fish_flies(camera.unproject_position(Vector3(one.at.x, 0.6, one.at.y)), who.team)
 
 
+## The penguins around the arena are happy, but not all the time: gap in seconds.
+func _cheer(volume: float, gap: float) -> void:
+	if _age - _yay > gap:
+		_yay = _age
+		_effects.sound("crowd_yay", volume, randf_range(0.95, 1.08))
+
+
+## Steps of the player's penguin, somebody freezes or gets free, a snowball rolls.
+func _quiet_sounds(delta: float) -> void:
+	var me := battle.fighters[0]
+	if me.playing() and me.dash <= 0.0 and me.leap <= 0.0 and me.frozen <= 0.0 and not battle.arena.slippery(me.at):
+		_walked += me.velocity.length() * delta
+	if _walked > 1.7:
+		_walked = 0.0
+		_effects.sound("snow_step", -21.0, randf_range(0.9, 1.15), 200)
+	for i in actors.size():
+		var cold := int(actors[i]._ice.visible and battle.fighters[i].playing())
+		if cold != _cold[i]:
+			_cold[i] = cold
+			_effects.sound("ice_freeze" if cold == 1 else "ice_thaw", -10.0 + _near(battle.fighters[i].at), 1.0, 120)
+	var rolls := 0.0
+	for shot in battle.shots:
+		if shot.alive and shot.roll and shot.radius > 0.4:
+			rolls = maxf(rolls, 1.0 + _near(shot.at) / 10.0)
+	_effects.rolling = rolls
+
+
 func _on_healed(who: BattleFighter) -> void:
+	if who.index == 0:
+		_effects.sound("heart_back", -13.0, 1.0, 500)
 	_effects.puff(Vector3(who.at.x, 1.2, who.at.y), Color("#ff7f9f"), 0.05, 1.8, 0.7, false, 40.0, Vector3.UP, 0.5)
 
 
@@ -642,7 +690,7 @@ func _on_guarded(who: BattleFighter) -> void:
 func _on_overtime() -> void:
 	hud.score.golden = true
 	hud.shout("BATTLE_GOLDEN", Color("#ffd23c"), true)
-	_effects.sound("bell", -6.0)
+	_effects.sound("golden_time", -6.0)
 
 
 # --- the end ---
@@ -658,7 +706,8 @@ func _on_finished(winner: int) -> void:
 	_banked = true
 	result = Save.battle_over(team[0], winner == 0, me.taken)
 	hud.end_round(winner == 0)
-	_effects.sound("fanfare" if winner == 0 else "success", -4.0)
+	Game.music.make_room(2.6)
+	_effects.sound("battle_won" if winner == 0 else "battle_lost", -4.0)
 	if winner == 0:
 		_effects.sound("cheer", -8.0)
 	for actor in actors:

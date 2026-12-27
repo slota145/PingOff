@@ -16,7 +16,7 @@ const LOOKS: Dictionary[String, Array] = {
 	"melon": ["melonball", 0.19, "roll", ["#ffffff"]],
 	"seed": ["", 0.2, "tumble", ["#ffffff"]],
 	"gold": ["goldball", 0.195, "roll", ["#ffffff"]],
-	"cursor": ["drone", 0.26, "face", ["#ffffff"]],
+	"cursor": ["drone", 0.26, "face", ["#a9d4ff"]],
 	"pixel": ["pixelblock", 0.32, "square", ["#7fe3ff", "#ff9ecb", "#ffe27a", "#a5f08c", "#c9a8ff"]],
 	"icefish": ["icefish", 0.30, "fly", ["#ffffff"]],
 	"frost": ["frost", 0.36, "fly", ["#ffffff"]],

@@ -577,6 +577,9 @@ func _sweep_back(who: BattleFighter) -> void:
 		shot.wave = 0.0
 		shot.bend = 0.0
 		shot.hop = 0.0
+		if shot.spec.has("own"):  # flies home by itself, not by the kit it came from
+			shot.spec = shot.spec.duplicate()
+			shot.spec.erase("own")
 		shot.height = 0.62
 		turned_back.emit(shot)
 
