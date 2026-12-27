@@ -564,13 +564,13 @@ func _sweep_back(who: BattleFighter) -> void:
 		if to.length_squared() > far * far or not around and absf(who.sweep_way.angle_to(to)) > who.sweep_angle or shot.height > 1.6:
 			continue
 		var home := (shot.owner.at - shot.at).normalized() if shot.owner.playing() else to.normalized()
+		if shot.spec.has("own"):  # only its kit knows how it flies: from now on a usual snowball
+			shot.spec = shot.spec.duplicate()
+			shot.spec.erase("own")
 		shot.way = BattleShot.STRAIGHT
 		shot.velocity = home * maxf(9.0, shot.velocity.length())
 		shot.owner = who
 		shot.team = who.team
-		if shot.spec.has("own"):  # the kit of the thrower does not move it any more
-			shot.spec = shot.spec.duplicate()
-			shot.spec.erase("own")
 		shot.marks = 0
 		shot.age = 0.0
 		shot.life = 0.8
