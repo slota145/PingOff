@@ -1,0 +1,343 @@
+class_name KartCar
+extends Node3D
+## A kart (assets/models/kart/car_<id>.glb, tools/blender/kart_cars.py): the game sets the variables below every frame, the kart turns its wheels, leans,
+## bobs, dangles what dangles and throws sparks, flames and dust. Put the penguin into seat(). The front is +z, the origin on the ground in the middle.
+
+const IDS: Array[String] = ["red", "sledge", "fish", "bath", "egg", "rocket", "pirate", "donut", "dino", "fire", "monster", "royal"]
+const FILE := "res://assets/models/kart/car_%s.glb"
+const NUMBERS := "res://assets/models/kart/cars.json"
+const TURN := 0.42  # how far the front wheels turn
+const BLUE: Array[Color] = [Color("#35c8ff"), Color("#e6fbff")]
+const GOLDEN: Array[Color] = [Color("#ffb01f"), Color("#fff6c2")]
+## What dangles or turns, by the name of the node: how far (radians) and how fast it sways, or how fast it turns.
+const SWAY: Dictionary[String, Vector2] = {"SwayTail": Vector2(0.24, 5.0), "SwayFlag": Vector2(0.26, 7.0), "SwayLantern": Vector2(0.14, 5.5), "SwayDuck": Vector2(0.10, 4.0), "SwayLamps": Vector2(0.08, 6.0)}
+
+static var _numbers: Dictionary = {}
+static var _looks: Dictionary[String, Material] = {}
+static var _meshes: Dictionary[String, Mesh] = {}
+
+var id := ""
+## Metres in a second.
+var speed := 0.0
+## -1 left .. 1 right.
+var steer := 0.0
+## -1 .. 1: like steer, the body rolls outwards in bends.
+var lean := 0.0
+## 0 nothing, 1 blue, 2 golden sparks at the back wheels.
+var drift := 0
+## 0 .. 1: flames from the exhaust.
+var boost := 0.0
+## Colour of the dust behind the wheels, alpha 0 = none.
+var snow := Color(1, 1, 1, 0)
+## False for karts far away: no dust, no flying sparks.
+var rich := true
+
+var _body: Node3D
+var _seat: Node3D
+var _wheels: Array[Node3D] = []
+var _rests: Array[Basis] = []
+var _radii: Array[float] = []
+var _turned := 0.0
+var _wheel: Node3D
+var _wheel_rest: Basis
+var _loose: Array[Node3D] = []
+var _loose_rests: Array[Basis] = []
+var _spins: Array[Node3D] = []
+var _springy := 1.0
+var _time := randf() * 10.0
+var _roll := 0.0
+var _pitch := 0.0
+var _speed_before := 0.0
+var _high := 0.0
+var _rush := 0.0
+var _steer := 0.0
+var _flames: Array[Node3D] = []
+var _fire := 0.0
+var _glints: Array[MeshInstance3D] = []
+var _sparks: CPUParticles3D
+var _dust: CPUParticles3D
+
+
+static func make(which: String) -> KartCar:
+	var car := KartCar.new()
+	car._build(which if which in IDS else IDS[0])
+	return car
+
+
+## seat, wheels, exhaust, sparks, long, wide, high (see kart_cars.py).
+static func info(which: String) -> Dictionary:
+	if _numbers.is_empty():
+		_numbers = JSON.parse_string(FileAccess.get_file_as_string(NUMBERS))
+	return _numbers.get(which, _numbers[IDS[0]])
+
+
+## The node a penguin is put into: its feet stand at the origin, it looks to +z.
+func seat() -> Node3D:
+	return _seat
+
+
+## A knock from below: landing, bumping. power about 1 for a jump from a ramp.
+func bounce(power: float) -> void:
+	_rush -= 2.2 * power
+
+
+static func _spot(values: Array) -> Vector3:
+	return Vector3(values[0], values[1], values[2])
+
+
+func _build(which: String) -> void:
+	id = which
+	var numbers := info(which)
+	_springy = numbers.springy
+	_body = Node3D.new()
+	add_child(_body)
+	var model: Node3D = (load(FILE % which) as PackedScene).instantiate()
+	for part: Node in model.get_children():
+		part.owner = null
+		model.remove_child(part)
+		var node := part as Node3D
+		if node is MeshInstance3D:
+			_dress((node as MeshInstance3D).mesh)
+		var title := String(node.name)
+		if title.begins_with("Wheel"):
+			add_child(node)
+			_wheels.append(node)
+			_rests.append(node.basis)
+			_radii.append(numbers.wheels[0] if title[5] == "F" else numbers.wheels[1])
+			continue
+		_body.add_child(node)
+		if title == "Steer":
+			_wheel = node
+			_wheel_rest = node.basis
+		elif title.begins_with("Sway"):
+			_loose.append(node)
+			_loose_rests.append(node.basis)
+		elif title.begins_with("Spin"):
+			_spins.append(node)
+	model.free()
+	_seat = Node3D.new()
+	_seat.position = _spot(numbers.seat)
+	_body.add_child(_seat)
+	for spot: Array in numbers.exhaust:
+		var flame := _part(_flame_mesh(), _look("flame"), _body)
+		flame.position = _spot(spot)
+		flame.hide()
+		_flames.append(flame)
+	var points := PackedVector3Array()
+	for spot: Array in numbers.sparks:
+		points.append(_spot(spot))
+		var glint := _part(_glint_mesh(), _look("spark"), self)
+		glint.position = _spot(spot) + Vector3(0, 0.06, 0)
+		glint.scale = Vector3(1.0 if points[-1].x > 0.0 else -1.0, 1, 1)
+		glint.hide()
+		_glints.append(glint)
+	_sparks = _drops(_dart_mesh(), 22, 0.38, points)
+	_sparks.direction = Vector3(0, 0.75, -1)
+	_sparks.spread = 38.0
+	_sparks.initial_velocity_min = 3.0
+	_sparks.initial_velocity_max = 6.5
+	_sparks.gravity = Vector3(0, -11, 0)
+	_sparks.particle_flag_align_y = true
+	_dust = _drops(_ball_mesh(), 18, 0.55, points)
+	_dust.direction = Vector3(0, 0.8, -1)
+	_dust.spread = 30.0
+	_dust.initial_velocity_min = 1.2
+	_dust.initial_velocity_max = 3.2
+	_dust.gravity = Vector3(0, -4, 0)
+
+
+static func _dress(mesh: Mesh) -> void:
+	for i in mesh.get_surface_count():
+		var look := mesh.surface_get_material(i) as BaseMaterial3D
+		if look and not look.vertex_color_use_as_albedo:
+			look.vertex_color_use_as_albedo = true
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	var far := 1.0 - exp(-9.0 * delta)
+	_steer = lerpf(_steer, steer, 1.0 - exp(-14.0 * delta))
+	_turned = fposmod(_turned + speed * delta, TAU * 100.0)
+	for i in _wheels.size():
+		var turn := Basis(Vector3.UP, -_steer * TURN) if i < 2 else Basis.IDENTITY
+		_wheels[i].basis = turn * Basis(Vector3.RIGHT, _turned / _radii[i]) * _rests[i]
+	if _wheel:
+		_wheel.basis = _wheel_rest * Basis(Vector3.UP, -_steer * 1.3)
+	# the body on its springs
+	var fast := clampf(absf(speed) / 19.0, 0.0, 1.3)
+	var push := clampf((speed - _speed_before) / maxf(delta, 0.001) / 30.0, -1.0, 1.0)
+	_speed_before = speed
+	_roll = lerpf(_roll, lean * 0.09 * sqrt(_springy), far)
+	_pitch = lerpf(_pitch, -push * 0.07 - boost * 0.045, far)
+	var step := minf(delta, 0.05)
+	_rush += (-_high * 190.0 / _springy - _rush * 9.0 / sqrt(_springy)) * step
+	_high = clampf(_high + _rush * step, -0.11, 0.24)
+	var bob := (sin(_time * 17.0) * 0.007 + sin(_time * 10.3) * 0.006) * fast * _springy + sin(_time * 5.0) * 0.006 * (1.0 - minf(fast, 1.0))
+	_body.position.y = _high + bob
+	_body.rotation = Vector3(_pitch + cos(_time * 11.0) * 0.006 * fast * _springy, 0, _roll + sin(_time * 8.3) * 0.006 * fast * _springy)
+	for i in _loose.size():
+		var way: Vector2 = SWAY.get(String(_loose[i].name), Vector2(0.12, 5.0))
+		var beat := sin(_time * way.y + i) * way.x * (0.35 + 0.65 * minf(fast, 1.0))
+		var turn := Basis(Vector3.UP, beat + _steer * way.x) if way.x > 0.2 else Basis.from_euler(Vector3(cos(_time * way.y * 1.3) * way.x * 0.5, 0, beat + _steer * way.x))
+		_loose[i].basis = turn * _loose_rests[i]
+	for node in _spins:
+		node.rotate_object_local(Vector3.UP, delta * 5.0)
+	_burn(delta, fast)
+
+
+func _burn(delta: float, fast: float) -> void:
+	_fire = lerpf(_fire, boost, 1.0 - exp(-(16.0 if boost > _fire else 7.0) * delta))
+	for i in _flames.size():
+		var flame := _flames[i]
+		flame.visible = _fire > 0.04
+		if flame.visible:
+			var flicker := 1.0 + 0.16 * sin(_time * 47.0 + i * 2.0) + 0.12 * sin(_time * 71.0 + i)
+			var thick := (1.0 if _flames.size() > 1 else 1.45) * (0.55 + 0.45 * _fire)
+			flame.scale = Vector3(thick, thick, (0.35 + 0.75 * _fire) * flicker * (1.0 if _flames.size() > 1 else 1.3))
+	for i in _glints.size():
+		var glint := _glints[i]
+		glint.visible = drift > 0
+		if drift > 0:
+			glint.material_override = _look("blue" if drift == 1 else "golden")
+			var size := (0.8 if drift == 1 else 1.1) * (0.85 + 0.3 * absf(sin(_time * 39.0 + i * 1.7)))
+			glint.scale = Vector3(size if glint.position.x > 0.0 else -size, size * (0.85 + 0.3 * absf(sin(_time * 53.0 + i))), size)
+	_sparks.emitting = drift > 0 and rich
+	if _sparks.emitting:
+		_sparks.color = BLUE[0].lerp(BLUE[1], 0.35) if drift == 1 else GOLDEN[0].lerp(GOLDEN[1], 0.35)
+	_dust.emitting = rich and snow.a > 0.0 and fast > 0.15
+	if _dust.emitting:
+		_dust.color = Color(snow, 1.0)
+
+
+# --- small meshes, made once for all karts ---
+
+func _part(mesh: Mesh, look: Material, to: Node3D) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = look
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	to.add_child(node)
+	return node
+
+
+func _drops(mesh: Mesh, amount: int, time: float, points: PackedVector3Array) -> CPUParticles3D:
+	var drops := CPUParticles3D.new()
+	drops.mesh = mesh
+	drops.material_override = _look("spark")
+	drops.amount = amount
+	drops.lifetime = time
+	drops.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
+	drops.emission_points = points
+	drops.local_coords = false
+	drops.scale_amount_min = 0.5
+	drops.scale_amount_max = 1.3
+	var shrink := Curve.new()
+	shrink.add_point(Vector2(0, 0.7))
+	shrink.add_point(Vector2(0.25, 1))
+	shrink.add_point(Vector2(1, 0.05))
+	drops.scale_amount_curve = shrink
+	drops.emitting = false
+	drops.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(drops)
+	return drops
+
+
+## Kinds of materials as in ShaderWarm: flame and spark are "2uc", blue and golden are "2uc" with a colour.
+static func _look(what: String) -> Material:
+	if not _looks.has(what):
+		var look := StandardMaterial3D.new()
+		look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		look.vertex_color_use_as_albedo = true
+		look.cull_mode = BaseMaterial3D.CULL_DISABLED
+		look.albedo_color = BLUE[0].lerp(BLUE[1], 0.25) if what == "blue" else GOLDEN[0].lerp(GOLDEN[1], 0.2) if what == "golden" else Color.WHITE
+		_looks[what] = look
+	return _looks[what]
+
+
+static func _mesh(what: String, points: PackedVector3Array, colors: PackedColorArray) -> Mesh:
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_COLOR] = colors
+	var normals := PackedVector3Array()
+	normals.resize(points.size())
+	normals.fill(Vector3.UP)
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_meshes[what] = mesh
+	return mesh
+
+
+## A cartoon flame along -z: a short white one, over it tongues of yellow and orange which are open at the back.
+static func _flame_mesh() -> Mesh:
+	if _meshes.has("flame"):
+		return _meshes["flame"]
+	var points := PackedVector3Array()
+	var colors := PackedColorArray()
+	var layers := [[0.12, 0.17, 0.62, Color("#ff5a12"), Color("#ff9a1c")], [0.085, 0.125, 0.78, Color("#ffb21f"), Color("#ffd83a")], [0.05, 0.075, 0.92, Color("#fff3b0"), Color("#ffffff")]]
+	var n := 10
+	for layer: Array in layers:
+		for i in n:
+			var a := TAU * i / n
+			var b := TAU * (i + 1) / n
+			var from_a := Vector3(cos(a), sin(a), 0)
+			var from_b := Vector3(cos(b), sin(b), 0)
+			var mid_a: Vector3 = from_a * layer[1] + Vector3(0, 0, -0.22)
+			var mid_b: Vector3 = from_b * layer[1] + Vector3(0, 0, -0.22)
+			var tip := (from_a + from_b) * 0.5 * float(layer[1]) * 0.55 + Vector3(0, 0, -float(layer[2]) * (1.0 if i % 2 == 0 else 0.72))
+			for p: Vector3 in [from_a * layer[0], from_b * layer[0], mid_b, from_a * layer[0], mid_b, mid_a]:
+				points.append(p)
+				colors.append((layer[4] as Color).srgb_to_linear())
+			for p: Vector3 in [mid_a, mid_b, tip]:
+				points.append(p)
+				colors.append((layer[3] as Color).srgb_to_linear())
+	return _mesh("flame", points, colors)
+
+
+## Rays from the ground behind a wheel, to the outside and backwards; x > 0 is outside.
+static func _glint_mesh() -> Mesh:
+	if _meshes.has("glint"):
+		return _meshes["glint"]
+	var points := PackedVector3Array()
+	var colors := PackedColorArray()
+	for ray: Vector3 in [Vector3(0.62, 0.22, -0.42), Vector3(0.38, 0.52, -0.40), Vector3(0.10, 0.36, -0.62), Vector3(-0.30, 0.40, -0.45), Vector3(0.72, 0.03, -0.16), Vector3(-0.42, 0.10, -0.40), Vector3(0.05, 0.10, -0.80)]:
+		var way := ray.normalized()
+		for side: Vector3 in [way.cross(Vector3.UP).normalized() * 0.055, way.cross(Vector3.BACK).normalized() * 0.055]:
+			var middle := ray * 0.28
+			for p: Vector3 in [Vector3.ZERO, middle + side, middle - side]:
+				points.append(p)
+				colors.append(Color.WHITE)
+			for p: Vector3 in [middle + side, ray, middle - side]:
+				points.append(p)
+				colors.append(Color(0.75, 0.75, 0.75) if p == ray else Color.WHITE)
+	return _mesh("glint", points, colors)
+
+
+static func _dart_mesh() -> Mesh:
+	if _meshes.has("dart"):
+		return _meshes["dart"]
+	return _mesh_of_rings("dart", 4, [Vector2(0.0, -0.11), Vector2(0.028, 0.02), Vector2(0.0, 0.11)])
+
+
+static func _ball_mesh() -> Mesh:
+	if _meshes.has("ball"):
+		return _meshes["ball"]
+	return _mesh_of_rings("ball", 7, [Vector2(0.0, -0.10), Vector2(0.087, -0.05), Vector2(0.087, 0.05), Vector2(0.0, 0.10)])
+
+
+static func _mesh_of_rings(what: String, around: int, rings: Array[Vector2]) -> Mesh:
+	var points := PackedVector3Array()
+	for k in rings.size() - 1:
+		for i in around:
+			var a := TAU * i / around
+			var b := TAU * (i + 1) / around
+			var p := Vector3(cos(a) * rings[k].x, rings[k].y, sin(a) * rings[k].x)
+			var q := Vector3(cos(b) * rings[k].x, rings[k].y, sin(b) * rings[k].x)
+			var r := Vector3(cos(b) * rings[k + 1].x, rings[k + 1].y, sin(b) * rings[k + 1].x)
+			var s := Vector3(cos(a) * rings[k + 1].x, rings[k + 1].y, sin(a) * rings[k + 1].x)
+			points.append_array([p, q, r, p, r, s])
+	var colors := PackedColorArray()
+	colors.resize(points.size())
+	colors.fill(Color.WHITE)
+	return _mesh(what, points, colors)
