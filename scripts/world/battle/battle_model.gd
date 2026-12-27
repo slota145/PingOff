@@ -7,6 +7,7 @@ const FILE := "res://assets/models/battle/%s.glb"
 const COLORS: Dictionary[String, Array] = {
 	"blue": [Color("#2f7fd0"), Color("#1f5fa8"), Color("#9ccbf5")],
 	"orange": [Color("#f0782a"), Color("#c4561a"), Color("#ffd0a0")],
+	"red": [Color("#e03434"), Color("#a81f2a"), Color("#ffb3ab")],
 }
 static var _dyed: Dictionary[String, ArrayMesh] = {}
 

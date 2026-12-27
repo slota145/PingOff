@@ -78,6 +78,16 @@ RACE_START,Start!,Go!
 RACE_PLACE,%d. miejsce!,Place %d!
 RACE_WIN,Wygrana!,You win!
 RACE_FINISH,Meta!,Finish!
+FOOTBALL_GO,Gramy!,Play!
+FOOTBALL_START,Start!,Go!
+FOOTBALL_GOAL,GOL!,GOAL!
+FOOTBALL_THEIRS,Oj!,Oops!
+FOOTBALL_SAVE,Obrona!,Saved!
+FOOTBALL_SUPER,Superstrzał!,Super shot!
+FOOTBALL_GOLDEN,Złoty gol!,Golden goal!
+FOOTBALL_WIN,Wygrana!,You win!
+FOOTBALL_LOST,Dobry mecz!,Good game!
+FOOTBALL_CUP,Puchar!,The cup!
 FLOE_GO,Skaczemy!,Jump!
 FLOE_CRACK,Lód pęka!,The ice is cracking!
 FLOE_CRATE,Leci skarb!,Treasure is coming!

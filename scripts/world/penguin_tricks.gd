@@ -41,6 +41,8 @@ static func _make(m: PenguinMove, what: String, species: String, shape: Dictiona
 		"slip": _slip(m, size)
 		"wave": _wave(m)
 		"admire": _admire(m)
+		"kick": _kick(m, size)
+		"overhead": _overhead(m, size)
 		"signature":
 			match species:
 				"kaniek": _hug(m, size)
@@ -74,6 +76,23 @@ static func lying(body: Vector3, angle: float) -> float:
 
 
 # --- everybody ---
+
+## Football: a swing of the right foot, the body leans back.
+static func _kick(m: PenguinMove, size: float) -> void:
+	m.to(0.07, {"rz": -0.22 * size, "ry": 0.10 * size, "bend": 0.20, "lift": 0.8}, PenguinMove.OUT)
+	m.to(0.09, {"rz": 0.42 * size, "ry": 0.30 * size, "rp": -0.9, "bend": -0.35, "y": 0.10 * size, "lift": 1.3}, PenguinMove.OUT)
+	m.to(0.12, {"rz": 0.36 * size, "ry": 0.26 * size, "joy": 1.0})
+	m.to(0.20, {"rz": 0.0, "ry": 0.0, "rp": 0.0, "bend": 0.0, "y": 0.0, "lift": 0.0, "joy": 0.0}, PenguinMove.SMOOTH)
+
+
+## Football: crouches, jumps up and kicks the ball over its own head, turning once round in the air.
+static func _overhead(m: PenguinMove, size: float) -> void:
+	m.to(0.45, {"squash": -0.22, "lift": -0.2, "bend": 0.25}, PenguinMove.SMOOTH)
+	m.to(0.32, {"squash": 0.12, "y": 1.35 * size, "bend": -0.2, "lift": 1.6, "pitch": -2.4}, PenguinMove.OUT)
+	m.to(0.14, {"rz": 0.45 * size, "ry": 0.3 * size, "pitch": -3.6, "joy": 1.0}, PenguinMove.OUT)
+	m.to(0.30, {"y": 0.0, "pitch": -TAU, "rz": 0.0, "ry": 0.0, "squash": -0.15, "bend": 0.0}, PenguinMove.IN)
+	m.to(0.22, {"squash": 0.0, "lift": 0.0, "joy": 0.0}, PenguinMove.BACK)
+
 
 static func _hop(m: PenguinMove, size: float) -> void:
 	for i in 2:

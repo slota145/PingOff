@@ -19,11 +19,11 @@ const BALL := 0.33
 ## Keeps a round thing inside the walls. Returns [place, normal of the wall or ZERO]. goals = the ball may enter them.
 static func keep(at: Vector2, radius: float, goals := false) -> Array[Vector2]:
 	if goals and absf(at.y) < MOUTH and absf(at.x) > LONG - CORNER:
-		if absf(at.x) > LONG and absf(at.y) > MOUTH - radius:  # the side net
-			return [Vector2(at.x, signf(at.y) * (MOUTH - radius)), Vector2(0, -signf(at.y))]
-		if absf(at.x) > LONG + DEEP - radius:
-			return [Vector2(signf(at.x) * (LONG + DEEP - radius), at.y), Vector2(-signf(at.x), 0)]
-		return [at, Vector2.ZERO]
+		if absf(at.x) <= LONG:
+			return [at, Vector2.ZERO]
+		# inside: the back net and the side nets
+		var held := Vector2(signf(at.x) * minf(absf(at.x), LONG + DEEP - radius), clampf(at.y, radius - MOUTH, MOUTH - radius))
+		return [held, (held - at).normalized()]
 	var middle := Vector2(clampf(at.x, CORNER - LONG, LONG - CORNER), clampf(at.y, CORNER - WIDE, WIDE - CORNER))
 	var out := at - middle
 	var most := CORNER - radius

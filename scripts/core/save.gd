@@ -47,6 +47,9 @@ var battle: Dictionary = _known_battle(null)
 var race: Dictionary = _known_race(null)
 ## The last one on the floe: {level: how good the others are, 0..1; rounds; wins; best: best place; friend: who came along last time}.
 var floe: Dictionary = _known_floe(null)
+## Football: {level: how good the others are, 0..1; matches; wins; goals; cup: wins towards the next cup; cups; fields: bought ones; mates: the two who
+## play along; seen: the hands have shown the buttons}.
+var football: Dictionary = _known_football(null)
 ## Today: {day, tasks: [{kind, goal, done, taken}], bonus (taken), treasure (dug out)}.
 var daily: Dictionary = {}
 ## The ice house: rooms, furniture ({room, x, z, turn}; room "" = in the box), patterns ("wall_ice"), what each room looks like ({wall, floor}).
@@ -290,7 +293,7 @@ func save_game() -> void:
 	if file == null:
 		push_warning("Cannot write the save")
 		return
-	file.store_string(JSON.stringify({"version": VERSION, "battle": battle, "race": race, "floe": floe, "coins": coins, "love": love,
+	file.store_string(JSON.stringify({"version": VERSION, "battle": battle, "race": race, "floe": floe, "football": football, "coins": coins, "love": love,
 		"penguins": penguins, "out": out, "again": again, "things": things, "away_things": away_things, "dress": dress, "plain": plain, "eggs": eggs, "dry": dry, "records": records, "bay": bay, "toys": toys, "powers": powers, "finds": finds, "daily": daily, "ride": ride, "sorry": sorry, "seen": seen,
 		"house": {"rooms": rooms, "furniture": furniture, "patterns": patterns, "looks": looks, "now": room_now}}))
 	file.close()
@@ -373,6 +376,7 @@ func load_game() -> void:
 	battle = _known_battle(data.get("battle"))
 	race = _known_race(data.get("race"))
 	floe = _known_floe(data.get("floe"))
+	football = _known_football(data.get("football"))
 	coins_changed.emit(coins)
 
 
@@ -447,6 +451,57 @@ func floe_over(place: int, cubes: int) -> Dictionary:
 	add_coins(prize)
 	save_game()
 	return {"coins": prize, "best": better}
+
+
+# --- football ---
+
+static func _known_football(saved: Variant) -> Dictionary:
+	var data: Dictionary = saved if saved is Dictionary else {}
+	var out_ := {"level": clampf(_number(data.get("level", 0.0)), 0.0, 1.0), "cup": clampi(int(_number(data.get("cup"))), 0, Catalog.FOOTBALL_CUP - 1),
+		"fields": [], "mates": [], "seen": data.get("seen") is bool and data.seen}
+	for what: String in ["matches", "wins", "goals", "cups"]:
+		out_[what] = maxi(0, int(_number(data.get(what))))
+	for list: Array in [["fields", Catalog.FOOTBALL_FIELDS], ["mates", Catalog.RARITY]]:
+		var some: Variant = data.get(list[0])
+		if some is Array:
+			for id: Variant in some:
+				if id is String and (list[1] as Dictionary).has(id) and not id in out_[list[0]]:
+					out_[list[0]].append(id)
+	return out_
+
+
+func football_open(id: String) -> bool:
+	return Catalog.FOOTBALL_FIELDS[id] == 0 or id in football.fields
+
+
+func buy_football_field(id: String) -> bool:
+	if football_open(id) or coins < Catalog.FOOTBALL_FIELDS[id]:
+		return false
+	football.fields.append(id)
+	add_coins(-Catalog.FOOTBALL_FIELDS[id])
+	save_game()
+	return true
+
+
+## A finished match, saved at once. Returns {coins: all together, cup: a cup has been won}.
+func football_over(won: bool, goals: int) -> Dictionary:
+	var prize := Catalog.FOOTBALL_COINS[int(not won)] + mini(goals, Catalog.FOOTBALL_GOALS) * Catalog.FOOTBALL_GOAL
+	football.matches += 1
+	football.goals += goals
+	football.level = clampf(float(football.level) + Catalog.FOOTBALL_LEVEL[int(not won)], 0.0, 1.0)
+	football.seen = true
+	var cup := false
+	if won:
+		football.wins += 1
+		football.cup += 1
+		if football.cup >= Catalog.FOOTBALL_CUP:
+			football.cup = 0
+			football.cups += 1
+			cup = true
+			prize += Catalog.FOOTBALL_CUP_COINS
+	add_coins(prize)
+	save_game()
+	return {"coins": prize, "cup": cup}
 
 
 # --- the snowball battle ---
@@ -740,6 +795,8 @@ func game_score(id: String) -> int:
 		return int(race.wins)
 	if id == "floe":
 		return int(floe.wins)
+	if id == "football":
+		return int(football.cups)
 	return int(records.get(id, 0))
 
 

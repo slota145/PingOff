@@ -550,9 +550,45 @@ def floe():
     cv2.imwrite(os.path.join(OUT, "game_floe.jpg"), (frame * (1 - a) + picture * a).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 93])
 
 
+def football():
+    """Penguin football: medals from football_icons.jpg, the cup, cards of the pitches and of the game."""
+    art, size, r = reference("football_icons"), 192, 238
+    ys, xs = np.mgrid[0:size, 0:size] - (size - 1) / 2
+    alpha = np.clip(size / 2 - 1.5 - np.hypot(xs, ys), 0, 1)
+    for i, name in enumerate("shot pass slide super boot fish big freeze".split()):
+        x, y = 336 + round(i % 4 * 542.7), 566 + i // 4 * 583
+        part = cv2.resize(art[y - r:y + r, x - r:x + r], (size, size), interpolation=cv2.INTER_AREA)
+        save("football_" + name, np.dstack([part, (alpha * 255).astype(np.uint8)]))
+    art = reference("football_things")
+    part = art[640:1130, 1190:1670]
+    alpha = on_grey(part)
+    x, y, w, h = cv2.boundingRect((alpha > 40).astype(np.uint8))
+    a = alpha[y:y + h, x:x + w, None] / 255.0
+    box = np.zeros((max(w, h) + 12,) * 2 + (4,), np.float32)
+    left, top = (box.shape[1] - w) // 2, (box.shape[0] - h) // 2
+    box[top:top + h, left:left + w] = np.dstack([part[y:y + h, x:x + w] * a, a * 255])
+    box = cv2.resize(box, (192, 192), interpolation=cv2.INTER_AREA)
+    box[..., :3] /= np.maximum(box[..., 3:] / 255, 0.01)
+    save("football_cup", np.clip(box, 0, 255).astype(np.uint8))
+    art = reference("football_stadiums")
+    for name, (x, y) in {"snow": (120, 80), "candy": (1410, 80), "pirate": (120, 810), "aurora": (1410, 810)}.items():
+        part = art[y:y + 624, x:x + 936]
+        cv2.imwrite(os.path.join(OUT, "football_field_%s.jpg" % name), cv2.resize(part, (480, 320), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 90])
+    cards = [cv2.imread(os.path.join(OUT, "game_%s.jpg" % name)) for name in ("slide", "battle", "fishing")]
+    frame = np.median(cards, axis=0)
+    h, w = frame.shape[:2]
+    ys, xs = np.mgrid[0:h, 0:w]
+    dx, dy = (np.maximum(np.abs(v - (n - 1) / 2) - (n / 2 - 62.5), 0) for v, n in ((xs, w), (ys, h)))
+    a = np.clip(60 - np.hypot(dx, dy) + 0.5, 0, 1)[..., None]
+    tall = 760
+    wide = tall * w // h
+    picture = cv2.resize(reference("football_scene")[300:300 + tall, 880:880 + wide], (w, h), interpolation=cv2.INTER_AREA)
+    cv2.imwrite(os.path.join(OUT, "game_football.jpg"), (frame * (1 - a) + picture * a).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 93])
+
+
 if __name__ == "__main__":
-    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"], ["race"], ["floe"]):
-        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "race": race, "floe": floe}[sys.argv[1]]()
+    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"], ["race"], ["floe"], ["football"]):
+        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "race": race, "floe": floe, "football": football}[sys.argv[1]]()
         sys.exit()
     battle_pictures()
     medals()

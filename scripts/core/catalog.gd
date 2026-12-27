@@ -345,6 +345,7 @@ const GAMES: Dictionary[String, Dictionary] = {
 	"battle": {"scene": "res://scenes/battle.tscn", "mark": "battle_cup", "unit": "", "frozen": false},
 	"race": {"scene": "res://scenes/race.tscn", "mark": "battle_crown", "unit": "", "frozen": false},
 	"floe": {"scene": "res://scenes/floe.tscn", "mark": "floe_crown", "unit": "", "frozen": false},
+	"football": {"scene": "res://scenes/football.tscn", "mark": "football_cup", "unit": "", "frozen": false},
 	"hockey": {"scene": "", "mark": "", "unit": "", "frozen": true},
 	"fishing": {"scene": "", "mark": "", "unit": "", "frozen": true},
 }
@@ -368,6 +369,16 @@ const RACE_START := 0.05
 const FLOE_COINS: Array[int] = [90, 65, 50, 40, 32, 25]
 const FLOE_CUBE := 5
 const FLOE_LEVEL: Array[float] = [0.08, 0.02, 0.0, -0.03, -0.05, -0.07]
+
+## Penguin football: price of each stadium; coins for a won and a lost match, for every goal (so many count); wins that make a cup and its coins;
+## how the opponents (0 = gentle, 1 = good) change after a win and after a lost match.
+const FOOTBALL_FIELDS: Dictionary[String, int] = {"snow": 0, "aurora": 0, "candy": 150, "pirate": 200}
+const FOOTBALL_COINS: Array[int] = [70, 35]
+const FOOTBALL_GOAL := 5
+const FOOTBALL_GOALS := 6
+const FOOTBALL_CUP := 3
+const FOOTBALL_CUP_COINS := 120
+const FOOTBALL_LEVEL: Array[float] = [0.08, -0.08]
 
 
 # --- the ice house (house.gd) ---
