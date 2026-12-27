@@ -74,6 +74,10 @@ func prepare() -> void:
 func models() -> Dictionary[String, Mesh]:
 	if not _loaded:
 		_loaded = true
+		# never wait in load() for a file that another thread is loading: that thread may be waiting for this one to draw, for ever
+		while ResourceLoader.load_threaded_get_status(MODELS % id) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			RenderingServer.force_sync()
+			OS.delay_msec(1)
 		if ResourceLoader.exists(MODELS % id):
 			_models = _meshes(MODELS % id)
 			dress_up()
