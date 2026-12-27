@@ -21,7 +21,7 @@ const GAP := 0.72
 const BODY := 0.26
 const POWER := 7.0
 ## Chicks in an egg.
-const EGG := 4
+const EGG := 6
 ## One obstacle takes at most this part of the crowd, and never more than so many.
 const SHARE := 0.22
 const WORST := 12

@@ -48,7 +48,7 @@ func _roads() -> void:
 	var kinds := {}
 	var fine := true
 	var seconds := FlockRoad.LAND * 4 / ((FlockRun.SPEED + FlockRun.FAST) / 2.0)
-	check(seconds > 150.0 and seconds < 240.0, "one run lasts about three minutes (%d s)" % seconds)
+	check(seconds > 70.0 and seconds < 100.0 and is_zero_approx(fmod(FlockRoad.LAND, FlockRoad.PIECE)), "one run lasts about a minute and a half (%d s)" % seconds)
 	for i in 12:
 		var road := FlockRoad.new(i, i, GUESTS)
 		var before := -1.0

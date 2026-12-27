@@ -1,5 +1,11 @@
 # Co nowego
 
+## 0.25.1 – Szybszy bieg stada!
+
+- **Pingwinie stado biegnie krócej:** meta jest dwa razy bliżej, a krainy zmieniają się szybciej!
+- **Większe liczby na bramkach** i więcej pingwinów po drodze. Stado rośnie błyskawicznie!
+- **Z jajka** wychodzi teraz aż sześć pingwinów!
+
 ## 0.25.0 – Pingwinie stado!
 
 - **Nowa gra: Pingwinie stado!** Biegniesz sam, a na mecie jest Was nawet sto dwadzieścia! Przesuwaj stado palcem.

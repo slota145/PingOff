@@ -345,10 +345,10 @@ Reszta to propozycje, tak jak są w grze od 0.24.0:
 
 ### Pingwinie stado
 
-**Ustalone z autorem:** bieg po prostej drodze, a wejście w bramkę (+10, x2, -10 i podobne) zmienia liczbę pingwinów. Jeden bieg trwa dłużej niż minutę.
+**Ustalone z autorem:** bieg po prostej drodze, a wejście w bramkę (+10, x2, -10 i podobne) zmienia liczbę pingwinów. Jeden bieg trwa dłużej niż minutę, ale nie trzy: pierwsza wersja była dla młodego za długa, więc od 0.25.1 jest o połowę krótsza.
 Reszta to propozycje, tak jak są w grze od 0.25.0:
 
-- Jeden palec przesuwa stado w lewo i w prawo, pingwiny biegną same. Bieg trwa ok. 3 minut i prowadzi przez cztery krainy (lód, cukierki, plaża, noc), za każdym razem zaczyna się w następnej.
+- Jeden palec przesuwa stado w lewo i w prawo, pingwiny biegną same. Bieg z finałem trwa ok. półtorej minuty i prowadzi przez cztery krainy (lód, cukierki, plaża, noc), za każdym razem zaczyna się w następnej.
 - Zaczyna wybrany pingwin. Zielona bramka jest dobra, czerwona zła, więc da się grać bez liczenia. Liczby rosną razem ze stadem. Stado ma najwyżej 120 pingwinów, nadmiar zamienia się w monety.
 - Tęczowa bramka zmienia gatunek całego stada, złota daje monety. Po drodze są samotne pingwiny, jajka, monety, magnes i tarcza.
 - Przeszkody są miękkie i śmieszne: pingwin robi „fik” i znika w śniegu. Jedna zabiera najwyżej 12 pingwinów, a prowadzący zostaje zawsze, więc nie ma „koniec gry” w połowie drogi.

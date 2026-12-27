@@ -4,7 +4,8 @@ extends RefCounted
 
 const LANDS: Array[String] = ["ice", "candy", "beach", "night"]
 const PIECE := 40.0
-const LAND := 440.0
+## Whole pieces only. Four of them take about a minute and a half (the first version was twice as long: too long for a child).
+const LAND := 200.0
 const HALF := 5.2
 ## The first row, and metres between the rows.
 const FIRST := 34.0
@@ -18,7 +19,7 @@ const HOME: Dictionary[String, Array] = {
 	"night": ["fan", "broom", "glove", "snowball"],
 }
 ## Numbers on the gates grow along the way.
-const PLUS: Array[int] = [2, 3, 4, 5, 6, 8, 10, 12, 15]
+const PLUS: Array[int] = [3, 4, 6, 8, 10, 12, 15, 18, 20]
 const MINUS: Array[int] = [2, 3, 5, 5, 8, 10]
 const TWICE := 20
 
@@ -87,8 +88,8 @@ func _plan() -> void:
 				if powers % 2 == 0:
 					_coins(s + 7.5, rng.randf_range(-3.5, 3.5))
 			"N":
-				for i in 2:
-					var one := _add("loner", s - 5.0 + 7.0 * i, rng.randf_range(-4.0, 4.0))
+				for i in 3:
+					var one := _add("loner", s - 6.0 + 5.0 * i, rng.randf_range(-4.0, 4.0))
 					one.who = guests[rng.randi_range(0, guests.size() - 1)]
 				_coins(s + 7.0, rng.randf_range(-3.5, 3.5))
 		beat += 1
