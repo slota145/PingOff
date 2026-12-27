@@ -15,6 +15,7 @@ func run() -> void:
 	_halls()
 	_saved()
 	_advice()
+	await _screen()
 
 
 func _go(works: FactoryWorks, seconds: float) -> void:
@@ -102,11 +103,8 @@ func _lines() -> void:
 	small.draw(_way(Vector2i(2, 1), Vector2i(4, 1)), _free())
 	_go(small, 9.0)
 	check(small.thing_at(Vector2i(3, 1)).kind == "arm" and small.thing_at(Vector2i(4, 1)).ready > 0, "one tile between machines: only an arm")
-	var paid: Array[int] = [2]
-	var poor := small.draw(_way(Vector2i(1, 6), Vector2i(9, 6)), func(price: int) -> bool:
-		paid[0] -= price
-		return paid[0] >= 0)
-	check(poor.size() == 2, "without coins the line ends")
+	var poor := small.draw(_way(Vector2i(4, 1), Vector2i(9, 1)), func(price: int) -> bool: return price == 0)
+	check(poor.is_empty() and small.draw(_way(Vector2i(1, 6), Vector2i(9, 6)), func(price: int) -> bool: return price == 0).size() == 9, "without coins there are no arms, but belts are free")
 
 
 func _belts() -> void:
@@ -282,3 +280,100 @@ func _advice() -> void:
 		if works.store.get(what, 0) == 0:
 			stuck += " %s(%d)" % [what, tips]
 	check(stuck == "", "the advice always leads to the thing that is wanted" + stuck)
+
+
+func _touch(at: Vector2, down: bool, finger := 0) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = finger
+	event.pressed = down
+	event.position = root.get_final_transform() * at
+	Input.parse_input_event(event)
+	await process_frame
+
+
+func _pull(points: Array[Vector2], finger := 0) -> void:
+	await _touch(points[0], true, finger)
+	for i in range(1, points.size()):
+		var event := InputEventScreenDrag.new()
+		event.index = finger
+		event.position = root.get_final_transform() * points[i]
+		event.relative = event.position - root.get_final_transform() * points[i - 1]
+		Input.parse_input_event(event)
+		await process_frame
+	await _touch(points[-1], false, finger)
+
+
+## The real scene and a finger.
+func _screen() -> void:
+	save.factory = save._known_factory(null)
+	save.coins = 300
+	save.penguins.assign(["kaniek", "chef", "blue"])
+	change_scene_to_file("res://scenes/factory.tscn")
+	await wait_frames(5)
+	var scene := current_scene
+	var works: FactoryWorks = scene.works
+	var spot := func(x: float, y: float) -> Vector2: return scene.camera.unproject_position(Vector3(x, 0.2, y))
+	(scene.hud._cards["belt"] as Button).pressed.emit()
+	await _pull([spot.call(3.5, 3.5), spot.call(4.5, 3.5), spot.call(5.5, 3.5), spot.call(6.5, 3.6)] as Array[Vector2])
+	check(works.thing_at(Vector2i(4, 3)) != null and works.missing_belt().is_empty() and save.coins == 300, "a finger draws the missing belt for nothing")
+	for i in 700:
+		works.step(STEP)
+	await wait_frames(3)
+	check(works.stars == 1 and save.factory.stars == 1 and save.coins > 300, "the first customer is happy and it is saved")
+	await wait_frames(3)
+	check(scene.hud.window_open(), "a window shows what is new")
+	scene.go_back()
+	await wait_frames(3)
+	check(not scene.hud.window_open() and current_scene == scene, "back closes only the window")
+	var before: int = save.coins
+	(scene.hud._cards["snow"] as Button).pressed.emit()
+	await _pull([spot.call(3.0, 6.0), spot.call(4.0, 6.0)] as Array[Vector2])
+	var snow := works.thing_at(Vector2i(3, 5))
+	check(snow != null and snow.kind == "snow" and save.coins == before - 15 and scene.tool == "", "a machine stands where the finger let it go")
+	await _touch(spot.call(4.0, 6.0), true)
+	await _touch(spot.call(4.0, 6.0), false)
+	check(scene.chosen == snow, "a tap chooses it")
+	await _pull([spot.call(4.0, 6.0), spot.call(5.0, 6.0), spot.call(7.0, 6.0)] as Array[Vector2])
+	check(works.thing_at(Vector2i(6, 5)) == snow and works.thing_at(Vector2i(3, 5)) == null, "and it can be moved (%s)" % snow.at)
+	(scene.hud._ring.get_node("trash") as BaseButton).pressed.emit()
+	check(works.thing_at(Vector2i(6, 5)) == null and save.coins == before, "thrown away: all coins are back")
+	var center: Vector2 = scene._goal_center
+	await _pull([Vector2(700, 400), Vector2(660, 400), Vector2(600, 400)] as Array[Vector2])
+	check(scene._goal_center.x > center.x + 0.5, "without a tool the finger moves the view")
+	var wide: float = scene._goal_wide
+	await _touch(Vector2(500, 300), true, 0)
+	await _pull([Vector2(700, 300), Vector2(800, 300), Vector2(900, 300)] as Array[Vector2], 1)
+	await _touch(Vector2(500, 300), false, 0)
+	check(scene._goal_wide < wide * 0.8, "two fingers bring it closer")
+	save.coins = 5000
+	works.stars = 20
+	scene.grow()
+	await wait_frames(3)
+	check(works.hall == 1 and save.coins == 4920, "a bigger hall")
+	for order: Dictionary in works.orders:
+		order.clear()
+	works.made_all.assign({"blower": 1, "glove": 1})
+	scene.open_range()
+	await wait_frames(3)
+	check(scene.state == "range" and scene.field.left() > 25, "ready inventions are tried out")
+	var stood: int = scene.field.left()
+	for what: String in scene.field.SHOTS:
+		scene.field.choose(what)
+		for at: Vector2 in [Vector2(640, 250), Vector2(420, 250), Vector2(880, 250), Vector2(300, 200)]:
+			scene.field._rest = 0.0
+			scene.field.shoot(scene.field.find(at))
+			for i in 30:
+				scene.field.frame(STEP)
+			await wait_frames(2)
+	check(scene.field.left() < stood, "and things fall over (%d of %d stand)" % [scene.field.left(), stood])
+	for one: Dictionary in scene.field.targets:
+		one.down = true
+	var coins: int = save.coins
+	await wait_frames(4)
+	check(save.coins >= coins + 8, "all down: a prize")
+	scene.go_back()
+	await wait_frames(3)
+	check(scene.state == "build" and current_scene == scene, "back to the factory")
+	scene.go_back()
+	await wait_frames(20)
+	check(current_scene != scene and save.factory.hall == 1, "and home, everything is saved")

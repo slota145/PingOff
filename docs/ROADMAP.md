@@ -101,8 +101,8 @@ Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, k
 
 - [ ] **Nowe gry (pomysły szefa i autora, na przyszłość).** Kolejność zatwierdzona przez autora:
   piracki galeon, fabryka. Kursywą propozycje, jeszcze bez decyzji autora:
-  - **Fabryka wynalazków** (autor i młody, **następna**): jedna duża fabryka, taśmociągi, ramiona, zamówienia i poligon. Opis: `docs/GDD.md`,
-    prompty: `docs/PROMPTY.md`, część 28. *Etapami: 1) hala, taśmy, ramiona, maszyny, zamówienia i poligon z pierwszymi wynalazkami; 2) większa hala, reszta wynalazków*
+  - **Fabryka wynalazków** (autor i młody, gotowa w 0.24.0): jedna duża fabryka, taśmociągi, ramiona, zamówienia i poligon. Opis: `docs/GDD.md`,
+    prompty: `docs/PROMPTY.md`, część 28. *Od razu cztery hale i wszystkie osiem wynalazków. Później: wynalazki w bitwach i na galeonie*
   - **Piracki galeon** (autor, zamiast motorówki): gracz prowadzi statek z wybraną wcześniej załogą z naszych pingwinów, a woda ładnie faluje.
     Otwarta przygoda (pomysł autora): mapa ze znacznikami skarbów i zadaniami pobocznymi, pływanie bez końca, puszczenie steru i zwiedzanie statku,
     wychodzenie na ląd, inne okręty do bitew: za wygraną złoto, a po przegranej podanie dłoni z gratulacjami.

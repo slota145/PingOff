@@ -272,6 +272,7 @@ func _fly(what: String, aim: Vector3) -> void:
 			if hand:
 				var copy := hand.duplicate() as Node3D
 				copy.transform = Transform3D(hand.basis, Vector3.ZERO)
+				copy.show()  # the one on the invention is hidden just now
 				node.add_child(copy)
 			node.scale = Vector3.ONE * 1.5
 			pull = 0.0
@@ -289,6 +290,7 @@ func _fly(what: String, aim: Vector3) -> void:
 			if rocket:
 				var copy := rocket.duplicate() as Node3D
 				copy.transform = Transform3D(rocket.basis, Vector3.ZERO)
+				copy.show()  # the one on the invention is hidden just now
 				node.add_child(copy)
 			node.scale = Vector3.ONE * 1.5
 			pull = 7.0

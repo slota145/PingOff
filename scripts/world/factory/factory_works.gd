@@ -577,7 +577,7 @@ func _new_order() -> Dictionary:
 		else:
 			what = all[random.randi() % all.size()]
 			need = random.randi_range(3, 5 + mini(stars / 6, 4)) if not FactoryBook.INVENTIONS.has(what) else 2
-	return {"what": what, "need": need, "have": 0, "coins": mini(FactoryBook.TIP + need * FactoryBook.WORTH[what], FactoryBook.MOST), "who": guests[random.randi() % guests.size()]}
+	return {"what": what, "need": need, "have": 0, "coins": FactoryBook.GIFT if stars < FactoryBook.FIRST.size() else mini(FactoryBook.TIP + need * FactoryBook.WORTH[what], FactoryBook.MOST), "who": guests[random.randi() % guests.size()]}
 
 
 func _deliver(what: String) -> void:

@@ -116,6 +116,10 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   zrzuty `tools/sea/shots.gd -- <folder> galleon "land treasure help plays" 4 "palm_a"`.
 - Galeon pod pokładem: zasady `scripts/world/sea/sea_rooms.gd` (`ROOMS`: pokoje statku, `HATCH`: gdzie jest klapa), obraz i zabawy `sea_below.gd`,
   modele `tools/blender/sea_rooms.py`, zrzuty `tools/sea/shots.gd -- <folder> galleon "below do" 4` (bez `do` same pokoje).
+- Fabryka wynalazków: `scenes/factory.tscn`, `scripts/world/factory.gd` (palce, kamera, wskazówki), `scripts/world/factory/` (zasady bez grafiki: `factory_works.gd`, rzecz `factory_thing.gd`;
+  maszyny, przepisy, ceny, gwiazdki i hale: `factory_book.gd`; obraz hali `factory_view.gd`: taśmy, towary i ramiona jako MultiMesh; klienci i robotnicy `factory_yard.gd`; poligon `factory_range.gd`),
+  `scripts/ui/factory_*.gd`, `Save.factory`, ikonki `tools/ui/make_ui.py factory`. Modele `tools/blender/factory_*.py` (towary to `good_<id>`, maszyny `<id>`, wynalazki `<id>` i `mini_<id>`), obrazki na karty
+  `tools/factory/pictures.gd`, podgląd `tools/factory/sheet.gd`, zrzuty `tools/factory/shots.gd -- <folder> "start built busy big range windows"`, materiały `tools/factory/keys.gd`.
 - Zimny start: silnik potrafi stanąć na zawsze, gdy nowy rodzaj materiału pojawia się zaraz po wczytaniu modeli. `ShaderWarm.run()` (`scripts/core/shader_warm.gd`)
   szykuje shadery przed modelami; nowy rodzaj materiału w piłce dopisz w `KINDS` (`tools/football/keys.gd` je wypisze).
 - Płynność: `scripts/core/smooth.gd` (`Game.smooth`) sam zmniejsza ostrość 3D, gdy telefon nie nadąża. Licznik klatek: hasło „klatki” w tym samym polu co tajne hasło autora.

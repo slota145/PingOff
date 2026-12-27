@@ -1,5 +1,14 @@
 # Co nowego
 
+## 0.24.0 – Fabryka wynalazków!
+
+- **Masz własną fabrykę!** Znajdziesz ją w minigrach. Narysuj palcem taśmę, a towary same pojadą!
+- **Ramiona, maszyny i roboty:** z rybek zrób puszki, ze śniegu śnieżki, a potem prawdziwe wynalazki!
+- **Klienci** przyjeżdżają saniami, ciężarówką i łódką. Spełnij zamówienie, a dostaniesz monety i gwiazdkę!
+- **Osiem wynalazków:** śnieżkomat, rybomiot, tortownica, bąbelkownica, rękawica, łaskotnica, konfetti-trąba i tęczowa rakieta!
+- **Testuj je na polu!** Celuj w bałwanki, puszki, balony i wielki tort.
+- **Cztery hale**, każda większa! Nie wiesz, co dalej? Stuknij w żarówkę.
+
 ## 0.23.0 – Pod pokładem!
 
 - **Wejdź do środka statku!** Znajdź klapę na pokładzie i zejdź po drabinie.

@@ -276,9 +276,10 @@ func fill_row(stars: int) -> void:
 			continue
 		_cards[kind] = card
 		_on_card(card, machine(kind), 78, Vector2(14, 6))
-		var tag := Ice.price(FactoryBook.KINDS[kind].price, true, 22)
-		tag.position = Vector2(20, 80)
-		card.add_child(tag)
+		if int(FactoryBook.KINDS[kind].price) > 0:
+			var tag := Ice.price(FactoryBook.KINDS[kind].price, true, 22)
+			tag.position = Vector2(20, 80)
+			card.add_child(tag)
 		card.pressed.connect(func() -> void: choose_tool("" if tool == kind else kind))
 	_paint_row()
 
@@ -394,7 +395,7 @@ func close_window() -> bool:
 func _open(title: String) -> VBoxContainer:
 	if window_open():
 		_window.queue_free()
-	_window = Screen.new()
+	_window = FactoryWindow.new()
 	_root.add_child(_window)
 	return _window.make_window(title)
 

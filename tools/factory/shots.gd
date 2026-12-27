@@ -54,6 +54,20 @@ func _go() -> void:
 		save.factory = save._known_factory({"stars": 40, "hall": 3, "things": [], "made": {"blower": 2}, "seen": true})
 		await _open()
 		await _shot("20_big", 60)
+	if "busy" in what:
+		var things := _line()
+		things.append_array([["fish", 12, 0, 0, ""], ["arm", 12, 2, 1, ""], ["bridge", 12, 4, 0, ""]].slice(0, 2))
+		things = things.filter(func(one: Array) -> bool: return not (one[0] == "belt" and one[1] == 8 and one[2] == 0))
+		things.append(["fork", 8, 0, 0, ""])
+		for y in range(1, 4):
+			things.append(["belt", 8, y, 1, ""])
+		save.factory = save._known_factory({"stars": 14, "hall": 1, "things": things, "made": {"blower": 2}, "seen": true, "orders": [{"what": "blower", "need": 3, "have": 1, "coins": 16, "who": "king"},
+			{"what": "can", "need": 5, "have": 2, "coins": 14, "who": "chef"}, {"what": "snowball", "need": 6, "have": 4, "coins": 16, "who": "viking"}]})
+		await _open()
+		await _shot("25_busy", 160)
+		_game._goal_wide = 15.0
+		_game._goal_center = Vector2(17, 5)
+		await _shot("26_guests", 10)
 	if "range" in what:
 		var book: GDScript = load("res://scripts/world/factory/factory_book.gd")
 		var made := {}
@@ -64,7 +78,7 @@ func _go() -> void:
 		_game.open_range()
 		await _shot("30_range", 60)
 		var i := 31
-		for id: String in book.INVENTIONS:
+		for id: String in ["glove", "trumpet", "rainbow", "tickler"] if "late" in what else book.INVENTIONS.keys():
 			_game._choose_invention(id)
 			for k in 24:
 				await process_frame

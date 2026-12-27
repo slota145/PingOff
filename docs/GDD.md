@@ -322,20 +322,22 @@ i wychodzić na ląd (ląd w etapie 2). Wygląd: `docs/references/sea_*.jpg`. Re
 - **Ładownia:** góra złota rośnie z każdym skarbem, a w jednej z trzech beczek chowa się pisklę.
 - Każda zabawa daje 5 monet raz na rejs. Pod pokład nie da się zejść w czasie bitwy.
 
-### Fabryka wynalazków (plan)
+### Fabryka wynalazków
 
 **Ustalone z autorem:** pingwiny budują śmieszne wyrzutnie zamiast prawdziwej broni (pomysł młodego po pingwiniemu). Jedna fabryka na stałe,
 bez krótkich plansz-zagadek: można w niej siedzieć, ile się chce, budować wszystko w jednym miejscu i odbierać zamówienia.
 Muszą być taśmociągi i ramiona przenoszące towary. Zasady odchudzone do minimum. Gotowe wynalazki testuje się na poligonie.
-Reszta to propozycje:
+Reszta to propozycje, tak jak są w grze od 0.24.0:
 
-- Podłoga z dużych pól. Taśmę rysuje się palcem, ramię stawia się między taśmą a maszyną i samo bierze to, co potrzebne.
-- Bez prądu, paliwa, psucia i wrogów. Zburzenie czegoś oddaje wszystkie monety, więc nie da się nic zepsuć.
-- Najwyżej trzy kroki do gotowej rzeczy: surowiec → część → wynalazek (śnieg → śnieżka; śnieżka + rura + sprężyna → śnieżkomat).
-- Zamówienia: trzech klientów z obrazkiem w dymku, bez limitu czasu. Za wykonanie monety i gwiazdki, a gwiazdki odblokowują maszyny, wynalazki i większą halę.
-- Na start stoi mała działająca linia (rybki do puszek), a duszek pokazuje, gdzie postawić następną rzecz.
-- Fabryka pracuje, gdy gracz strzela na poligonie. Po powrocie do gry czeka trochę gotowych rzeczy w skrzyni, z limitem.
-- Wynalazki: śnieżkomat, rybomiot, bąbelkownica, tortownica, łaskotnica, konfetti-trąba, rękawica na sprężynie, tęczowa rakieta.
+- Jedna zasada: **taśma zawozi, ramię wyciąga**. Pociągnięcie palcem od maszyny do maszyny samo stawia ramię i taśmę, w poprzek innej taśmy robi się mostek.
+- Bez prądu, paliwa, psucia i wrogów. Taśmy są za darmo, a zburzenie czegoś oddaje wszystkie monety, więc nie da się nic zepsuć.
+- Surowiec → część → wynalazek (śnieg → śnieżka; śnieżka + rura + sprężyna → śnieżkomat). Wszystkie przepisy: `factory_book.gd`.
+- Do trzech klientów naraz (ciężarówka, sanie, łódka), bez limitu czasu. Za zamówienie monety i gwiazdka; gwiazdki odblokowują maszyny, wynalazki i hale.
+  Pierwszych pięć zamówień jest zawsze takich samych i dobrze płatnych. Później zamówienie daje najwyżej 16 monet, bo fabryka pracuje sama,
+  a inne gry mają się dalej opłacać.
+- Na start stoi linia rybki → puszki z brakującym kawałkiem taśmy. Skrzydełko pokazuje następny krok (na początku samo, później po stuknięciu w żarówkę).
+- Fabryka pracuje, gdy gracz strzela na poligonie. Po powrocie do gry część towarów czeka w składzie, z limitem.
+- Kamera patrzy prawie na wprost, a nie z rogu jak na obrazku: kratki są wtedy proste i łatwiej trafić palcem.
 
 ## Wygląd
 
