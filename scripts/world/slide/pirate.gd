@@ -17,7 +17,7 @@ func _init() -> void:
 	closer = 3.0
 	moods = [
 		[Color(0.10, 0.52, 0.88), Color(0.70, 0.94, 0.95), Color(1.00, 0.93, 0.78), 0.84, Color(0.66, 0.80, 0.96)],
-		[Color(0.30, 0.38, 0.78), Color(1.00, 0.80, 0.62), Color(1.00, 0.78, 0.55), 0.84, Color(0.72, 0.70, 0.92)],
+		[Color(0.30, 0.38, 0.78), Color(1.00, 0.80, 0.62), Color(1.00, 0.86, 0.70), 0.80, Color(0.68, 0.76, 1.00)],
 	]
 	sea = [Color(0.04, 0.62, 0.70), Color(0.26, 0.88, 0.84), Color(0.92, 1.0, 0.98)]
 
@@ -58,7 +58,7 @@ func _scene(track: SlideTrack, what: String, s: float, side: float) -> void:
 			by(track, "Lookout", s + 3.0, side, 5.6, 0.9, r.randf_range(-0.3, 0.3))
 		"boat":
 			_boat += 1
-			by(track, "BoatBlue" if _boat % 2 else "BoatOrange", s + 2.0, side, 5.2, 1.55, r.randf_range(0.7, 1.3) if side > 0.0 else r.randf_range(-2.4, -1.8))
+			by(track, "BoatBlue" if _boat % 2 else "BoatOrange", s + 2.0, side, 6.0, 1.55, r.randf_range(0.7, 1.3) if side > 0.0 else r.randf_range(-2.4, -1.8))
 			if near:
 				by(track, "Barrels", s + 6.0, side, 2.2, 0.85, 0.3)
 		"rock":
@@ -98,14 +98,17 @@ func _palms(track: SlideTrack, s: float, side: float, out: float) -> void:
 ## Up out of the barrel, a look round, and down again.
 static func _peep(who: MeshInstance3D, low: float) -> void:
 	who.position.y = low + 0.05
+	who.scale = Vector3.ONE * 0.6  # so that the arms fit into the barrel
 	var turn := who.rotation.y
 	var tween := who.create_tween().set_loops()
 	tween.tween_property(who, "position:y", low + 1.45, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(who, "scale", Vector3.ONE, 0.3)
 	tween.tween_property(who, "rotation:y", turn + 0.5, 0.35)
 	tween.tween_property(who, "rotation:y", turn - 0.5, 0.5)
 	tween.tween_property(who, "rotation:y", turn, 0.3)
 	tween.tween_property(who, "position:y", low + 0.05, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	tween.tween_interval(0.3)
+	tween.parallel().tween_property(who, "scale", Vector3.ONE * 0.6, 0.3)
+	tween.tween_interval(0.5)
 
 
 # --- the sea ---
@@ -119,23 +122,12 @@ func _lagoon(track: SlideTrack, from: float, to: float) -> void:
 		put("Isle", afloat(track, s + 9.0, -side, r.randf_range(8.0, 24.0), r.randf_range(0.9, 1.4), r.randf_range(-0.5, 0.7)))
 		s += r.randf_range(26.0, 38.0)
 	# a great ship every hundred metres, now on the left, now on the right; between them a whale jumps
-	for place: float in _every(track, from, to, 96.0, 38.0):
+	for place in every(track, from, to, 96.0, 38.0):
 		var side := 1.0 if int(place / 96.0) % 2 else -1.0
 		_sail(track, place, side)
-	for place: float in _every(track, from, to, 96.0, 84.0):
+	for place in every(track, from, to, 96.0, 84.0):
 		var side := 1.0 if int(place / 96.0) % 2 else -1.0
 		_whale(track, place, side)
-
-
-## The places first, first + gap, ... of this climate that are in this piece.
-static func _every(track: SlideTrack, from: float, to: float, gap: float, first: float) -> Array[float]:
-	var all: Array[float] = []
-	var place := track.border(from) - SlideTrack.LEVEL + first
-	while place < to:
-		if place >= from:
-			all.append(place)
-		place += gap
-	return all
 
 
 func _sail(track: SlideTrack, s: float, side: float) -> void:

@@ -6,26 +6,31 @@ extends SlideTheme
 ## Things of the horizon: no fog, the haze is painted on them.
 const FAR: Array[String] = ["FarIsle", "FarShip", "FarSweets", "Cloud"]
 
-## Things in the sea throw no shadow: nobody sees it, and it costs as much as the thing itself.
-const SHY: Array[String] = ["Iceberg", "Isle", "Sprinkles", "Crumbs", "Puddle"]
+## These throw no shadow: far in the sea or low, nobody misses it, and it costs as much as the thing itself.
+const SHY: Array[String] = ["Iceberg", "Isle", "Cake", "IceCream", "Sprinkles", "Crumbs", "Puddle", "Gumdrops", "Marshmallows", "Flagline", "Crate"]
 
+## How dull the painted things are: sugar shines.
+var rough := 0.82
+## The material of the horizon.
+var _haze: StandardMaterial3D
 var _lot: Dictionary[String, Array] = {}
 
 
 func dress_up() -> void:
-	var clear: StandardMaterial3D = null
 	for thing: String in _models:
 		var model := _models[thing]
 		for i in model.get_surface_count():
 			var look := model.surface_get_material(i) as StandardMaterial3D
 			look.vertex_color_use_as_albedo = true
+			if look.resource_name == "paint":
+				look.roughness = rough
 			if look.resource_name == "paint_glow":
 				look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 				if thing in FAR:
-					if clear == null:
-						clear = look.duplicate()
-						clear.disable_fog = true
-					model.surface_set_material(i, clear)
+					if _haze == null:
+						_haze = look.duplicate()
+						_haze.disable_fog = true
+					model.surface_set_material(i, _haze)
 
 
 # --- along the track ---
@@ -67,6 +72,17 @@ func calm(track: SlideTrack, s: float, side: float, room := 8.0) -> bool:
 	return true
 
 
+## The places first, first + gap, ... of this climate that are in this piece.
+static func every(track: SlideTrack, from: float, to: float, gap: float, first: float) -> Array[float]:
+	var all: Array[float] = []
+	var place := track.border(from) - SlideTrack.LEVEL + first
+	while place < to:
+		if place >= from:
+			all.append(place)
+		place += gap
+	return all
+
+
 ## A single thing that moves: give its tween to move.
 func alive(track: SlideTrack, thing: String, at: Transform3D, to: float) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
@@ -100,5 +116,10 @@ func horizon(to: Node3D, thing: String, places: Array[Array]) -> void:
 ## The first child of around() is the horizon: it comes up from the sea; the second the clouds: they come down.
 func breathe(node: Node3D, part: float, time: float) -> void:
 	var soft := smoothstep(0.0, 1.0, part)
+	# painted for the light of the first round: in another light (or coming from the night) it takes the colour of the air
+	var air := (node.get_parent() as SlideClimate).world.fog_light_color
+	var usual: Color = moods[0][1]
+	if _haze:
+		_haze.albedo_color = Color(minf(air.r / usual.r, 1.2), minf(air.g / usual.g, 1.2), minf(air.b / usual.b, 1.2))
 	(node.get_child(0) as Node3D).position.y = -34.0 * (1.0 - soft)
 	(node.get_child(1) as Node3D).position = Vector3(6.0 * sin(time * 0.03), 90.0 * (1.0 - soft), 0)

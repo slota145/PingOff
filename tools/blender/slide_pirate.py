@@ -6,6 +6,7 @@ import random
 import sys
 
 import numpy as np
+from mathutils import Matrix
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import arena_2  # noqa: E402
@@ -147,7 +148,7 @@ def boats():
     slide_paint.lighter(arena_2)
     arena_2.SHIP.update({"at": (0.0, 0.0), "turn": 0.0})
     for name, team in (("BoatBlue", "blue"), ("BoatOrange", "orange")):
-        made(name, arena_2.ship(team) + [place(o, (1.5, -1.75, 0), (0, 0, 0.3)) for o in anchor_parts()])
+        made(name, arena_2.ship(team) + [place(o, (2.5, -1.35, 0), (0, 0, 0.3)) for o in anchor_parts()])
 
 
 # --- trees and rocks ---
@@ -259,7 +260,7 @@ def chest_parts(coins=8):
 
 
 def barrel_parts(at, r=0.5, h=1.1, turn=(0, 0, 0), snowy=True):
-    x = turned([(r * 0.78, 0.0), (r * 0.98, h * 0.33), (r * 0.98, h * 0.67), (r * 0.80, h), (r * 0.70, h), (r * 0.68, h - 0.08)], (0, 0, 0), WOOD, around=10)
+    x = turned([(r * 0.78, 0.0), (r * 0.98, h * 0.33), (r * 0.98, h * 0.67), (r * 0.80, h), (r * 0.70, h), (r * 0.68, h - 0.08)], (0, 0, 0), WOOD, around=9)
     dye(x, lambda p, n, c: mix(SNOW, SHADE, 0.1) if snowy and p.z > h - 0.12 and math.hypot(p.x, p.y) < r * 0.74 else mix(mix(c, WOOD_DARK, 0.45 * (1 - p.z / h)), WOOD_LIGHT, 0.5 * (math.sin(6 * math.atan2(p.y, p.x)) > 0.2)))
     parts = [x] + [turned([(r * k, h * t - 0.045), (r * k + 0.03, h * t), (r * k, h * t + 0.045)], (0, 0, 0), STEEL, around=10, sharp=180) for t, k in ((0.20, 0.93), (0.80, 0.93))]
     return [place(dye(o), at, turn) for o in parts]
@@ -306,8 +307,9 @@ def anchor_parts():
         parts.append(place(slab([(-0.20, -0.12), (0.20, -0.12), (0, 0.26)], -0.05, 0.05, c, "shine"), (s * 0.70, 0, 0.78), (0, -s * 0.25, 0)))
     for o in parts:
         dye(o, lambda p, n, q: mix(mix(q, "#22304a", 0.35 * max(0.0, -n.z)), "#ffffff", 0.35 * max(0.0, n.z)))
+        o.data.transform(Matrix.Scale(0.62, 4))
         place(o, turn=(-0.25, 0.15, 0))
-    return [dye(o) for o in parts] + [snow((0.8, 0.5, 0.25), (0, 0.05, 0), 8, 4)]
+    return [dye(o) for o in parts] + [snow((0.5, 0.35, 0.16), (0, 0.05, 0), 7, 3)]
 
 
 def pier():
@@ -485,9 +487,9 @@ def arch():
 
 
 def posts():
-    parts = [grain(turned([(0.14, -0.4), (0.13, 0.86), (0.11, 0.90)], (0, 0, 0), WOOD, around=8)), snow((0.18, 0.18, 0.10), (0, 0, 0.92), 8, 5), hoop((0, 0, 0.58), 0.135, 0.05, ROPE, 8), hoop((0, 0, 0.67), 0.135, 0.05, "#b98f57", 8)]
+    parts = [grain(turned([(0.14, -0.2), (0.13, 0.90)], (0, 0, 0), WOOD, around=7)), snow((0.19, 0.19, 0.11), (0, 0, 0.90), 7, 4), hoop((0, 0, 0.63), 0.13, 0.08, ROPE, 7)]
     made("Post", parts)
-    o = rope([(0, t, 0.63 - 0.96 * t * (1 - t)) for t in np.linspace(0, 1, 7)], 0.042, ROPE, around=5, steps=1)
+    o = rope([(0, t, 0.63 - 0.96 * t * (1 - t)) for t in np.linspace(0, 1, 7)], 0.042, ROPE, around=4, steps=1)
     made("Rope", [dye(o)])
 
 
