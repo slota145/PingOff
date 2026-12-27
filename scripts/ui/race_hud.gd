@@ -31,6 +31,10 @@ var _white: ColorRect
 var _coins := 0
 var _finger := -1
 var _shown := 0
+## The hand shows the button until the player has used it once.
+var _teach := not bool(Save.race.seen)
+var _waits := 0.0
+var _pointed := false
 var _time := 0.0
 
 
@@ -84,7 +88,7 @@ func _make_choice() -> void:
 		arrow.name = "Next" if step > 0 else "Before"
 		arrow.flip_h = step > 0
 		arrow.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-		arrow.position += Vector2(step * 290, -60) - arrow.size / 2.0
+		arrow.position += Vector2(step * 250, 96) - arrow.size / 2.0
 		arrow.pressed.connect(other_pressed.emit.bind(step))
 		_choose.add_child(arrow)
 		_arrows.append(arrow)
@@ -219,6 +223,7 @@ func hold_bank() -> void:
 func show_race(race: RaceRound) -> void:
 	_way.show_race(race)
 	_button.show_power(race.me)
+	_waits = race.me.held if race.me.power != "" else 0.0
 	if race.me.place != _shown:
 		_shown = race.me.place
 		_place.text = "%d." % _shown
@@ -264,7 +269,14 @@ func hint(on: bool) -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	if _hint.visible:
+	var press := _teach and _waits > 0.7 and _run.visible
+	if press:
+		_hint.show()
+		_hint.position = _button.get_global_transform_with_canvas().origin + _button.size * 0.5 + Vector2(-20, 0) + Vector2(0, 26) * absf(sin(_time * 4.5))
+	elif _hint.visible and _pointed:
+		_hint.hide()
+	_pointed = press
+	if _hint.visible and not press:
 		var view := _root.size
 		_hint.position = Vector2(view.x * (0.5 + 0.18 * sin(_time * 2.6)), view.y * 0.72) - _hint.size / 2.0
 
@@ -282,6 +294,7 @@ func _input(event: InputEvent) -> void:
 		var at := _button.get_global_transform_with_canvas().affine_inverse() * touch.position
 		if at.distance_to(_button.size / 2.0) < RaceButton.SIZE * 0.68:
 			_button.press()
+			_teach = _teach and _waits <= 0.0
 			power_pressed.emit()
 		elif _finger < 0:
 			_finger = touch.index

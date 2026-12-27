@@ -50,6 +50,10 @@ func _run() -> void:
 		await _battle(out, game, args[2].trim_prefix("battle").trim_prefix("_"))
 		quit()
 		return
+	if args[2].begins_with("race"):
+		await _race(out, game, args[2].trim_prefix("race").trim_prefix("_"))
+		quit()
+		return
 	if args[2].begins_with("slide"):
 		await _slide(out, game, args[2].trim_prefix("slide").trim_prefix("_"))
 		quit()
@@ -334,6 +338,66 @@ func _eggs(out: String, game: Node, part: String) -> void:
 			await _shot(out, "%s_%d" % [part, number], 0)
 			RenderingServer.render_loop_enabled = false
 	await _shot(out, part + "_card", 40)
+
+
+## The belly race, played by the computer; "race_cave" shows this track.
+func _race(out: String, game: Node, id: String) -> void:
+	seed(9)
+	var save: Node = root.get_node("Save")
+	save.path = "user://screenshot_save_race_%s.json" % id
+	save.coins = 180
+	save.penguins.append_array(["blue", "king", "chick"])
+	save.race.tracks.append_array(["pirate", "candy"] if id != "" else [])
+	save.race.best = {"mountain": 1, "cave": 2}
+	change_scene_to_file(game.RACE)
+	await process_frame
+	await process_frame
+	var race := current_scene
+	if id == "":
+		race.choose_track("pirate")
+		await _shot(out, "12_race_closed", 30)
+		id = "mountain"
+	race.choose_track(id)
+	await _shot(out, "12_race_%s_choose" % id, 30)
+	race._lay_track(9)
+	race.start()
+	await _shot(out, "12_race_%s_lamps" % id, 58)
+	RenderingServer.render_loop_enabled = false  # needs --fixed-fps
+	var island: float = race.track.islands[0]
+	var wanted: Array = [["start", 34.0], ["gifts", 60.0], ["crowd", 150.0], ["island", island - 9.0], ["inside", island + 24.0], ["middle", 520.0]]
+	var powers: Array = ["rocket", "bubble", "slime", "ball", "wings", "magnet"]
+	while race.state != "card":
+		if race.state == "run":
+			RaceBrain.think(race.race, race.me, 1.0 / 30.0)
+			var next := float(wanted[0][1]) if not wanted.is_empty() else RaceTrack.FINISH - 5.0
+			if next - race.me.s > 30.0:  # everybody jumps ahead: no need to wait
+				for who in race.race.racers:
+					who.s += next - race.me.s - (25.0 if who != race.me else 0.0)
+				race.me.s = next - 25.0
+		await process_frame
+		if not wanted.is_empty() and race.me.s > float(wanted[0][1]):
+			race.me.power = powers.pop_front()
+			if race.me.power != "magnet":
+				race.race.use(race.me)
+			for k in 8:
+				await process_frame
+			await _race_shot(out, "12_race_%s_%s" % [id, wanted[0][0]], 0)
+			wanted.pop_front()
+		if race.state == "finish" and race.hud._run.visible and race._age > 0.8 and race._age < 0.84:
+			await _race_shot(out, "12_race_%s_finish" % id, 0)
+	await _race_shot(out, "12_race_%s_podium" % id, 75)
+
+
+func _race_shot(out: String, shot: String, frames: int) -> void:
+	for i in frames:
+		await process_frame
+	RenderingServer.render_loop_enabled = true
+	for i in 4:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(out.path_join(shot + ".png"))
+	RenderingServer.render_loop_enabled = false
+	print("saved %s" % shot)
 
 
 ## The belly slide steered by the computer; "slide_king" puts another penguin on the ice.
