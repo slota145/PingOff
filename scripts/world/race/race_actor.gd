@@ -23,6 +23,8 @@ var _spin := 0.0
 var _time := 0.0
 ## Standing on the start or on the podium: not on the belly.
 var stand := false
+## Before the start they look at the player.
+var shy := false
 
 
 func set_up(racer: Racer, way: RaceTrack) -> void:
@@ -114,6 +116,8 @@ func pose(delta: float) -> void:
 		create_tween().tween_method(func(t: float) -> void: _roll = t * TAU * side, 0.0, 1.0, 0.8).set_trans(Tween.TRANS_SINE)
 	_spin = _spin + delta * 15.0 if who.slip > 0.0 else lerpf(_spin, roundf(_spin / TAU) * TAU, 1.0 - exp(-14.0 * delta))
 	var facing := PI - track.heading(who.s) - (clampf(who.swerve * 0.05, -0.5, 0.5) if sliding else 0.0)
+	if shy:
+		facing += PI
 	_yaw = lerp_angle(_yaw, facing, 1.0 - exp(-9.0 * delta)) if delta > 0.0 else facing
 	var tilt := atan(track.slope(who.s))
 	if who.flying:

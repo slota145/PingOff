@@ -149,6 +149,7 @@ func _grid(race_seed: int) -> void:
 	for racer in race.racers:
 		var actor := RaceActor.new()
 		actor.stand = true
+		actor.shy = true
 		add_child(actor)
 		actor.set_up(racer, track)
 		actors.append(actor)
@@ -205,6 +206,8 @@ func start() -> void:
 	_age = 0.0
 	_banked = false
 	hud.set_running(actors)
+	for actor in actors:
+		actor.shy = false
 	actors[0].penguin.quack()
 
 
@@ -301,7 +304,7 @@ func _camera_goal() -> Array[Vector3]:
 		"choose":
 			var at := track.place(me.s, me.u)
 			var ahead := track.place(me.s + 1.0, me.u) - at
-			return [at + ahead * 3.6 + Vector3(0.0, 1.5, 0), at + Vector3(0, 0.35, 0)]
+			return [at - ahead * 3.6 + Vector3(0.0, 1.5, 0), at + Vector3(0, 0.35, 0)]
 		"ready":
 			return [track.place(me.s - 7.4, me.u * 0.4, 2.7), track.place(me.s + 7.0, me.u * 0.2, 2.6)]
 		"card":
