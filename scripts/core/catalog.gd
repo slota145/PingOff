@@ -348,6 +348,7 @@ const GAMES: Dictionary[String, Dictionary] = {
 	"football": {"scene": "res://scenes/football.tscn", "mark": "football_cup", "unit": "", "frozen": false},
 	"kart": {"scene": "res://scenes/kart.tscn", "mark": "kart_cup", "unit": "", "frozen": false},
 	"sea": {"scene": "res://scenes/sea.tscn", "mark": "sea_chest", "unit": "", "frozen": false},
+	"factory": {"scene": "res://scenes/factory.tscn", "mark": "factory_order", "unit": "", "frozen": false},
 	"hockey": {"scene": "", "mark": "", "unit": "", "frozen": true},
 	"fishing": {"scene": "", "mark": "", "unit": "", "frozen": true},
 }

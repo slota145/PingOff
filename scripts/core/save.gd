@@ -54,6 +54,8 @@ var football: Dictionary = _known_football(null)
 var kart: Dictionary = _known_kart(null)
 ## The open sea: own ships, the one sailed, its crew, and where everything is (SeaVoyage.memory()).
 var sea: Dictionary = _known_sea(null)
+## The factory of inventions: {hall, stars, things: [[kind, x, y, way, gives]], orders, store, made, rate: deliveries per minute, left: when the player left, seen}.
+var factory: Dictionary = _known_factory(null)
 ## Today: {day, tasks: [{kind, goal, done, taken}], bonus (taken), treasure (dug out)}.
 var daily: Dictionary = {}
 ## The ice house: rooms, furniture ({room, x, z, turn}; room "" = in the box), patterns ("wall_ice"), what each room looks like ({wall, floor}).
@@ -306,7 +308,7 @@ func save_game() -> void:
 	if file == null:
 		push_warning("Cannot write the save")
 		return
-	file.store_string(JSON.stringify({"version": VERSION, "battle": battle, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "coins": coins, "love": love,
+	file.store_string(JSON.stringify({"version": VERSION, "battle": battle, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "coins": coins, "love": love,
 		"penguins": penguins, "out": out, "again": again, "things": things, "away_things": away_things, "dress": dress, "plain": plain, "eggs": eggs, "dry": dry, "records": records, "bay": bay, "toys": toys, "powers": powers, "finds": finds, "daily": daily, "ride": ride, "sorry": sorry, "seen": seen,
 		"house": {"rooms": rooms, "furniture": furniture, "patterns": patterns, "looks": looks, "now": room_now}}))
 	file.close()
@@ -392,6 +394,7 @@ func load_game() -> void:
 	football = _known_football(data.get("football"))
 	kart = _known_kart(data.get("kart"))
 	sea = _known_sea(data.get("sea"))
+	factory = _known_factory(data.get("factory"))
 	coins_changed.emit(coins)
 
 
@@ -488,6 +491,34 @@ static func _known_kart(saved: Variant) -> Dictionary:
 		for id: Variant in best:
 			if id is String and Catalog.KART_TRACKS.has(id) and int(_number(best[id])) in range(1, 6):
 				out_.best[id] = int(_number(best[id]))
+	return out_
+
+
+# --- the factory of inventions ---
+
+static func _known_factory(saved: Variant) -> Dictionary:
+	var data: Dictionary = saved if saved is Dictionary else {}
+	var out_ := {"hall": clampi(int(_number(data.get("hall"))), 0, FactoryBook.HALLS.size() - 1), "stars": maxi(0, int(_number(data.get("stars")))), "things": [], "orders": [],
+		"store": {}, "made": {}, "rate": {}, "left": _number(data.get("left")), "seen": data.get("seen") is bool and data.seen}
+	var some: Variant = data.get("things")
+	if some is Array:
+		for one: Variant in some:
+			if one is Array and (one as Array).size() == 5 and one[0] is String and FactoryBook.KINDS.has(one[0]) and one[0] != "plate" and one[4] is String and (one[4] == "" or FactoryBook.INVENTIONS.has(one[4])):
+				out_.things.append([one[0], int(_number(one[1])), int(_number(one[2])), posmod(int(_number(one[3])), 4), one[4]])
+	var orders: Variant = data.get("orders")
+	if orders is Array:
+		for one: Variant in (orders as Array).slice(0, FactoryBook.PLACES):
+			var good: bool = one is Dictionary and one.get("what") is String and FactoryBook.WORTH.has(one.what) and one.get("who") is String and Catalog.RARITY.has(one.who)
+			out_.orders.append({"what": one.what, "need": clampi(int(_number(one.get("need"))), 1, 20), "have": clampi(int(_number(one.get("have"))), 0, 19), "coins": clampi(int(_number(one.get("coins"))), 0, 200),
+				"who": one.who} if good else {})
+			if good and int(out_.orders[-1].have) >= int(out_.orders[-1].need):
+				out_.orders[-1] = {}
+	for list: String in ["store", "made", "rate"]:
+		var numbers: Variant = data.get(list)
+		if numbers is Dictionary:
+			for what: Variant in numbers:
+				if what is String and FactoryBook.WORTH.has(what) and _number(numbers[what]) > 0.0:
+					out_[list][what] = _number(numbers[what]) if list == "rate" else int(_number(numbers[what]))
 	return out_
 
 
@@ -954,6 +985,8 @@ func game_score(id: String) -> int:
 		return int(kart.wins)
 	if id == "sea":
 		return int(sea.voyage.get("found", 0))
+	if id == "factory":
+		return int(factory.stars)
 	return int(records.get(id, 0))
 
 

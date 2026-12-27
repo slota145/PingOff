@@ -611,6 +611,28 @@ def kart():
     cv2.imwrite(os.path.join(OUT, "game_kart.jpg"), (frame * (1 - a) + picture * a).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 93])
 
 
+def factory():
+    """The factory of inventions: medals from factory_icons.jpg, the card of the game. (Pictures of machines and goods: tools/factory/pictures.gd.)"""
+    size, r = 192, 229
+    ys, xs = np.mgrid[0:size, 0:size] - (size - 1) / 2
+    alpha = np.clip(size / 2 - 1.5 - np.hypot(xs, ys), 0, 1)
+    art = reference("factory_icons")
+    for i, name in enumerate("belt arm gear chest_medal hammer rotate trash wing order target bulb hall".split()):
+        x, y = 356 + i % 4 * 530, 349 + i // 4 * 516
+        part = cv2.resize(art[y - r:y + r, x - r:x + r], (size, size), interpolation=cv2.INTER_AREA)
+        save("factory_" + name, np.dstack([part, (alpha * 255).astype(np.uint8)]))
+    cards = [cv2.imread(os.path.join(OUT, "game_%s.jpg" % name)) for name in ("slide", "battle", "fishing")]
+    frame = np.median(cards, axis=0)
+    h, w = frame.shape[:2]
+    ys, xs = np.mgrid[0:h, 0:w]
+    dx, dy = (np.maximum(np.abs(v - (n - 1) / 2) - (n / 2 - 62.5), 0) for v, n in ((xs, w), (ys, h)))
+    a = np.clip(60 - np.hypot(dx, dy) + 0.5, 0, 1)[..., None]
+    tall = 1300
+    wide = tall * w // h
+    picture = cv2.resize(reference("factory_hall")[60:60 + tall, 900:900 + wide], (w, h), interpolation=cv2.INTER_AREA)
+    cv2.imwrite(os.path.join(OUT, "game_factory.jpg"), (frame * (1 - a) + picture * a).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 93])
+
+
 def sea():
     """The open sea: medals from sea_icons.jpg and sea_marks.jpg, the treasure map, the card of the game."""
     size, r = 192, 229
@@ -647,8 +669,8 @@ def sea():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"], ["race"], ["floe"], ["football"], ["kart"], ["sea"]):
-        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea}[sys.argv[1]]()
+    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"], ["race"], ["floe"], ["football"], ["kart"], ["sea"], ["factory"]):
+        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory}[sys.argv[1]]()
         sys.exit()
     battle_pictures()
     medals()
