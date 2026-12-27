@@ -20,6 +20,8 @@ var wall := Color("#7cc3e4")
 var ground := Color("#f6faff")
 ## How far it is from the middle of the usual ice to the shore, more or less.
 var land := 13.5
+## The land beside the track is so many metres narrower (up to 5): more sea to look at.
+var closer := 0.0
 
 # --- the light: one list for each round of the endless slide: sky, horizon, sunlight, its strength, light of the shade ---
 var moods: Array[Array] = [[Color(0.20, 0.55, 0.92), Color(0.74, 0.90, 1.00), Color(1.00, 0.95, 0.86), 0.78, Color(0.62, 0.78, 1.00)]]

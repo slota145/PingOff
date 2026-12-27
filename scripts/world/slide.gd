@@ -19,7 +19,9 @@ const NOTE := 3.0
 ## Metres to the side for a finger dragged across the whole screen: a third of it is enough from edge to edge.
 const DRAG := 13.0
 const LOST := 3
-const FRIENDS := 5
+const FRIENDS := 4
+## Metres from which the audience is drawn: farther away nobody could tell it from a post.
+const SEEN := 52.0
 const HEART := 0.45  # the height the penguin turns somersaults round
 
 ## Who slid last time: comes first again.
@@ -751,6 +753,8 @@ func _watch_friends(delta: float) -> void:
 		if there < s - 7.0:
 			_sit(i)
 			continue
+		if deep == null:
+			friend.visible = there - s < SEEN or state in ["choose", "card"]
 		var to := _rig.position - friend.position
 		friend.rotation.y = lerp_angle(friend.rotation.y, atan2(to.x, to.z), 1.0 - exp(-5.0 * delta))
 		if state != "choose" and there - s < 24.0:
