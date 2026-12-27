@@ -43,6 +43,8 @@ func _go() -> void:
 	var model: Node3D = (load(FOLDER + name_ + ".glb") as PackedScene).instantiate()
 	(load("res://scripts/world/football/football_stadium.gd") as GDScript).call("painted", model)
 	root.add_child(model)
+	for sail: GeometryInstance3D in model.find_children("Sail*", "GeometryInstance3D", true, false):
+		sail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var snow := 0
 	for view: String in views:
 		if view.begins_with("snow"):

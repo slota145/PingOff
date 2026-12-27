@@ -14,7 +14,7 @@ A ship is built like this (complete examples: sea_ships.py):
 
 Everything goes into a node: ship.add("Hull", mesh). A node with a hinge first gets its origin: ship.origin("Rudder", (x, y, z)); positions are always
 given in the ship's axes, the kit shifts them itself. Shapes (box, block, tube, sweep, lathe, ball, card...) return a Mesh: points, faces, colours.
-Kinds of material: "paint" (one side), "both" (cloth: two sides), "glow" (shines by itself). Nothing else may be used in this game."""
+Kinds of material: "paint" and "glow" (shines by itself); "both" = cloth, two layers of paint. Nothing else may be used in this game. In the game sails should cast no shadows."""
 import copy
 import json
 import math
@@ -35,11 +35,10 @@ A = np.array
 TAU = 2 * math.pi
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 FOLDER = os.path.join(ROOT, "assets", "models", "sea")
-KIND = {"paint": "paint", "both": "paint_both", "glow": "glow"}
 
 COLORS = {
-    "hull": "#b06f41", "hull_low": "#8f5432", "seam": "#643a22", "inside": "#a4683e", "deck": "#cf9a62", "deck_seam": "#8a5a35",
-    "trim": "#dba83c", "trim_dark": "#a87626", "mast": "#a3643a", "wood": "#b87a48", "wood_dark": "#7d4a2b", "iron": "#5c626e", "iron_dark": "#343842",
+    "hull": "#bd7b4a", "hull_low": "#96593a", "seam": "#643a22", "inside": "#a4683e", "deck": "#cf9a62", "deck_seam": "#8a5a35",
+    "trim": "#eab044", "trim_dark": "#cc8d33", "mast": "#a3643a", "wood": "#b87a48", "wood_dark": "#7d4a2b", "iron": "#74716f", "iron_dark": "#46444a",
     "bore": "#15161b", "rope": "#d8bd8c", "sail": "#fbf0d6", "sail_fold": "#dccba6", "emblem": "#e2683f", "flag": "#e8483c", "gold": "#efb93f",
     "gold_dark": "#b07a1f", "glow": "#ffd873", "glow_edge": "#ff9d2e", "pane": "#ffe9a6", "snow": "#ffffff", "snow_low": "#c4dcf4",
 }
@@ -193,9 +192,9 @@ def tube(path, radius, color, around=6, caps=True, squash=1.0):
     return Mesh(v, f, col, solid=True)
 
 
-def sweep(path, profile, color, closed=False, caps=True, flat=False):
+def sweep(path, profile, color, closed=False, caps=True, flat=False, bottom=True):
     """A bar with the cross section `profile` [(aside, up), ...] (counter clockwise, seen looking back along the path) along points. The sides stay level and corners are
-    mitred. aside > 0 is to the right of the way. color: one, or f(k of the profile, point) -> colour."""
+    mitred. aside > 0 is to the right of the way. color: one, or f(k of the profile, point) -> colour. bottom=False leaves out the side between the last and the first point of the profile."""
     path = np.asarray(path, float)
     n, m = len(path), len(profile)
     v, c = [], []
@@ -216,7 +215,7 @@ def sweep(path, profile, color, closed=False, caps=True, flat=False):
     f = []
     for i in range(n if closed else n - 1):
         j = (i + 1) % n
-        for k in range(m):
+        for k in range(m if bottom else m - 1):
             q = (k + 1) % m
             f.append((i * m + k, i * m + q, j * m + q, j * m + k))
     if caps and not closed:
@@ -226,9 +225,9 @@ def sweep(path, profile, color, closed=False, caps=True, flat=False):
 
 
 def bar(wide, high, soft=0.05):
-    """A rounded cross section for sweep(), standing on 0."""
+    """A cross section for sweep(), standing on 0, rounded above; use it with bottom=False."""
     w, s = wide / 2, min(soft, high * 0.45, wide * 0.45)
-    return [(-w + s, 0), (-w, s), (-w, high - s), (-w + s, high), (w - s, high), (w, high - s), (w, s), (w - s, 0)][::-1]
+    return [(w, 0), (w, high - s), (w - s, high), (-w + s, high), (-w, high - s), (-w, 0)]
 
 
 def lathe(profile, at, color, along=(0, 1, 0), around=10, closed=True):
@@ -319,7 +318,7 @@ class Hull:
     planks: number of planks below the line `line` (y in the middle, how much it rises at the ends); stern: width of the stern (0..1 of the beam);
     bow: how blunt the bow is (0.4 = tub, 0.9 = sharp); rake: how far the bow and the stern go back under water."""
 
-    def __init__(self, length, beam, sheer, keel=-1.7, planks=9, line=(1.7, 0.5), stern=0.80, bow=0.62, rake=(3.4, 1.7), wide_at=0.45, tumble=0.08):
+    def __init__(self, length, beam, sheer, keel=-1.7, planks=7, line=(1.7, 0.5), stern=0.80, bow=0.62, rake=(3.4, 1.7), wide_at=0.45, tumble=0.08):
         self.length, self.beam, self.sheer, self.keel, self.planks = length, beam, sheer, keel, planks
         self.line_, self.stern, self.bow, self.rake, self.wide_at, self.tumble = line, stern, bow, rake, wide_at, tumble
         self.high = max(y for _, y in sheer)
@@ -367,15 +366,15 @@ class Hull:
         n = unit(np.cross(b, a))
         return p * A((side, 1, 1)), n * A((side, 1, 1))
 
-    def columns(self, many=22):
+    def columns(self, many=12):
         """s of the ribs: closer at the bow and at the steps of the sheer."""
-        s = set(np.round(np.linspace(0, 1, many + 1)[:-1], 4)) | {0.965, 0.985, 0.996, 1.0}
+        s = set(np.round(np.linspace(0, 1, many + 1)[:-1], 4)) | {0.90, 0.965, 0.99, 1.0}
         for (a, p), (b, q) in zip(self.sheer, self.sheer[1:]):
             if abs(p - q) > 0.25 and b - a < self.length * 0.2:
-                s |= {round((a + (b - a) * k - self.back) / self.length, 4) for k in (0, 0.2, 0.35, 0.5, 0.65, 0.8, 1)}
+                s |= {round((a + (b - a) * k - self.back) / self.length, 4) for k in (0, 0.3, 0.65, 1)}
         out = []
         for q in sorted(s):
-            if not out or q - out[-1] > 0.006:
+            if not out or q - out[-1] > 0.016 or q == 1.0:
                 out.append(q)
         return out
 
@@ -415,8 +414,10 @@ class Ship:
         self.turned[name] = turned
 
     def add(self, name, *meshes, kind="paint", both_sides=False):
-        """both_sides: also mirrored to starboard."""
+        """both_sides: also mirrored to starboard. kind="both": cloth, see cloth_sides()."""
         who = sys._getframe(1).f_code.co_name
+        if kind == "both":
+            kind, meshes = "paint", sum([self.cloth_sides(m) for m in meshes], [])
         for m in meshes:
             self.tally[who] = self.tally.get(who, 0) + sum(len(q) - 2 for q in m.f) * (1 + both_sides)
             if name not in self.origins:
@@ -426,6 +427,23 @@ class Ship:
                 n = copy.deepcopy(m)
                 self.nodes[name].append((kind, n.mirror()))
 
+    @staticmethod
+    def cloth_sides(m):
+        """Cloth is drawn as two layers, front and back; their normals are bent upwards, so that both sides look sunny and soft (and one material is enough)."""
+        if m.n is None:
+            m.n = np.zeros_like(m.v)
+            for q in m.f:
+                m.n[list(q)] += np.cross(m.v[q[1]] - m.v[q[0]], m.v[q[2]] - m.v[q[0]])
+        n = m.n / np.maximum(np.linalg.norm(m.n, axis=1, keepdims=True), 1e-9)
+        q = m.f[0]
+        if np.dot(np.cross(m.v[q[1]] - m.v[q[0]], m.v[q[2]] - m.v[q[0]]), n[q[0]]) < 0:
+            m.f = [q[::-1] for q in m.f]
+        out = []
+        for s in (1, -1):
+            b = s * n * 0.55 + A((0, 0.8, 0))
+            out.append(Mesh(m.v, m.f if s > 0 else [q[::-1] for q in m.f], m.c, n=b / np.linalg.norm(b, axis=1, keepdims=True)))
+        return out
+
     def vary(self, color, much=0.10):
         """The same wood, another board."""
         k = 1 + self.rnd.uniform(-much, much)
@@ -433,7 +451,7 @@ class Ship:
 
     # hull
 
-    def shell(self, many=22, inside_from=None, board=0.34):
+    def shell(self, many=12, inside_from=None, board=0.48):
         """Planks outside (each lies a little over the one below it), the flat stern, the inner side of the walls from inside_from (default: the lowest deck
         given later is not known yet, so say it if it is not 2.0), stem and keel."""
         h, ss = self.hull, self.hull.columns(many)
@@ -449,14 +467,15 @@ class Ship:
         lap = 0.035
         for r in range(len(rows) - 1):
             v, c, f = [], [], []
+            deep = max(rows[r + 1]) < 0.25  # always under water: simple
             cut = self.rnd.randrange(3, 7)
             shade = self.vary("hull")
             for j, s in enumerate(ss):
                 lo, hi = rows[r][j], rows[r + 1][j]
                 if j == cut:
                     shade = self.vary("hull")
-                    cut += self.rnd.randrange(4, 9)
-                    if j < len(ss) - 1 and hi - lo > 0.05:  # the end of a board: a dark line
+                    cut += self.rnd.randrange(3, 7)
+                    if not deep and j < len(ss) - 1 and hi - lo > 0.05:  # the end of a board: a dark line
                         z = h.z(s, lo)
                         p, n = h.skin(z, lo + 0.03)
                         q, _ = h.skin(h.z(s, hi), hi - 0.02)
@@ -465,12 +484,16 @@ class Ship:
                 low = smooth(0.35, -0.5, lo)
                 tone = shade * (1 - low) + lin(self.color("hull_low")) * low
                 seam = min(0.045, (hi - lo) * 0.5)
-                for y, out, q in ((lo, 0.0, self.color("seam")), (lo + seam, lap, tone * 0.86), (hi, 0.006, tone * 1.08)):
+                for y, out, q in ((lo, 0.0, self.color("seam")), (lo + seam, lap, tone * 0.86), (hi, 0.0, tone * 1.08)):
                     v.append((h.at(s, y) + (out if s < 1 else 0), y, h.z(s, y) + out * float(s > 0.9)))
                     c.append(q)
             for j in range(len(ss) - 1):
                 for i in range(2):
                     a, b = j * 3 + i, (j + 1) * 3 + i
+                    if deep:
+                        if i == 0:
+                            f.append((a, a + 2, b + 2, b))
+                        continue
                     if np.linalg.norm(A(v[a]) - v[a + 1]) + np.linalg.norm(A(v[b]) - v[b + 1]) > 0.02:
                         f.append((a, a + 1, b + 1, b))
             m = Mesh(v, f, c)
@@ -481,7 +504,7 @@ class Ship:
                 tone = self.vary("hull")
                 e = min(0.045, (hi - lo) / 2)
                 v, c = [], []
-                for y, out, q in ((lo, 0.0, self.color("seam")), (lo + e, lap, tone * 0.86), (hi, 0.006, tone * 1.08)):
+                for y, out, q in ((lo, 0.0, self.color("seam")), (lo + e, lap, tone * 0.86), (hi, 0.0, tone * 1.08)):
                     for x in (-1, 1):
                         v.append((x * (h.at(0, y) + 0.01), y, h.z(0, y) - out))
                         c.append(q)
@@ -535,7 +558,7 @@ class Ship:
         """The thick rail lying on the walls all round."""
         dark, light = lin(self.color(color + "_dark") if color + "_dark" in self.colors else self.color(color)), lin(self.color(color))
         path = self.loop(up=-0.04)
-        self.add("Hull", sweep(path, bar(wide, high, 0.06), lambda k, p: light if k in (2, 3, 4, 5) else light * 0.6 + dark * 0.4, closed=True))
+        self.add("Hull", sweep(path, bar(wide, high, 0.06), lambda k, p: light if k in (1, 2, 3, 4) else dark, closed=True, bottom=False))
         half = path[:len(path) // 2 + 1]
         self.rails.append((A([p + A((0, high - 0.02, 0)) for p in half]), wide))
 
@@ -551,10 +574,9 @@ class Ship:
                 q = y + rise * abs(z / h.front) ** 2.2
                 path.append((h.at(s, q) + 0.02, q, h.z(s, q)))
         a, b = lin(self.color(color)), lin(self.color(color + "_dark") if color + "_dark" in self.colors else self.color(color))
-        pro = [(-thick, 0.04), (-thick, high - 0.04), (-thick * 0.4, high), (0.05, high), (0.05, 0), (-thick * 0.4, 0)]
-        pro = [(-q, w - high / 2) for q, w in pro]
+        pro = [(-0.05, -high / 2), (thick, -high / 2 + 0.05), (thick, high / 2 - 0.05), (-0.05, high / 2)]
         # aside > 0 is to the right of the way (towards the bow), port is on the left
-        m = sweep(path, [(-q, w) for q, w in pro], lambda k, p: a if p[1] > 0 else b)
+        m = sweep(path, [(-q, w) for q, w in pro], lambda k, p: (a if k else b * 0.5 + a * 0.5) * (1 if p[1] > 0 else 0.85), bottom=False)
         self.add("Hull", m, both_sides=True)
         if stern and z0 == h.back:
             q = y + rise
@@ -568,7 +590,7 @@ class Ship:
         h = self.hull
         self.decks.append((y, z0, z1))
         n = int(math.ceil((h.beam / 2) / board))
-        zs = list(np.linspace(z0, z1, max(int((z1 - z0) / 0.7), 2) + 1))
+        zs = list(np.linspace(z0, z1, max(int((z1 - z0) / 1.25), 3) + 1))
         wall = [max(h.half(z, y) - WALL * 0.6, 0.0) for z in zs]
         gap = 0.028
         for k in range(-n, n):
@@ -582,7 +604,7 @@ class Ship:
                 for twice in range(2 if j == cut and 0 < j < len(zs) - 1 else 1):
                     if twice:  # a new board begins
                         tone = self.vary(color, 0.07)
-                        cut += self.rnd.randrange(3, 7)
+                        cut += self.rnd.randrange(2, 5)
                     v += [(a, y, z), (b, y, z), (b, y, z), (e, y, z)]
                     dark = lin(self.color(color + "_seam"))
                     c += [tone, tone, dark, dark]
@@ -629,7 +651,7 @@ class Ship:
             if on:
                 rise = (high - low) / n
                 p = [(z_bottom - way * 0.12, low), (z_bottom - way * 0.12, low + rise + 0.12), (z_top, high + 0.12), (z_top, low)]
-                m = slab(p, 0.10, self.color("trim"))
+                m = slab(p, 0.10, self.color("wood"), self.color("trim"))
                 m.v = np.stack([m.v[:, 2] + x + s * (wide / 2 + 0.0), m.v[:, 1], m.v[:, 0]], 1)
                 self.add("Hull", m)
         return self
@@ -664,49 +686,54 @@ class Ship:
             q.f, q.c = [q.f[3]] if q is m[0] else [q.f[i] for i in (0, 1, 3, 4, 5)], q.c[:1] if q is m[0] else q.c[:5]
         self.add("Hull", *m)
 
-    def balustrade(self, path, up=0.62, gap=0.55, color="wood", rail="trim", wide=0.26, around=6, snowy=True):
+    def balustrade(self, path, up=0.62, gap=0.66, color="wood", rail="trim", wide=0.26, around=6, snowy=True):
         """Turned little posts and a rail on them; path: points on the floor or on the rim."""
         path = [A(p, float) for p in path]
         top = [p + A((0, up - 0.14, 0)) for p in path]
-        self.add("Hull", sweep(top, bar(wide, 0.15, 0.05), self.color(rail)))
+        self.add("Hull", sweep(top, bar(wide, 0.15, 0.05), self.color(rail), bottom=False))
         if snowy:
             self.rails.append((A(top) + A((0, 0.14, 0)), wide))
         high = up - 0.12
+        if np.linalg.norm(path[0] - path[-1]) > 0.1:
+            for p in (path[0], path[-1]):
+                self.add("Hull", box((0.2, up + 0.06, 0.2), p + A((0, (up + 0.06) / 2, 0)), self.color(rail)))
         for a, b in zip(path, path[1:]):
             long = np.linalg.norm(b - a)
             n = max(int(round(long / gap)), 1)
             for k in range(n):
                 p = a + (b - a) * (k + 0.5) / n
-                self.add("Hull", lathe([(0.055, 0), (0.055, high * 0.12), (0.10, high * 0.38), (0.05, high * 0.72), (0.07, high)], p, self.color(color), around=around, closed=False))
+                self.add("Hull", lathe([(0.06, 0), (0.115, high * 0.36), (0.055, high * 0.72), (0.08, high)], p, self.color(color), around=around, closed=False))
 
     # rigging
 
     def mast(self, x, z, low, high, r=0.27, thin=0.12, collar=True, knob="gold"):
         c = self.color("mast")
-        ys = np.linspace(low, high, 6)
-        self.add("Hull", tube([(x, y, z) for y in ys], list(np.linspace(r, thin, 6)), [lin(c) * k for k in (0.85, 1, 1.05, 0.97, 1.04, 1)], 10))
+        ys = np.linspace(low, high, 4)
+        self.add("Hull", tube([(x, y, z) for y in ys], list(np.linspace(r, thin, 4)), [lin(c) * k for k in (0.88, 1.04, 0.97, 1.05)], 10))
         if collar:
-            self.add("Hull", lathe([(r + 0.20, 0), (r + 0.20, 0.10), (r + 0.10, 0.17), (r + 0.07, 0.30), (r, 0.32)], (x, low, z), self.color("iron"), around=12, closed=False),
-                     lathe([(r + 0.01, 0), (r + 0.05, 0.03), (r + 0.05, 0.19), (r, 0.22)], (x, low + 1.05, z), self.color("iron"), around=10, closed=False))
+            self.add("Hull", lathe([(r + 0.20, 0), (r + 0.18, 0.12), (r + 0.07, 0.20), (r + 0.05, 0.32)], (x, low, z), self.color("iron"), around=11, closed=False),
+                     lathe([(r - 0.01, 0), (r + 0.05, 0.03), (r + 0.05, 0.19), (r - 0.02, 0.22)], (x, low + 1.05, z), self.color("iron"), around=10, closed=False))
         if knob:
-            self.add("Hull", ball(thin * 1.6, (x, high + thin, z), self.color(knob), 8, 6))
+            self.add("Hull", ball(thin * 1.6, (x, high + thin, z), self.color(knob), 8, 5))
         self.tops = max(self.tops, high)
 
     def yard(self, y, z, long, r=0.10, x=0.0):
         """A spar across, with ropes round it where it hangs. z: its own middle (in front of the mast)."""
         h = long / 2
-        self.add("Hull", tube([(x - h, y, z), (x - h * 0.5, y, z), (x + h * 0.5, y, z), (x + h, y, z)], [r * 0.7, r, r, r * 0.7], self.color("mast"), 7))
+        self.add("Hull", tube([(x - h, y, z), (x - h * 0.5, y, z), (x + h * 0.5, y, z), (x + h, y, z)], [r * 0.7, r, r, r * 0.7], self.color("mast"), 6))
         for q in (-0.86, 0.86):
-            self.add("Hull", tube([(x + q * h - 0.07, y, z), (x + q * h + 0.07, y, z)], r * 1.25, self.color("rope"), 7))
-        self.add("Hull", tube([(x - 0.17, y, z), (x + 0.17, y, z)], r * 1.35, self.color("rope"), 7))
-        self.add("Hull", block((0.2, 0.16, 0.36), (x, y, z - 0.18), self.color("rope"), 0.05))
+            self.add("Hull", tube([(x + q * h - 0.07, y, z), (x + q * h + 0.07, y, z)], r * 1.25, self.color("rope"), 6, False))
+        self.add("Hull", tube([(x - 0.17, y, z), (x + 0.17, y, z)], r * 1.35, self.color("rope"), 6, False))
+        self.add("Hull", box((0.2, 0.16, 0.36), (x, y, z - 0.18), self.color("rope")))
         self.spars.append((A((x - h, y + r * 0.7, z)), A((x + h, y + r * 0.7, z)), r))
 
     def rope(self, a, b, sag=0.0, r=0.028, n=None):
         n = n or (2 if sag == 0 else 7)
         a, b = A(a, float), A(b, float)
         path = [a + (b - a) * t - A((0, sag * 4 * t * (1 - t), 0)) for t in np.linspace(0, 1, n)]
-        self.add("Hull", tube(path, r, self.color("rope"), 4, False))
+        m = tube(path, r, self.color("rope"), 3 if n > 2 or r < 0.025 else 4, False)
+        m.thin = True  # nobody is stopped by a rope
+        self.add("Hull", m)
         return path
 
     def bunting(self, a, b, sag=0.5, many=7, size=0.42, colors=BUNTING):
@@ -730,7 +757,7 @@ class Ship:
     def nest(self, x, z, y, r=1.02, high=0.72, shift=0.32):
         """The crow's nest round a mast at (x, z); y: its floor. It hangs in front of the mast, so that a penguin has room. Returns where one stands."""
         c = (x, y, z + shift)
-        n = 14
+        n = 12
         v, f, col = [], [], []
         for k in range(n):
             a, b = TAU * (k + 0.06) / n, TAU * (k + 0.94) / n
@@ -747,8 +774,8 @@ class Ship:
         self.add("Hull", Mesh(v, f, col).move(c))
         dark = lathe([(r * 0.86 - 0.05, 0.0), (r - 0.05, high)], c, self.color("wood_dark"), around=n, closed=False)
         self.add("Hull", dark, lathe([(0.25, -0.35), (r * 0.7, -0.12), (r * 0.9, -0.02), (r * 0.9, 0.0)], c, self.color("wood_dark"), around=n))
-        self.add("Hull", torus((c[0], y + high, c[2]), r - 0.03, 0.075, self.color("wood"), (0, 1, 0), n, 6))
-        self.add("Hull", torus((c[0], y + 0.12, c[2]), r * 0.88, 0.06, self.color("trim"), (0, 1, 0), n, 5))
+        self.add("Hull", torus((c[0], y + high, c[2]), r - 0.03, 0.075, self.color("wood"), (0, 1, 0), n, 5))
+        self.add("Hull", torus((c[0], y + 0.12, c[2]), r * 0.88, 0.06, self.color("trim"), (0, 1, 0), n, 4))
         self.nest_at = (c, r, high)
         return [x, y, z + shift + 0.30, 0.0]
 
@@ -767,24 +794,33 @@ class Ship:
             return A((w * u, y, z + 0.10 * deep * (1 - u * u) * v))
         return f
 
-    def sail(self, name, z, top, bottom, wide_top, wide_bottom, deep=0.85, color=None, emblem=None, panels=5, rows=7, at=None, border=None):
+    def sail(self, name, z, top, bottom, wide_top, wide_bottom, deep=0.85, color=None, emblem=None, panels=5, rows=5, at=None, border=None):
         """A square sail hanging from the yard at (y = top, z). Several sails of one mast may share the node (one `z`): the first one gives the origin.
         color: f(panel, u, v) -> colour or None; emblem: size of the fish bones or None; border: colour of a line along the edge."""
         if name not in self.origins:
             self.origin(name, (0, top, z))
-        shape = self.cloth(top, bottom, wide_top, wide_bottom, deep)
-        o = A((0, top, z))
+        o, soft, e = A((0, top, z)), self.cloth(top, bottom, wide_top, wide_bottom, deep), 0.025
+        us = sorted({round(q, 5) for p in range(panels + 1) for q in (-1 + 2 * p / panels - e, -1 + 2 * p / panels, -1 + 2 * p / panels + e) if -1.001 < q < 1.001})
+
+        def shape(u, q):
+            """The cloth as it is drawn, with its flat pieces: what is painted on it must not sink into it."""
+            u, q = min(max(u, -1.0), 1.0), min(max(q, 0.0), 1.0)
+            i = min(max(int(np.searchsorted(us, u)) - 1, 0), len(us) - 2)
+            j = min(int(q * rows), rows - 1)
+            a, b = (u - us[i]) / (us[i + 1] - us[i]), q * rows - j
+            p00, p10, p01, p11 = (soft(us[i + g], (j + h) / rows) for h in (0, 1) for g in (0, 1))
+            # the quad is cut from (i, j) to (i + 1, j + 1)
+            return p00 + (p11 - p01) * a + (p01 - p00) * b if b > a else p00 + (p10 - p00) * a + (p11 - p10) * b
         v, c, f = [], [], []
         base, fold = lin(self.color("sail")), lin(self.color("sail_fold"))
         for p in range(panels):
             a, b = -1 + 2 * p / panels, -1 + 2 * (p + 1) / panels
-            e = 0.025
-            cols = [(a, 1.0), (a + e, 0.35), ((a + b) / 2, 0.0), (b - e, 0.35), (b, 1.0)]
+            cols = [(a, 1.0), (a + e, 0.3), (b - e, 0.3), (b, 1.0)]
             k0 = len(v)
             for r in range(rows + 1):
                 q = r / rows
                 for u, dark in cols:
-                    v.append(o + shape(u, q))
+                    v.append(o + soft(u, q))
                     tone = color(p, u, q) if color else None
                     tone = base if tone is None else lin(self.color(tone) if isinstance(tone, str) else tone)
                     dark = dark * 0.55 + 0.22 * abs(2 * q - 0.8) ** 2
@@ -794,11 +830,11 @@ class Ship:
                 for k in range(m - 1):
                     i = k0 + r * m + k
                     f.append((i, i + m, i + m + 1, i + 1))
-        n = self._normals(shape, v, o)
+        n = self._normals(soft, v, o)
         self.add(name, Mesh(v, f, c, n=n), kind="both")
         if border:
             for a, b in (((-0.9, 0.06), (0.9, 0.06)), ((0.9, 0.06), (0.9, 0.93)), ((0.9, 0.93), (-0.9, 0.93)), ((-0.9, 0.93), (-0.9, 0.06))):
-                self.decal(name, shape, o, [[A(a) + (A(b) - a) * t for t in np.linspace(0, 1, 8)]], self.color(border), 0.018)
+                self.decal(name, shape, o, [[A(a) + (A(b) - a) * t for t in np.linspace(0, 1, 6)]], self.color(border), 0.018)
         if emblem:
             self.fish(name, shape, o, emblem, 2 / (wide_top * 0.95), 1 / (top - bottom), 0.5)
         return shape, o
@@ -816,7 +852,7 @@ class Ship:
     @staticmethod
     def away(shape, u, q):
         u, q = min(max(u, -0.97), 0.97), min(max(q, 0.03), 0.97)
-        return unit(np.cross(shape(u + 0.02, q) - shape(u - 0.02, q), shape(u, q - 0.02) - shape(u, q + 0.02)))
+        return unit(np.cross(shape(u + 0.1, q) - shape(u - 0.1, q), shape(u, q - 0.08) - shape(u, q + 0.08)))
 
     def decal(self, name, shape, o, lines, color, wide, ends=(1.0, 1.0), colors=None):
         """Painted strokes on a sail, on both sides: lines of (u, v); wide in u."""
@@ -832,7 +868,7 @@ class Ship:
                 for s in (-1, 1):
                     q = p + s * w * A((-d[1], d[0] * ratio))
                     a = self.away(shape, *q)
-                    v.append(o + shape(*q) + a * 0.022)
+                    v.append(o + shape(*q) + a * 0.03)
                     n.append(a)
             f = [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(line) - 1)]
             self._twice(name, v, f, n, color)
@@ -840,14 +876,15 @@ class Ship:
     def _twice(self, name, v, f, n, color):
         """On the front and on the back of the cloth."""
         v, n = A(v), A(n)
-        for s in (1, -1):
-            self.add(name, Mesh(v if s > 0 else v - 0.044 * n, f, color, n=n), kind="both")
+        front, back = self.cloth_sides(Mesh(v, f, color, n=n))
+        back.v = v - 0.06 * n
+        self.add(name, front, back)
 
     def patch(self, name, shape, o, points, color, middle=None):
         """A filled outline on a sail (seen from its middle): points (u, v)."""
         pts = [np.mean(points, 0), *points]
         n = [self.away(shape, *p) for p in pts]
-        v = [o + shape(*p) + a * 0.02 for p, a in zip(pts, n)]
+        v = [o + shape(*p) + a * 0.03 for p, a in zip(pts, n)]
         self._twice(name, v, [(0, 1 + i, 1 + (i + 1) % len(points)) for i in range(len(points))], n, color)
 
     def fish(self, name, shape, o, size, ku, kv, middle=0.5, color="emblem"):
@@ -861,12 +898,12 @@ class Ship:
         self.patch(name, shape, o, [at(x, y) for x, y in head], c)
         eye = [(-0.35 + 0.035 * math.cos(a), 0.06 + 0.035 * math.sin(a)) for a in np.linspace(0, TAU, 9)[:-1]]
         n = [self.away(shape, *at(x, y)) for x, y in eye]
-        self._twice(name, [o + shape(*at(x, y)) + a * 0.032 for (x, y), a in zip(eye, n)], [tuple(range(8))], n, lin(self.color("sail")))
-        self.decal(name, shape, o, [[at(x, 0) for x in np.linspace(x0 - 0.02, 0.40, 6)]], c, 0.020 * size * ku)
+        self._twice(name, [o + shape(*at(x, y)) + a * 0.036 for (x, y), a in zip(eye, n)], [tuple(range(8))], n, lin(self.color("sail")))
+        self.decal(name, shape, o, [[at(x, 0) for x in np.linspace(x0 - 0.02, 0.40, 6)]], c, 0.030 * size * ku)
         for k, tall in enumerate((0.17, 0.155, 0.135, 0.105)):
             x = -0.12 + 0.115 * k
             for s in (-1, 1):
-                self.decal(name, shape, o, [[at(x - 0.01, 0), at(x + 0.012, s * tall * 0.55), at(x + 0.045, s * tall)]], c, 0.019 * size * ku, (1.0, 0.6))
+                self.decal(name, shape, o, [[at(x - 0.01, 0), at(x + 0.012, s * tall * 0.55), at(x + 0.045, s * tall)]], c, 0.027 * size * ku, (1.0, 0.7))
         for s in (-1, 1):
             self.patch(name, shape, o, [at(x, s * y) for x, y in ((0.36, 0.0), (0.42, 0.075), (0.50, 0.165), (0.485, 0.07), (0.445, 0.0))], c)
 
@@ -877,7 +914,7 @@ class Ship:
         node_ = "Hull" if still else name
         if not still and name not in self.origins:
             self.origin(name, a, math.pi / 2)
-        n = 6
+        n = 5
         v, col, f = [], [], []
         base, fold = lin(self.color("sail")), lin(self.color("sail_fold"))
         for i in range(n + 1):
@@ -924,15 +961,15 @@ class Ship:
         o = A((x, floor + up, z))
         self.origin("Wheel", o)
         c = self.color("wood")
-        m = [torus(o, r, 0.06, c, (0, 0, 1), 16, 6), torus(o, r * 0.99, 0.035, self.color("trim"), (0, 0, 1), 16, 4).move((0, 0, -0.045)),
-             ball((0.13, 0.13, 0.12), o, self.color("trim"), 8, 6)]
+        m = [torus(o, r, 0.065, c, (0, 0, 1), 16, 4), torus(o, r * 0.99, 0.035, self.color("trim"), (0, 0, 1), 16, 3).move((0, 0, -0.045)),
+             ball((0.13, 0.13, 0.12), o, self.color("trim"), 7, 4)]
         for k in range(8):
             a = TAU * k / 8
             d = A((math.cos(a), math.sin(a), 0))
-            m.append(tube([o + d * q for q in (0.08, r, r + 0.07, r + 0.15, r + 0.24)], [0.034, 0.034, 0.03, 0.055, 0.035], self.color("wood" if k else "trim"), 5))
+            m.append(tube([o + d * q for q in (0.08, r + 0.07, r + 0.15, r + 0.25)], [0.036, 0.034, 0.06, 0.04], self.color("wood" if k else "trim"), 4, False))
         self.add("Wheel", *m)
-        self.add("Hull", block((0.34, up + 0.12, 0.26), (x, floor + up / 2 + 0.02, z + 0.24), self.color("wood"), 0.07), block((0.62, 0.16, 0.5), (x, floor + 0.08, z + 0.24), self.color("wood_dark"), 0.05),
-                 tube([o + A((0, 0, 0.02)), o + A((0, 0, 0.2))], 0.07, self.color("iron"), 6), ball((0.2, 0.09, 0.16), (x, floor + up + 0.14, z + 0.24), self.color("trim"), 8, 4))
+        self.add("Hull", block((0.34, up + 0.12, 0.26), (x, floor + up / 2 + 0.02, z + 0.24), self.color("wood"), 0.07), box((0.62, 0.16, 0.5), (x, floor + 0.08, z + 0.24), self.color("wood_dark")),
+                 tube([o + A((0, 0, 0.02)), o + A((0, 0, 0.2))], 0.07, self.color("iron"), 6), ball((0.2, 0.09, 0.16), (x, floor + up + 0.14, z + 0.24), self.color("trim"), 6, 4))
         return [x, floor, z - 0.80, 0.0]
 
     def rudder(self, high=1.3, long=0.95, color="hull"):
@@ -963,16 +1000,15 @@ class Ship:
         s = size
         iron, dark = self.color("iron"), self.color("iron_dark")
         x1 = min(wall - WALL - 0.14 - x0, 1.0 * s)  # the wagon stops at the wall
-        m = [lathe([(0.0, -0.10), (0.075, -0.06), (0.075, 0.0), (0.05, 0.03), (0.17, 0.06), (0.215, 0.14), (0.225, 0.24), (0.25, 0.25), (0.25, 0.32), (0.215, 0.33), (0.195, 0.72), (0.215, 0.73), (0.215, 0.79),
-                    (0.185, 0.80), (0.170, 1.12), (0.235, 1.20), (0.235, 1.30), (0.15, 1.30), (0.12, 1.12)], (0.12, 0, 0),
-                   [iron] * 16 + [self.color("iron")] + [dark, self.color("bore")], (1, 0, 0), 10, False)]
+        m = [lathe([(0.075, -0.09), (0.05, 0.02), (0.19, 0.06), (0.235, 0.20), (0.27, 0.22), (0.27, 0.31), (0.215, 0.33), (0.175, 1.10), (0.25, 1.18), (0.25, 1.30), (0.15, 1.30), (0.12, 1.12)],
+                   (0.12, 0, 0), [iron] * 10 + [dark, self.color("bore")], (1, 0, 0), 8, True)]
         cut = m[0]
         cut.v = cut.v * s + A((0, y, 0))
         tone = self.color("wood")
         for q in (-1, 1):
-            m.append(slab([(0, 0.17), (x1 / s, 0.17), (x1 / s, 0.80), (0.62, 0.80), (0.50, 0.62), (0.22, 0.55), (0.0, 0.42)], 0.11, tone).move((0, 0, q * 0.27 * s), size=s))
+            m.append(slab([(0, 0.17), (x1 / s, 0.17), (x1 / s, 0.80), (0.60, 0.80), (0.0, 0.42)], 0.11, tone).move((0, 0, q * 0.27 * s), size=s))
             for x in (0.18 * s, x1 - 0.16 * s):
-                m.append(lathe([(0.17 * s, 0), (0.17 * s, 0.11 * s)], (x, 0.17 * s, q * 0.33 * s - (0.11 * s if q < 0 else 0)), self.color("wood_dark"), (0, 0, 1), 8))
+                m.append(lathe([(0.17 * s, 0), (0.17 * s, 0.11 * s)], (x, 0.17 * s, q * 0.33 * s - (0.11 * s if q < 0 else 0)), self.color("wood_dark"), (0, 0, 1), 6))
         m.append(box((x1, 0.09 * s, 0.5 * s), (x1 / 2, 0.24 * s, 0), self.color("wood_dark")))
         for q in m:
             if side < 0:
@@ -990,11 +1026,11 @@ class Ship:
             n = unit((n[0], 0, n[2]))
             yaw = math.atan2(n[0], n[2])
             s = size
-            m = [box((0.62 * s, 0.56 * s, 0.10), (0, 0, 0.03), self.color("bore"))]
+            m = [Mesh([(q * 0.31 * s, w * 0.28 * s, 0.07) for q, w in ((-1, -1), (1, -1), (1, 1), (-1, 1))], [(0, 1, 2, 3)], self.color("bore"))]
             for q in (-1, 1):
                 m += [box((0.11 * s, 0.76 * s, 0.17), (q * 0.35 * s, 0, 0.05), self.color("trim")), box((0.60 * s, 0.11 * s, 0.17), (0, q * 0.325 * s, 0.05), self.color("trim"))]
-            m.append(lathe([(0.175 * s, 0.0), (0.165 * s, 0.26), (0.215 * s, 0.31), (0.215 * s, 0.42), (0.14 * s, 0.42), (0.11 * s, 0.32)], (0, 0, 0), [self.color("iron")] * 4 + [self.color("iron_dark"), self.color("bore")], (0, 0, 1), 9, False))
-            m.append(card([(0.12 * s * math.cos(a), 0.12 * s * math.sin(a), 0.33) for a in np.linspace(0, TAU, 9)[:-1]], self.color("bore")))
+            m.append(lathe([(0.175 * s, 0.0), (0.165 * s, 0.26), (0.215 * s, 0.31), (0.215 * s, 0.42), (0.13 * s, 0.42), (0.10 * s, 0.32)], (0, 0, 0), [self.color("iron")] * 4 + [self.color("iron_dark"), self.color("bore")], (0, 0, 1), 8, False))
+            m.append(Mesh([(0.13 * s * q, 0.13 * s * w, 0.35) for q, w in ((-1, 0), (0, -1), (1, 0), (0, 1))], [(0, 1, 2, 3)], self.color("bore")))
             if lid:
                 m.append(box((0.62 * s, 0.05, 0.36 * s), (0, 0.40 * s, 0.26 * s), self.color(lid)).move(pitch=-0.12))
             for q in m:
@@ -1033,7 +1069,7 @@ class Ship:
 
     def porthole(self, p, yaw, r=0.24, lit=True, pitch=0.0):
         """A round window; p on the wall, yaw: where it looks."""
-        m = [torus((0, 0, 0.03), r, 0.075, self.color("trim"), (0, 0, 1), 12, 5)]
+        m = [torus((0, 0, 0.03), r, 0.075, self.color("trim"), (0, 0, 1), 11, 4)]
         glass = card([(r * math.cos(a), r * math.sin(a), 0.045) for a in np.linspace(0, TAU, 11)[:-1]], self.color("glow"), self.color("pane"))
         for q in m:
             self.add("Hull", q.move(p, yaw, pitch=pitch))
@@ -1043,12 +1079,11 @@ class Ship:
         """Hanging: at = the hook. arm: the point on the ship where its iron arm begins."""
         s, iron = size, self.color("iron_dark")
         at = A(at, float)
-        m = [lathe([(0.03, 0), (0.05, -0.08), (0.10, -0.14), (0.24, -0.26), (0.25, -0.31)], (0, 0, 0), iron, around=6), lathe([(0.13, -0.80), (0.17, -0.78), (0.17, -0.70), (0.12, -0.70)], (0, 0, 0), iron, around=6),
-             torus((0, 0.05, 0), 0.06, 0.02, iron, (0, 0, 1), 6, 4)]
+        m = [lathe([(0.03, 0), (0.09, -0.12), (0.25, -0.26), (0.25, -0.31)], (0, 0, 0), iron, around=6), lathe([(0.13, -0.80), (0.18, -0.77), (0.17, -0.70)], (0, 0, 0), iron, around=6),]
         for k in range(6):
             a = TAU * k / 6
             d = A((math.cos(a), 0, math.sin(a)))
-            m.append(tube([d * 0.215 + A((0, -0.30, 0)), d * 0.155 + A((0, -0.72, 0))], 0.02, iron, 4, False))
+            m.append(tube([d * 0.215 + A((0, -0.30, 0)), d * 0.155 + A((0, -0.72, 0))], 0.022, iron, 3, False))
         for q in m:
             self.add("Hull", q.move(at, size=s))
         g = glow or (self.color("glow"), self.color("glow_edge"))
@@ -1056,7 +1091,7 @@ class Ship:
         if arm is not None:
             arm = A(arm, float)
             mid = (arm + at) / 2 + A((0, 0.26, 0))
-            self.add("Hull", tube([arm, mid, at + A((0, 0.17, 0)), at + A((0, 0.09, 0))], 0.035, iron, 5))
+            self.add("Hull", tube([arm, mid, at + A((0, 0.17, 0)), at + A((0, 0, 0))], 0.035, iron, 4))
 
     def chest(self, at, yaw=0.0, size=1.0):
         s = size
@@ -1076,18 +1111,18 @@ class Ship:
 
     def barrel(self, at, r=0.34, high=0.85, top=None):
         c, i = self.color("wood"), self.color("iron")
-        self.add("Hull", lathe([(r * 0.82, 0), (r * 0.93, high * 0.2), (r * 0.98, high * 0.21), (r, high * 0.31), (r, high * 0.5), (r, high * 0.69), (r * 0.98, high * 0.79), (r * 0.93, high * 0.8), (r * 0.82, high), (r * 0.72, high), (r * 0.72, high - 0.05)],
-                               at, [c, c, i, i, c, c, i, c, c, self.color("wood_dark"), self.color("deck")], around=10))
+        e, d = self.color("wood_dark"), self.color("deck")
+        self.add("Hull", lathe([(r * 0.82, 0), (r * 0.94, high * 0.22), (r, high * 0.24), (r * 1.03, high * 0.36), (r * 1.03, high * 0.66), (r, high * 0.78), (r * 0.94, high * 0.8), (r * 0.82, high), (r * 0.7, high - 0.04)], at, [c, c, i, c, c, i, c, c, e if top else d], around=9))
         if top:
-            for k in range(6):
-                a = TAU * k / 5
-                q = 0.0 if k == 5 else r * 0.42
-                self.add("Hull", ball(r * 0.36, A(at) + A((q * math.cos(a), high + (0.04 if k < 5 else r * 0.45), q * math.sin(a))), top, 7, 5, "#c4dcf4"))
+            for k in (0, 1, 2, 5):
+                a = TAU * k / 3
+                q = 0.0 if k == 5 else r * 0.40
+                self.add("Hull", ball(r * 0.42, A(at) + A((q * math.cos(a), high + (0.04 if k < 5 else r * 0.45), q * math.sin(a))), top, 6, 4, "#c4dcf4"))
 
     def fish_head(self, at, size=1.0, color="trim"):
         """The golden fish under the bowsprit: it looks forward."""
         light, dark = lin(self.color(color)), lin(self.color(color + "_dark") if color + "_dark" in self.colors else self.color("gold_dark"))
-        n, rings = 16, 13
+        n, rings = 12, 8
         v, c, f = [], [], []
         for i in range(rings + 1):  # rings from the mouth to the tail
             t = i / rings
@@ -1096,7 +1131,7 @@ class Ship:
             for k in range(n):
                 a = TAU * (k + 0.5 * (i % 2)) / n
                 v.append((r * 0.86 * math.sin(a), r * 1.08 * math.cos(a), z))
-                scale = 0.0 if t < 0.36 else (0.55 if (i + k) % 2 else 0.0)
+                scale = 0.0 if t < 0.36 else (0.5 if (i + k) % 2 else 0.0)
                 c.append(light * (1 - scale) + dark * scale)
         for i in range(rings):
             for k in range(n):
@@ -1104,11 +1139,11 @@ class Ship:
                 a, b, p, q = i * n + k, i * n + j, (i + 1) * n + k, (i + 1) * n + j
                 f += [(a, p, b), (b, p, q)] if i % 2 == 0 else [(a, p, q), (a, q, b)]
         m = [Mesh(v, f, c)]
-        lip = torus((0, 0, 0), 0.25, 0.085, light * 1.05, (0, 0, 1), 12, 6)
+        lip = torus((0, 0, 0), 0.25, 0.085, light * 1.05, (0, 0, 1), 10, 4)
         lip.v = lip.v * A((1.0, 0.72, 1.1))
         m += [lip.move((0, -0.06, 0.84)), ball((0.24, 0.16, 0.05), (0, -0.06, 0.82), dark * 0.45, 8, 4)]
         for s in (-1, 1):
-            m += [ball((0.09, 0.19, 0.19), (s * 0.44, 0.22, 0.40), light * 1.08, 10, 6), ball((0.07, 0.10, 0.10), (s * 0.50, 0.23, 0.43), dark * 0.35, 8, 5), ball((0.03, 0.035, 0.035), (s * 0.565, 0.27, 0.47), "#ffffff", 5, 4)]
+            m += [ball((0.09, 0.19, 0.19), (s * 0.44, 0.22, 0.40), light * 1.08, 8, 5), ball((0.07, 0.10, 0.10), (s * 0.50, 0.23, 0.43), dark * 0.35, 7, 4), ball((0.03, 0.035, 0.035), (s * 0.565, 0.27, 0.47), "#ffffff", 5, 4)]
             fin = [(0, 0.10), (-0.30, 0.36), (-0.62, 0.42), (-0.52, 0.16), (-0.70, 0.02), (-0.52, -0.12), (-0.60, -0.34), (-0.28, -0.26), (0, -0.10)]
             g = slab([(x, y) for x, y in fin], 0.09, light, dark)
             g.v = np.stack([g.v[:, 2] * 1.0, g.v[:, 1], g.v[:, 0]], 1)
@@ -1119,6 +1154,47 @@ class Ship:
         for q in m:
             self.add("Hull", q.move(at, size=size))
 
+    def crystal(self, at, size=0.4, color="#4fd8e8", kind="glow"):
+        """A standing gem with painted facets (node Glow)."""
+        at, c = A(at, float), lin(self.color(color))
+        n = 5
+        ring = [at + A((size * 0.36 * math.cos(TAU * k / n), size * 0.62, size * 0.36 * math.sin(TAU * k / n))) for k in range(n)]
+        v, col, f = [], [], []
+        for k in range(n):
+            a, b = ring[k], ring[(k + 1) % n]
+            for tip, light in ((at + A((0, size * 1.45, 0)), (1.25, 0.95, 1.1, 0.8, 1.4)[k]), (at, (0.75, 0.6, 0.85, 0.55, 0.9)[k])):
+                f.append((len(v), len(v) + 1, len(v) + 2))
+                v += [a, b, tip]
+                col += [c * light + 0.10 * light] * 3
+        m = Mesh(v, f, np.clip(col, 0, 1), True, solid=True)
+        self.add("Glow" if kind == "glow" else "Hull", m, kind=kind)
+
+    def gem(self, z, y, size=0.3, color="#4fd8e8"):
+        """A diamond on both sides of the hull in a golden frame."""
+        for side in (1, -1):
+            p, n = self.hull.skin(z, y, 1)
+            yaw = math.atan2(n[0], n[2])
+            w = [(0, -1.0), (0.62, 0), (0, 1.0), (-0.62, 0)]
+            m = [(slab([(a * size * 1.4, b * size * 1.35) for a, b in w], 0.14, self.color("trim"), self.color("trim_dark")), "Hull", "paint")]
+            c, v, col, f = lin(color), [], [], []
+            for k in range(4):
+                a, b = w[k], w[(k + 1) % 4]
+                f.append((3 * k, 3 * k + 1, 3 * k + 2))
+                v += [(a[0] * size, a[1] * size, 0.08), (b[0] * size, b[1] * size, 0.08), (0, 0, 0.17)]
+                col += [np.clip(c * (0.7, 1.0, 1.45, 1.1)[k] + 0.05, 0, 1)] * 3
+            m.append((Mesh(v, f, col, True), "Glow", "glow"))
+            for q, where, kind in m:
+                q.move(p, yaw)
+                if side < 0:
+                    q.mirror()
+                self.add(where, q, kind=kind)
+
+    def scroll(self, points, r=0.07, color="trim", around=5):
+        """Carving that lies on both sides of the hull; points (z, y)."""
+        path = [self.hull.skin(z, y, 1) for z, y in points]
+        thick = [r * (0.55 + 0.45 * math.sin(math.pi * (0.15 + 0.7 * i / (len(path) - 1)))) for i in range(len(path))]
+        self.add("Hull", tube([p + n * r * 0.6 for p, n in path], thick, self.color(color), around), both_sides=True)
+
     # snow
 
     def heap(self, path, wide, high, seed=0, rag=0.25):
@@ -1128,7 +1204,7 @@ class Ship:
         n = len(path)
         v, c, f = [], [], []
         up = A((0, 1.0, 0))
-        prof = [(-0.5, -0.10), (-0.46, 0.45), (-0.2, 0.95), (0.2, 0.95), (0.46, 0.45), (0.5, -0.10)]
+        prof = [(-0.5, -0.10), (-0.26, 0.92), (0.26, 0.92), (0.5, -0.10)]
         for i in range(n):
             d = path[min(i + 1, n - 1)] - path[max(i - 1, 0)]
             side = unit(np.cross(up, unit(d)))
@@ -1152,7 +1228,7 @@ class Ship:
         p, n = self.hull.skin(z, y, side)
         a = unit(np.cross((0, 1, 0), n))
         b = np.cross(n, a)
-        around = 9
+        around = 8
         v, c = [p + n * size * 0.34], [self.color("snow")]
         waves = [rnd.uniform(0.8, 1.2) for _ in range(around)]
         for r, h in ((0.62, 0.27), (1.0, -0.06)):
@@ -1187,15 +1263,17 @@ class Ship:
                     parts = {0: [], 1: [(0.05, 0.5)], 2: [(0.5, 0.95)], 3: []}[layer]
                 shift = 0.03 * (i % 2)
                 for a, b in parts:
-                    self.add(name, self.heap(part(p, min(a + shift, 0.9), min(b + shift, 1), 0.62 if layer < 3 else 0.95), w * (1.25 if layer < 3 else 1.45), 0.24 if layer < 3 else 0.32, rnd.random()))
+                    self.add(name, self.heap(part(p, min(a + shift, 0.9), min(b + shift, 1), 0.85 if layer < 3 else 1.5), w * (1.25 if layer < 3 else 1.45), 0.24 if layer < 3 else 0.32, rnd.random()))
             for i, (a, b, r) in enumerate(self.spars):
                 if i % 2 == layer % 2:
                     q0, q1 = ((0.05, 0.45), (0.55, 0.95))[layer // 2]
-                    self.add(name, self.heap([a + (b - a) * (q0 + (q1 - q0) * t) for t in np.linspace(0, 1, 5)], r * 3.0, 0.2, rnd.random()))
-            for k in range(sides // 4 + layer):
+                    self.add(name, self.heap([a + (b - a) * (q0 + (q1 - q0) * t) for t in np.linspace(0, 1, 4)], r * 3.0, 0.2, rnd.random()))
+            for k in range(sides // 3 + 2 * layer):
                 z = rnd.uniform(self.hull.back * 0.82, self.hull.front * 0.62)
-                y = rnd.uniform(0.7, max(self.hull.top(z) - 0.35, 0.8))
-                self.add(name, self.splat(z, y, rnd.uniform(0.26, 0.42) + 0.03 * layer, rnd.choice((-1, 1)), rnd.random()))
+                y = rnd.uniform(0.75, max(self.hull.top(z) - 0.35, 0.8))
+                side, big = (-1, 1)[(k + layer) % 2], rnd.uniform(0.30, 0.46) + 0.03 * layer
+                if all(math.hypot(p[1] - y, p[2] - z) > big + 0.45 for p in self.ports[1]):
+                    self.add(name, self.splat(z, y, big, side, rnd.random()))
             for y, z0, z1 in self.decks:  # in the corners between floor and wall
                 if layer == 0 or z1 - z0 < 1.5:
                     continue
@@ -1209,7 +1287,7 @@ class Ship:
                         self.add(name, self.heap(path, edge * 1.4, 0.26, rnd.random()))
             if layer == 2 and hasattr(self, "nest_at"):
                 (x, y, z), r, high = self.nest_at
-                self.add(name, self.heap([(x + r * math.sin(t), y + high + 0.05, z + r * math.cos(t)) for t in np.linspace(-2.6, 0.8, 10)], 0.22, 0.17, 0.5))
+                self.add(name, self.heap([(x + r * math.sin(t), y + high + 0.05, z + r * math.cos(t)) for t in np.linspace(-2.6, 0.8, 8)], 0.22, 0.17, 0.5))
 
     # the end
 
@@ -1224,14 +1302,16 @@ class Ship:
                 n = None if m.n is None else np.asarray(m.n) @ rot(yaw)
                 g = np.stack([v[:, 0], -v[:, 2], v[:, 1]], 1)
                 gn = None if n is None else np.stack([n[:, 0], -n[:, 2], n[:, 1]], 1)
-                h.faces(g, m.f, m.c, KIND[kind], m.flat, gn)
+                h.faces(g, m.f, m.c, kind, m.flat, gn)
             out[name] = h
         return out
 
-    def _tree(self, names):
+    def _tree(self, names, walls=False):
         v, f = [], []
         for name in names:
             for _, m in self.nodes.get(name, []):
+                if walls and getattr(m, "thin", False):
+                    continue
                 base = len(v)
                 v += [tuple(p) for p in m.v]
                 f += [tuple(base + i for i in q) for q in m.f]
@@ -1278,7 +1358,7 @@ class Ship:
     def walk(self, start, step=0.25):
         """Heights of the floor where a penguin has room, by rays from above; only what can be reached from `start` (x, z)."""
         h = self.hull
-        tree = self._tree([n for n in self.nodes if n == "Hull" or n.startswith("Gun")])
+        tree = self._tree([n for n in self.nodes if n == "Hull" or n.startswith("Gun")], True)
         high = max(d[0] for d in self.decks)
         low = min(d[0] for d in self.decks)
         x0 = -math.ceil(h.beam / 2 / step) * step
@@ -1298,7 +1378,7 @@ class Ship:
                 if y < low - 0.05:
                     continue
                 round_ = [ray(x + a, z + b) for a, b in ring]
-                if max(round_) < y + 0.46 and min(round_) > y - 0.56:
+                if max(round_) < y + 0.52 and min(round_) > y - 0.75:
                     # on stairs: the middle of the steps around, so that nobody hops
                     line = [ray(x, z + q) for q in (-0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3)]
                     grid[j, i] = np.mean(line) if max(line) - min(line) > 0.08 else y
@@ -1328,7 +1408,7 @@ class Ship:
         """spots: helm, nest, nest_foot, fish, stand, bow with (x, y, z, yaw) (guns come by themselves); heights of those on the decks are taken from the floor.
         Writes the model and its entry in assets/models/sea/<book>."""
         h = self.hull
-        spots = {**spots, "guns_l": self.gunners[1], "guns_r": self.gunners[-1]}
+        spots = {"nest": [], "nest_foot": [], **spots, "guns_l": self.gunners[1], "guns_r": self.gunners[-1]}
         walk = self.walk((spots["helm"][0], spots["helm"][2]))
         for name, value in spots.items():
             for p in value if value and isinstance(value[0], (list, tuple)) else [value]:
