@@ -28,7 +28,7 @@ func _go() -> void:
 	var camera := Camera3D.new()
 	camera.fov = 26
 	view.add_child(camera)
-		for id: String in load("res://scripts/world/sea/sea_ship.gd").OWN:
+	for id: String in load("res://scripts/world/sea/sea_ship.gd").OWN:
 		var car: Node3D = load("res://scripts/world/sea/sea_kit.gd").model("ship_" + id)
 		view.add_child(car)
 		for snow: Node3D in car.find_children("Snow*", "Node3D", true, false):

@@ -49,6 +49,10 @@ var goal := Vector2.ZERO
 var waits := 0.0
 var round_ := 1.0
 var id := 0
+## Without the player: where it was a while ago and how long it still gets away from a shore.
+var was := Vector2.ZERO
+var tries := 0.0
+var backs := 0.0
 
 
 func _init(what: String, own := false) -> void:
@@ -58,6 +62,7 @@ func _init(what: String, own := false) -> void:
 	top = numbers.top
 	holds = numbers.holds
 	guns = numbers.guns
+	loaded = 1.0 if own else 0.0
 	load_time = 1.9 if own else float(numbers.load)
 
 

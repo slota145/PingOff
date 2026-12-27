@@ -602,7 +602,7 @@ func _on_deck(delta: float) -> void:
 		# up = away from the camera
 		var turn := _walk_yaw + _look.x
 		var way := Vector2(sin(turn), cos(turn)) * -stick.y + Vector2(-cos(turn), sin(turn)) * stick.x
-		var next := mine.deck.walk(captain.at, way * 3.4 * delta)
+		var next := mine.deck.stroll(captain.at, way * 3.4 * delta)
 		captain.walks += (captain.at as Vector2).distance_to(next)
 		captain.at = next
 		captain.yaw = atan2(way.x, way.y)

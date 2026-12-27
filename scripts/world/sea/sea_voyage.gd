@@ -311,9 +311,10 @@ func _keep_off(ship: SeaShip, delta: float) -> void:
 			if end > 0.0:  # the bow slides along the shore
 				var way: Vector2 = near.way
 				var side := signf(ship.left().dot(way))
-				ship.yaw = wrapf(ship.yaw + side * delta * 0.9, -PI, PI)
-				if ship.ahead().dot(way) < -0.55:
-					ship.speed = minf(ship.speed, 4.0)
+				if absf(ship.steer) < 0.3:
+					ship.yaw = wrapf(ship.yaw + side * delta * 0.9, -PI, PI)
+				if ship.ahead().dot(way) < -0.35:
+					ship.speed = move_toward(ship.speed, 1.5, 30.0 * delta)  # it turns nearly on the spot
 				if ship.human and _bump <= 0.0:
 					_bump = 2.0
 					bumped.emit()
@@ -343,11 +344,25 @@ func _mate_steers(delta: float) -> void:
 
 
 ## Finds a way round the islands.
-func steer_to(ship: SeaShip, goal: Vector2, _delta: float) -> void:
+func steer_to(ship: SeaShip, goal: Vector2, delta: float) -> void:
+	ship.tries += delta
+	if ship.tries > 4.0:
+		if ship.was.distance_to(ship.at) < ship.top * ship.sail * 1.0 and ship.sail > 0.2:
+			ship.backs = 4.0  # stuck: straight away from the shore, then once more, round the other side
+			ship.round_ = -ship.round_
+		ship.was = ship.at
+		ship.tries = 0.0
+	if ship.backs > 0.0:
+		ship.backs -= delta
+		var near := shore.off(ship.at, 40.0)
+		if near.id != "":
+			ship.head_for(ship.at + (near.way as Vector2) * 30.0)
+			return
 	var to := goal - ship.at
 	var straight := atan2(to.x, to.y)
 	var look := minf(to.length(), 75.0)
-	var wide := float(ship.numbers.wide) * 0.5 + 3.0
+	# close to a shore already: at least not closer
+	var wide := maxf(0.6, minf(float(ship.numbers.wide) * 0.5 + 3.0, float(shore.off(ship.at, 12.0).far) - 0.4))
 	var best := straight
 	for turn: float in [0.0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8, 1.1, -1.1, 1.5, -1.5, 2.0, -2.0]:
 		# once it has begun to go round on one side it stays there

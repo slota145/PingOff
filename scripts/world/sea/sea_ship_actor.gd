@@ -40,7 +40,7 @@ func set_up(one: SeaShip, sea: SeaWorld) -> void:
 	var own := one.human
 	model = SeaKit.model(("ship_" + one.kind) if own else one.kind if one.small() else "rival_" + one.kind)
 	add_child(model)
-	written = SeaKit.written("ships" if own else "creatures" if one.small() else "rivals", one.kind)
+	written = SeaKit.written("ships", one.kind) if own else SeaKit.written("creatures", one.kind) if one.small() else SeaKit.written("rivals", "rival_" + one.kind)
 	if own:
 		deck = SeaDeck.new(written.get("walk", {}))
 	for node: Node3D in model.find_children("*", "Node3D", true, false):

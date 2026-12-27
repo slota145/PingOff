@@ -67,6 +67,22 @@ func walk(at: Vector2, by: Vector2) -> Vector2:
 	return at
 
 
+## The same, but something small in the way (the wheel, a mast, the corner of the stairs) is walked round.
+func stroll(at: Vector2, by: Vector2) -> Vector2:
+	var next := walk(at, by)
+	if (next - at).dot(by) > by.length_squared() * 0.45:
+		return next
+	for far: float in [1.0, 1.5, 2.0, 2.5, 3.0, 3.5]:
+		var goal := at + by.normalized() * far
+		if height(goal) < NO:
+			continue
+		var path := way(at, goal)
+		if path.size() > 1 and path.size() * step < far * 2.6:
+			var to := path[1] - at
+			return at + to.limit_length(by.length())
+	return next
+
+
 ## The nearest place where one can stand.
 func nearest(at: Vector2) -> Vector2:
 	var middle := cell(at)
