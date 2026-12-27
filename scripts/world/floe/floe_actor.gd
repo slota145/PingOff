@@ -53,6 +53,13 @@ func _part(mesh: Mesh) -> MeshInstance3D:
 	return node
 
 
+func body_shown(on: bool) -> void:
+	penguin.visible = on
+	if not on:
+		_gun.hide()
+		_bubble.hide()
+
+
 func hit() -> void:
 	_bump = 1.0
 
@@ -71,6 +78,7 @@ func pose(delta: float, eye: Vector3, land: FloeLand) -> void:
 		penguin.process_mode = Node.PROCESS_MODE_DISABLED if who.state == "out" or who.state == "fly" else Node.PROCESS_MODE_INHERIT
 		return
 	penguin.process_mode = Node.PROCESS_MODE_INHERIT
+	penguin.visible = true
 	position = who.at
 	rotation.y = who.yaw
 	_bump = maxf(0.0, _bump - delta * 4.0)

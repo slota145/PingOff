@@ -131,13 +131,16 @@ func keep_out(at: Vector2, feet: float, radius: float) -> Vector2:
 
 
 ## Is this point inside snow or something solid?
-func blocked(p: Vector3) -> bool:
+## eaves: the roof of a house sticks out over its walls (for the camera).
+func blocked(p: Vector3, eaves := false) -> bool:
 	var at := Vector2(p.x, p.z)
 	if p.y < snow(at):
 		return true
 	for i in near(at):
 		var solid := solids[i]
 		if p.y < float(solid.top) and p.y > float(solid.low) and _within(solid, at, 0.0):
+			return true
+		if eaves and solid.kind == "house" and p.y > float(solid.low) + 1.7 and p.y < float(solid.top) + 1.6 and _within(solid, at, 0.95):
 			return true
 	return false
 

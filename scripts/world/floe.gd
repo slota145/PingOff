@@ -452,12 +452,17 @@ func _camera(delta: float) -> void:
 	if whom.state != "fly":
 		for i in range(1, 11):
 			var back := far * i / 10.0
-			if game.land.blocked(head - way * back + Vector3(0, -0.25, 0)):
-				free = maxf(0.7, back - far / 10.0)
+			if game.land.blocked(head - way * back + Vector3(0, -0.25, 0), true):
+				free = maxf(0.3, back - far / 10.0)
 				break
-	var goal := head - way * free + Vector3(0, 0.8 * (1.0 - free / far), 0)  # over the head in a tight corner
+	var goal := head - way * free
+	var over := goal + Vector3(0, 0.8 * (1.0 - free / far), 0)  # over the head in a tight corner
+	if not game.land.blocked(over + Vector3(0, 0.3, 0), true):
+		goal = over
 	goal.y = maxf(goal.y, 0.6)
 	_eye = goal if delta >= 1.0 else _eye.lerp(goal, 1.0 - exp(-14.0 * delta))
+	if whom.state == "play" and whom.index < actors.size() and actors[whom.index].visible:  # with the back to a wall one looks over the head, not into it
+		actors[whom.index].body_shown(_eye.distance_to(head) > 1.35)
 	_shake = maxf(0.0, _shake - delta * 2.5)
 	camera.global_position = _eye + Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.08
 	var aim := head + way * 12.0
