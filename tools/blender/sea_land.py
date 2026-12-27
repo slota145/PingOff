@@ -251,6 +251,14 @@ def chunk(rx, rz, tall, seed=1, sides=7, colors=(ICE, ICE_DARK, ICE_LIGHT), cap=
     top = len(v) - sides
     f.append(tuple(range(top, top + sides)))
     c.append(lin(cap or colors[2]))
+    if cap and low:  # the cover of the simple one: a band below its edge
+        edge = A(rows[-1])
+        m = len(v)
+        v += list((edge - edge.mean(0)) * (1.06, 1, 1.06) + edge.mean(0) - (0, thick * 0.75, 0)) + list((edge - edge.mean(0)) * (1.04, 1, 1.04) + edge.mean(0) + (0, thick * 0.5, 0))
+        for i in range(sides):
+            f.append((m + i, m + (i + 1) % sides, m + sides + (i + 1) % sides, m + sides + i))
+            c.append(mix(cap, cap_low, 0.35))
+        f[-sides - 1] = tuple(m + sides + i for i in range(sides))
     put(h, v, f, A(c), flat=True, shade=0.45)
     if not cap or low:
         return h
@@ -331,7 +339,7 @@ def fern(size=1.4, count=8, seed=1, colors=("#2f8f3c", "#8fd84a"), teeth=3):
     h = Heap()
     rnd = random.Random(seed)
     for k in range(count):
-        h.set(frond(size * rnd.uniform(0.8, 1.15), 0.95 - 0.35 * (k % 2), 0.75, size * 0.24, teeth, *colors, fold=0.3), (0, 0, 0), TAU * k / count + rnd.uniform(-0.2, 0.2))
+        h.set(frond(size * rnd.uniform(0.8, 1.15), 1.12 - 0.42 * (k % 2), 0.62, size * 0.25, teeth, *colors, fold=0.3), (0, 0, 0), TAU * k / count + rnd.uniform(-0.2, 0.2))
     return h
 
 
@@ -339,7 +347,7 @@ def bush(r=1.3, seed=1, colors=("#74bf3c", "#3b8a35"), around=7, rings=3):
     rnd = random.Random(seed)
     h = Heap()
     for k, (x, z, s) in enumerate(((0, 0, 1.0), (0.75, 0.2, 0.68), (-0.7, 0.3, 0.74))):
-        h.set(lump((r * s, r * s * 0.92, r * s * 0.86), colors[0], colors[1], seed * 7 + k, around, rings, 0.13, kind=SKIN), (x * r, 0, z * r), rnd.uniform(0, 6))
+        h.set(lump((r * s, r * s * 0.92, r * s * 1.02), mix(colors[0], "#c8ec6a", 0.22 * (k == 1)), colors[1], seed * 7 + k, around, rings, 0.13, kind=SKIN), (x * r, 0, z * r), rnd.uniform(0, 6))
     return h
 
 
@@ -472,7 +480,7 @@ def stairs(h, low, a, b, wide=3.0, color="#cfc2ad", side="#9c8f80", rise=0.28):
     turn = math.atan2(d[0], d[2])
     up = b[1] - a[1]
     n = max(2, math.ceil(up / rise))
-    if run / n < 0.4:
+    if run / n < 0.3:
         print("model   ERROR? stairs too steep: %.2f per step" % (run / n))
     r = rot(turn)
     for k in range(n):

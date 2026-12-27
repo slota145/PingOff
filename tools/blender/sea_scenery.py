@@ -272,7 +272,7 @@ def ghost():
     for k, (x, z, t) in enumerate(((7.5, 5, 3.4), (-7.0, -5, 2.8), (6.2, -10, 2.2))):
         glow.set(crystals(5, t, *((("#38c8d8", "#dcfff8"), ("#b46af5", "#f6dcff"))[k % 2]), k), (x, -0.6, z))
         both(near, low, (x, 0, z), rx=1.8, rz=1.5, tall=0.5, seed=k, sides=6, colors=("#4f4f86", "#2f2f5e", "#7a78b0"), cap=None, taper=0.7, deep=1.6)
-    finish("ghost", near, low, glow, [("Flag0", flag(("#d4fff8", "#8fe8e2"), 2.6, 1.2), (0, 18.6, -2.6))], kind="glow_both")
+    finish("ghost", near, low, glow, [("Flag0", one_kind(flag(("#d4fff8", "#8fe8e2"), 2.6, 1.2), "glow_both"), (0, 18.6, -2.6))], kind="glow_both")
 
 
 def coral():

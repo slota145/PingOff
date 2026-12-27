@@ -42,6 +42,7 @@ func _go() -> void:
 		root.add_child(_stage)
 		_light(parts.has("night"))
 		var what := parts[1] if parts.size() > 1 and parts[1] != "night" else ""
+		_sea.position.y = -4.0 if parts[0] == "coral" else 0.0  # what lies under water is shown without it
 		if parts[0] == "things":
 			_things()
 		else:

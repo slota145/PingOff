@@ -48,7 +48,7 @@ def stall(colors=(RED, WHITE), goods=("#ff9d3c", "#e8483f", "#7cc84a"), wide=4.4
     n = 6
     for k in range(n):
         x = -wide / 2 + wide * (k + 0.5) / n
-        box((wide / n - 0.05, 0.95, 0.12), (x, 0.47, d / 2 - 0.25), mix(WOOD, WOOD_LIGHT, 0.2 + 0.6 * (k % 2)), h=h)
+        box((wide / n - 0.05, 0.95, 0.12), (x, 0.47, d / 2 - 0.25), mix(WOOD, WOOD_LIGHT, 0.45 + 0.4 * (k % 2)), h=h)
     for x in (-wide / 2 + 0.1, wide / 2 - 0.1):
         box((0.12, 0.95, 1.3), (x, 0.47, d / 2 - 0.85), WOOD, h=h)
     box((wide + 0.15, 0.14, 1.5), (0, 1.0, d / 2 - 0.85), WOOD_LIGHT, h=h, bevel=0.04)
@@ -317,7 +317,9 @@ def crane():
         post(p + (0, 0, s * 0.33), q - (0, 0, s * 0.33), 0.09, WOOD, 4, h=h)
     post(a, b, 0.4, WOOD_LIGHT, 4, h=low)
     post((0, 3.2, 0), (2.6, 6.7, 0), 0.18, WOOD, 6, h=h)
-    box((1.5, 1.2, 1.3), (-1.9, 4.2, 0), STONE, h=h, bevel=0.12)  # the weight
+    h.set(crate(1.5), (-1.9, 3.5, 0))  # the weight
+    for k in range(4):
+        h.set(lump((0.42, 0.42, 0.40), STONE_LIGHT, STONE_DARK, k, 6, 2, 0.1, True), (-1.9 + 0.36 * (-1) ** k, 5.0, 0.36 * (-1) ** (k // 2)))
     h.set(Heap().set(lathe([(0.0, -0.45), (0.42, -0.45), (0.42, -0.36), (0.26, -0.34), (0.26, 0.34), (0.42, 0.36), (0.42, 0.45), (0.0, 0.45)], [WOOD_DARK, WOOD_DARK, WOOD_DARK, "#e6c78f", "#e6c78f", WOOD_DARK, WOOD_DARK, WOOD_DARK], 9), (0, 0, 0), 0, 1, None, math.pi / 2), (0.75, 1.9, 0), math.pi / 2)
     rope([(0.6, 2.2, 0), a * 0.3 + b * 0.7 + (0, 0.4, 0), b + (0, 0.2, 0)], 0.05, "#e6c78f", 3, h)
     h.set(Heap().set(lathe([(0.0, -0.12), (0.36, -0.12), (0.28, 0.0), (0.36, 0.12), (0.0, 0.12)], [WOOD_DARK] * 5, 9), (0, 0, 0), 0, 1, None, math.pi / 2), tuple(b), math.pi / 2)
