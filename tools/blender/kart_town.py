@@ -1,0 +1,504 @@
+"""The snowy penguin town at sunset for the kart race (docs/references/kart_tracks.jpg, top left): assets/models/kart/world_town.glb and .json.
+A frozen lake in the middle, igloos and log houses with warm windows, strings of lights over the road, a stone bridge over the inlet of the lake.
+The shared kit and the names of the nodes: kart_road.py. Usage: tools/blender/build.sh kart_town.py"""
+import math
+import os
+import random
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import football_things as things  # noqa: E402
+from kart_road import (C, M, TAU, Track, World, blob, box, cap_line, cloth_barrier, dome, land, log, lump, mix, move, outward, paint, places, raw, reset, rgb, ridge,  # noqa: E402
+                       ring, road, sheet, smooth, tube, turn_at, turned)
+from stadium_snow import Shade, fence, igloo, stand, tree  # noqa: E402
+
+SNOW, SNOW_LOW = "#fdfbff", "#b3b9ea"
+CLOTH = ("#f6c65a", "#6fcfcb", "#f08cb6", "#6fcfcb")
+WARM, BULB = "#ffce6b", "#ffe9a8"
+PLANK, PLANK_DARK = "#b9794e", "#925a3a"
+ICE = -1.4                      # the height of the frozen lake
+BRIDGE = 249                    # the middle of the bridge along the lap
+SPAN, FOOT = 5.0, 9.0           # half of the arch and of the whole bridge
+SUN = 1.95                      # where the sun sets: angle from +z to +x
+
+track = Track("town")
+shade, warm = Shade(), Shade()
+
+
+# --- the lake and its inlet ---
+
+def _lake():
+    """The shore: as far from the middle as the road allows."""
+    cx, cz, n = 12.0, 14.0, 72
+    far = []
+    for k in range(n):
+        a = TAU * k / n
+        r = 8.0
+        while r < 66 and track.gap(cx + r * math.cos(a), cz + r * math.sin(a)) > 15.5 + 3.5 * lump(k * 0.42, 1.0):
+            r += 0.5
+        far.append(r)
+    far = np.array(far)
+    for _ in range(3):
+        far = (np.roll(far, 1) + far * 2 + np.roll(far, -1)) / 4
+    return cx, cz, far
+
+
+LAKE = _lake()
+_b = track.at(BRIDGE)
+_w = track.way(BRIDGE)
+ACROSS = (-_w[1], _w[0])        # out of the lake, to the right of the road
+
+
+def lake_line(grow=0.0):
+    cx, cz, far = LAKE
+    n = len(far)
+    return [(cx + (r + grow) * math.cos(TAU * k / n), cz + (r + grow) * math.sin(TAU * k / n)) for k, r in enumerate(far)]
+
+
+def river_wide(t):
+    """Half of the width of the inlet, t metres outside of the middle of the road."""
+    return SPAN - 0.3 + 0.8 * smooth(9, 25, abs(t)) + 0.6 * lump(t * 0.25, 2.0) * smooth(9, 14, abs(t))
+
+
+def river_line():
+    ts = [q for q in np.arange(-46, 41, 2.5)]
+    one = [(_b[0] + ACROSS[0] * t + _w[0] * river_wide(t), _b[2] + ACROSS[1] * t + _w[1] * river_wide(t)) for t in ts]
+    two = [(_b[0] + ACROSS[0] * t - _w[0] * river_wide(t), _b[2] + ACROSS[1] * t - _w[1] * river_wide(t)) for t in ts]
+    end = [(_b[0] + ACROSS[0] * 43 + _w[0] * q, _b[2] + ACROSS[1] * 43 + _w[1] * q) for q in (3, 0, -3)]
+    return one + end + two[::-1]
+
+
+def shore(x, z):
+    """Metres from the shore: below zero on the ice."""
+    cx, cz, far = LAKE
+    a = math.atan2(z - cz, x - cx) % TAU
+    r = np.interp(a / TAU * len(far), range(len(far) + 1), [*far, far[0]])
+    d = math.hypot(x - cx, z - cz) - r
+    t = (x - _b[0]) * ACROSS[0] + (z - _b[2]) * ACROSS[1]
+    v = abs((x - _b[0]) * _w[0] + (z - _b[2]) * _w[1])
+    if t > -46:
+        d = min(d, v - river_wide(t) if t < 40 else math.hypot(max(0, v - 3), t - 40) - 3)
+    return d
+
+
+def height(x, z, gap, level):
+    a = math.atan2(z, x)
+    y = level + 0.35 * smooth(1, 8, gap) * lump(x * 0.16 + z * 0.13, 1.0) + 0.25 * smooth(0.5, 3, gap)
+    outside_ = smooth(16, 90, gap) * (0 if track.gap(0, 0) < 0 else 1)
+    if (x - LAKE[0]) ** 2 / 100 ** 2 + (z - LAKE[1]) ** 2 / 80 ** 2 > 0.35:
+        y += outside_ * (15 + 8 * math.sin(a * 5 + 1) * math.sin(a * 3 + 0.4))
+    d = shore(x, z)
+    if d < 11:
+        k = smooth(-0.6, 9.0 if gap > 6 else 4.0, d)
+        y = (ICE + 0.25) * (1 - k) + y * k
+    return ICE if d < 0.05 else max(y, ICE + 0.22)
+
+
+def snow(x, z, gap, y, n):
+    d = shore(x, z)
+    if d < 0.06:  # the ice: lilac blue like the sky, paler scratches, snow drifting over it
+        c = mix("#7f9be0", "#c4d3fa", 0.5 + 0.5 * math.sin(x * 0.21 + 1.3 * math.sin(z * 0.17)) * math.sin(z * 0.24 + 0.6))
+        c = mix(c, "#f3c2d8", 0.35 * smooth(0.2, 0.9, math.sin(x * 0.09 - z * 0.05 + 1.0)))
+        return mix(c, "#eef2ff", 0.8 * smooth(-3.2, -0.2, d))
+    c = mix("#f6f3ff", SNOW_LOW, 0.55 * (1 - smooth(0.3, 2.6, gap)) + 0.75 * shade.at(x, z) + 0.35 * max(0.0, lump(x * 0.3 + z * 0.5, 2.0) * lump(x * 0.2 - z * 0.27, 0.7)))
+    c = mix(c, "#9fa8e2", 0.6 * smooth(0.02, 0.35, 1 - n[1]))
+    c = mix(c, "#ffd7c9", 0.45 * max(0.0, n[0] * math.sin(SUN) + n[2] * math.cos(SUN)) * 3)
+    c = mix(c, "#ffcf86", 0.75 * warm.at(x, z))
+    return mix(c, "#d9c3ea", 0.7 * smooth(45, 120, gap))
+
+
+def surface(s, u, h):
+    """Packed snow with the soft curves of many wheels."""
+    v = u / h
+    c = mix("#e9f0ff", "#c9d6f6", 0.30 + 0.7 * smooth(0.72, 1.0, abs(v)))
+    a = math.sin(u * 1.9 + 1.6 * math.sin(s * 0.045) + 0.5 * math.sin(s * 0.11))
+    b = math.sin(u * 3.3 - 2.0 * math.sin(s * 0.031 + 1))
+    c = mix(c, "#b9c9f1", 0.55 * smooth(0.35, 1.0, a) + 0.25 * smooth(0.5, 1, b))
+    c = mix(c, "#ffffff", 0.75 * smooth(0.45, 1.0, -a))
+    for r in track.ramps:  # the way up can be seen: blue at the foot, white at the edge
+        t = 1 - ((r - s) % track.n) / track.ramp[0]
+        if -0.05 <= t <= 1:
+            c = mix(mix("#8fb4f2", "#ffffff", smooth(0.0, 0.95, t)), c, 0.25)
+    return c
+
+
+# --- the bridge ---
+
+def bridge(world):
+    """Stone sides with an arch, and a white railing that swings over it like a bow."""
+    stone, dark, light = "#a9b7e6", "#7484c4", "#e4eaff"
+    parts = []
+    base = ICE - 0.3
+    for side in (-1, 1):
+        def at(s, y, out):
+            x, _, z = track.at(BRIDGE + s, side * (track.half(BRIDGE + s) + out))
+            return x, y, z
+        top = lambda s: track.at(BRIDGE + s)[1] - 0.05  # noqa: E731
+        arch = lambda s: ICE + math.sqrt(max(0.0, 1 - (s / SPAN) ** 2)) * (top(0) - 0.75 - ICE) if abs(s) < SPAN else base  # noqa: E731
+        cuts = [-FOOT, -7.3, -5.8, -SPAN - 1e-3] + [SPAN * math.sin(q) for q in np.linspace(-math.pi / 2, math.pi / 2, 13)] + [SPAN + 1e-3, 5.8, 7.3, FOOT]
+        verts, faces, colors = [], [], []
+        rnd = random.Random(4)
+        for a, b in zip(cuts, cuts[1:]):
+            if b - a < 0.01:
+                continue
+            for row in range(5):
+                k = len(verts)
+                tone = mix(stone, dark, rnd.uniform(0, 0.45))
+                for s, v in ((a, row / 5), (b, row / 5), (b, (row + 1) / 5), (a, (row + 1) / 5)):
+                    lo = arch(s)
+                    verts.append(at(s, lo + (top(s) - lo) * v, 0.62))
+                    colors.append(tone * (0.7 + 0.3 * v))
+                q = (k, k + 1, k + 2, k + 3)
+                faces.append(q if side > 0 else q[::-1])
+        parts.append(raw(verts, faces, colors, soft=False))
+        rim = [at(SPAN * math.sin(q) * 1.04, ICE + math.cos(q) * (top(0) - 0.72 - ICE), 0.66) for q in np.linspace(-math.pi / 2, math.pi / 2, 13)]
+        parts.append(paint(tube("rim", [(x, -z, y) for x, y, z in rim], 0.24, M(C(light)), around=5, steps=1)))
+        # the railing: from post to post, higher in the middle
+        bow = lambda s: 1.15 + 1.25 * math.cos(s / FOOT * math.pi / 2)  # noqa: E731
+        ss = np.linspace(-FOOT, FOOT, 13)
+        for low, r, c in ((0.0, 0.18, light), (-0.62, 0.11, stone), (None, 0.20, stone)):
+            way = [at(s, track.at(BRIDGE + s)[1] + (bow(s) + low if low is not None else 0.08), 0.40) for s in ss]
+            parts.append(paint(tube("rail", [(x, -z, y) for x, y, z in way], r, M(C(c)), around=6, steps=1)))
+        parts.append(cap_line([(x, -z, y + 0.17) for x, y, z in (at(s, track.at(BRIDGE + s)[1] + bow(s), 0.40) for s in ss)], 0.20, SNOW, seed=side))
+        for s in np.linspace(-FOOT, FOOT, 17):
+            foot = at(s, track.at(BRIDGE + s)[1], 0.34)
+            parts.append(paint(log((foot[0], -foot[2], foot[1]), (foot[0], -foot[2], foot[1] + bow(s)), 0.10, C(light), 5)))
+        for s in (-FOOT, FOOT):
+            x, y, z = at(s, track.at(BRIDGE + s)[1], 0.55)
+            parts.append(paint(turned([(0.55, -1.0), (0.52, 1.7), (0.66, 1.75), (0.62, 2.0)], C(stone), 8), "paint"))
+            move(parts[-1:], x, z, 0, 1, y)
+            parts.append(paint(blob("ball", (0.62, 0.62, 0.55), (x, -z, y + 2.25), M(C(SNOW)), around=8, rings=5)))
+    # below the road
+    n = 10
+    verts, faces, colors = [], [], []
+    for i in range(n + 1):
+        q = math.pi * (i / n - 0.5)
+        for side in (-1, 1):
+            s = SPAN * math.sin(q)
+            x, _, z = track.at(BRIDGE + s, side * (track.half(BRIDGE) + 0.6))
+            verts.append((x, ICE + math.cos(q) * (track.at(BRIDGE)[1] - 0.8 - ICE), z))
+            colors.append(mix(dark, "#3d468c", 0.4 + 0.3 * math.cos(q)))
+    faces = [(i * 2, i * 2 + 1, i * 2 + 3, i * 2 + 2) for i in range(n)]
+    faces += [f[::-1] for f in faces]
+    parts.append(raw(verts, faces, colors, soft=False))
+    h = track.half(BRIDGE) + 1
+    world.floor([track.at(BRIDGE + s, u, ICE - 0.02 - track.at(BRIDGE + s)[1]) for s in (-SPAN - 1, SPAN + 1) for u in (-h, h)], [(0, 1, 3, 2)], ["#7f93d8"] * 4)
+    for p in parts:
+        p.name = "bridge"
+    world.add(parts, BRIDGE)
+
+
+# --- houses ---
+
+def window(parts, x, y, z, w, h, turn=0.0, frame="#7b472e", round_=False):
+    """A warm window with a cross and snow on its sill; built at (x, y) on a wall that looks to -Y, then turned round the house."""
+    own = []
+    if round_:
+        own.append(paint(tube("frame", [(x + w * math.cos(a), y - 0.06, z + w * math.sin(a)) for a in np.linspace(0, TAU, 10, endpoint=False)], 0.10, M(C(frame)), around=5, steps=1, closed=True, up=(0, 1, 0))))
+        own.append(paint(turned([(w, 0.0), (0.01, 0.02)], C(WARM), 10), "glow", lambda p, n, c: mix(c, "#fff3b8", 1 - math.hypot(p.x, p.y) / w)))
+        own[-1].data.transform(_face(x, y - 0.05, z))
+        w = h = w * 1.9
+    else:
+        own.append(raw([(x - w / 2, z - h / 2, -y + 0.05), (x + w / 2, z - h / 2, -y + 0.05), (x + w / 2, z + h / 2, -y + 0.05), (x - w / 2, z + h / 2, -y + 0.05), (x, z - h * 0.1, -y + 0.06)],
+                       [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], [WARM, WARM, "#ffc35c", "#ffc35c", "#fff3b8"], "glow"))
+        for sx in (-1, 1):
+            own.append(paint(box((0.13, 0.16, h + 0.2), (x + sx * w / 2, y - 0.05, z), C(frame))))
+        for sz in (-1, 1):
+            own.append(paint(box((w + 0.3, 0.2, 0.14), (x, y - 0.06, z + sz * h / 2), C(frame if sz > 0 else SNOW))))
+    own.append(paint(box((0.08, 0.10, h), (x, y - 0.06, z), C(frame))))
+    own.append(paint(box((w, 0.10, 0.08), (x, y - 0.06, z), C(frame))))
+    parts += move(own, 0, 0, turn)
+
+
+def _face(x, y, z):
+    from mathutils import Matrix
+    return Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.pi / 2, 4, "X")
+
+
+def cabin(x, z, turn, size=1.0, wood="#b06a42", dark="#7d452c", y=0.0, big=(6.4, 5.2)):
+    """A house of logs under a thick roof of snow; the door looks to the front."""
+    w, d = big
+    high, top = 2.7, 5.6
+    parts = []
+    verts, faces, colors = [], [], []
+    rows = 7
+    for a, b, wide in (((-w / 2, -d / 2), (w / 2, -d / 2), True), ((w / 2, -d / 2), (w / 2, d / 2), False), ((w / 2, d / 2), (-w / 2, d / 2), True), ((-w / 2, d / 2), (-w / 2, -d / 2), False)):
+        out = (0, -1) if a[1] == b[1] and a[1] < 0 else (0, 1) if a[1] == b[1] else (1, 0) if a[0] > 0 else (-1, 0)
+        for r in range(rows):
+            z0, z1 = -0.5 + (high + 0.5) * r / rows, -0.5 + (high + 0.5) * (r + 1) / rows
+            k = len(verts)
+            for h, q, tone in ((z0, 0.0, 0.62), ((z0 + z1) / 2, 0.13, 1.05), (z1, 0.0, 0.62)):
+                for p in (a, b):
+                    verts.append((p[0] + out[0] * q, h, -(p[1] + out[1] * q)))
+                    colors.append(mix(wood, dark, 0.35 * (r % 2)) * tone)
+            faces += [(k, k + 1, k + 3, k + 2), (k + 2, k + 3, k + 5, k + 4)]
+    parts.append(raw(verts, faces, colors))
+    for s in (-1, 1):  # the gables: planks
+        verts, colors, faces = [], [], []
+        for i in range(8):
+            for e in (0, 1):
+                u = -w / 2 + w * (i + e) / 8
+                for h in (high, high + (top - high) * (1 - abs(u) / (w / 2)) + 0.01):
+                    verts.append((u, h, s * d / 2))
+                    colors.append(mix(wood, dark, 0.75 * (i % 2)) * (0.8 if h == high else 0.95))
+            k = i * 4
+            q = (k, k + 2, k + 3, k + 1)
+            faces.append(q if s > 0 else q[::-1])
+        parts.append(raw(verts, faces, colors, soft=False))
+    for sx in (-1, 1):  # crossed ends of the logs
+        for sy in (-1, 1):
+            for r in range(4):
+                h = 0.15 + r * 0.72
+                parts.append(paint(log((sx * (w / 2 + 0.36), sy * d / 2, h), (sx * (w / 2 - 0.2), sy * d / 2, h), 0.19, C(wood), 5)))
+    # the roof: a board below, snow above that hangs over it
+    long = d / 2 + 0.75
+    tilt = (top - high) / (w / 2)
+    for s in (-1, 1):
+        board = [(0.0, top + 0.05), (s * (w / 2 + 0.75), high - 0.75 * tilt + 0.05)]
+        for lift, c, over in ((0.0, dark, 0.0),):
+            v = [(board[0][0], board[0][1], long), (board[1][0], board[1][1], long), (board[1][0], board[1][1], -long), (board[0][0], board[0][1], -long)]
+            v += [(p[0], p[1] - 0.22, p[2]) for p in v]
+            f = [(0, 1, 2, 3), (7, 6, 5, 4), (4, 5, 1, 0), (5, 6, 2, 1), (6, 7, 3, 2)]
+            parts.append(raw([v[i] for q in f for i in q], [tuple(range(i * 4, i * 4 + 4)) if s > 0 else tuple(range(i * 4 + 3, i * 4 - 1, -1)) for i in range(5)], [c] * 20, soft=False))
+    cross = [(-w / 2 - 0.95, high - 0.85 * tilt + 0.02), (-w / 2 - 1.0, high - 0.85 * tilt + 0.40), (-w * 0.3, high + (top - high) * 0.40 + 0.72), (0.0, top + 0.62),
+             (w * 0.3, high + (top - high) * 0.40 + 0.72), (w / 2 + 1.0, high - 0.85 * tilt + 0.40), (w / 2 + 0.95, high - 0.85 * tilt + 0.02)]
+    verts, colors, faces = [], [], []
+    lengths = [-long - 0.12, -long * 0.6, 0, long * 0.6, long + 0.12]
+    for i, v in enumerate(lengths):
+        for j, (u, h) in enumerate(cross):
+            low = 0.10 * lump(v * 2.0 + j, x) if j in (0, 6) else 0.0
+            verts.append((u, h + low - (0.12 if i in (0, 4) and 0 < j < 6 else 0), v))
+            colors.append(mix(SNOW, SNOW_LOW, 0.75 if j in (0, 6) else 0.15))
+    m = len(cross)
+    faces = [(i * m + j, (i + 1) * m + j, (i + 1) * m + j + 1, i * m + j + 1) for i in range(4) for j in range(m - 1)]
+    parts.append(raw(verts, faces, colors))
+    for i, v in ((0, lengths[0]), (4, lengths[-1])):  # the thick front edge of the snow
+        k, verts, colors, faces = 0, [], [], []
+        for j, (u, h) in enumerate(cross):
+            under = high + (top - high) * (1 - abs(u) / (w / 2)) + 0.05
+            verts += [(u, h - (0.12 if 0 < j < 6 else 0) + (0.10 * lump(v * 2.0 + j, x) if j in (0, 6) else 0), v), (u * 0.985, max(under, h - 0.75) - 0.03 if 0 < j < 6 else h - 0.05, v)]
+            colors += [mix(SNOW, SNOW_LOW, 0.25), mix(SNOW, SNOW_LOW, 0.7)]
+        q = [(j * 2, j * 2 + 1, j * 2 + 3, j * 2 + 2) for j in range(m - 1)]
+        parts.append(raw(verts, q if v > 0 else [f[::-1] for f in q], colors, soft=False))
+    # the chimney, the door, the windows
+    parts.append(paint(box((0.95, 0.95, 2.6), (w * 0.27, 0.6, 5.0), C("#a08a9e")), tint=lambda p, n, c: c * (0.85 + 0.2 * (math.sin(p.z * 9) > 0))))
+    parts.append(paint(box((1.2, 1.2, 0.25), (w * 0.27, 0.6, 6.3), C("#7f6c84"))))
+    parts.append(paint(blob("cap", (0.66, 0.66, 0.26), (w * 0.27, 0.6, 6.45), M(C(SNOW)), around=7, rings=4)))
+    parts.append(paint(box((1.25, 0.16, 2.0), (0, -d / 2 - 0.12, 1.0), C("#8a4b30")), tint=lambda p, n, c: c * (1.15 if n.y < -0.5 else 0.8)))
+    parts.append(paint(box((1.6, 0.12, 0.22), (0, -d / 2 - 0.16, 2.1), C(dark))))
+    parts.append(paint(blob("knob", (0.08, 0.08, 0.08), (0.42, -d / 2 - 0.24, 0.95), M(C("#ffc93c")), around=5, rings=3)))
+    parts.append(paint(box((2.2, 1.0, 0.24), (0, -d / 2 - 0.6, 0.02), C(SNOW))))
+    for s in (-1, 1):
+        window(parts, s * w * 0.32, -d / 2 - 0.12, 1.45, 1.05, 1.05)
+    window(parts, 0, -d / 2, 3.75, 0.52, 0, round_=True)
+    for t in (1, -1):
+        window(parts, 0, -w / 2 - 0.12, 1.45, 1.3, 1.1, turn=t * math.pi / 2)
+    shade.add(x, z, 4.4 * size, 0.55)
+    warm.add(*turn_at(x, z, turn, 0, 5.0 * size), 3.2 * size, 0.8)
+    return move(parts, x, z, turn, size, y)
+
+
+def snow_house(x, z, turn, size, y, chimney=True):
+    """An igloo with light in the door and in a window."""
+    parts = igloo(0, 0, 0, 1.0, "#f1f1ff", "#aab2e6", "#e89a3c")
+    rim = [(-0.345 * math.cos(math.pi * t), 0.05 + 0.52 * math.sin(math.pi * t)) for t in np.linspace(0, 1, 9)]
+    parts.append(raw([(0, 0.18, 1.345)] + [(u, v, 1.345) for u, v in rim], [(0, i + 1, i) for i in range(1, 9)], ["#fff0b0"] + ["#ffbe58"] * 9, "glow"))
+    for a in (0.95, -0.95):
+        own = [raw([(0, 0.10, 0.03)] + [(0.17 * math.cos(q) * 1.1, 0.03 + (0.17 * math.sin(q) if q <= math.pi else 0.0), 0.03) for q in np.linspace(0, math.pi, 7)] + [(-0.187, -0.17, 0.03), (0.187, -0.17, 0.03)],
+                   [(0, i, i % 9 + 1) for i in range(1, 10)], ["#fff3b8"] + [WARM] * 9, "glow")]
+        own.append(paint(tube("frame", [(0.19 * math.cos(q) * 1.1, -0.04, 0.03 + 0.19 * math.sin(q)) for q in np.linspace(0, math.pi, 7)] + [(-0.205, -0.04, -0.19), (0.205, -0.04, -0.19)], 0.035,
+                              M(C("#dfe2fb")), around=4, steps=1, closed=True, up=(0, 1, 0))))
+        own.append(paint(box((0.03, 0.03, 0.36), (0, -0.045, 0.0), C("#b77a48"))))
+        own.append(paint(box((0.36, 0.03, 0.03), (0, -0.045, 0.02), C("#b77a48"))))
+        for p in own:
+            from slide_kit import put
+            put(p, tilt=-0.45)
+            put(p, (0.0, -0.94, 0.42))
+        parts += move(own, 0, 0, a)
+    if chimney:
+        parts.append(paint(box((0.24, 0.24, 0.5), (0.28, 0.25, 0.98), C("#9d9bb8"))))
+        parts.append(paint(box((0.30, 0.30, 0.07), (0.28, 0.25, 1.22), C("#7c7a9e"))))
+        parts.append(paint(blob("cap", (0.16, 0.16, 0.07), (0.28, 0.25, 1.27), M(C(SNOW)), around=6, rings=3)))
+    parts.append(paint(blob("drift", (1.25, 1.2, 0.13), (0, 0, 0.0), M(C(SNOW)), around=12, rings=4)))
+    shade.add(x, z, 1.5 * size, 0.5)
+    warm.add(*turn_at(x, z, turn, 0, 2.0 * size), 1.0 * size, 0.9)
+    return move(parts, x, z, turn, size, y)
+
+
+def lantern(x, z, y):
+    iron = "#4a4a72"
+    parts = [paint(turned([(0.26, -0.3), (0.22, 0.25), (0.09, 0.4), (0.07, 2.5), (0.2, 2.6)], C(iron), 6))]
+    parts.append(paint(turned([(0.20, 2.62), (0.36, 3.3)], C(WARM), 6), "glow", lambda p, n, c: mix(c, "#fff6c8", 0.7 if p.z < 3 else 0.1)))
+    for i in range(6):
+        a = TAU * i / 6
+        parts.append(paint(log((0.21 * math.cos(a), 0.21 * math.sin(a), 2.6), (0.37 * math.cos(a), 0.37 * math.sin(a), 3.32), 0.035, C(iron), 4)))
+    parts.append(paint(turned([(0.48, 3.28), (0.20, 3.62), (0.02, 3.7)], C(iron), 6)))
+    parts.append(paint(turned([(0.46, 3.36), (0.34, 3.58), (0.02, 3.84)], C(SNOW), 6)))
+    parts.append(paint(blob("heap", (0.6, 0.6, 0.22), (0, 0, 0.0), M(C(SNOW)), around=7, rings=3)))
+    warm.add(x, z, 2.1, 0.75)
+    return move(parts, x, z, x, 1.15, y)
+
+
+def lights(world, s):
+    """Two poles and a string of lights high over the road."""
+    ends = []
+    for side in (-1, 1):
+        x, z = track.beside(s, side, 1.7)
+        y = track.at(s)[1]
+        world.add(move([paint(turned([(0.24, -0.6), (0.17, 10.3)], C("#8c5640"), 6)), paint(turned([(0.26, 10.2), (0.28, 10.4), (0.02, 10.65)], C(SNOW), 6)),
+                        paint(blob("heap", (0.8, 0.8, 0.3), (0, 0, 0), M(C(SNOW)), around=7, rings=3))], x, z, 0, 1, y), s, "lights")
+        ends.append(np.array((x, y + 10.0, z)))
+    a, b = ends
+    way = lambda t: a + (b - a) * t - np.array((0, 2.4 * 4 * t * (1 - t), 0))  # noqa: E731
+    parts = [paint(tube("cable", [(p[0], -p[2], p[1]) for p in map(way, np.linspace(0, 1, 11))], 0.045, M(C("#5d4465")), around=4, steps=1))]
+    for t in (np.arange(12) + 0.5) / 12:
+        x, y, z = way(t)
+        parts.append(paint(blob("socket", (0.09, 0.09, 0.12), (x, -z, y - 0.12), M(C("#5d4465")), around=4, rings=3)))
+        parts.append(paint(blob("bulb", (0.23, 0.23, 0.27), (x, -z, y - 0.40), M(C(BULB)), around=6, rings=4), "glow", lambda p, n, c: mix("#ffc862", "#fffbe0", 0.5 + 0.5 * n.z * -1)))
+    world.add(parts, s, "lights")
+
+
+# --- the evening ---
+
+def evening(a, e):
+    """Lilac above, pink below, gold where the sun goes down; long soft clouds."""
+    near = math.cos((a - SUN))
+    c = mix("#ffc3a1", "#f3a5c9", smooth(0.02, 0.16, e))
+    c = mix(c, "#c49be0", smooth(0.12, 0.34, e))
+    c = mix(c, "#8f97e8", smooth(0.28, 0.75, e))
+    c = mix(c, "#6f82de", smooth(0.7, 1.5, e))
+    gold = max(0.0, near) ** 6 * (1 - smooth(0.0, 0.34, e))
+    c = mix(c, "#ffd46e", 0.85 * gold)
+    c = mix(c, "#fff3bd", max(0.0, near) ** 60 * (1 - smooth(0.02, 0.18, e)))
+    return c
+
+
+def clouds():
+    """Flat long clouds with light bellies."""
+    rnd = random.Random(8)
+    parts = []
+    for k in range(13):
+        a, e = TAU * (k + rnd.uniform(-0.3, 0.3)) / 13, rnd.uniform(0.13, 0.42)
+        r, long, tall = 318, rnd.uniform(0.16, 0.34), rnd.uniform(0.018, 0.034)
+        warm_ = 0.5 + 0.5 * math.cos(a - SUN)
+        n = 14
+        verts, colors, faces = [], [], []
+        for i in range(n + 1):
+            t = i / n
+            swell = math.sin(math.pi * t) ** 0.6
+            up = tall * swell * (1.0 + 0.55 * math.sin(t * 17 + k) + 0.3 * math.sin(t * 31 + 2 * k))
+            for v, c in ((-tall * 0.35 * swell, mix("#f7b6cf", "#ffdca0", warm_)), (0.0, mix("#e9a9d6", "#ffc7a8", warm_)), (max(0.0, up), mix("#d3a5e6", "#f5b4d2", warm_))):
+                aa, ee = a + long * (t - 0.5), e + v
+                verts.append((r * math.sin(aa) * math.cos(ee), r * math.sin(ee), r * math.cos(aa) * math.cos(ee)))
+                colors.append(c)
+        faces = [(i * 3 + j, i * 3 + j + 1, i * 3 + j + 4, i * 3 + j + 3) for i in range(n) for j in range(2)]
+        parts.append(raw(verts, faces, colors, "glowfar"))
+    return parts
+
+
+def horizon():
+    parts = [dome(evening)] + clouds()
+
+    def tint(low, high):
+        return lambda a, v: mix(mix(low, high, v), "#ffcf9a", 0.45 * max(0.0, math.cos(a - SUN)) ** 5)
+    parts.append(ridge(300, lambda a: 30 + 15 * math.sin(a * 5 + 1) * math.sin(a * 2.3) + 7 * math.sin(a * 13), tint("#e7b5da", "#a99ae2"), count_=120))
+    parts.append(ridge(275, lambda a: 19 + 8 * math.sin(a * 4 + 3) + 4 * math.sin(a * 11 + 1), tint("#efc6e2", "#c3b0ec"), count_=90))
+    rnd = random.Random(2)
+    tips = [rnd.uniform(0.3, 1.0) for _ in range(400)]
+
+    def wood(a):
+        k = a / TAU * 180
+        return 13 + 5 * math.sin(a * 4 + 3) + (9 * tips[int(k) % 180]) * (1 - abs(2 * (k % 1) - 1))
+    parts.append(ridge(250, wood, tint("#cdb4e4", "#8380c4"), count_=360))
+    for p in parts:
+        p.name = "sky"
+    return parts
+
+
+STANDS = [(18, 1, 11.0), (44, -1, 9.0), (302, 1, 11.0), (521, -1, 9.0), (640, 1, 11.0)]
+CABINS = [(82, 1, 12.0, 1.15), (118, 1, 14.0, 1.0), (176, 1, 11.0, 1.2), (222, -1, 9.5, 0.95), (352, -1, 10.0, 1.0), (392, 1, 11.0, 1.2), (446, 1, 11.0, 1.1), (560, 1, 11.0, 1.15), (598, 1, 13.5, 1.25), (608, -1, 9.0, 0.95)]
+IGLOOS = [(66, -1, 9.5, 3.6), (142, 1, 11.0, 4.6), (200, 1, 10.0, 3.8), (326, 1, 10.0, 4.6), (372, -1, 10.0, 3.6), (420, 1, 10.5, 4.4), (468, -1, 10.0, 3.8), (512, 1, 10.0, 4.4), (578, 1, 9.0, 3.4), (628, -1, 11.0, 4.0)]
+LIGHTS = [28, 58, 98, 134, 172, 214, 330, 366, 408, 448, 540, 580, 620]
+LANTERNS = [(12, -1), (36, 1), (72, 1), (88, -1), (110, -1), (128, 1), (154, 1), (164, -1), (190, 1), (206, -1), (232, 1), (266, 1), (268, -1), (292, -1), (318, -1), (342, 1), (384, 1), (398, -1), (432, -1), (456, 1),
+            (476, 1), (500, -1), (530, 1), (550, -1), (570, 1), (590, -1), (612, 1), (650, -1)]
+
+
+def main():
+    reset()
+    things.DETAIL[0] = 0.58
+    world = World(track, pieces=9, floors=5)
+    seats, clear = [], [(_b[0] + ACROSS[0] * t, _b[2] + ACROSS[1] * t, 7.0) for t in range(-44, 46, 6)]
+
+    def ground(x, z):
+        gap, _, level = track.gaps([(x, z)])
+        return height(x, z, max(0.0, gap[0] - 0.3), level[0])
+    road(world, surface, [("edge", 0.35, 0.22, "#f7fbff", 0, 0)], shoulder="#a9b6ea", sides=("#ff9cc0", "#ffd766", "#67c3ea"), checks=("#ffffff", "#454a70"))
+    cloth_barrier(world, CLOTH, SNOW, SNOW_LOW, skip=[(BRIDGE - FOOT, BRIDGE + FOOT)])
+    bridge(world)
+    for i, (s, side, width) in enumerate(STANDS):
+        x, z = track.beside(s, side, 3.6)
+        turn = track.yaw(s, side)
+        y = track.at(s)[1]
+        own = []
+        stand_ = stand(x, z, turn, width, PLANK, PLANK_DARK, SNOW, seats=own, shade=shade, seed=i, rail=False, gap=1.32, first=1.3, rise=0.8, deep=1.5)
+        for p in stand_:
+            p.location.z = 0
+            move([p], 0, 0, 0, 1, y - 0.1)
+        seats += [[a, round(b + y - 0.1, 3), c, d] for a, b, c, d in own]
+        world.add(stand_, s, "stand")
+        clear.append((*turn_at(x, z, turn, 0, -2.2), width / 2 + 1.5))
+    for s, side, out, size in CABINS:
+        x, z = track.beside(s, side, out)
+        clear.append((x, z, 5.0 * size))
+        world.add(cabin(x, z, track.yaw(s, side) + 0.35 * math.sin(s), size, y=ground(x, z) - 0.1, wood=("#b06a42", "#a8603f", "#bb7748")[s % 3]), s, "cabin")
+    for s, side, out, size in IGLOOS:
+        x, z = track.beside(s, side, out)
+        clear.append((x, z, 1.3 * size))
+        world.add(snow_house(x, z, track.yaw(s, side) + 0.4 * math.sin(s * 1.3), size, ground(x, z) - 0.15), s, "igloo")
+    for s, side in LANTERNS:
+        x, z = track.beside(s, side, 1.9)
+        clear.append((x, z, 1.0))
+        world.add(lantern(x, z, ground(x, z)), s, "lantern")
+    for s in LIGHTS:
+        lights(world, s)
+        for side in (-1, 1):
+            clear.append((*track.beside(s, side, 1.7), 0.8))
+    trees = places(world, 62, 4.6, 17.0, (1.5, 2.5), 3, sides=(1, 1, -1), clear=clear)
+    trees = [(x, z, k) for x, z, k in trees if shore(x, z) > 1.5]
+    for i, (x, z, k) in enumerate(trees):
+        near = track.near(x, z)
+        size = k if near[1] > 0 else k * 0.72
+        world.add(tree(x, z, size, ("#3f8f7f", "#4a9f80", "#3a8292")[i % 3], SNOW, shade, y=ground(x, z) - 0.1, around_=8), near[0], "tree")
+    clear += [(x, z, k) for x, z, k in trees]
+    woods = places(world, 95, 19.0, 60.0, (1.8, 3.2), 5, sides=(1,), clear=clear, apart=1.0)
+    for i, (x, z, k) in enumerate(woods):
+        parts = []
+        for j, (r, low, h) in enumerate(((1.5, 0.6, 2.0), (1.0, 2.1, 2.1))):
+            parts.append(paint(turned([(r, low), (r * 0.7, low + 0.45)], C(("#4a8f92", "#56998f")[i % 2]), 6)))
+            parts.append(paint(turned([(r * 0.88, low + 0.3), (0.03, low + h)], C("#f3eefe"), 6)))
+        shade.add(x, z, 1.4 * k, 0.4)
+        world.add(move(parts, x, z, i, k, ground(x, z) - 0.6), None, "wood")
+    for k, (s, side, out) in enumerate(((104, 1, 6.0), (186, -1, 5.0), (412, -1, 5.0), (534, 1, 5.5))):
+        x, z = track.beside(s, side, out)
+        world.add(move(things.snowman_parts(), x, z, track.yaw(s, side), 1.5, ground(x, z)), s, "snowman")
+        shade.add(x, z, 1.5, 0.5)
+    for s0, side, n in ((380, 1, 5), (584, 1, 5), (160, 1, 5)):
+        pts = [track.beside(s0 + 2.6 * i, side, 5.2 + 0.4 * math.sin(i)) for i in range(n)]
+        y = np.mean([ground(*p) for p in pts])
+        world.add(move(fence(pts, PLANK, PLANK_DARK, SNOW, 1.1), 0, 0, 0, 1, y), s0, "fence")
+    for x, z, r in places(world, 46, 2.2, 9.0, (0.7, 1.7), 9, clear=clear):
+        if shore(x, z) > 1:
+            world.add(paint(blob("heap", (r * 1.35, r, r * 0.5), (x, -z, ground(x, z)), M(C(SNOW)), around=8, rings=4)))
+    land(world, height, snow, (-215, 235, -190, 185), [lake_line(), river_line()])
+    world.horizon(horizon())
+    world.save({"seats": seats, "fans": 0.14, "fan_size": 1.35,
+                "sky": {"top": "#6f82de", "horizon": "#ffc3a1", "ground": "#d9c3ea"},
+                "sun": {"color": "#ffc79a", "energy": 0.95, "yaw": SUN, "pitch": -0.62}, "ambient": {"color": "#c3c2f5", "energy": 0.68},
+                "fog": {"color": "#efbfdd", "density": 0.42, "begin": 45, "end": 260},
+                "dust": "#f4f6ff", "road": "snow"})
+
+
+if __name__ == "__main__":
+    main()

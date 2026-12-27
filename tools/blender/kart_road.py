@@ -218,6 +218,9 @@ class World:
         if self.far:
             group("Far", self.far)
         self._grounds()
+        for o in bpy.data.objects:  # nobody needs the places on pictures: smaller files
+            while o.type == "MESH" and o.data.uv_layers:
+                o.data.uv_layers.remove(o.data.uv_layers[0])
         name = "world_" + self.track.id
         bpy.ops.export_scene.gltf(filepath=os.path.join(FOLDER, name + ".glb"), export_format="GLB", export_yup=True, export_apply=False, export_animations=False)
         with open(os.path.join(FOLDER, name + ".json"), "w") as f:
