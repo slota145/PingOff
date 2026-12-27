@@ -20,6 +20,8 @@ var _burst := 0.0
 ## Things given up, and since when it goes to the present goal.
 var _bored: Array[Vector2] = []
 var _since := 0.0
+## Until then it hides behind something and does not come out to throw.
+var _hides := 0.0
 
 
 func _init(of: FloeRound, whom: FloeFighter) -> void:
@@ -135,6 +137,14 @@ func _decide(game: FloeRound) -> void:
 	if friend.state == "down" and friend.ground_at().distance_to(here) < (60.0 if friend.human else 30.0) and (_enemy == null or friend.human or _enemy.at.distance_to(who.at) > 9.0):
 		_go(game, friend.ground_at())
 		return
+	if _hides > game.time:
+		return
+	if _enemy and game.level > 0.4 and who.life < 45.0 and who.since_hit < 2.0 and not friend.human:
+		var cover := _cover(game)
+		if cover != Vector2.INF:
+			_hides = game.time + lerpf(2.5, 5.0, game.level)
+			_go(game, cover)
+			return
 	if who.bag.is_empty():
 		var to := _near_loot(game, here, 22.0)
 		if to == Vector2.INF:
@@ -168,6 +178,21 @@ func _firm(game: FloeRound) -> Vector2:
 	return game.heart
 
 
+## A place near by where the one who throws does not see it.
+func _cover(game: FloeRound) -> Vector2:
+	var best := Vector2.INF
+	var near := 16.0
+	for i in 14:
+		var at := who.ground_at() + Vector2.from_angle(game.random.randf() * TAU) * game.random.randf_range(3.0, 13.0)
+		var far := at.distance_to(who.ground_at())
+		if far > near or not game.walkable(at) or not game.safe(at):
+			continue
+		if not game.land.sees(Vector3(at.x, game.land.snow(at) + 0.9, at.y), _enemy.middle() + Vector3(0, 0.3, 0)):
+			best = at
+			near = far
+	return best
+
+
 func _look_for(game: FloeRound) -> void:
 	var gun: Dictionary = FloeGuns.KINDS[who.launcher()]
 	var reach := 27.0 if float(gun.range) > 30.0 else 20.0
@@ -179,11 +204,13 @@ func _look_for(game: FloeRound) -> void:
 		var far := other.at.distance_to(who.at)
 		if other.human or game.friend(other).human:
 			# nobody hunts the player right after the landing, and never three at once
-			if other.human and (other.landed < lerpf(22.0, 8.0, game.level) or _hunters(game, other) >= (1 if game.level < 0.35 else 2)) and _angry != other:
+			if other.human and (other.landed < lerpf(22.0, 3.0, game.level) or _hunters(game, other) >= (1 if game.level < 0.35 else 2 if game.level < 0.8 else 3)) and _angry != other:
 				continue
 			far += 3.0 * (1.0 - game.level)
 		if other == _enemy:
 			far -= 4.0
+		if game.friend(who).brain._enemy == other:  # both at the same one
+			far -= 7.0 * game.level
 		if far < score and game.land.sees(who.middle() + Vector3(0, 0.3, 0), other.middle() + Vector3(0, 0.2, 0)):
 			score = far
 			best = other
@@ -191,7 +218,7 @@ func _look_for(game: FloeRound) -> void:
 		_enemy = best
 		_seen = 0.0
 	_angry = null
-	var bad := lerpf(0.17, 0.05, game.level) if who.team != game.me.team else 0.08
+	var bad := lerpf(0.17, 0.03, game.level) if who.team != game.me.team else 0.08
 	_error = Vector3(game.random.randf_range(-1, 1), game.random.randf_range(-0.4, 0.6), game.random.randf_range(-1, 1)) * bad
 
 
@@ -218,7 +245,7 @@ func _act(game: FloeRound, delta: float) -> void:
 		var gun: Dictionary = FloeGuns.KINDS[who.launcher()]
 		var to := _enemy.ground_at() - here
 		var far := to.length()
-		if _way.is_empty() or game.safe(here) and not who.bag.is_empty() and game.friend(who).state != "down":
+		if _hides < game.time and (_way.is_empty() or game.safe(here) and not who.bag.is_empty() and game.friend(who).state != "down"):
 			var near: float = gun.near
 			var way := to.normalized()
 			want = way.orthogonal() * _side * 0.75 + way * clampf((far - near) * 0.35, -0.8, 1.0)
@@ -231,12 +258,14 @@ func _act(game: FloeRound, delta: float) -> void:
 			_goal = Vector2.INF
 		who.aim = (game.lead(who, _enemy) + _error).normalized()
 		who.target = _enemy
-		var slow := lerpf(1.1, 0.35, game.level)
+		var slow := lerpf(1.1, 0.22, game.level)
 		if _seen > slow and far < float(gun.range):
 			# bursts with a rest between them, longer for beginners
 			if _burst < -lerpf(1.5, 2.6, game.level):
-				_burst = lerpf(1.3, 0.35, game.level) if who.team != game.me.team else 0.6
+				_burst = lerpf(1.3, 0.25, game.level) if who.team != game.me.team else 0.6
 			who.fire = _burst <= 0.0
+	if who.floor and who.since_hit < 0.4 and game.level > 0.4 and game.random.randf() < delta * 3.0 * game.level:
+		who.jump = true  # hops out of the way of the next one
 	who.want = want.limit_length()
 	# hop over fences and small steps
 	if who.floor and want.length() > 0.4 and game.random.randf() < delta * 6.0:

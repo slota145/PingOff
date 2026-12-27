@@ -1,5 +1,11 @@
 # Co nowego
 
+## 0.26.0 – Celuj sam!
+
+- **Ostatni na krze ma celownik!** Naprowadź krzyżyk na przeciwnika i rzucaj. Pomarańczowy? Trafisz!
+- **Trzy poziomy:** pisklak, Kaniek i mors. Im trudniej, tym więcej monet!
+- **Sprytniejsi przeciwnicy:** na średnim i trudnym chowają się, uskakują i atakują parami. Uważaj!
+
 ## 0.25.1 – Szybszy bieg stada!
 
 - **Pingwinie stado biegnie krócej:** meta jest dwa razy bliżej, a krainy zmieniają się szybciej!

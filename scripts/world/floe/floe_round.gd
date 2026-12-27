@@ -68,6 +68,8 @@ var crates: Array[Dictionary] = []
 var _crates_due: Array[float] = [55.0, 100.0]
 ## 0 = easy .. 1 = hard.
 var level := 0.1
+## How wide the balls of the player hit (FloeAim.WIDE).
+var wide := 0.80
 var grid: AStarGrid2D
 
 
@@ -240,7 +242,7 @@ func _move(who: FloeFighter, delta: float) -> void:
 	var here := who.ground_at()
 	var firm := land.snow(here)
 	var want := who.want.limit_length() if who.state == "play" else Vector2.ZERO
-	var speed := RUN if who.human else RUN_OTHERS
+	var speed := RUN if who.human else lerpf(RUN_OTHERS, 5.4, level)
 	if who.cold > 0.0:
 		speed *= 0.6
 	var flat := Vector2(who.move.x, who.move.z)
@@ -439,7 +441,7 @@ func _lose(who: FloeFighter, by: FloeFighter, much: float, shown := true) -> voi
 	who.since_hit = 0.0
 	if by:
 		if not by.human:
-			much *= lerpf(0.42, 0.95, level) if who.human else (0.75 if who == friend(me) else 1.0)
+			much *= lerpf(0.42, 1.1, level) if who.human else (0.75 if who == friend(me) else 1.0)
 		by.hits += 1
 		var soaked := minf(who.shield, much)
 		who.shield -= soaked
@@ -641,11 +643,11 @@ func _fly_shots(delta: float) -> void:
 
 func _touched(one: Dictionary, at: Vector3) -> FloeFighter:
 	var by: FloeFighter = one.by
-	var wide := 0.80 if by.human else 0.55
+	var room := wide if by.human else 0.55
 	for other in fighters:
 		if other.state != "play" or other.team == by.team:
 			continue
-		if absf(at.x - other.at.x) < wide and absf(at.z - other.at.z) < wide and at.y > other.at.y - 0.25 and at.y < other.at.y + (0.9 if other.belly else 1.45):
+		if absf(at.x - other.at.x) < room and absf(at.z - other.at.z) < room and at.y > other.at.y - 0.25 and at.y < other.at.y + (0.9 if other.belly else 1.45):
 			return other
 	return null
 

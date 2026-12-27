@@ -89,6 +89,9 @@ FOOTBALL_WIN,Wygrana!,You win!
 FOOTBALL_LOST,Dobry mecz!,Good game!
 FOOTBALL_CUP,Puchar!,The cup!
 FLOE_GO,Skaczemy!,Jump!
+FLOE_HARD_0,Łatwo,Easy
+FLOE_HARD_1,Średnio,Medium
+FLOE_HARD_2,Trudno,Hard
 FLOE_CRACK,Lód pęka!,The ice is cracking!
 FLOE_CRATE,Leci skarb!,Treasure is coming!
 FLOE_HELP,Ratuj przyjaciela!,Help your friend!
@@ -132,6 +135,10 @@ OPTIONS_UPDATES,Aktualizacje,Updates
 QUALITY_LOW,Lekka,Light
 QUALITY_MEDIUM,Ładna,Nice
 QUALITY_HIGH,Najładniejsza,Nicest
+OPTIONS_AIM,Celowanie na krze,Aiming on the floe
+AIM_HELP,Z małą pomocą,With a little help
+AIM_AUTO,Celuje samo,By itself
+AIM_HAND,Bez pomocy,No help
 UPDATE_CHECK,Sprawdź,Check
 UPDATE_CHECKING,Szukam nowej wersji...,Looking for a new version...
 UPDATE_UP_TO_DATE,Masz najnowszą wersję!,You have the latest version!

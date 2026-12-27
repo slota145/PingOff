@@ -15,7 +15,6 @@ func _initialize() -> void:
 		var begun := Time.get_ticks_msec()
 		var game := FloeRound.new(species.slice(0, 12), level, i + 1)
 		var built := Time.get_ticks_msec() - begun
-		game.me.human = false
 		var counts := {"downed": 0, "helped": 0, "splashed": 0, "bounced": 0, "chests": 0, "shots": 0}
 		game.downed.connect(func(_a: FloeFighter, _b: FloeFighter) -> void: counts.downed += 1)
 		game.helped.connect(func(_a: FloeFighter, _b: FloeFighter) -> void: counts.helped += 1)
@@ -27,12 +26,14 @@ func _initialize() -> void:
 		var steps := 0
 		var left := []
 		while not game.over and game.time < 300.0:
+			if game.me.state != "out":  # the computer is the player's thumbs, with everything that makes it easier for the player
+				game.me.brain.think(1.0 / 30.0)
 			game.step(1.0 / 30.0)
 			steps += 1
 			if steps % 900 == 0:
 				left.append(game.people_left())
 		game.close()
 		places[clampi(game.me.place - 1, 0, 5)] += 1
-		print("match %d: built %d ms, %d s, place %d, %d us per step, left every 30 s %s, %s" % [i, built, game.time, game.me.place, (Time.get_ticks_usec() - begun) / steps, left, counts])
+		print("match %d: built %d ms, %d s, place %d, cubes %d, %d us per step, left every 30 s %s, %s" % [i, built, game.time, game.me.place, game.me.knocked, (Time.get_ticks_usec() - begun) / steps, left, counts])
 	print("places ", places)
 	quit()

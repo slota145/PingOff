@@ -45,7 +45,7 @@ var finds: Array[String] = []
 var battle: Dictionary = _known_battle(null)
 ## The belly race, see _known_race().
 var race: Dictionary = _known_race(null)
-## The last one on the floe: {level: how good the others are, 0..1; rounds; wins; best: best place; friend: who came along last time}.
+## The last one on the floe: {hard: chosen level, 0..2; rounds; wins; best: best place; friend: who came along last time}.
 var floe: Dictionary = _known_floe(null)
 ## Football: {level: how good the others are, 0..1; matches; wins; goals; cup: wins towards the next cup; cups; fields: bought ones; mates: the two who
 ## play along; seen: the hands have shown the buttons}.
@@ -455,7 +455,8 @@ func race_over(id: String, place: int, found: int) -> Dictionary:
 
 static func _known_floe(saved: Variant) -> Dictionary:
 	var data: Dictionary = saved if saved is Dictionary else {}
-	return {"level": clampf(_number(data.get("level", 0.0)), 0.0, 1.0), "rounds": maxi(0, int(_number(data.get("rounds")))), "wins": maxi(0, int(_number(data.get("wins")))),
+	var played := int(_number(data.get("rounds"))) > 0  # who has played already found it too easy
+	return {"hard": clampi(int(_number(data.get("hard", 1 if played else 0))), 0, 2), "rounds": maxi(0, int(_number(data.get("rounds")))), "wins": maxi(0, int(_number(data.get("wins")))),
 		"best": clampi(int(_number(data.get("best"))), 0, 6), "friend": data.friend if data.get("friend") is String and Catalog.RARITY.has(data.friend) else ""}
 
 
@@ -467,8 +468,7 @@ func floe_over(place: int, cubes: int) -> Dictionary:
 		floe.best = place
 	floe.rounds += 1
 	floe.wins += int(place == 1)
-	floe.level = clampf(float(floe.level) + Catalog.FLOE_LEVEL[place - 1], 0.0, 1.0)
-	var prize := Catalog.FLOE_COINS[place - 1] + cubes * Catalog.FLOE_CUBE
+	var prize := roundi((Catalog.FLOE_COINS[place - 1] + cubes * Catalog.FLOE_CUBE) * Catalog.FLOE_MORE[floe.hard])
 	add_coins(prize)
 	save_game()
 	return {"coins": prize, "best": better}

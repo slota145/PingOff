@@ -243,11 +243,20 @@ płynnie na telefonie. Wygląd: `docs/references/floe_*.jpg`. Reszta to propozyc
 - Osiem śmiesznych wyrzutni śniegu: proca, śnieżkomat na korbkę, trąbka, słomka z lunetą, rybia bazuka, arbuzowy moździerz, suszarka, wędka
   z przyssawką. Kolory rzadkości jak w jajkach. W torbie mieszczą się dwie, lepsza sama zastępuje gorszą.
 - Kakao leczy, buteleczka daje bańkę ochronną, kosz śnieżek to szybkie rzucanie. Wszystko działa od razu po podniesieniu.
-- Celowanie pomaga samo: gdy przeciwnik jest blisko środka ekranu, śnieżka leci do niego.
+- **Celowanie (decyzja autora, od 0.26.0):** domyślnie gracz celuje sam celownikiem na środku ekranu, z małą pomocą: przy przeciwniku widok zwalnia, lekko
+  za nim idzie, a śnieżka dolatuje ostatni kawałek. Pełne automatyczne celowanie (jak do 0.25) jest tylko w opcjach, nie na ekranie gry. Tam też „bez pomocy”.
+- **Trzy poziomy (młodemu było za łatwo), od 0.26.0:** łatwo, średnio, trudno; monety razy 1, 1,5 i 2. Na wyższych rywale celniej rzucają, chowają się,
+  uskakują i atakują parami. Kto już grał, zaczyna od średniego. Próby komputera: wygrywa ok. 8 na 10, 1 na 3 i 1 na 5 meczów.
 - Obsypany pingwin zamienia się w kostkę lodu. Przyjaciel obok ją rozmraża, a bez pomocy kostka odlatuje na balonach.
 - Zamiast burzy pęka kra, od brzegów do środka. Z wody pingwin sam wyskakuje na brzeg. Z góry zjeżdża się na brzuchu, meduzy podrzucają.
-- Mecz trwa 2–3 minuty. Przeciwnicy są słabsi po przegranej, mocniejsi po wygranej i nie rzucają się na gracza tuż po lądowaniu.
-- Monety: za miejsce pary od 25 do 90 i 5 za każdą kostkę lodu.
+- Mecz trwa 2–3 minuty. Tuż po lądowaniu przeciwnicy dają graczowi chwilę spokoju, tym krótszą, im trudniejszy poziom.
+- Monety: za miejsce pary od 25 do 90 i 5 za każdą kostkę lodu, razy poziom.
+
+**Dopieszczanie, plan ustalony z autorem** (najpierw ta gra, potem pozostałe):
+
+- Większa wyspa i więcej par (życzenie młodego). Najpierw pomiar płynności z 20 pingwinami.
+- Nowe tryby (autor): wszyscy razem na wielkiego bossa, każdy na każdego i drużyna na drużynę, na innych, mniejszych mapach.
+- Na co wydawać monety (propozycje, bez decyzji): lotnie, sterowce, kolory i ślady śnieżek, malowania wyrzutni, tańce po wygranej, ulepszenia wyrzutni.
 
 ### Piłka nożna (wersja 0.19.0)
 

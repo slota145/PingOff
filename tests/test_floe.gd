@@ -5,6 +5,7 @@ extends "res://tests/test_base.gd"
 func run() -> void:
 	_island()
 	_guns()
+	_aiming()
 	_ways()
 	_water()
 	_friends()
@@ -120,6 +121,47 @@ func _guns() -> void:
 	game.close()
 
 
+## The cross in the middle of the screen: a little help, none, and does the ball go where it shows?
+func _aiming() -> void:
+	for how: String in ["help", "hand"]:
+		var hit := {}
+		for off: float in [0.0, 1.0, 3.5]:
+			var game := _round()
+			_landed(game)
+			game.wide = FloeAim.WIDE[how]
+			var me := game.me
+			var foe := game.fighters[2]
+			_put(game, me, Vector2(-19, -30))
+			_put(game, foe, Vector2(-9, -29))
+			if not game.land.sees(me.middle() + Vector3(0, 0.3, 0), foe.middle() + Vector3(0, 0.2, 0)):
+				_put(game, foe, Vector2(-29, -29))
+			game.take(me, {"what": "gun", "kind": "sling", "rarity": 0})
+			var to := foe.middle()
+			var side := (to - me.at).cross(Vector3.UP).normalized()
+			var eye := me.at + Vector3(0, 1.7, 0) - (to - me.at).normalized() * 4.0 + side * 1.0
+			var way := (to + side * off - eye).normalized()
+			me.fire = true
+			for i in 40:
+				me.target = FloeAim.under(game, me, eye, way, how)
+				me.aim = game.lead(me, me.target) if how == "help" and me.target else FloeAim.towards(game, me, FloeAim.place(game, me, eye, way))
+				game.step(1.0 / 30.0)
+			hit[off] = foe.life < 100.0
+			game.close()
+		check(hit[0.0] and hit[1.0] == (how == "help") and not hit[3.5], "aiming with %s: straight at it, a little beside, far beside %s" % [how, hit])
+	var before: String = game.floe_aim()
+	game.set_floe_aim("nonsense")
+	check(game.floe_aim() == "help", "a little help is the usual way")
+	game.set_floe_aim("auto")
+	check(game.floe_aim() == "auto", "and can be changed in the options")
+	game.set_floe_aim(before)
+	var coins := []
+	for hard in 3:
+		save.floe = save._known_floe({"hard": hard})
+		coins.append(save.floe_over(1, 2).coins)
+	check(coins == [100, 150, 200], "harder pays more %s" % [coins])
+	check(save._known_floe({"rounds": 4}).hard == 1 and save._known_floe(null).hard == 0, "who has played before starts in the middle")
+
+
 ## Walking: up slopes, not through walls, onto small steps, down on the belly, high on the jellyfish.
 func _ways() -> void:
 	var game := _round()
@@ -222,8 +264,8 @@ func _rounds() -> void:
 
 
 func _saved() -> void:
-	var known: Dictionary = save._known_floe({"level": 7, "rounds": "x", "best": 99, "friend": "nobody"})
-	check(known.level == 1.0 and known.rounds == 0 and known.best == 6 and known.friend == "", "nonsense in the save is put right")
+	var known: Dictionary = save._known_floe({"hard": 7, "rounds": "x", "best": 99, "friend": "nobody"})
+	check(known.hard == 2 and known.rounds == 0 and known.best == 6 and known.friend == "", "nonsense in the save is put right")
 	var before: Dictionary = save.floe.duplicate()
 	var coins: int = save.coins
 	save.floe = save._known_floe(null)
@@ -267,6 +309,9 @@ func _on_screen() -> void:
 	floe.go_back()
 	await wait_frames(3)
 	check(current_scene == floe and not is_instance_valid(floe.hud._window), "back only closes the list")
+	(floe.hud.find_child("Level2", true, false) as Button).pressed.emit()
+	check(save.floe.hard == 2 and floe.game.level == 1.0, "the walrus: hard")
+	(floe.hud.find_child("Level0", true, false) as Button).pressed.emit()
 	floe.hud.go_pressed.emit()
 	await wait_frames(20)
 	check(floe.state == "run" and floe.me.state == "fly" and floe.actors.size() == 12, "in the whale")

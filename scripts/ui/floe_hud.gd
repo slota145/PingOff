@@ -7,6 +7,10 @@ signal go_pressed
 ## Another penguin from the list, for oneself or as the friend.
 signal chosen(friend: bool, species: String)
 signal again_pressed
+## 0 easy, 1 middling, 2 hard.
+signal level_chosen(hard: int)
+
+const FACES: Array[String] = ["penguin_chick", "penguin_kaniek", "flock_walrus"]
 
 var pad: FloePad
 var status: FloeStatus
@@ -16,6 +20,7 @@ var _bar: CoinBar
 var _choose: Control
 var _names: Array[Label] = []
 var _picks: Array[Control] = []
+var _levels: Array[Button] = []
 var _now: Array[String] = ["", ""]
 var _window: Screen
 var _hint: TextureRect
@@ -75,6 +80,7 @@ func _make_choice() -> void:
 		var pick := PenguinPicker.opener(_choose, Vector2(side * 230, -20), Vector2(side * 230 - 12, 160), open_list.bind(i == 1), Vector2(340, 300))
 		pick.name = "Friend" if i == 1 else "Me"
 		_picks.append(pick)
+	_make_levels()
 	var go := Button.new()
 	go.name = "Go"
 	go.text = "FLOE_GO"
@@ -88,6 +94,53 @@ func _make_choice() -> void:
 	go.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	go.pressed.connect(go_pressed.emit)
 	_choose.add_child(go)
+
+
+## Three faces: a chick, Kaniek and a walrus; the harder, the more coins.
+func _make_levels() -> void:
+	var row := VBoxContainer.new()
+	row.name = "Levels"
+	row.add_theme_constant_override("separation", 10)
+	row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_choose.add_child(row)
+	for i in 3:
+		var one := Button.new()
+		one.name = "Level%d" % i
+		one.custom_minimum_size = Vector2(172, 148)
+		one.focus_mode = Control.FOCUS_NONE
+		row.add_child(one)
+		var box := VBoxContainer.new()
+		box.set_anchors_preset(Control.PRESET_FULL_RECT)
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.alignment = BoxContainer.ALIGNMENT_CENTER
+		box.add_theme_constant_override("separation", 0)
+		one.add_child(box)
+		var face := Hud.picture_of(load(Hud.ART % FACES[i]), 66)
+		face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		box.add_child(face)
+		var word := Ice.label("FLOE_HARD_%d" % i, 27)
+		word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(word)
+		var coins := HBoxContainer.new()
+		coins.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		coins.alignment = BoxContainer.ALIGNMENT_CENTER
+		coins.add_theme_constant_override("separation", 2)
+		box.add_child(coins)
+		for k in i + 1:
+			coins.add_child(Hud.picture_of(CoinBar.COIN, 26))
+		one.pressed.connect(func() -> void:
+			Sounds.play(self, "click", -8.0)
+			level_chosen.emit(i)
+			_show_level(i))
+		_levels.append(one)
+	_show_level(Save.floe.hard)
+
+
+func _show_level(hard: int) -> void:
+	for i in 3:
+		_levels[i].modulate = Color.WHITE if i == hard else Color(0.90, 0.94, 0.98, 0.92)
+		_levels[i].theme_type_variation = "OrangeButton" if i == hard else ""
 
 
 func open_list(friend: bool) -> void:

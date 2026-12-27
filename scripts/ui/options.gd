@@ -19,6 +19,7 @@ var _secret: LineEdit
 
 @onready var _language: OptionButton = %Language
 @onready var _quality: OptionButton = %Quality
+@onready var _aim: OptionButton = %FloeAim
 @onready var _volume: HSlider = %Volume
 @onready var _music: HSlider = %Music
 @onready var _update_note: Label = %UpdateNote
@@ -44,6 +45,14 @@ func _ready() -> void:
 		if preset == Game.quality():
 			_quality.select(_quality.item_count - 1)
 	_quality.item_selected.connect(_on_quality_selected)
+	for how in FloeAim.WAYS:
+		_aim.add_item("AIM_" + how.to_upper())
+		_aim.set_item_metadata(-1, how)
+		if how == Game.floe_aim():
+			_aim.select(_aim.item_count - 1)
+	_aim.item_selected.connect(func(index: int) -> void:
+		Game.set_floe_aim(_aim.get_item_metadata(index))
+		Game.save_settings())
 	_volume.value = Game.volume()
 	_volume.value_changed.connect(Game.set_volume)
 	_volume.drag_ended.connect(_on_volume_drag_ended)

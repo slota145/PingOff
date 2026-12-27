@@ -21,6 +21,8 @@ var game: FloeRound
 var me: FloeFighter
 var actors: Array[FloeActor] = []
 var species := "kaniek"
+## help, auto or hand (FloeAim).
+var aiming := "help"
 var friend := ""
 var result: Dictionary = {}
 ## Where the camera looks: 0 = towards +z.
@@ -63,6 +65,9 @@ func _ready() -> void:
 	hud.pad.turned.connect(turn)
 	hud.pad.jump_pressed.connect(func() -> void: _jumped = true)
 	hud.status.slot_pressed.connect(func(i: int) -> void: game.change(me, i))
+	aiming = Game.floe_aim()
+	hud.status.aiming = aiming
+	hud.level_chosen.connect(_on_level)
 	if not favourite in Save.penguins:
 		favourite = Save.penguins[0]
 	species = favourite
@@ -114,8 +119,16 @@ func _make_round(seed_: int) -> void:
 	who.append_array(others.slice(0, FloeRound.TEAMS * 2 - 2))
 	if game:
 		game.close()
-	game = FloeRound.new(who, Save.floe.level, seed_)
+	game = FloeRound.new(who, Catalog.FLOE_HARD[Save.floe.hard], seed_)
+	game.wide = FloeAim.WIDE[aiming]
 	me = game.me
+
+
+## Easy, middling or hard: kept for the next time.
+func _on_level(hard: int) -> void:
+	Save.floe.hard = hard
+	game.level = Catalog.FLOE_HARD[hard]
+	Save.save_game()
 
 
 ## Another penguin for the player or as the friend. Who takes the other one of the pair, changes places with it.
@@ -219,6 +232,8 @@ func start(seed_ := -1) -> void:
 
 ## by = parts of the height of the screen.
 func turn(by: Vector2) -> void:
+	if aiming == "help" and is_instance_valid(me) and me.target:  # easier to stay on somebody
+		by *= FloeAim.SLOW
 	look -= by.x * TURN
 	lift = clampf(lift - by.y * TURN * 0.6, -0.9, 0.55)
 
@@ -256,12 +271,25 @@ func _thumbs(delta: float) -> void:
 		me.fire = false
 		return
 	# the view follows the walk by itself while the right thumb rests
-	if pad.idle > 0.6 and stick.length() > 0.3:
+	if pad.idle > 0.6 and stick.length() > 0.3 and (aiming == "auto" or not pad.firing):
 		look -= stick.x * 1.5 * delta * (1.0 if stick.y < 0.5 else 0.4)
 		lift = lerpf(lift, -0.12, 1.0 - exp(-1.5 * delta))
 	var way := Vector3(sin(look) * cos(lift), sin(lift), cos(look) * cos(lift))
-	me.target = game.find_target(me, way, 0.42 if pad.firing else 0.34)
-	if me.target:
+	if aiming != "auto":
+		var seen := -camera.global_basis.z
+		me.target = FloeAim.under(game, me, camera.global_position, seen, aiming)
+		if aiming == "help" and me.target:
+			me.aim = game.lead(me, me.target)
+			if pad.firing or pad.idle < 0.12:
+				var to := me.target.middle() - camera.global_position
+				look += clampf(angle_difference(look, atan2(to.x, to.z)), -FloeAim.PULL * delta, FloeAim.PULL * delta)
+		else:
+			me.aim = FloeAim.towards(game, me, FloeAim.place(game, me, camera.global_position, seen))
+	else:
+		me.target = game.find_target(me, way, 0.42 if pad.firing else 0.34)
+	if aiming != "auto":
+		pass
+	elif me.target:
 		me.aim = game.lead(me, me.target)
 		if pad.firing and pad.idle > 0.12:
 			var to := me.target.ground_at() - me.ground_at()

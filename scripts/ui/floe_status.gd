@@ -10,6 +10,8 @@ const SLOT := 104.0
 
 var game: FloeRound
 var camera: Camera3D
+## With a cross to aim (FloeAim).
+var aiming := "help"
 var _faces: Array[Texture2D] = []
 var _guns: Dictionary[String, Texture2D] = {}
 var _cube: Texture2D = load("res://assets/ui/floe_cube.png")
@@ -214,14 +216,17 @@ func _marks(me: FloeFighter) -> void:
 		var at := _screen(me.target.middle())
 		var far := camera.global_position.distance_to(me.target.at)
 		var r := clampf(300.0 / maxf(far, 1.0), 24.0, 80.0) * (1.0 - 0.25 * _hit)
-		draw_arc(at, r, 0, TAU, 40, Color(0.1, 0.25, 0.44, 0.5), 9.0, true)
-		draw_arc(at, r, 0, TAU, 40, Color("#ffffff") if _hit > 0.0 else Color("#ff8a2a"), 5.0, true)
+		if aiming == "auto":  # otherwise the cross shows it
+			draw_arc(at, r, 0, TAU, 40, Color(0.1, 0.25, 0.44, 0.5), 9.0, true)
+			draw_arc(at, r, 0, TAU, 40, Color("#ffffff") if _hit > 0.0 else Color("#ff8a2a"), 5.0, true)
 		var part := me.target.life / FloeFighter.LIFE
 		var bar := Rect2(at + Vector2(-34, -r - 22), Vector2(68, 11))
 		_pill(bar.grow(3), Color(0.10, 0.25, 0.44, 0.75))
 		_pill(Rect2(bar.position, Vector2(maxf(11.0, 68.0 * part), 11)), Color("#ff6b5e"))
-	else:
+	elif aiming == "auto":
 		draw_circle(middle + Vector2(0, -20), 5.0, Color(1, 1, 1, 0.75), true, -1.0, true)
+	if aiming != "auto" and me.state == "play":
+		_cross(me)
 	var friend := game.friend(me)
 	if friend.state == "out" or friend.state == "fly":
 		return
@@ -249,6 +254,19 @@ func _marks(me: FloeFighter) -> void:
 		draw_arc(at, 42.0, -PI / 2.0, -PI / 2.0 + TAU * (1.0 - friend.melt / FloeRound.MELT), 40, Color.WHITE, 7.0, true)
 		if friend.helped > 0.0:
 			draw_arc(at, 54.0, -PI / 2.0, -PI / 2.0 + TAU * friend.helped / FloeRound.HELP, 40, Color("#6fdc6a"), 13.0, true)
+
+
+## In the very middle of the picture, for that is where the camera looks. Orange: there is somebody.
+func _cross(me: FloeFighter) -> void:
+	var at := get_global_transform_with_canvas().affine_inverse() * (get_viewport_rect().size / 2.0)
+	var color := Color("#ff8a2a") if me.target else Color.WHITE
+	var gap := (15.0 if me.target else 20.0) + 9.0 * _hit
+	for i in 4:
+		var way := Vector2.from_angle(i * PI / 2.0)
+		draw_line(at + way * (gap - 5.0), at + way * (gap + 23.0), Color(0.08, 0.18, 0.36), 16.0, true)
+		draw_line(at + way * gap, at + way * (gap + 18.0), color, 7.0, true)
+	draw_circle(at, 8.0, Color(0.08, 0.18, 0.36), true, -1.0, true)
+	draw_circle(at, 4.0, color, true, -1.0, true)
 
 
 func _screen(spot: Vector3) -> Vector2:

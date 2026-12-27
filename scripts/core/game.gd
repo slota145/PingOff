@@ -129,6 +129,16 @@ static func default_language() -> String:
 	return "pl"
 
 
+## How one aims in "the last one on the floe": help, auto or hand (FloeAim.WAYS).
+func floe_aim() -> String:
+	var how := str(settings.get_value("game", "floe_aim", FloeAim.WAYS[0]))
+	return how if how in FloeAim.WAYS else FloeAim.WAYS[0]
+
+
+func set_floe_aim(how: String) -> void:
+	settings.set_value("game", "floe_aim", how if how in FloeAim.WAYS else FloeAim.WAYS[0])
+
+
 func quality() -> String:
 	var q := str(settings.get_value("graphics", "quality", default_quality()))
 	return q if QUALITY.has(q) else default_quality()
