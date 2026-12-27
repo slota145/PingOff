@@ -85,6 +85,14 @@ def block(size, at, color, turn=0.0, bevel=0.16):
     return [move([p], at[0], -at[1], turn, 1, at[2])[0] for p in (near, far)]
 
 
+def solid(*args, **more):
+    """Only the near version."""
+    import bpy
+    near, far = block(*args, **more)
+    bpy.data.objects.remove(far)
+    return near
+
+
 class Toy:
     """Parts for near and for far away."""
 
@@ -404,7 +412,7 @@ def wheels(at, r, c, hub="#ffcf4f"):
 
 def engine():
     parts = wheels((-1.9, 0.2), 0.8, RED) + wheels((2.4,), 1.05, RED)
-    parts += [block((3.0, 7.0, 0.6), (0, 0.2, 1.3), GREEN)[0], block((3.0, 2.6, 3.0), (0, 2.3, 1.9), GREEN)[0], block((3.7, 3.4, 0.6), (0, 2.3, 4.9), RED)[0]]
+    parts += [solid((3.0, 7.0, 0.6), (0, 0.2, 1.3), GREEN), solid((3.0, 2.6, 3.0), (0, 2.3, 1.9), GREEN), solid((3.7, 3.4, 0.6), (0, 2.3, 4.9), RED)]
     parts.append(paint(tube("boiler", [(0, 1.2, 3.1), (0, -2.9, 3.1)], 1.28, M(C(BLUE)), around=14, steps=1)))
     for y, r, c in ((-2.95, 1.38, YELLOW), (-0.9, 1.33, YELLOW)):
         parts.append(paint(tube("hoop", [(0, y + 0.18, 3.1), (0, y - 0.18, 3.1)], r, M(C(c)), around=14, steps=1)))
@@ -421,7 +429,7 @@ def engine():
 
 def wagon(color, roof_):
     parts = wheels((-1.9, 1.9), 0.75, RED)
-    parts += [block((3.0, 6.2, 0.6), (0, 0, 1.2), roof_)[0], block((2.9, 5.8, 2.9), (0, 0, 1.8), color)[0], block((3.5, 6.4, 0.6), (0, 0, 4.7), roof_)[0]]
+    parts += [solid((3.0, 6.2, 0.6), (0, 0, 1.2), roof_), solid((2.9, 5.8, 2.9), (0, 0, 1.8), color), solid((3.5, 6.4, 0.6), (0, 0, 4.7), roof_)]
     for s in (-1, 1):
         for y in (-1.8, 0, 1.8):
             parts.append(raw([(s * 1.48, 2.9, y - 0.6), (s * 1.48, 2.9, y + 0.6), (s * 1.48, 4.2, y + 0.6), (s * 1.48, 4.2, y - 0.6)], [(3, 2, 1, 0) if s > 0 else (0, 1, 2, 3)], ["#fff0b8"] * 4))
@@ -475,9 +483,7 @@ def bed(world):
          spacing=lambda x, z, g: min(14, 4 + 0.35 * g), sharp=True, seed=4)
 
     # the sides of the blanket hang down to the floor
-    verts, faces, colors = [], [], []
-    parts = []
-    line = [p for p in ring([(x1, z1), (x0, z1)], 3.0)[:int((x1 - x0) / 3.0) + 2]]
+    verts, faces, colors, parts = [], [], [], []
     line = [(x1 - (x1 - x0) * k / 74, z1) for k in range(75)]
     rows = [(0.0, 1.0, 0.0), (0.9, 0.93, 0.05), (1.5, 0.80, 0.12), (1.9, 0.35, 0.35), (2.2, 0.0, 0.45)]
     gaps, _, levels = track.gaps(line)
@@ -491,10 +497,6 @@ def bed(world):
         if min(gaps[i], gaps[i + 1]) < -0.4:
             continue
         faces += [(i * 5 + j, i * 5 + j + 1, i * 5 + j + 6, i * 5 + j + 5) for j in range(4)]
-    side = raw(verts, faces, colors)
-    n = side.data.polygons[0].normal
-    if n.z < 0:
-        side.data.flip_normals()
     for k in range(world.pieces):  # each part of it to its own piece of the lap
         mine = [f for f in faces if world.piece(track.near(verts[f[0]][0], verts[f[0]][2])[0]) == k]
         if mine:
@@ -508,8 +510,6 @@ def bed(world):
             bm.to_mesh(part.data)
             bm.free()
             parts.append((part, (k + 0.5) * track.n / world.pieces))
-    import bpy
-    bpy.data.objects.remove(side)
     for part, s in parts:
         world.add(part, s, "blanket")
     # head and foot of the bed
@@ -546,11 +546,10 @@ def bed(world):
         part.data.transform(Matrix.Rotation(-0.22, 4, "Y"))
         world.add(move([part], x, z, turn, 1, y + r * 0.24), 250, "pillow")
     # friends on the blanket
-    for x, z, turn, k in ((-20, -133, 0.1, 1.0), ):
-        plush_penguin(world, 0, 0, 0, 0.001) if False else None
-        t = Toy()
-        t.near, t.far = bear_parts(), bear_parts(True)
-        t.put(world, x, z, turn, 1.15, bed_top(x, z, 20, track.level(x, z)) - 0.6)
+    x, z = -20, -133
+    t = Toy()
+    t.near, t.far = bear_parts(), bear_parts(True)
+    t.put(world, x, z, 0.1, 1.15, bed_top(x, z, 20, track.level(x, z)) - 0.6)
     for x, z, c, h in ((-70, -128, "#ffb3c8", 0), (38, -133, "#fff2dc", 1)):
         bunny(world, x, z, 0.35 if x < 0 else -0.3, c, bed_top(x, z, 20, track.level(x, z)) - 0.5)
 
@@ -659,7 +658,7 @@ def walls():
     wall((EAST, NORTH), (EAST, SOUTH), colour=corner)
     wall((EAST, SOUTH), (WEST, SOUTH), colour=corner)
     wall((WEST, SOUTH), (WEST, NORTH), colour=corner)
-    # the wall seen from inside is anticlockwise; the ceiling and the skirting boards
+    # the ceiling and the skirting boards
     parts.append(raw([(WEST, TALL, NORTH), (EAST, TALL, NORTH), (EAST, TALL, SOUTH), (WEST, TALL, SOUTH), (10, TALL, -5)], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)], ["#e3ecf4"] * 4 + ["#fffbee"], "glowfar"))
     eps = 0.8
 
@@ -746,9 +745,9 @@ def steps_with_fans(world, s, side, out, seats, width=5):
 
 def surface(s, u, h):
     v = abs(u / h)
-    c = mix("#f8e8c4", "#ecd3a0", 0.25 + 0.75 * smooth(0.7, 1.0, v))
-    c = mix(c, "#e6cc98", 0.35 * smooth(0.3, 1.0, math.sin(u * 2.1 + 1.4 * math.sin(s * 0.05))))
-    c = mix(c, "#fff6de", 0.5 * smooth(0.4, 1.0, math.sin(u * 1.5 - 1.7 * math.sin(s * 0.037 + 2))))
+    c = mix("#f3e2c2", "#e6cda2", 0.25 + 0.75 * smooth(0.7, 1.0, v))
+    c = mix(c, "#dcc096", 0.45 * smooth(0.3, 1.0, math.sin(u * 2.1 + 1.4 * math.sin(s * 0.05))))
+    c = mix(c, "#fbf1dc", 0.5 * smooth(0.4, 1.0, math.sin(u * 1.5 - 1.7 * math.sin(s * 0.037 + 2))))
     for r in track.ramps:
         t = 1 - ((r - s) % track.n) / track.ramp[0]
         if -0.05 <= t <= 1:
@@ -769,10 +768,10 @@ def pages(k, layer, side):
 
 def main():
     reset()
-    world = World(track, pieces=8, floors=4)
+    world = World(track, pieces=7, floors=3)
     seats = []
     road(world, surface, [("edge", 0.75, 0.35, "#ffffff", 0, 0), ("mid", 0.0, 0.42, "#ffffff", 4.0, 4.0)], shoulder="#d8b98a", sides=(RED, YELLOW, BLUE), checks=("#ffffff", "#3f4770"), arrows="#ff7f6a", lip="#fff3d6")
-    block_barrier(world, TOYS, long=2.6, high=0.95, thick=0.95, bevel=0.13, light=0.30)
+    block_barrier(world, TOYS, long=2.6, high=0.95, thick=0.95, gap=0.04, bevel=0.12, light=0.30)
     skirt(world, pages, 150, 236, layers=6, step=2.4)
     skirt(world, pages, 408, 486, layers=6, step=2.4)
     # the bear in front of the bed
@@ -815,7 +814,7 @@ def main():
     ball(world, *track.beside(92, 1, 18), 7.0)
     ball(world, *track.beside(526, 1, 13), 4.6)
     rings(world, *track.beside(138, 1, 13), 1.6)
-    rings(world, -30, 58, 1.0) if track.gap(-30, 58) > 4 else None
+    rings(world, -30, 58, 1.0)
     plush_penguin(world, *track.beside(152, -1, 9), track.yaw(152, -1), 1.2)
     plush_penguin(world, *track.beside(34, 1, 17), track.yaw(34, 1), 1.7)
     drawers(world, -128, 20, math.pi / 2, 1.15)
@@ -826,8 +825,8 @@ def main():
     pens = []
     for s, side, dx in ((206, 1, 0), (200, -1, 0), (434, 1, 0), (438, -1, 0)):
         for k in range(3):
-            x, z = track.beside(s + k * 3.4, side, 3.6 + 0.5 * k)
-            fx, fz = track.beside(s + k * 3.4 + (4 if s < 300 else -4), side, 8.0 + k)
+            x, z = track.beside(s + k * 3.4, side, 12.5 + 0.5 * k)
+            fx, fz = track.beside(s + k * 3.4 + (4 if s < 300 else -4), side, 6.5 + 0.6 * k)
             c = (BLUE, ORANGE, YELLOW, RED, GREEN, "#a57be0")[(k + (3 if side > 0 else 0)) % 6]
             pens.append((pencil((fx, -fz, 0.9), (x, -z, 19 + 2.5 * ((k * 2) % 3)), 0.95, c), s))
             shade.add(fx, fz, 2.4, 0.6)
@@ -849,14 +848,14 @@ def main():
     if track.gap(x, z) > 5:
         world.placed("SpinTop", top, (x, 0, z))
     balloons = []
-    for u, v, h, c in ((-2.4, 0, 15, RED), (2.2, 0.6, 16.5, YELLOW), (0.2, -1.2, 19, BLUE)):
+    for u, v, h, c in ((-2.4, 0, 8.5, RED), (2.2, 0.6, 9.5, YELLOW), (0.2, -1.2, 12.5, BLUE)):
         balloons.append(paint(blob("balloon", (2.3, 2.3, 2.8), (u, v, h), M(C(c)), around=12, rings=9), tint=lambda p, n, q: mix(q, "#ffffff", 0.5 * smooth(0.80, 0.97, n.dot((-0.45, -0.6, 0.66))))))
         balloons.append(paint(log((u, v, h - 2.8), (0, 0, 1.0), 0.05, C("#ffffff"), 3)))
     bx, bz = track.beside(8, -1, 7)
     world.placed("BobBalloons", balloons, (bx, 0, bz))
     world.save({"seats": seats, "fans": 0.10, "fan_size": 1.35,
                 "sky": {"top": "#a4d3ec", "horizon": "#cdeaf5", "ground": "#d9b080"},
-                "sun": {"color": "#fff0d2", "energy": 0.72, "yaw": 1.15, "pitch": -0.95}, "ambient": {"color": "#e6e0f2", "energy": 0.72},
+                "sun": {"color": "#fff0d2", "energy": 0.62, "yaw": 1.15, "pitch": -0.95}, "ambient": {"color": "#efe6ee", "energy": 0.80},
                 "paths": {"Train": {"points": way, "speed": 9.0, "gap": 7.3}}, "spin": {"SpinTop": 5.0},
                 "dust": "#f3dfb4", "road": "carpet"})
     print("model   seats: %d" % len(seats))

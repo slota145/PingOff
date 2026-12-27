@@ -15,7 +15,7 @@ const HOME := "town"
 ## Things without shadows of their own.
 const FLAT: Array[String] = ["Ground", "Far", "Glow", "Sea", "Lava", "Cloth", "Low"]
 ## From this distance to its middle a piece is drawn in its simple version.
-const SIMPLE := 92.0
+const SIMPLE := 84.0
 ## How long the wave runs once through all the stands and how fast the joy goes by (per second).
 const WAVE := 3.0
 const CALM := 0.22
@@ -228,7 +228,7 @@ func _seat_fans() -> void:
 	for seat: Array in seats:
 		var home: Array = []
 		for stand in stands:
-			if Vector2(float(stand[0][0]) - float(seat[0]), float(stand[0][2]) - float(seat[2])).length() < 16.0:
+			if Vector2(float(stand[0][0]) - float(seat[0]), float(stand[0][2]) - float(seat[2])).length() < 34.0:
 				home = stand
 				break
 		if home.is_empty():
@@ -256,7 +256,7 @@ func _seat_fans() -> void:
 		crowd.material_override = _fans
 		crowd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		crowd.extra_cull_margin = 1.0
-		crowd.visibility_range_end = 95.0
+		crowd.visibility_range_end = 85.0
 		add_child(crowd)
 
 

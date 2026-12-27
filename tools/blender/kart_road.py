@@ -471,7 +471,7 @@ def cloth_barrier(world, colors, cap="#fbfdff", cap_low="#b9d3ee", panel=2.7, hi
                         base = len(verts)
                         verts += [rows[0][j], rows[1][j], rows[1][j + 1], rows[0][j + 1]]
                         paints += [tone] * 4
-                        faces.append((base, base + 1, base + 2, base + 3) if side > 0 else (base + 3, base + 2, base + 1, base))
+                        faces.append((base, base + 1, base + 2, base + 3) if side < 0 else (base + 3, base + 2, base + 1, base))
             if faces:
                 world.add([], (piece + 0.5) * track.n / world.pieces, coarse=[raw(verts, faces, paints, world.gloss, soft=False)])
 
@@ -502,7 +502,7 @@ def block_barrier(world, colors, long=2.4, high=0.9, thick=0.7, gap=0.10, bevel=
                 base = len(verts)
                 verts.extend(at(*p) for p in pts)
                 paints.extend(np.clip(shade(p) if callable(shade) else shade, 0, 1) for p in pts)
-                faces.append(tuple(range(base, base + len(pts))) if side > 0 else tuple(range(base + len(pts) - 1, base - 1, -1)))
+                faces.append(tuple(range(base, base + len(pts))) if side < 0 else tuple(range(base + len(pts) - 1, base - 1, -1)))
             edge = mix(c, "#ffffff", light)
             near, (verts, faces, paints) = (verts, faces, paints), simple[world.piece((a + b) / 2)]
             quad([(0, 0, low), (1, 0, low), (1, 0, top), (0, 0, top)], c * 0.9)

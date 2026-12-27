@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import football_things as things  # noqa: E402
 from kart_road import (C, M, TAU, Track, World, blob, box, cap_line, cloth_barrier, dome, land, log, lump, mix, move, outward, paint, places, raw, reset, rgb, ridge,  # noqa: E402
                        ring, road, sheet, smooth, tube, turn_at, turned)
-from stadium_snow import Shade, fence, igloo, stand  # noqa: E402
+from stadium_snow import Shade, fence, igloo, pennants, stand  # noqa: E402
 
 SNOW, SNOW_LOW = "#ffffff", "#aebdf2"
 CLOTH = ("#ffd35c", "#5fd6d0", "#ff8dbb", "#5fd6d0")
@@ -115,7 +115,7 @@ def surface(s, u, h):
     c = mix("#e3edff", "#bcd0f8", 0.30 + 0.7 * smooth(0.72, 1.0, abs(v)))
     a = math.sin(u * 1.9 + 1.6 * math.sin(s * 0.045) + 0.5 * math.sin(s * 0.11))
     b = math.sin(u * 3.3 - 2.0 * math.sin(s * 0.031 + 1))
-    c = mix(c, "#9db8f2", 0.7 * smooth(0.35, 1.0, a) + 0.25 * smooth(0.5, 1, b))
+    c = mix(c, "#adc4f6", 0.6 * smooth(0.35, 1.0, a) + 0.25 * smooth(0.5, 1, b))
     c = mix(c, "#ffffff", 0.75 * smooth(0.45, 1.0, -a))
     for r in track.ramps:  # the way up can be seen: blue at the foot, white at the edge
         t = 1 - ((r - s) % track.n) / track.ramp[0]
@@ -440,7 +440,7 @@ def horizon():
     return parts
 
 
-STANDS = [(18, 1, 11.0), (44, -1, 9.0), (302, 1, 11.0), (521, -1, 9.0), (640, 1, 11.0)]
+STANDS = [(18, 1, 10.0), (42, -1, 8.0), (302, 1, 10.0), (521, -1, 8.0), (644, 1, 8.0)]
 CABINS = [(82, 1, 12.0, 1.15), (118, 1, 14.0, 1.0), (176, 1, 11.0, 1.2), (222, -1, 9.5, 0.95), (352, -1, 10.0, 1.0), (392, 1, 11.0, 1.2), (446, 1, 11.0, 1.1), (560, 1, 11.0, 1.15), (598, 1, 13.5, 1.25), (608, -1, 9.0, 0.95)]
 IGLOOS = [(66, -1, 9.5, 3.6), (142, 1, 11.0, 4.6), (200, 1, 10.0, 3.8), (326, 1, 10.0, 4.6), (372, -1, 10.0, 3.6), (420, 1, 10.5, 4.4), (468, -1, 10.0, 3.8), (512, 1, 10.0, 4.4), (578, 1, 9.0, 3.4), (628, -1, 11.0, 4.0)]
 LIGHTS = [28, 58, 98, 134, 172, 214, 330, 366, 408, 448, 540, 580, 620]
@@ -451,7 +451,7 @@ LANTERNS = [(12, -1), (36, 1), (72, 1), (88, -1), (110, -1), (128, 1), (154, 1),
 def main():
     reset()
     things.DETAIL[0] = 0.58
-    world = World(track, pieces=9, floors=5)
+    world = World(track, pieces=8, floors=3)
     seats, clear = [], [(_b[0] + ACROSS[0] * t, _b[2] + ACROSS[1] * t, 7.0) for t in range(-44, 46, 6)]
 
     def ground(x, z):
@@ -472,6 +472,15 @@ def main():
         seats += [[a, round(b + y - 0.1, 3), c, d] for a, b, c, d in own]
         world.add(stand_, s, "stand", ("snow", "cap"))
         clear.append((*turn_at(x, z, turn, 0, -2.2), width / 2 + 1.5))
+        if i in (0, 1, 2):  # little flags over the fans
+            ends = []
+            for e in (-1, 1):
+                px, pz = turn_at(x, z, turn, e * (width / 2 + 0.3), -4.7)
+                world.add([paint(log((px, -pz, y - 0.5), (px, -pz, y + 6.6), 0.12, C(PLANK), 6)), paint(blob("knob", (0.2, 0.2, 0.18), (px, -pz, y + 6.7), M(C(SNOW)), around=6, rings=4))], s, "poles")
+                ends.append((px, y + 6.4, pz))
+            hung, line = pennants(*ends, 0.8, 11, ("#ff7a9c", "#ffd35c", "#5fd6d0", "#7ca8ff"), half=0.38, long=0.9)
+            world.add(line, s, "poles", True)
+            world.moving("ClothPennants%d" % i, [hung], ((ends[0][0] + ends[1][0]) / 2, y + 6.4, (ends[0][2] + ends[1][2]) / 2))
     for s, side, out, size in CABINS:
         x, z = track.beside(s, side, out)
         clear.append((x, z, 5.0 * size))
@@ -488,7 +497,7 @@ def main():
         lights(world, s)
         for side in (-1, 1):
             clear.append((*track.beside(s, side, 1.7), 0.8))
-    trees = places(world, 62, 4.6, 17.0, (1.5, 2.5), 3, sides=(1, 1, -1), clear=clear)
+    trees = places(world, 54, 4.6, 17.0, (1.5, 2.5), 3, sides=(1, 1, -1), clear=clear)
     trees = [(x, z, k) for x, z, k in trees if shore(x, z) > 1.5]
     for i, (x, z, k) in enumerate(trees):
         near = track.near(x, z)
@@ -497,7 +506,7 @@ def main():
         shade.add(x, z, 1.6 * size, 0.55)
         world.add(fir(x, z, size, green, y), near[0], "tree", coarse=fir(x, z, size, green, y, True))
     clear += [(x, z, k) for x, z, k in trees]
-    woods = places(world, 95, 19.0, 60.0, (1.8, 3.2), 5, sides=(1,), clear=clear, apart=1.0)
+    woods = places(world, 78, 19.0, 60.0, (1.8, 3.2), 5, sides=(1,), clear=clear, apart=1.0)
     for i, (x, z, k) in enumerate(woods):
         shade.add(x, z, 1.4 * k, 0.4)
         world.add(fir(x, z, k, "#4a9488", ground(x, z) - 0.6, True), None, "wood")
@@ -509,14 +518,14 @@ def main():
         pts = [track.beside(s0 + 2.6 * i, side, 5.2 + 0.4 * math.sin(i)) for i in range(n)]
         y = np.mean([ground(*p) for p in pts])
         world.add(move(fence(pts, PLANK, PLANK_DARK, SNOW, 1.1), 0, 0, 0, 1, y), s0, "fence", True)
-    for x, z, r in places(world, 46, 2.2, 9.0, (0.7, 1.7), 9, clear=clear):
+    for x, z, r in places(world, 34, 2.2, 9.0, (0.7, 1.7), 9, clear=clear):
         if shore(x, z) > 1:
             world.add(paint(blob("heap", (r * 1.35, r, r * 0.5), (x, -z, ground(x, z)), M(C(SNOW)), around=8, rings=4)), None, "heap", True)
     land(world, height, snow, (-215, 235, -190, 185), [lake_line(), lake_line(0.7), river_line(), river_line(0.7)])
     world.horizon(horizon())
     world.save({"seats": seats, "fans": 0.14, "fan_size": 1.35,
                 "sky": {"top": "#6f82de", "horizon": "#ffc3a1", "ground": "#d9c3ea"},
-                "sun": {"color": "#ffd9b4", "energy": 0.74, "yaw": SUN, "pitch": -0.62}, "ambient": {"color": "#d8d2ff", "energy": 0.84},
+                "sun": {"color": "#ffd9b4", "energy": 0.74, "yaw": SUN, "pitch": -0.62}, "ambient": {"color": "#dcd9ff", "energy": 0.86},
                 "fog": {"color": "#edc6e6", "density": 0.40, "begin": 60, "end": 260},
                 "dust": "#f4f6ff", "road": "snow"})
 
