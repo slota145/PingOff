@@ -101,6 +101,9 @@ Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, k
   piracki galeon, fabryka. Kursywą propozycje, jeszcze bez decyzji autora:
   - **Fabryka** (autor): układanie taśm, żeby coś produkować, bardzo prosto. *Rybki → konserwy, plansze-zagadki po 1–2 minuty*
   - **Piracki galeon** (autor, zamiast motorówki): gracz prowadzi statek z wybraną wcześniej załogą z naszych pingwinów, a woda ładnie faluje.
-    *Rejs na kilka minut; gracz tylko steruje i strzela śnieżkami, załoga pracuje sama, a każdy pingwin jest dobry w czymś innym;
-    mewy, mors i ośmiornica do przegonienia; statku nie da się stracić; ulepszanie statku za monety.* Prompty: `docs/PROMPTY.md`, część 27
+    Otwarta przygoda (pomysł autora): mapa ze znacznikami skarbów i zadaniami pobocznymi, pływanie bez końca, puszczenie steru i zwiedzanie statku,
+    wychodzenie na ląd, inne okręty do bitew: za wygraną złoto, a po przegranej podanie dłoni z gratulacjami.
+    *Gracz tylko steruje i strzela śnieżkami, załoga pracuje sama, a każdy pingwin jest dobry w czymś innym; statku nie da się stracić; zapis na bieżąco;
+    ulepszanie statku za monety. Etapami: 1) morze, statek, załoga, bitwy, mapa i skarby, pokład; 2) wyspy do zwiedzania i zadania;
+    3) wnętrze statku i kolejne morza.* Prompty: `docs/PROMPTY.md`, część 27
 - [ ] Kolejne minigierki, zagrody, czapki, dorastanie piskląt

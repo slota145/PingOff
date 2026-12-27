@@ -661,3 +661,37 @@ Dołącz `docs/references/football_icons.jpg`.
 ```text
 Game icon sheet for a cute penguin pirate ship game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 round icons, all the same size, clearly separated, nothing overlapping. Exactly the same style, medallions and colors as the attached picture: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. Every icon is a round icy light blue medallion with a white rim and one object in the middle. Row 1: a round cannon with a snowball; a cream sail full of wind; a wooden steering wheel; a brass spyglass. Row 2: a fishing rod with a fish; a hammer with a wooden board; a chef hat with a steaming soup pot; a treasure chest. Row 3: a treasure map with a cross; a pirate ship seen from the front; a flag with a fish bone; an anchor. Objects stay fully inside their medallion. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
 ```
+
+Dalsze, po decyzji o otwartej przygodzie (dołącz 27a):
+
+### 27h. Okręty do bitew
+
+```text
+3D model reference sheet of six funny rival ships for a cute penguin pirate game for small children, landscape 4:3, a clean grid of exactly 3 columns and 2 rows, 6 separate ships, nothing overlapping, all seen from the same front three-quarter view, the same style as in the attached picture. Every ship has a clearly visible funny animal crew on an open deck, big sails and small round snowball cannons. Row 1: a small messy ship of cheeky seagulls with patched sails; a heavy ship of walruses made of logs and ice; a red crab ship with two big claws at the front. Row 2: an elegant ship of polar foxes with purple sails; a round ship of polar bears shaped like a honey pot; a huge friendly boss galleon of an octopus with a pirate hat, holding the ship with its arms. Friendly and silly, nothing scary. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors, very different silhouettes, easy to model. Plain flat light grey background, no water. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 27i. Wnętrze statku
+
+```text
+Four landscape panels in a clean 2x2 grid, separated by thin white lines, each showing a cozy room inside a cute chubby penguin pirate galleon for a game for small children, all seen from the same high three-quarter camera like an open dollhouse with the front wall removed, much free floor for walking, no characters. Warm wood, round windows with the sea behind them, lanterns, the same style as the attached picture. Panel 1: the captain's cabin with a big round map table, a globe, a soft bed and a shelf for treasures. Panel 2: a galley with a big soup pot, a stove, barrels and hanging fish. Panel 3: a crew room with five colorful hammocks, a small table with a board game and a music box. Panel 4: a treasure hold with golden coins with a fish symbol, chests, crates and a ladder. Glossy soft 3D toy style, simple big shapes, bright cheerful colors. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 27j. Wyspy do zwiedzania
+
+```text
+Concept sheet of six small islands to explore for a cute penguin pirate game for small children, landscape 4:3, a clean grid of exactly 3 columns and 2 rows, 6 separate islands, nothing overlapping, all seen from the same high three-quarter view, each with a wooden pier for a ship, wide simple walking paths and one big attraction, no characters. The same style as in the attached picture. Row 1: a sunny palm island with a sandy beach and a red treasure cross; a snowy island with an ice cave entrance and igloos; a jungle island with an old stone fish temple and rope bridges. Row 2: a friendly volcano island with hot springs; a harbor island with colorful market stalls, a shipyard and a lighthouse; a magical night island with giant glowing mushrooms and crystals. Glossy soft 3D toy style, simple big shapes, bright cheerful colors, clearly different silhouettes. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 27k. Mapa skarbów
+
+```text
+A treasure map of a sea for a cute penguin pirate game for small children, landscape 16:9, seen exactly from above, filling the whole picture. Old warm paper with curled edges and soft watercolor colors. Large open sea with four clearly different regions that flow into each other: a sunny turquoise one with palm islands, an icy northern one with icebergs, a sunset one with a small volcano island, and a dark blue night one with glowing islands. About ten small simple separate islands with much free water between them, gentle drawn waves, a compass rose without letters in one corner, small drawings of a whale and an octopus. No path, no crosses and no ships, because the game adds them itself. Clean, simple, easy to read for a small child. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 27l. Znaczniki na mapę i do zadań
+
+Dołącz `docs/references/football_icons.jpg`.
+
+```text
+Game icon sheet for a cute penguin pirate adventure game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 round icons, all the same size, clearly separated, nothing overlapping. Exactly the same style, medallions and colors as the attached picture: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. Every icon is a round icy light blue medallion with a white rim and one object in the middle. Row 1: a big red treasure cross; a rival ship with crossed fish bones; a penguin waving for help on an ice floe; a wrapped parcel. Row 2: a wooden pier with a flag; a penguin's footprints on sand; a shovel in sand; two penguin wings shaking hands. Row 3: a small whale with a water fountain; a message in a bottle; a rope ladder; a golden star. Objects stay fully inside their medallion. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
