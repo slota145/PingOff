@@ -82,7 +82,9 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
   - [x] pierwsze wydanie (0.18.0): szefowi bardzo się podoba
   - [x] strzały w kolorach, ze smugami i błyskami (0.18.1, uwaga autora)
   - [x] celownik i trzy poziomy (0.26.0), drużyny i każdy sam na trzech małych mapach (0.27.0)
-  - [ ] sklepik z lotniami, potem wielki boss, potem większa wyspa i więcej par (kolejność zatwierdzona przez autora)
+  - [x] sklepik z lotniami (0.28.0)
+  - [ ] wielki boss, potem większa wyspa i więcej par (kolejność zatwierdzona przez autora)
+  - [ ] propozycje do sklepiku: ślady na śniegu, malowanie wyrzutni, tańce, sterowce
   - [ ] potem: sanki ze śmigłem, supermoce z bitwy, beczki do chowania
 - [ ] **Płynność** (prośba autora): pingwin ma średnio 20 tysięcy trójkątów i 37 osobnych części, więc 12 naraz to za dużo dla telefonu
   - [x] ostrość obrazu 3D sama dopasowuje się do telefonu, licznik klatek dla autora (`scripts/core/smooth.gd`)

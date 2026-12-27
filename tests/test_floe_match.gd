@@ -119,9 +119,14 @@ func _floors() -> void:
 func _teams() -> void:
 	var game := _match()
 	check(game.fighters.filter(func(one: FloeFighter) -> bool: return one.team == 0).size() == 4 and game.points == [0, 0], "four against four")
-	check(game.fighters.all(func(one: FloeFighter) -> bool: return one.bag.size() == 1 and one.state == "play" and signf(one.at.x) == (-1.0 if one.team == 0 else 1.0)), "everybody at home, with a launcher")
+	check(game.fighters.all(func(one: FloeFighter) -> bool: return one.bag.size() == 1 and one.state == "fall" and one.glides and signf(one.at.x) == (-1.0 if one.team == 0 else 1.0)), "everybody at home, with a launcher")
+	for i in 100:
+		for one in game.fighters:
+			game._fall(one, 1.0 / 30.0) if one.state == "fall" else null
+	check(game.fighters.all(func(one: FloeFighter) -> bool: return one.state == "play" and not one.glides), "down in three seconds")
 	var me := game.me
 	var foe := game.fighters[5]
+	foe.safe = 0.0
 	foe.safe = 1.0
 	game._lose(foe, me, 500.0)
 	check(foe.state == "play", "nothing hurts right after coming back")
@@ -132,8 +137,9 @@ func _teams() -> void:
 	var gun: String = foe.bag[0].kind
 	for i in 95:
 		game._frozen(foe, 1.0 / 30.0) if foe.state == "down" else null
-	check(foe.state == "play" and foe.life == 100.0 and foe.safe > 2.0 and foe.at.x > 18.0 and foe.bag[0].kind == gun, "back at home after three seconds, with everything")
+	check(foe.state == "fall" and foe.glides and foe.life == 100.0 and foe.safe > 2.0 and foe.at.x > 18.0 and foe.bag[0].kind == gun, "gliding back at home after three seconds, with everything")
 	game.points.assign([19, 12])
+	foe.state = "play"
 	foe.safe = 0.0
 	var ended := [false]
 	game.finished.connect(func() -> void: ended[0] = true)
@@ -193,6 +199,21 @@ func _on_screen() -> void:
 	(scene.hud.find_child("ModeSolo", true, false) as Button).pressed.emit()
 	check(save.floe.mode == "solo" and not scene.hud._names[1].visible, "alone there is no friend to choose")
 	(scene.hud.find_child("ModeTeam", true, false) as Button).pressed.emit()
+	# the shop with gliders
+	save.coins = 90
+	(scene.hud.find_child("Glider", true, false) as Button).pressed.emit()
+	await wait_frames(2)
+	var shop: Node = scene.hud._window
+	check(shop.find_child("Grid", true, false).get_child_count() == Catalog.GLIDERS.size(), "all gliders in the shop")
+	(shop.find_child("glider_dragon", true, false) as Button).pressed.emit()
+	check(not save.has_glider("glider_dragon") and save.coins == 90, "too dear")
+	(shop.find_child("glider_pizza", true, false) as Button).pressed.emit()
+	check(save.has_glider("glider_pizza") and save.floe.glider == "glider_pizza" and save.coins == 90 - Catalog.GLIDERS.glider_pizza, "pizza bought")
+	await wait_frames(20)
+	check(scene.actors[0]._glider.id == "glider_pizza" and scene.actors[0]._glider.visible and scene.actors[0].position.y > 0.3, "and shown at once")
+	check(save._known_floe({"glider": "glider_dragon", "gliders": ["x", 3]}).glider == "umbrella" and save._known_floe(save.floe).glider == "glider_pizza", "a saved glider only if it is one's own")
+	for id: String in Catalog.GLIDERS:
+		check(ResourceLoader.exists("res://assets/ui/%s.png" % id) and ResourceLoader.exists("res://assets/models/floe/%s.glb" % id) and FloeGlider.KINDS.has(id) and tr("GLIDER_" + id.trim_prefix("glider_").to_upper()) != "GLIDER_" + id.trim_prefix("glider_").to_upper(), "%s has everything" % id)
 	scene.hud.go_pressed.emit()
 	await wait_frames(2)
 	var window: Node = scene.hud._window
@@ -209,7 +230,7 @@ func _on_screen() -> void:
 	await wait_frames(300)
 	scene.game._lose(scene.me, scene.game.fighters[6], 500.0)
 	await wait_frames(20)
-	check(scene.me.state == "down" or scene.me.state == "play", "a snowman oneself")
+	check(scene.me.state in ["down", "play", "fall"], "a snowman oneself")
 	await wait_frames(110)
 	scene.game.points.assign([19, 3])
 	scene.game.fighters[6].safe = 0.0

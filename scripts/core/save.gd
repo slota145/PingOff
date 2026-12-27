@@ -45,7 +45,8 @@ var finds: Array[String] = []
 var battle: Dictionary = _known_battle(null)
 ## The belly race, see _known_race().
 var race: Dictionary = _known_race(null)
-## The last one on the floe: {hard: chosen level, 0..2; rounds; wins; best: best place; friend: who came along last time; mode: last, team or solo}.
+## The last one on the floe: {hard: chosen level, 0..2; rounds; wins; best: best place; friend: who came along last time; mode: last, team or solo;
+## gliders: the bought ones, glider: the one used now}.
 var floe: Dictionary = _known_floe(null)
 ## Football: {level: how good the others are, 0..1; matches; wins; goals; cup: wins towards the next cup; cups; fields: bought ones; mates: the two who
 ## play along; seen: the hands have shown the buttons}.
@@ -108,6 +109,9 @@ func open_everything() -> void:
 	for id: String in Catalog.KARTS:
 		if not has_kart(id):
 			kart.cars.append(id)
+	for id: String in Catalog.GLIDERS:
+		if not has_glider(id):
+			floe.gliders.append(id)
 	for id: String in Catalog.SHIPS:
 		if not has_ship(id):
 			sea.ships.append(id)
@@ -458,7 +462,39 @@ static func _known_floe(saved: Variant) -> Dictionary:
 	var played := int(_number(data.get("rounds"))) > 0  # who has played already found it too easy
 	return {"hard": clampi(int(_number(data.get("hard", 1 if played else 0))), 0, 2), "rounds": maxi(0, int(_number(data.get("rounds")))), "wins": maxi(0, int(_number(data.get("wins")))),
 		"best": clampi(int(_number(data.get("best"))), 0, 6), "friend": data.friend if data.get("friend") is String and Catalog.RARITY.has(data.friend) else "",
-		"mode": data.mode if data.get("mode") in ["last", "team", "solo"] else "last"}
+		"mode": data.mode if data.get("mode") in ["last", "team", "solo"] else "last"}.merged(_known_gliders(data))
+
+
+static func _known_gliders(data: Dictionary) -> Dictionary:
+	var mine: Array = []
+	var saved: Variant = data.get("gliders")
+	if saved is Array:
+		for id: Variant in saved:
+			if id is String and Catalog.GLIDERS.has(id) and not id in mine:
+				mine.append(id)
+	var now: Variant = data.get("glider")
+	return {"gliders": mine, "glider": now if now is String and Catalog.GLIDERS.has(now) and (Catalog.GLIDERS[now] == 0 or now in mine) else "umbrella"}
+
+
+func has_glider(id: String) -> bool:
+	return Catalog.GLIDERS[id] == 0 or id in floe.gliders
+
+
+func use_glider(id: String) -> void:
+	if has_glider(id):
+		floe.glider = id
+		save_game()
+
+
+## Bought and taken at once.
+func buy_glider(id: String) -> bool:
+	if has_glider(id) or coins < Catalog.GLIDERS[id]:
+		return false
+	floe.gliders.append(id)
+	floe.glider = id
+	add_coins(-Catalog.GLIDERS[id])
+	save_game()
+	return true
 
 
 ## A finished round, saved at once. Returns {coins, best: a better place than ever}.

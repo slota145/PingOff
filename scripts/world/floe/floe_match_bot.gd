@@ -26,6 +26,11 @@ func _go(game: FloeRound, to: Vector2) -> void:
 	_go_to(game as FloeMatch, Vector3(to.x, game.land.snow(to), to.y))
 
 
+## Straight down to where one belongs.
+func _fall(_game: FloeRound) -> void:
+	who.want = Vector2.ZERO
+
+
 func _find(game: FloeRound, reach: float) -> Dictionary:
 	var best := {}
 	for one: Dictionary in game.loot.values():

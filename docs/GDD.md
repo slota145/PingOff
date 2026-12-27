@@ -263,7 +263,8 @@ płynnie na telefonie. Wygląd: `docs/references/floe_*.jpg`. Reszta to propozyc
     fabryka cukierków (gar, mostki z herbatników, taśmy niosące pingwina, sprężyste galaretki). Wyrzutnie i kakao odrastają, najlepsza zawsze w środku albo wysoko.
   - Monety: wygrana drużyna 60, przegrana 40, każdy sam 60 do 25, i 3 za bałwanka, razy poziom.
   - Próby komputera: łatwy wygrywa się prawie zawsze, średni ok. 3 na 4, trudny ok. 1 na 5.
-- Sklepik zaczyna się od lotni (zatwierdzone).
+- Sklepik zaczyna się od lotni (zatwierdzone). **Gotowe (0.28.0):** trzy lotnie dla każdego, osiem za 80–350 monet (`Catalog.GLIDERS`). Nie dają żadnej przewagi, tylko cieszą oko: własny ruch, iskierki i dźwięk.
+  Kupiona lotnia od razu się pokazuje. Rywale też na nich latają. Na małych mapach pingwiny szybują na start i po każdym bałwanku.
 - Większa wyspa: najpierw pomiar płynności z 20 pingwinami.
 - Dalsze rzeczy do kupienia (propozycje): kolory i ślady śnieżek, malowania wyrzutni, tańce po wygranej, sterowce. *Bez ulepszeń siły: gra znów byłaby za łatwa.*
 

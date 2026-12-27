@@ -374,6 +374,9 @@ const RACE_START := 0.05
 ## last: the big island; team, solo: the small arenas, where a match is shorter and snowmen come quicker.
 const FLOE_PRIZES: Dictionary[String, Array] = {"last": [90, 65, 50, 40, 32, 25], "team": [60, 40], "solo": [60, 50, 42, 36, 32, 28, 25, 25]}
 const FLOE_CUBE: Dictionary[String, int] = {"last": 5, "team": 3, "solo": 3}
+## What one glides down with: price (0 = everybody has it). Models: assets/models/floe/<id>.glb.
+const GLIDERS: Dictionary[String, int] = {"umbrella": 0, "balloons": 0, "paper_wings": 0, "glider_pizza": 80, "glider_lolly": 100, "glider_carpet": 130, "glider_goldfish": 160,
+	"glider_plane": 200, "glider_stars": 240, "glider_rainbow": 290, "glider_dragon": 350}
 const FLOE_HARD: Array[float] = [0.08, 0.62, 1.0]
 const FLOE_MORE: Array[float] = [1.0, 1.5, 2.0]
 

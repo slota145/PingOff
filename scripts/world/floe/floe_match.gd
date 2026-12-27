@@ -11,6 +11,9 @@ const LONG := 180.0
 const BACK := 3.0
 const SAFE := 2.5
 const REGROW := 11.0
+## Everybody comes gliding down from so high: at the start and back again.
+const HIGH_START := 11.0
+const HIGH_BACK := 5.5
 
 ## Snowmen made by every team.
 var points: Array[int] = []
@@ -33,7 +36,7 @@ func _set_up(species: Array[String]) -> void:
 		for spot in spots:
 			if not spot in used and not (who.human and absf(spot.y) > 4.0):
 				used.append(spot)
-				_stand(who, spot)
+				_stand(who, spot, HIGH_START)
 				break
 		var gun := FloeGuns.roll(random)
 		gun.rarity = 0
@@ -43,12 +46,15 @@ func _set_up(species: Array[String]) -> void:
 	_regrow(0.0)
 
 
-func _stand(who: FloeFighter, at: Vector2) -> void:
+func _stand(who: FloeFighter, at: Vector2, high: float) -> void:
 	who.at = Vector3(at.x, land.ground(at, land.snow(at) + 0.5), at.y)
-	who.move = Vector3.ZERO
+	who.at.y += high
+	who.move = Vector3(0, -4.2, 0)
 	who.yaw = atan2(-at.x, 0.0) if absf(at.x) > 15.0 else atan2(-at.x, -at.y)
-	who.state = "play"
-	who.floor = true
+	who.state = "fall"
+	who.glides = true
+	who.floor = false
+	who.safe = SAFE + high / 4.2
 	who.swims = false
 	who.leap = false
 	who.belly = false
@@ -150,10 +156,9 @@ func _frozen(who: FloeFighter, delta: float) -> void:
 		if near > far:
 			far = near
 			best = spot
-	_stand(who, best)
+	_stand(who, best, HIGH_BACK)
 	who.life = FloeFighter.LIFE
 	who.shield = 0.0
-	who.safe = SAFE
 	who.since_hit = 99.0
 	who.melt = 0.0
 	returned.emit(who)

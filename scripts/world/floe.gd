@@ -42,6 +42,7 @@ var _loot: Dictionary[int, Node3D] = {}
 var _crates: Array[Node3D] = []
 var _eye := Vector3.ZERO
 var _shake := 0.0
+var _shown := 0.0
 var _place := ""
 var _wind: AudioStreamPlayer
 var _blow: AudioStreamPlayer
@@ -73,6 +74,7 @@ func _ready() -> void:
 	hud.level_chosen.connect(_on_level)
 	mode = Save.floe.mode
 	hud.mode_chosen.connect(_on_mode)
+	hud.glider_chosen.connect(_on_glider)
 	hud.map_chosen.connect(func(id: String) -> void:
 		map = id
 		start())
@@ -199,7 +201,18 @@ func _actor(i: int) -> FloeActor:
 	var actor := FloeActor.new()
 	add_child(actor)
 	actor.set_up(game.fighters[i], team_color(game.fighters[i]) if game is FloeMatch else Color.TRANSPARENT)
+	if i == 0:
+		actor.take_glider(Save.floe.glider)
 	return actor
+
+
+## A glider from the shop: the penguin shows it at once.
+func _on_glider(id: String) -> void:
+	var actor := actors[0]
+	actor.stop_show()
+	actor.take_glider(id)
+	actor.show_glider(game.land.snow(STAGE + Vector2(-1.25, 0)))
+	Sounds.play(self, actor.glider_sound(), -6.0)
 
 
 ## Blue: oneself and one's own team, orange: the others.
@@ -229,6 +242,7 @@ func start(seed_ := -1) -> void:
 		return
 	state = "run"
 	_age = 0.0
+	actors[0].stop_show()
 	Save.floe.friend = friend
 	if seed_ >= 0 or map:
 		_make_round(seed_ if seed_ >= 0 else randi())
@@ -243,7 +257,7 @@ func start(seed_ := -1) -> void:
 	for i in game.fighters.size():
 		actors.append(_actor(i))
 	game.jumped_out.connect(_on_jumped_out)
-	game.opened.connect(func(who: FloeFighter) -> void: _sound_at("wings_flap", who.at, -9.0))
+	game.opened.connect(func(who: FloeFighter) -> void: _sound_at(actors[who.index].glider_sound(), who.at, -7.0 if who == me else -13.0))
 	game.landed.connect(_on_landed)
 	game.bounced.connect(_on_bounced)
 	game.splashed.connect(_on_splashed)
@@ -272,6 +286,7 @@ func start(seed_ := -1) -> void:
 	if map:
 		hud.shout("FLOE_START", Color("#ffe14d"), true)
 		Sounds.play(self, "whistle", -8.0)
+		Sounds.play(self, actors[0].glider_sound(), -7.0)
 		_camera(1.0)
 		return
 	_whale = Node3D.new()
@@ -298,6 +313,8 @@ func _process(delta: float) -> void:
 	delta = minf(delta, 0.05)
 	_age += delta
 	if state == "choose":
+		actors[0].fly_shown(delta)
+		_stage_camera(delta)
 		return
 	_thumbs(delta)
 	game.step(delta)
@@ -305,11 +322,22 @@ func _process(delta: float) -> void:
 	_camera(delta)
 
 
+## Steps back while a glider is shown, so that all of it is seen.
+func _stage_camera(delta: float) -> void:
+	var up := actors[0].shows()
+	_shown = move_toward(_shown, 1.0 if up else 0.0, delta * 2.4)
+	hud.names_shown(_shown < 0.05)
+	var t := smoothstep(0.0, 1.0, _shown)
+	var ground := game.land.snow(STAGE)
+	camera.global_position = Vector3(STAGE.x, ground + 1.35 + 0.5 * t, STAGE.y + 5.4 + 2.1 * t)
+	camera.look_at(Vector3(STAGE.x, ground + 0.75 + 0.85 * t, STAGE.y))
+
+
 func _thumbs(delta: float) -> void:
 	var pad := hud.pad
 	if robot:
 		me.brain.think(delta)
-		pad.plain = me.state == "fly" or me.state == "fall"
+		pad.plain = not map and me.state in ["fly", "fall"]
 		pad.firing = me.fire
 		pad.picture = hud.status.picture_of(me.launcher())
 		var where := me.aim if me.fire or me.target else Vector3(sin(me.yaw), 0, cos(me.yaw))
@@ -322,7 +350,7 @@ func _thumbs(delta: float) -> void:
 	me.want = Vector2(-ahead.y, ahead.x) * stick.x - ahead * stick.y
 	me.jump = me.jump or _jumped or Input.is_action_just_pressed("ui_accept")
 	_jumped = false
-	pad.plain = me.state == "fly" or me.state == "fall"
+	pad.plain = not map and me.state in ["fly", "fall"]
 	if me.state != "play":
 		me.fire = false
 		return
@@ -645,7 +673,7 @@ func _on_downed(who: FloeFighter, by: FloeFighter) -> void:
 
 
 func _on_returned(who: FloeFighter) -> void:
-	_sound_at("rise", who.at, -10.0)
+	_sound_at(actors[who.index].glider_sound() if who == me else "rise", who.at, -9.0)
 	Puff.burst(self, who.at + Vector3(0, 0.6, 0), 24, 80.0, 4.0, Color("#bdf0ff"), 0.10, 0.7)
 	if who == me:
 		look = me.yaw

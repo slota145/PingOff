@@ -101,6 +101,8 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   jest obrócona), drogi na kilku piętrach `floe_nav.gd`; po zmianie `tools/floe/bake.gd` (piecze też `floe_map_<mapa>.png`; `land.res` wyspy się nie zmienia). Opaski, kółka i bałwanek `floe_team.gd`, taśmy i para
   `floe_sweets.gd`, wybór mapy `scripts/ui/floe_maps.gd`. Modele `tools/blender/floe_{castle,port,candy}.py`. Zrzuty `tools/floe/match_shots.gd -- <folder> <team|solo> <castle|port|candy> [tour | co ile klatek] [ile]`,
   wyrównanie sił `tools/floe/match_balance.gd -- <team|solo> <mapa> [ile] [poziom]`, test `tests/test_floe_match.gd`.
+- Lotnie w ostatnim na krze: ceny `Catalog.GLIDERS`, `Save.floe.glider` i `gliders`, ruch, iskry i dźwięk `scripts/world/floe/floe_glider.gd` (`KINDS`), sklepik `scripts/ui/floe_gliders.gd`, modele `tools/blender/floe_gliders.py`,
+  obrazki na karty `tools/floe/pictures.gd`, zrzuty `tools/floe/glider_shots.gd -- <folder> <last|team|solo> <mapa|-> <lotnia> ...`.
 - Piłka nożna: `scenes/football.tscn`, `scripts/world/football.gd` (obraz), `scripts/world/football/` (zasady bez grafiki: `football_round.gd`, komputer `football_brain.gd`,
   boisko `football_pitch.gd`; superstrzały `football_shots.gd`: nowy pingwin musi mieć swój w `OF`), `scripts/ui/football_*.gd`, liczby `Catalog.FOOTBALL_*`, ikonki `tools/ui/make_ui.py football`.
   Modele `tools/blender/football_*.py` i `stadium_<id>.py` (wspólne części: `stadium_snow.py`, `stadium_candy.py`), małe modele przez `FootballStadium.painted()`. Podgląd `tools/football/*_sheet.gd`,

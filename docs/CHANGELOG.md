@@ -1,5 +1,12 @@
 # Co nowego
 
+## 0.28.0 – Leć na smoku!
+
+- **Ostatni na krze ma sklepik z lotniami!** Stuknij obrazek pod swoim pingwinem.
+- **Osiem nowych lotni za monety:** pizza, lizak, latający dywan, złota rybka, samolot, balony-gwiazdki, tęcza i smok!
+- **Każda jest inna:** smok macha skrzydłami i sypie iskrami, a dywan faluje!
+- **W drużynach i każdy sam** też lecisz na swojej lotni: na początku i po każdym bałwanku!
+
 ## 0.27.0 – Bitwa drużyn!
 
 - **Ostatni na krze ma dwie nowe zabawy!** Wybierz obrazek po prawej stronie.

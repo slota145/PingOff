@@ -92,6 +92,18 @@ FLOE_GO,Skaczemy!,Jump!
 FLOE_HARD_0,Łatwo,Easy
 FLOE_HARD_1,Średnio,Medium
 FLOE_HARD_2,Trudno,Hard
+FLOE_GLIDERS,Czym lecimy?,What do we fly?
+GLIDER_UMBRELLA,Parasol,Umbrella
+GLIDER_BALLOONS,Balony,Balloons
+GLIDER_PAPER_WINGS,Skrzydła,Wings
+GLIDER_PIZZA,Pizza,Pizza
+GLIDER_LOLLY,Lizak,Lollipop
+GLIDER_CARPET,Dywan,Carpet
+GLIDER_GOLDFISH,Złota rybka,Goldfish
+GLIDER_PLANE,Samolot,Plane
+GLIDER_STARS,Gwiazdki,Stars
+GLIDER_RAINBOW,Tęcza,Rainbow
+GLIDER_DRAGON,Smok,Dragon
 FLOE_PLAY,Gramy!,Play!
 FLOE_MODE_LAST,Wyspa,Island
 FLOE_MODE_TEAM,Drużyny,Teams

@@ -2,7 +2,6 @@ class_name FloeActor
 extends Node3D
 ## The picture of one penguin of the round: the penguin, its launcher, what it glides with, bubble, ice cube, balloon and shadow.
 
-const GLIDERS: Array[String] = ["umbrella", "balloons", "paper_wings"]
 ## Farther than this nobody is drawn (the fog and the sea hide it anyway).
 const FAR := 95.0
 
@@ -11,7 +10,8 @@ var penguin: Penguin
 var near := 0.0
 var _gun: MeshInstance3D
 var _gun_kind := ""
-var _glider: MeshInstance3D
+var _glider: FloeGlider
+var _show: Tween
 var _bubble: MeshInstance3D
 var _cube: MeshInstance3D
 var _shadow: MeshInstance3D
@@ -35,7 +35,7 @@ func set_up(fighter: FloeFighter, team := Color.TRANSPARENT) -> void:
 	add_child(penguin)
 	_size = float(Penguin.SHAPES[who.species]["head_z"]) / 1.2
 	_gun = _part(null)
-	_glider = _part(FloeKit.mesh(GLIDERS[who.index % GLIDERS.size()]))
+	take_glider(Catalog.GLIDERS.keys()[(who.index * 7 + 3) % Catalog.GLIDERS.size()])
 	_bubble = _part(FloeKit.bubble(who.human))
 	_cube = _part(FloeKit.cube())
 	_balloon = _part(FloeKit.mesh("balloons"))
@@ -47,9 +47,60 @@ func set_up(fighter: FloeFighter, team := Color.TRANSPARENT) -> void:
 		_ring.top_level = true
 		_cube.mesh = FloeTeam.snowman()
 		FloeTeam.band(penguin, team)
-	_glider.position.y = 0.9 * _size
 	_bubble.position.y = 0.6
 	_cube.position.y = 0.70 if not _ring else 0.0
+
+
+## Everybody has some glider; the player chooses.
+func take_glider(id: String) -> void:
+	if _glider:
+		_glider.queue_free()
+	_glider = FloeGlider.make(id)
+	_glider.position.y = 0.9 * _size
+	_glider.hide()
+	add_child(_glider)
+
+
+func glider_sound() -> String:
+	return _glider.sound()
+
+
+## On the screen before the round: up with what has just been chosen, and gently down again.
+func show_glider(ground: float) -> void:
+	stop_show()
+	_glider.show()
+	_pop(_glider)
+	penguin.stance = "stand"
+	penguin.eyes = "happy"
+	var fly := create_tween()
+	_show = fly
+	fly.tween_method(func(t: float) -> void:
+		position.y = ground + 0.7 * sin(minf(t * 1.6, 1.0) * PI / 2.0) * (1.0 - smoothstep(0.62, 1.0, t))
+		rotation.y = smoothstep(0.18, 0.72, t) * TAU  # all around
+		penguin.wings = 0.85 * (1.0 - smoothstep(0.9, 1.0, t)), 0.0, 1.0, 3.2)
+	fly.tween_callback(func() -> void:
+		_glider.hide()
+		_show = null
+		penguin.eyes = "open")
+
+
+func shows() -> bool:
+	return _show != null
+
+
+func stop_show() -> void:
+	if _show:
+		_show.kill()
+		_show = null
+		_glider.hide()
+		penguin.eyes = "open"
+		penguin.wings = 0.0
+
+
+## Only while nothing runs: pose() does it in the round.
+func fly_shown(delta: float) -> void:
+	if _glider.visible:
+		_glider.fly(delta, get_parent(), true)
 
 
 func _part(mesh: Mesh) -> MeshInstance3D:
@@ -80,6 +131,8 @@ func pose(delta: float, eye: Vector3, land: FloeLand) -> void:
 	_time += delta
 	near = who.at.distance_to(eye)
 	visible = who.state != "fly" and who.state != "out" and near < FAR
+	if who.state == "fall" and near < 5.0 and not who.human:  # flies right in front of the camera: one could not see where to land
+		visible = false
 	_shadow.visible = visible and near < 40.0
 	if _ring:
 		_ring.visible = visible and near < 60.0 and who.state == "play"
@@ -105,6 +158,8 @@ func pose(delta: float, eye: Vector3, land: FloeLand) -> void:
 		_pop(_glider)
 	elif not who.glides:
 		_glider.hide()
+	if _glider.visible:
+		_glider.fly(delta, get_parent(), near < 16.0 and near > 5.0)
 	var flat := Vector2(who.move.x, who.move.z).length()
 	penguin.stance = "belly" if who.belly or who.state == "fall" and not who.glides else "swim" if who.swims else "stand"
 	penguin.walked = who.walked

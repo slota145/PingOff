@@ -13,6 +13,8 @@ signal level_chosen(hard: int)
 signal mode_chosen(mode: String)
 ## The arena for a short match.
 signal map_chosen(map: String)
+## From the shop with gliders.
+signal glider_chosen(id: String)
 
 const MODES: Array[String] = ["last", "team", "solo"]
 
@@ -30,6 +32,8 @@ var _levels: Array[Button] = []
 var _modes: Array[Button] = []
 var _alone := false
 var _go: Button
+var _glider: TextureRect
+var _can_buy: Control
 var _now: Array[String] = ["", ""]
 var _window: Screen
 var _hint: TextureRect
@@ -91,6 +95,7 @@ func _make_choice() -> void:
 		_picks.append(pick)
 	_make_levels()
 	_make_modes()
+	_make_glider()
 	var go := Button.new()
 	_go = go
 	go.name = "Go"
@@ -216,6 +221,52 @@ func open_maps() -> void:
 	_root.add_child(window)
 
 
+## What one glides down with, next to one's own penguin: opens the shop. A coin on it: there is enough for a new one.
+func _make_glider() -> void:
+	var button := Button.new()
+	button.name = "Glider"
+	button.focus_mode = Control.FOCUS_NONE
+	button.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	button.size = Vector2(132, 132)
+	button.position = Vector2(-160, 94)
+	Ice.card(button)
+	_glider = Hud.picture_of(null, 100)
+	_glider.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_glider.offset_left = 15
+	_glider.offset_right = -15
+	_glider.offset_top = 15
+	_glider.offset_bottom = -15
+	button.add_child(_glider)
+	_can_buy = Hud.picture_of(CoinBar.COIN, 50)
+	_can_buy.size = Vector2(50, 50)
+	_can_buy.position = Vector2(98, -14)
+	_can_buy.pivot_offset = Vector2(25, 25)
+	button.add_child(_can_buy)
+	var breath := _can_buy.create_tween().set_loops()
+	breath.tween_property(_can_buy, "scale", Vector2.ONE * 1.2, 0.5).set_trans(Tween.TRANS_SINE)
+	breath.tween_property(_can_buy, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_SINE)
+	button.pressed.connect(open_gliders)
+	_choose.add_child(button)
+	_show_glider()
+
+
+func _show_glider() -> void:
+	_glider.texture = load(Hud.ART % Save.floe.glider)
+	_can_buy.visible = Catalog.GLIDERS.keys().any(func(id: String) -> bool: return not Save.has_glider(id) and Save.coins >= Catalog.GLIDERS[id])
+
+
+func open_gliders() -> void:
+	if is_instance_valid(_window) and not _window.is_queued_for_deletion():
+		return
+	Sounds.play(self, "click", -8.0)
+	var window := FloeGliders.new()
+	window.chosen.connect(func(id: String) -> void:
+		_show_glider()
+		glider_chosen.emit(id))
+	_window = window
+	_root.add_child(window)
+
+
 func open_list(friend: bool) -> void:
 	if is_instance_valid(_window):
 		return
@@ -241,6 +292,11 @@ func show_choice(me: String, friend: String) -> void:
 	_names[0].text = "NAME_" + me.to_upper()
 	_names[1].text = "NAME_" + friend.to_upper()
 	_fit_friend()
+
+
+func names_shown(on: bool) -> void:
+	_names[0].self_modulate.a = 1.0 if on else 0.0
+	_names[1].self_modulate.a = 1.0 if on else 0.0
 
 
 func set_running(game: FloeRound, camera: Camera3D) -> void:
