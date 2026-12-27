@@ -213,7 +213,8 @@ def finer(at, out, uv, look):
     return at, out, uv
 
 
-def soup_of(model, node):
+def soup_of(model, node, pictures=True):
+    """pictures: a pattern repeated many times stays a picture; otherwise it becomes colours of points like the rest."""
     soups = []
     for p in model.info["meshes"][node["mesh"]]["primitives"]:
         tri = model.numbers(p["indices"]).reshape(-1, 3).astype(int)
@@ -223,7 +224,7 @@ def soup_of(model, node):
         uv = model.numbers(p["attributes"]["TEXCOORD_0"])[tri].astype(float) if "TEXCOORD_0" in p["attributes"] else np.zeros(at.shape[:2] + (2,))
         painted = look["picture"] is not None or look["glow_picture"] is not None
         kind = GLASS if look["glass"] else SOLID
-        if painted and np.ptp(uv.reshape(-1, 2), axis=0).max() > 3.0:
+        if pictures and painted and np.ptp(uv.reshape(-1, 2), axis=0).max() > 3.0:
             kind = PICTURE
             assert model.kept is None or model.kept[0] == look["source"], "only one repeated picture for a penguin"
             if model.kept is None:

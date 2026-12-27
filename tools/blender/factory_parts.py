@@ -265,7 +265,7 @@ def bake(heap, solids, power=0.75, far=0.45, rays=40):
     return f
 
 
-def save(name, nodes, power=0.75):
+def save(name, nodes, power=0.75, folder="factory"):
     """nodes = {name: heap or (heap, place) or (heap, place, name of the parent)}; places are those in the model."""
     ready = {}
     for k, q in nodes.items():
@@ -283,8 +283,8 @@ def save(name, nodes, power=0.75):
     lo, hi = pts.min(0), pts.max(0)
     count = sum(h.count() for h, _, _ in ready.values())
     print("model %s: %d triangles, x %.2f..%.2f y %.2f..%.2f z %.2f..%.2f" % (name, count, lo[0], hi[0], lo[2], hi[2], -hi[1], -lo[1]))
-    os.makedirs(os.path.join(OUT, "factory"), exist_ok=True)
-    export("factory/" + name)
+    os.makedirs(os.path.join(OUT, folder), exist_ok=True)
+    export(folder + "/" + name)
 
 
 def main(book):
