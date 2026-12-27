@@ -15,6 +15,7 @@ const LANDS: Array[Array] = [
 	[Vector2(22, 27), Vector2(27, 18), 2.4],  # crystals
 	[Vector2(55, 5), Vector2(18, 15), 1.5],  # harbour
 	[Vector2(67, 9), Vector2(7, 7), 1.6],  # lighthouse
+	[Vector2(37, 2), Vector2(16, 12), 2.6],  # stairs to the harbour
 ]
 const PEAK := Vector2(6, -13)
 const PEAK_HIGH := 17.0
@@ -22,7 +23,6 @@ const LAKE := Vector2(38, -29)
 const LAKE_WIDE := Vector2(11.5, 7.5)
 const LAGOON := Vector2(-36, 30)
 const LAGOON_WIDE := Vector2(12, 7.5)
-const BRIDGES: Array[Array] = [[Vector2(-34, -1), Vector2(-21, 1), 1.9]]
 ## Rough snow, but flat where houses stand: middle, radius, height.
 const FLATS: Array[Vector4] = [Vector4(-19, -37, 14, 3.4), Vector4(55, 5, 13, 1.5), Vector4(-52, -10, 9, 2.6), Vector4(27, 25, 11, 2.4), Vector4(50, -40, 6, 3.8), Vector4(-7, 6, 6, 3.0)]
 
@@ -39,7 +39,6 @@ static func inside(p: Vector2) -> float:
 	for land in LANDS:
 		var q := (warp - (land[0] as Vector2)) / (land[1] as Vector2)
 		best = smooth_max(best, (1.0 - q.length()) * minf(land[1].x, land[1].y), 2.2)
-	# the straits beside the sweets and between town and mountain
 	return best
 
 

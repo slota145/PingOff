@@ -1,0 +1,77 @@
+class_name FloeFighter
+extends RefCounted
+## One penguin on the island: where it is, what it carries, how it feels. No pictures. FloeRound moves it.
+
+const RADIUS := 0.45
+const LIFE := 100.0
+
+var index := 0
+var team := 0
+var species := "kaniek"
+var human := false
+## fly (in the whale), fall, play, down (an ice cube waiting for the friend), out (flown away on a balloon).
+var state := "fly"
+var at := Vector3.ZERO
+var move := Vector3.ZERO
+## Where it looks: 0 = towards +z, like the models.
+var yaw := 0.0
+var floor := false
+var swims := false
+## On the belly down a slope.
+var belly := false
+## The glider is open.
+var glides := false
+## Jumped out of the water: walls do not stop it.
+var leap := false
+var bounced := 0
+var jumps := 0
+var walked := 0.0
+
+var life := LIFE
+var shield := 0.0
+## Launchers: {kind, rarity, load (snowballs left)}.
+var bag: Array[Dictionary] = []
+var hand := -1
+var wait := 0.0
+var reload := 0.0
+## Unlimited snowballs from a basket.
+var turbo := 0.0
+## Slowed down by cold wind.
+var cold := 0.0
+var since_hit := 99.0
+var melt := 0.0
+var helped := 0.0
+var hits := 0
+var knocked := 0
+var place := 0
+## Seconds since the landing.
+var landed := 0.0
+
+# what the thumbs or the computer want
+var want := Vector2.ZERO
+var fire := false
+var jump := false
+## Where to throw, a unit vector, and at whom.
+var aim := Vector3(0, 0, 1)
+var target: FloeFighter
+var brain: FloeBot
+
+
+func active() -> bool:
+	return state == "play" or state == "fall"
+
+
+func ground_at() -> Vector2:
+	return Vector2(at.x, at.z)
+
+
+func middle() -> Vector3:
+	return at + Vector3(0, 0.62, 0)
+
+
+func launcher() -> String:
+	return bag[hand].kind if hand >= 0 and hand < bag.size() else "hand"
+
+
+func rarity() -> int:
+	return bag[hand].rarity if hand >= 0 and hand < bag.size() else 0

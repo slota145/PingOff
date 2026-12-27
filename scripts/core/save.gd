@@ -45,6 +45,8 @@ var finds: Array[String] = []
 var battle: Dictionary = _known_battle(null)
 ## The belly race, see _known_race().
 var race: Dictionary = _known_race(null)
+## The last one on the floe: {level: how good the others are, 0..1; rounds; wins; best: best place; friend: who came along last time}.
+var floe: Dictionary = _known_floe(null)
 ## Today: {day, tasks: [{kind, goal, done, taken}], bonus (taken), treasure (dug out)}.
 var daily: Dictionary = {}
 ## The ice house: rooms, furniture ({room, x, z, turn}; room "" = in the box), patterns ("wall_ice"), what each room looks like ({wall, floor}).
@@ -288,7 +290,7 @@ func save_game() -> void:
 	if file == null:
 		push_warning("Cannot write the save")
 		return
-	file.store_string(JSON.stringify({"version": VERSION, "battle": battle, "race": race, "coins": coins, "love": love,
+	file.store_string(JSON.stringify({"version": VERSION, "battle": battle, "race": race, "floe": floe, "coins": coins, "love": love,
 		"penguins": penguins, "out": out, "again": again, "things": things, "away_things": away_things, "dress": dress, "plain": plain, "eggs": eggs, "dry": dry, "records": records, "bay": bay, "toys": toys, "powers": powers, "finds": finds, "daily": daily, "ride": ride, "sorry": sorry, "seen": seen,
 		"house": {"rooms": rooms, "furniture": furniture, "patterns": patterns, "looks": looks, "now": room_now}}))
 	file.close()
@@ -370,6 +372,7 @@ func load_game() -> void:
 		dry[i] = int(counts[i]) if counts is Array and i < (counts as Array).size() else 0
 	battle = _known_battle(data.get("battle"))
 	race = _known_race(data.get("race"))
+	floe = _known_floe(data.get("floe"))
 	coins_changed.emit(coins)
 
 
@@ -421,6 +424,29 @@ func race_over(id: String, place: int, found: int) -> Dictionary:
 	progress("coins", found)
 	save_game()
 	return {"coins": prize + found, "prize": prize, "best": better}
+
+
+# --- the last one on the floe ---
+
+static func _known_floe(saved: Variant) -> Dictionary:
+	var data: Dictionary = saved if saved is Dictionary else {}
+	return {"level": clampf(_number(data.get("level", 0.0)), 0.0, 1.0), "rounds": maxi(0, int(_number(data.get("rounds")))), "wins": maxi(0, int(_number(data.get("wins")))),
+		"best": clampi(int(_number(data.get("best"))), 0, 6), "friend": data.friend if data.get("friend") is String and Catalog.RARITY.has(data.friend) else ""}
+
+
+## A finished round, saved at once. Returns {coins, best: a better place than ever}.
+func floe_over(place: int, cubes: int) -> Dictionary:
+	place = clampi(place, 1, Catalog.FLOE_COINS.size())
+	var better: bool = floe.best == 0 or place < int(floe.best)
+	if better:
+		floe.best = place
+	floe.rounds += 1
+	floe.wins += int(place == 1)
+	floe.level = clampf(float(floe.level) + Catalog.FLOE_LEVEL[place - 1], 0.0, 1.0)
+	var prize := Catalog.FLOE_COINS[place - 1] + cubes * Catalog.FLOE_CUBE
+	add_coins(prize)
+	save_game()
+	return {"coins": prize, "best": better}
 
 
 # --- the snowball battle ---
@@ -712,6 +738,8 @@ func game_score(id: String) -> int:
 		return int((battle as Dictionary).get("cups", 0)) if battle is Dictionary else 0
 	if id == "race":
 		return int(race.wins)
+	if id == "floe":
+		return int(floe.wins)
 	return int(records.get(id, 0))
 
 

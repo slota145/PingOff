@@ -1,0 +1,689 @@
+class_name Floe
+extends Node3D
+## "The last one on the floe" (docs/references/floe_scene.jpg): seen from behind the penguin. This scene shows what the rules (floe/floe_round.gd)
+## decide and tells them what the thumbs want.
+
+const TURN := 3.0
+const SHOTS := 96
+const SONG := "floe_song"
+## Where the two friends stand while one chooses.
+const STAGE := Vector2(-19, -31)
+
+static var favourite := ""
+
+@onready var camera: Camera3D = %Camera
+@onready var _sun: DirectionalLight3D = %Sun
+@onready var _sea: MeshInstance3D = %Sea
+@onready var hud: FloeHud = %Hud
+
+## choose, run, watch (one's own pair is out), card.
+var state := "choose"
+var game: FloeRound
+var me: FloeFighter
+var actors: Array[FloeActor] = []
+var species := "kaniek"
+var friend := ""
+var result: Dictionary = {}
+## Where the camera looks: 0 = towards +z.
+var look := PI
+var lift := -0.12
+var _age := 0.0
+var _ground: FloeGround
+var _scenery: FloeScenery
+var _whale: Node3D
+var _balls: MultiMesh
+var _flying: Dictionary[int, MeshInstance3D] = {}
+var _chests: Array[MeshInstance3D] = []
+var _loot: Dictionary[int, Node3D] = {}
+var _crates: Array[Node3D] = []
+var _eye := Vector3.ZERO
+var _shake := 0.0
+var _place := ""
+var _wind: AudioStreamPlayer
+var _blow: AudioStreamPlayer
+var _jumped := false
+var _steps := 0.0
+var _hinted := 0
+var _banked := false
+## For tests and pictures: the computer plays for the player.
+var robot := false
+
+
+func _ready() -> void:
+	Game.quality_changed.connect(_on_quality_changed)
+	_on_quality_changed()
+	Game.music.play(SONG if Music.SONGS.has(SONG) else "battle_song")
+	_wind = Sounds.loop(self, "glide", -60.0)
+	_wind.play()
+	_blow = Sounds.loop(self, "battle_wind", -60.0)
+	_blow.play()
+	hud.back_pressed.connect(go_back)
+	hud.other_pressed.connect(other)
+	hud.go_pressed.connect(start)
+	hud.again_pressed.connect(func() -> void: get_tree().reload_current_scene())
+	hud.pad.turned.connect(turn)
+	hud.pad.jump_pressed.connect(func() -> void: _jumped = true)
+	hud.status.slot_pressed.connect(func(i: int) -> void: game.change(me, i))
+	if not favourite in Save.penguins:
+		favourite = Save.penguins[0]
+	species = favourite
+	friend = Save.floe.friend
+	if not friend in Save.penguins or friend == species:
+		friend = _next(species, 1, species)
+	_make_round(randi())
+	_ground = FloeGround.new()
+	add_child(_ground)
+	_ground.build(game.land)
+	_scenery = FloeScenery.new()
+	add_child(_scenery)
+	_scenery.build(game.things)
+	var many := MultiMeshInstance3D.new()
+	_balls = MultiMesh.new()
+	_balls.transform_format = MultiMesh.TRANSFORM_3D
+	_balls.mesh = Puff.ball(Color("#fbfdff"), 0.17)
+	_balls.instance_count = SHOTS
+	_balls.visible_instance_count = 0
+	many.multimesh = _balls
+	many.custom_aabb = AABB(Vector3(-100, -10, -80), Vector3(200, 80, 160))
+	many.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(many)
+	_pose_choice()
+
+
+func _on_quality_changed() -> void:
+	_sun.shadow_enabled = Game.shadows()
+
+
+# --- choosing ---
+
+## The next penguin of the album; not = the one who is taken already.
+func _next(from: String, step: int, not_: String) -> String:
+	var all := Save.penguins
+	for i in range(1, all.size() + 1):
+		var one: String = all[posmod(all.find(from) + step * i, all.size())]
+		if one != not_:
+			return one
+	for one: String in Catalog.RARITY:  # only one penguin in the album: a borrowed friend
+		if one != not_:
+			return one
+	return from
+
+
+func _make_round(seed_: int) -> void:
+	for actor in actors:
+		actor.queue_free()
+	actors.clear()
+	var others: Array[String] = []
+	for one: String in Catalog.RARITY:
+		if one != species and one != friend:
+			others.append(one)
+	others.shuffle()
+	var who: Array[String] = [species, friend]
+	who.append_array(others.slice(0, FloeRound.TEAMS * 2 - 2))
+	if game:
+		game.close()
+	game = FloeRound.new(who, Save.floe.level, seed_)
+	me = game.me
+
+
+func other(friend_: bool, step: int) -> void:
+	if state != "choose":
+		return
+	if friend_:
+		friend = _next(friend, step, species)
+	else:
+		species = _next(species, step, friend)
+		favourite = species
+	for i in 2:
+		game.fighters[i].species = [species, friend][i]
+	for actor in actors:
+		actor.queue_free()
+	actors.clear()
+	_pose_choice()
+	var changed := actors[1 if friend_ else 0]
+	Puff.burst(self, changed.position + Vector3(0, 0.6, 0), 24)
+	changed.penguin.trick("hop")
+	changed.penguin.quack()
+
+
+func _actor(i: int) -> FloeActor:
+	var actor := FloeActor.new()
+	add_child(actor)
+	actor.set_up(game.fighters[i])
+	return actor
+
+
+func _pose_choice() -> void:
+	for i in 2:
+		var actor := _actor(i)
+		actors.append(actor)
+		var at := STAGE + Vector2(-1.25 if i == 0 else 1.25, 0)
+		actor.position = Vector3(at.x, game.land.snow(at), at.y)
+		actor._shadow.global_position = actor.position + Vector3(0, 0.05, 0)
+	hud.show_choice(species, friend)
+	_eye = Vector3(STAGE.x, game.land.snow(STAGE) + 1.35, STAGE.y + 5.4)
+	camera.global_position = _eye
+	camera.look_at(Vector3(STAGE.x, game.land.snow(STAGE) + 0.75, STAGE.y))
+
+
+# --- the round ---
+
+func start(seed_ := -1) -> void:
+	if state != "choose":
+		return
+	state = "run"
+	_age = 0.0
+	Save.floe.friend = friend
+	if seed_ >= 0:
+		_make_round(seed_)
+	else:
+		for actor in actors:
+			actor.queue_free()
+		actors.clear()
+	for i in game.fighters.size():
+		actors.append(_actor(i))
+	game.jumped_out.connect(_on_jumped_out)
+	game.opened.connect(func(who: FloeFighter) -> void: _sound_at("wings_flap", who.at, -9.0))
+	game.landed.connect(_on_landed)
+	game.bounced.connect(_on_bounced)
+	game.splashed.connect(_on_splashed)
+	game.shot.connect(_on_shot)
+	game.burst.connect(_on_burst)
+	game.hurt.connect(_on_hurt)
+	game.downed.connect(_on_downed)
+	game.helped.connect(_on_helped)
+	game.gone.connect(_on_gone)
+	game.chest_opened.connect(_on_chest)
+	game.got.connect(_on_got)
+	game.cracking.connect(_on_cracking)
+	game.warned.connect(_on_warned)
+	game.crate_coming.connect(_on_crate)
+	game.finished.connect(_on_finished)
+	for chest in game.chests:
+		var node := MeshInstance3D.new()
+		node.mesh = FloeKit.mesh("chest")
+		node.position = chest.at
+		node.rotation.y = randf() * TAU
+		node.visibility_range_end = 60.0
+		add_child(node)
+		_chests.append(node)
+	_whale = Node3D.new()
+	add_child(_whale)
+	var body := MeshInstance3D.new()
+	body.mesh = FloeKit.mesh("whale")
+	_whale.add_child(body)
+	_whale.rotation.y = atan2(game.whale_way.x, game.whale_way.y)
+	look = _whale.rotation.y
+	hud.set_running(game, camera)
+	hud.hint("jump")
+	Sounds.play(self, "whale_call", -6.0)
+	_camera(1.0)
+
+
+## by = parts of the height of the screen.
+func turn(by: Vector2) -> void:
+	look -= by.x * TURN
+	lift = clampf(lift - by.y * TURN * 0.6, -0.9, 0.55)
+
+
+func _process(delta: float) -> void:
+	delta = minf(delta, 0.05)
+	_age += delta
+	if state == "choose":
+		return
+	_thumbs(delta)
+	game.step(delta)
+	_show(delta)
+	_camera(delta)
+
+
+func _thumbs(delta: float) -> void:
+	var pad := hud.pad
+	if robot:
+		me.brain.think(delta)
+		pad.plain = me.state == "fly" or me.state == "fall"
+		pad.firing = me.fire
+		pad.picture = hud.status.picture_of(me.launcher())
+		var where := me.aim if me.fire or me.target else Vector3(sin(me.yaw), 0, cos(me.yaw))
+		look = lerp_angle(look, atan2(where.x, where.z), 1.0 - exp(-3.0 * delta))
+		return
+	var stick := pad.stick
+	if stick == Vector2.ZERO:
+		stick = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	var ahead := Vector2(sin(look), cos(look))
+	me.want = Vector2(-ahead.y, ahead.x) * stick.x - ahead * stick.y
+	me.jump = me.jump or _jumped or Input.is_action_just_pressed("ui_accept")
+	_jumped = false
+	pad.plain = me.state == "fly" or me.state == "fall"
+	if me.state != "play":
+		me.fire = false
+		return
+	# the view follows the walk by itself while the right thumb rests
+	if pad.idle > 0.6 and stick.length() > 0.3:
+		look -= stick.x * 1.5 * delta * (1.0 if stick.y < 0.5 else 0.4)
+		lift = lerpf(lift, -0.12, 1.0 - exp(-1.5 * delta))
+	var way := Vector3(sin(look) * cos(lift), sin(lift), cos(look) * cos(lift))
+	me.target = game.find_target(me, way, 0.42 if pad.firing else 0.34)
+	if me.target:
+		me.aim = game.lead(me, me.target)
+		if pad.firing and pad.idle > 0.12:
+			var to := me.target.ground_at() - me.ground_at()
+			var off := angle_difference(look, atan2(to.x, to.y))
+			look += clampf(off, -1.9 * delta, 1.9 * delta)
+	else:
+		me.aim = (way + Vector3(0, 0.10, 0)).normalized()
+	me.fire = pad.firing or Input.is_key_pressed(KEY_F)
+	pad.locked = me.target != null
+	var kind := me.launcher()
+	pad.picture = hud.status.picture_of(kind)
+	var most := float(FloeGuns.KINDS[kind].load)
+	pad.filling = me.reload > 0.0
+	if me.reload > 0.0:
+		pad.load_ = 1.0 - me.reload / float(FloeGuns.KINDS[kind].fill)
+	elif most > 0.0:
+		pad.load_ = float(me.bag[me.hand].load) / most
+	else:
+		pad.load_ = 1.0 - me.wait / float(FloeGuns.KINDS[kind].wait)
+
+
+func _show(delta: float) -> void:
+	_ground.material.set_shader_parameter("ring", move_toward(float(_ground.material.get_shader_parameter("ring")), game.ring, delta * 14.0) if game.ring < 100.0 else 200.0)
+	_ground.material.set_shader_parameter("heart", game.heart)
+	if game.stage > 0:
+		_ground.show_ice(game)
+	if not game.sinking.is_empty():
+		_scenery.sink(game.land)
+		for i in _chests.size():
+			var chest := _chests[i]
+			if chest.visible:
+				chest.position.y = game.land.snow(Vector2(chest.position.x, chest.position.z)) if game.land.sunk[FloeLand.cell_index(Vector2(chest.position.x, chest.position.z))] > 0.0 else chest.position.y
+				chest.visible = chest.position.y > -1.5
+	for actor in actors:
+		actor.pose(delta, camera.global_position, game.land)
+	_show_shots()
+	_show_loot()
+	if _whale:
+		_whale.position = game.whale_at() + Vector3(0, 0.6 * sin(_age * 0.9), 0)
+		if game.whale > 199.0:
+			_whale.queue_free()
+			_whale = null
+	for i in _crates.size():
+		if is_instance_valid(_crates[i]):
+			var crate := game.crates[i]
+			_crates[i].position.y = float(crate.ground) + float(crate.high) + (0.12 * sin(_age * 2.0) if crate.high > 0.0 else 0.0)
+			(_crates[i].get_child(1) as Node3D).visible = crate.high > 0.0
+			if crate.open:
+				Puff.burst(self, _crates[i].position + Vector3(0, 0.6, 0), 40, 80.0, 6.0, Color("#ffd84d"), 0.10, 1.0)
+				Sounds.play(self, "fanfare", -7.0)
+				_crates[i].queue_free()
+	# steps, wind
+	var flat := Vector2(me.move.x, me.move.z).length()
+	_wind.volume_db = lerpf(_wind.volume_db, -14.0 if me.belly or me.state == "fall" else -60.0, 1.0 - exp(-5.0 * delta))
+	_blow.volume_db = lerpf(_blow.volume_db, -10.0 if me.fire and me.launcher() == "dryer" and me.reload <= 0.0 else -60.0, 1.0 - exp(-12.0 * delta))
+	if me.floor and not me.belly and me.state == "play":
+		_steps += flat * delta
+		if _steps > 1.5:
+			_steps = 0.0
+			Sounds.play(self, "snow_step", -20.0, randf_range(0.9, 1.15))
+	if me.belly and me.floor and fmod(_age, 0.09) < delta:
+		Puff.burst(self, me.at + Vector3(0, 0.1, 0), 4, 60.0, 2.6, Color("#f4fbff"), 0.08, 0.45)
+	var place := game.land.place(me.ground_at())
+	if me.state == "play" and place != _place:
+		_place = place
+		if _age > 6.0:
+			hud.shout("FLOE_" + place.to_upper(), Color("#bfeaff"))
+	_hints()
+
+
+## A hand for the first rounds: jump, walk, throw.
+func _hints() -> void:
+	var want := ""
+	if me.state == "fly" and game.whale > 22.0:
+		want = "jump"
+	elif Save.floe.rounds < 2 and me.state == "play":
+		if me.walked < 4.0:
+			want = "stick"
+		elif me.target and me.hits < 3 and not hud.pad.firing:
+			want = "throw"
+	if want != hud._hinting:
+		hud.hint(want)
+
+
+func _show_shots() -> void:
+	var seen := {}
+	var count := 0
+	for one in game.shots:
+		var kind: String = one.kind
+		if kind in ["fish", "melon", "rod"]:
+			var id: int = one.id
+			seen[id] = true
+			if not _flying.has(id):
+				var node := MeshInstance3D.new()
+				node.mesh = FloeKit.mesh("shot_" + kind)
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				add_child(node)
+				_flying[id] = node
+			_flying[id].position = one.at
+			var way: Vector3 = one.move
+			if way.length() > 0.1 and absf(way.normalized().y) < 0.99:
+				_flying[id].basis = Basis.looking_at(-way.normalized())
+				if kind == "melon":
+					_flying[id].rotate_object_local(Vector3.RIGHT, _age * 9.0)
+		elif count < SHOTS:
+			var big := 0.55 if kind == "crank" else 0.6 if kind == "trumpet" else 1.0
+			_balls.set_instance_transform(count, Transform3D(Basis.from_scale(Vector3.ONE * big), one.at))
+			count += 1
+	_balls.visible_instance_count = count
+	for id: int in _flying.keys():
+		if not seen.has(id):
+			_flying[id].queue_free()
+			_flying.erase(id)
+
+
+func _show_loot() -> void:
+	for id in game.loot:
+		if not _loot.has(id):
+			var one := game.loot[id]
+			var node := Node3D.new()
+			node.position = one.at
+			var plate := MeshInstance3D.new()
+			plate.mesh = FloeKit.disc(one.rarity if one.what == "gun" else 4)
+			var thing := MeshInstance3D.new()
+			thing.mesh = FloeKit.mesh(one.kind if one.what == "gun" else one.what)
+			for part: MeshInstance3D in [plate, thing]:
+				part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				part.visibility_range_end = 42.0
+				node.add_child(part)
+			add_child(node)
+			_loot[id] = node
+			node.scale = Vector3.ONE * 0.2
+			node.create_tween().tween_property(node, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	for id: int in _loot.keys():
+		var node := _loot[id]
+		if not game.loot.has(id):
+			node.queue_free()
+			_loot.erase(id)
+		elif node.position.distance_squared_to(camera.position) < 1800.0:
+			var thing := node.get_child(1) as Node3D
+			thing.position.y = 0.55 + 0.10 * sin(_age * 2.6 + id)
+			thing.rotation.y = _age * 1.4 + id
+
+
+# --- the camera ---
+
+func _camera(delta: float) -> void:
+	var whom := _watched()
+	var at := whom.at
+	var far := 4.7
+	var high := 1.45
+	var up := lift
+	var spin := look
+	match whom.state:
+		"fly":
+			at = game.whale_at()
+			far = 21.0
+			high = 4.0
+			up = -0.42
+			spin = look + 0.5 * sin(_age * 0.25)
+		"fall":
+			far = 6.5
+			high = 1.6
+			up = clampf(lift - 0.42, -0.95, 0.1)
+		"play":
+			if whom.belly:
+				far = 5.8
+		"down":
+			far = 5.5
+	if state == "card":
+		far = 4.6
+		up = -0.10
+	var way := Vector3(sin(spin) * cos(up), sin(up), cos(spin) * cos(up))
+	var side := Vector3(-cos(spin), 0, sin(spin)) * (0.55 if whom.state == "play" and state == "run" else 0.0)
+	var head := at + Vector3(0, high, 0) + side
+	var free := far
+	if whom.state != "fly":
+		for i in range(1, 11):
+			var back := far * i / 10.0
+			if game.land.blocked(head - way * back + Vector3(0, -0.25, 0)):
+				free = maxf(0.7, back - far / 10.0)
+				break
+	var goal := head - way * free
+	goal.y = maxf(goal.y, 0.6)
+	_eye = goal if delta >= 1.0 else _eye.lerp(goal, 1.0 - exp(-14.0 * delta))
+	_shake = maxf(0.0, _shake - delta * 2.5)
+	camera.global_position = _eye + Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.08
+	var aim := head + way * 12.0
+	if whom.state == "fly":
+		aim = at + Vector3(0, -4, 0)
+	camera.look_at(aim)
+	camera.fov = lerpf(camera.fov, 46.0 if whom == me and me.fire and me.launcher() == "straw" else 70.0 if whom.belly or whom.state == "fall" else 62.0, 1.0 - exp(-6.0 * delta))
+	_sea.position = Vector3(camera.position.x, 0, camera.position.z)
+
+
+## Oneself, or the friend when oneself has flown away.
+func _watched() -> FloeFighter:
+	if me.state == "out" and game.friend(me).state != "out":
+		return game.friend(me)
+	return me
+
+
+# --- what happens ---
+
+func _near(at: Vector3) -> float:
+	return camera.global_position.distance_to(at)
+
+
+## A sound from somewhere: quieter with the distance.
+func _sound_at(clip: String, at: Vector3, volume := -6.0, pitch := 1.0) -> void:
+	var far := _near(at)
+	if far < 42.0:
+		Sounds.play(self, clip, volume - far * 0.45, pitch)
+
+
+func _on_jumped_out(who: FloeFighter) -> void:
+	if who == me:
+		Sounds.play(self, "jump", -4.0)
+		actors[0].penguin.quack()
+		_eye = me.at - Vector3(sin(look), 0, cos(look)) * 6.0 + Vector3(0, 3, 0)
+
+
+func _on_landed(who: FloeFighter, hard: float) -> void:
+	if _near(who.at) < 35.0:
+		Puff.burst(self, who.at + Vector3(0, 0.1, 0), 14, 75.0, 2.0 + hard * 0.2, Color("#f4fbff"), 0.09, 0.6)
+	if who == me:
+		Sounds.play(self, "snow_flop", -13.0)
+
+
+func _on_bounced(who: FloeFighter) -> void:
+	_sound_at("boing", who.at, -5.0)
+	if who == me:
+		actors[0].penguin.quack()
+
+
+func _on_splashed(who: FloeFighter) -> void:
+	_sound_at("splash", who.at, -7.0)
+	if _near(who.at) < 35.0:
+		Puff.burst(self, Vector3(who.at.x, 0.1, who.at.z), 22, 40.0, 5.0, Color("#bfeaff"), 0.09, 0.8)
+
+
+const SHOT_SOUNDS := {"hand": ["throw", 1.0], "sling": ["feather_twang", 1.3], "crank": ["popcorn", 1.4], "trumpet": ["horn", 1.5], "straw": ["poof", 1.5], "fish": ["bubble_pop", 0.7], "melon": ["cannon", 1.3], "rod": ["whistle", 1.6]}
+
+
+func _on_shot(who: FloeFighter, kind: String) -> void:
+	actors[who.index].kick()
+	var file := "floe_" + kind
+	if ResourceLoader.exists("res://assets/sounds/%s.ogg" % file):
+		_sound_at(file, who.at, -7.0, randf_range(0.95, 1.06))
+	elif SHOT_SOUNDS.has(kind):
+		_sound_at(SHOT_SOUNDS[kind][0], who.at, -12.0, float(SHOT_SOUNDS[kind][1]) * randf_range(0.95, 1.06))
+	if kind == "trumpet" and _near(who.at) < 30.0:
+		Puff.burst(self, game.muzzle(who), 14, 22.0, 9.0, Color("#f7fbff"), 0.16, 0.4, who.aim, 0.0)
+
+
+func _on_burst(at: Vector3, blast: float) -> void:
+	var far := _near(at)
+	if far > 45.0:
+		return
+	if blast > 0.0:
+		Puff.burst(self, at, 46, 90.0, 7.5, Color("#f4faff"), 0.17, 1.0)
+		_sound_at("snow_boom", at, -3.0)
+		_shake = maxf(_shake, clampf(1.3 - far / 14.0, 0.0, 1.0))
+	elif far < 30.0:
+		Puff.burst(self, at, 7, 80.0, 2.6, Color("#f4faff"), 0.07, 0.45)
+
+
+func _on_hurt(who: FloeFighter, by: FloeFighter, _much: float) -> void:
+	actors[who.index].hit()
+	if who == me:
+		hud.status.hurt()
+		_shake = maxf(_shake, 0.5)
+		Sounds.play(self, "snow_hit", -8.0, randf_range(0.9, 1.1))
+	elif by == me:
+		hud.status.hit()
+		Sounds.play(self, "snow_hit", -9.0, 1.25)
+
+
+func _on_downed(who: FloeFighter, by: FloeFighter) -> void:
+	_sound_at("ice_freeze", who.at, -4.0)
+	if _near(who.at) < 40.0:
+		Puff.burst(self, who.at + Vector3(0, 0.7, 0), 30, 90.0, 4.0, Color("#bdf0ff"), 0.10, 0.8)
+	if by == me:
+		hud.shout("FLOE_CUBE", Color("#8fe8ff"))
+		Sounds.play(self, "success", -6.0)
+	elif who == game.friend(me) and me.active():
+		hud.shout("FLOE_HELP", Color("#ff8f9c"))
+	if who == me:
+		actors[0].penguin.quack()
+
+
+func _on_helped(who: FloeFighter, _by: FloeFighter) -> void:
+	_sound_at("ice_thaw", who.at, -3.0)
+	Puff.burst(self, who.at + Vector3(0, 0.7, 0), 40, 90.0, 5.0, Color("#c9f4ff"), 0.10, 0.9)
+	actors[who.index].penguin.trick("hop")
+	if who.team == me.team:
+		hud.shout("FLOE_SAVED", Color("#9dffa0"))
+		Sounds.play(self, "heart_back", -6.0)
+
+
+func _on_gone(who: FloeFighter) -> void:
+	actors[who.index].fly_away(self)
+	_sound_at("rise", who.at, -8.0)
+	if state == "run" and me.state == "out" and game.friend(me).state == "out":
+		state = "watch"
+		if not game.over:
+			_lose()
+
+
+func _on_chest(i: int) -> void:
+	var node := _chests[i]
+	node.mesh = FloeKit.mesh("chest_open")
+	_sound_at("chest", node.position, -4.0)
+	if _near(node.position) < 35.0:
+		Puff.burst(self, node.position + Vector3(0, 0.6, 0), 24, 50.0, 4.5, Color("#ffd84d"), 0.07, 0.9)
+	node.scale = Vector3.ONE * 1.25
+	node.create_tween().tween_property(node, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _on_got(who: FloeFighter, what: Dictionary) -> void:
+	if who != me:
+		return
+	match what.what:
+		"gun":
+			Sounds.play(self, "power", -7.0, 1.0 + 0.1 * int(what.rarity))
+			if what.rarity == 3:
+				Sounds.play(self, "gold_ting", -7.0)
+		"cocoa":
+			Sounds.play(self, "munch", -7.0)
+		"shield":
+			Sounds.play(self, "bubble_blow", -6.0)
+		"basket":
+			Sounds.play(self, "scoop", -6.0)
+	Puff.burst(self, me.at + Vector3(0, 0.8, 0), 14, 90.0, 3.0, Catalog.COLORS[what.rarity] if what.what == "gun" else Color("#8ff0c0"), 0.07, 0.6)
+
+
+func _on_cracking(cell: int) -> void:
+	var p := FloeLand.cell_middle(cell)
+	if game.land.data.heights[clampi(int(p.y - FloeLand.FROM.y), 0, FloeLand.LONG - 1) * FloeLand.WIDE + clampi(int(p.x - FloeLand.FROM.x), 0, FloeLand.WIDE - 1)] > 0.0:
+		_sound_at("egg_crack", Vector3(p.x, 1, p.y), -5.0, randf_range(0.5, 0.7))
+
+
+func _on_warned(_stage: int) -> void:
+	if state == "run":
+		hud.shout("FLOE_CRACK", Color("#ffb070"))
+		Sounds.play(self, "rumble", -6.0)
+
+
+func _on_crate(at: Vector2) -> void:
+	var node := Node3D.new()
+	for what: String in ["crate_gift", "balloon_big"]:
+		var part := MeshInstance3D.new()
+		part.mesh = FloeKit.mesh(what)
+		node.add_child(part)
+	node.position = Vector3(at.x, 40.0, at.y)
+	add_child(node)
+	_crates.append(node)
+	if state == "run":
+		hud.shout("FLOE_CRATE", Color("#ffe14d"))
+		Sounds.play(self, "bell", -8.0)
+
+
+# --- the end ---
+
+func _lose() -> void:
+	bank()
+	hud.shout(tr("FLOE_PLACE") % me.place, Color("#8fe8ff"), true)
+	Sounds.play(self, "battle_lost", -5.0)
+	get_tree().create_timer(2.6).timeout.connect(_card)
+
+
+func _on_finished() -> void:
+	if state == "card" or _banked:
+		return
+	bank()
+	if me.place == 1:
+		hud.shout("FLOE_WIN", Color("#ffe14d"), true)
+		Sounds.play(self, "battle_won", -3.0)
+		Sounds.play(self, "cheer", -5.0)
+		for who: FloeFighter in [me, game.friend(me)]:
+			if who.state == "down":
+				who.state = "play"
+				actors[who.index].penguin.trick("hop")
+			for color: Color in [Color("#ff5f6d"), Color("#ffd23c"), Color("#5fd0ff"), Color("#8be36b")]:
+				Puff.burst(self, who.at + Vector3(0, 1.5, 0), 22, 60.0, 8.0, color, 0.09, 1.7)
+			actors[who.index].penguin.trick("dance")
+	else:
+		hud.shout(tr("FLOE_PLACE") % me.place, Color("#8fe8ff"), true)
+	get_tree().create_timer(3.0).timeout.connect(_card)
+
+
+func _card() -> void:
+	if state == "card":
+		return
+	state = "card"
+	hud.show_card(me.place, result, camera.unproject_position(_watched().middle()) if not camera.is_position_behind(_watched().middle()) else get_viewport().get_visible_rect().size / 2.0)
+
+
+func bank() -> void:
+	if _banked:
+		return
+	_banked = true
+	result = Save.floe_over(maxi(1, me.place), me.knocked)
+
+
+func go_back() -> void:
+	Game.go(Game.ENCLOSURE)
+
+
+func _exit_tree() -> void:
+	game.close()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		go_back()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		go_back()

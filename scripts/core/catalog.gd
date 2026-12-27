@@ -363,6 +363,11 @@ const RACE_COINS: Array[int] = [45, 35, 25, 20]
 const RACE_LEVEL: Array[float] = [0.07, 0.02, -0.04, -0.08]
 const RACE_START := 0.05
 
+## The last one on the floe: coins for the place of the pair, for every penguin made an ice cube, and how the opponents (0 = easy, 1 = hard) change.
+const FLOE_COINS: Array[int] = [90, 65, 50, 40, 32, 25]
+const FLOE_CUBE := 5
+const FLOE_LEVEL: Array[float] = [0.08, 0.02, 0.0, -0.03, -0.05, -0.07]
+
 
 # --- the ice house (house.gd) ---
 

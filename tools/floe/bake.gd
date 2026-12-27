@@ -27,6 +27,18 @@ func _initialize() -> void:
 					c = Color("#eed9a0")
 			image.set_pixel(x, y, c)
 	ResourceSaver.save(data, "res://assets/floe/land.res", ResourceSaver.FLAG_COMPRESS)
+	# the small map in the corner of the screen
+	var small := Image.create(FloeLand.WIDE, FloeLand.LONG, false, Image.FORMAT_RGBA8)
+	var colors: Array[Color] = [Color("#b9c4d2"), Color("#ffd9a0"), Color("#9fd8a4"), Color("#ff9fc6"), Color("#ffe08a"), Color("#b9a6ff"), Color("#c3ccd6")]
+	for y in FloeLand.LONG:
+		for x in FloeLand.WIDE:
+			var i := y * FloeLand.WIDE + x
+			var h := data.heights[i]
+			var c := colors[data.zones[i]].lerp(Color.WHITE, clampf(0.35 + h * 0.03, 0.0, 0.9))
+			if data.grounds[i] == FloeLand.Ground.ICE:
+				c = Color("#7fd3f2")
+			small.set_pixel(x, y, Color(c, 1.0 if h >= 0.0 else 0.0))
+	small.save_png("res://assets/ui/floe_map.png")
 	image.resize(FloeLand.WIDE * 6, FloeLand.LONG * 6, Image.INTERPOLATE_NEAREST)
 	image.save_png("res://build/floe_map.png")
 	print("land ", data.heights.size(), " highest ", Array(data.heights).max())

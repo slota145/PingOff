@@ -499,9 +499,60 @@ def race():
         print("ui race_track_" + name)
 
 
+def on_grey(part):
+    """The alpha of a thing painted on the plain light grey of the reference sheets, without the soft shadow under it."""
+    h, w = part.shape[:2]
+    lab = cv2.cvtColor(part, cv2.COLOR_BGR2LAB).astype(np.float32)
+    away = lab - np.median(lab[:12].reshape(-1, 3), axis=0)
+    # the shadow is only darker grey: no colour of its own, soft edges
+    grey = (np.hypot(away[..., 1], away[..., 2]) < 9) & (away[..., 0] > -75)
+    soft = cv2.morphologyEx(cv2.cvtColor(part, cv2.COLOR_BGR2GRAY), cv2.MORPH_GRADIENT, np.ones((3, 3), np.uint8)) < 16
+    free = ((grey & soft) | (np.linalg.norm(away, axis=2) < 6)).astype(np.uint8)
+    _, labels = cv2.connectedComponents(free, connectivity=4)
+    edge = np.unique(np.concatenate([labels[0], labels[-1], labels[:, 0], labels[:, -1]]))
+    solid = (~(np.isin(labels, edge) & (free > 0))).astype(np.uint8)
+    solid = cv2.morphologyEx(solid, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(solid)
+    big = [i for i in range(1, count) if stats[i, cv2.CC_STAT_AREA] > h * w * 0.004]
+    return cv2.GaussianBlur((np.isin(labels, big) * 255).astype(np.uint8), (0, 0), 1.2)
+
+
+def floe():
+    """The last one on the floe: launchers and things from floe_launchers.jpg and floe_things.jpg, the card from floe_scene.jpg, the map."""
+    sheets = {"floe_launchers": (4, 2, "sling crank trumpet straw fish melon dryer rod"), "floe_things": (4, 3, "chest open crate cocoa shield basket heap barrel sled jelly cube crown")}
+    for sheet, (cols, rows, names) in sheets.items():
+        art = reference(sheet)
+        h, w = art.shape[:2]
+        for i, name in enumerate(names.split()):
+            if name in ("chest", "open", "heap", "barrel", "sled", "jelly"):  # only models
+                continue
+            part = art[i // cols * h // rows:(i // cols + 1) * h // rows + (40 if name == "crate" else 0), i % cols * w // cols:(i % cols + 1) * w // cols]
+            alpha = on_grey(part)
+            x, y, wide, tall = cv2.boundingRect((alpha > 40).astype(np.uint8))
+            side = max(wide, tall) + 12
+            box = np.zeros((side, side, 4), np.float32)
+            left, top = (side - wide) // 2, (side - tall) // 2
+            a = alpha[y:y + tall, x:x + wide, None] / 255.0
+            box[top:top + tall, left:left + wide] = np.dstack([part[y:y + tall, x:x + wide] * a, a * 255])
+            box = cv2.resize(box, (192, 192), interpolation=cv2.INTER_AREA)
+            box[..., :3] /= np.maximum(box[..., 3:] / 255, 0.01)
+            save("floe_" + name, np.clip(box, 0, 255).astype(np.uint8))
+    cards = [cv2.imread(os.path.join(OUT, "game_%s.jpg" % name)) for name in ("slide", "battle", "fishing")]
+    frame = np.median(cards, axis=0)
+    h, w = frame.shape[:2]
+    ys, xs = np.mgrid[0:h, 0:w]
+    dx, dy = (np.maximum(np.abs(v - (n - 1) / 2) - (n / 2 - 62.5), 0) for v, n in ((xs, w), (ys, h)))
+    a = np.clip(60 - np.hypot(dx, dy) + 0.5, 0, 1)[..., None]
+    art = reference("floe_scene")
+    tall = 1080
+    wide = tall * w // h
+    picture = cv2.resize(art[330:330 + tall, 395:395 + wide], (w, h), interpolation=cv2.INTER_AREA)
+    cv2.imwrite(os.path.join(OUT, "game_floe.jpg"), (frame * (1 - a) + picture * a).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 93])
+
+
 if __name__ == "__main__":
-    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"], ["race"]):
-        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "race": race}[sys.argv[1]]()
+    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"], ["race"], ["floe"]):
+        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "race": race, "floe": floe}[sys.argv[1]]()
         sys.exit()
     battle_pictures()
     medals()

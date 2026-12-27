@@ -1,0 +1,266 @@
+class_name FloeStatus
+extends Control
+## What one needs to know at a glance on the island: hearts of both friends, the two launchers, how many pairs are left, a small map, whom the next
+## snowball will hit and where the friend is. Pictures and bars, hardly any words.
+
+signal slot_pressed(i: int)
+
+const MAP := Vector2(216, 157)
+const SLOT := 104.0
+
+var game: FloeRound
+var camera: Camera3D
+var _faces: Array[Texture2D] = []
+var _guns: Dictionary[String, Texture2D] = {}
+var _cube: Texture2D = load("res://assets/ui/floe_cube.png")
+var _map := Image.new()
+var _map_texture: ImageTexture
+var _drowned: Dictionary[int, bool] = {}
+var _time := 0.0
+var _hurt := 0.0
+var _hit := 0.0
+var _pop := 0.0
+var _left := 0
+var _font: Font
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	_font = get_theme_default_font()
+	_map = (load("res://assets/ui/floe_map.png") as Texture2D).get_image()
+	_map_texture = ImageTexture.create_from_image(_map)
+
+
+func set_up(round_: FloeRound, view: Camera3D) -> void:
+	game = round_
+	camera = view
+	_faces = [load("res://assets/ui/penguin_%s.png" % game.me.species), load("res://assets/ui/penguin_%s.png" % game.friend(game.me).species)]
+	_left = FloeRound.TEAMS
+
+
+func hurt() -> void:
+	_hurt = 1.0
+
+
+## A ball of the player has hit somebody.
+func hit() -> void:
+	_hit = 1.0
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	_hurt = maxf(0.0, _hurt - delta * 2.5)
+	_hit = maxf(0.0, _hit - delta * 5.0)
+	_pop = maxf(0.0, _pop - delta * 2.0)
+	if not game:
+		return
+	var left := game.teams_left()
+	if left != _left:
+		_left = left
+		_pop = 1.0
+	var changed := false
+	for i in game.sinking:
+		if not _drowned.has(i):
+			_drowned[i] = true
+			changed = true
+	if changed:
+		for y in FloeLand.LONG:
+			for x in FloeLand.WIDE:
+				if _map.get_pixel(x, y).a > 0.5 and _drowned.has(FloeLand.cell_index(FloeLand.FROM + Vector2(x, y))):
+					_map.set_pixel(x, y, Color(0, 0, 0, 0))
+		_map_texture.update(_map)
+	queue_redraw()
+
+
+func _slot_at(i: int) -> Rect2:
+	return Rect2(Vector2(size.x / 2.0 - SLOT - 8.0 + i * (SLOT + 16.0), size.y - SLOT - 4.0), Vector2(SLOT, SLOT))
+
+
+func _input(event: InputEvent) -> void:
+	var touch := event as InputEventScreenTouch
+	if not touch or not touch.pressed or not game or not is_visible_in_tree():
+		return
+	var at := get_global_transform_with_canvas().affine_inverse() * touch.position
+	for i in 2:
+		if _slot_at(i).grow(8.0).has_point(at):
+			slot_pressed.emit(i)
+			get_viewport().set_input_as_handled()
+
+
+func _draw() -> void:
+	if not game:
+		return
+	if _hurt > 0.0:
+		for i in 6:
+			draw_rect(Rect2(Vector2.ONE * (i * 14.0 - 40.0), size - Vector2.ONE * (i * 28.0 - 80.0)), Color(0.75, 0.93, 1.0, 0.16 * _hurt), false, 16.0)
+	var me := game.me
+	_person(Vector2(0, 0), me, _faces[0], 1.0)
+	_person(Vector2(4, 112), game.friend(me), _faces[1], 0.72)
+	_pairs()
+	_small_map()
+	if me.state == "play" or me.state == "fall":
+		_slots(me)
+		_marks(me)
+	if me.state == "down":
+		_melting(me)
+
+
+func _person(at: Vector2, who: FloeFighter, face: Texture2D, big: float) -> void:
+	var r := 46.0 * big
+	var middle := at + Vector2(r + 4.0, r + 4.0)
+	var bar := Rect2(middle + Vector2(r * 0.7, -15.0 * big), Vector2(258.0 * big, 32.0 * big))
+	_pill(bar.grow(5.0 * big), Color(0.10, 0.25, 0.44, 0.75))
+	var part := who.life / FloeFighter.LIFE
+	if part > 0.02 and who.state != "out":
+		_pill(Rect2(bar.position, Vector2(maxf(bar.size.y, bar.size.x * part), bar.size.y)), Color("#ff5d6c") if part < 0.3 else Color("#6fdc6a"))
+	if who.shield > 1.0:
+		var blue := Rect2(bar.position + Vector2(r * 0.4, 30.0 * big), Vector2((bar.size.x - r * 0.4) * who.shield / 100.0, 15.0 * big))
+		_pill(blue.grow(3.0 * big), Color(0.10, 0.25, 0.44, 0.75))
+		_pill(blue, Color("#55c8ff"))
+	draw_circle(middle, r + 4.0, Color.WHITE, true, -1.0, true)
+	draw_circle(middle, r, Color("#8fd3f7") if who.state != "out" else Color("#8a97a6"), true, -1.0, true)
+	var box := face.get_size() * (r * 1.85) / maxf(face.get_size().x, face.get_size().y)
+	draw_texture_rect(face, Rect2(middle - box / 2.0, box), false, Color.WHITE if who.state != "out" else Color(0.5, 0.55, 0.6))
+	if who.state == "down":
+		draw_texture_rect(_cube, Rect2(middle - Vector2.ONE * r * 1.15, Vector2.ONE * r * 2.3), false, Color(1, 1, 1, 0.75 + 0.25 * sin(_time * 8.0)))
+
+
+func _pill(box: Rect2, color: Color) -> void:
+	var r := box.size.y / 2.0
+	draw_circle(box.position + Vector2(r, r), r, color, true, -1.0, true)
+	if box.size.x > r * 2.0:
+		draw_circle(box.position + Vector2(box.size.x - r, r), r, color, true, -1.0, true)
+		draw_rect(Rect2(box.position + Vector2(r, 0), box.size - Vector2(r * 2.0, 0)), color)
+
+
+## A row of little penguins, two for every pair still there.
+func _pairs() -> void:
+	var step := 62.0
+	var at := Vector2(size.x / 2.0 - step * (FloeRound.TEAMS - 1) / 2.0, 30)
+	_pill(Rect2(at - Vector2(42, 30), Vector2(step * (FloeRound.TEAMS - 1) + 84, 60)), Color(0.10, 0.25, 0.44, 0.55))
+	for i in FloeRound.TEAMS:
+		var there := i < _left
+		var color := Color("#ffd23c") if i == 0 else Color.WHITE
+		if not there:
+			color = Color(1, 1, 1, 0.22)
+		var jump := absf(sin(_pop * PI)) * 8.0 if there else 0.0
+		for side: float in [-1.0, 1.0]:
+			var p := at + Vector2(i * step + side * 11.0, -jump)
+			draw_circle(p + Vector2(0, -8), 9.0, color, true, -1.0, true)
+			draw_circle(p + Vector2(0, 7), 12.0, color, true, -1.0, true)
+
+
+func _small_map() -> void:
+	var box := Rect2(Vector2(size.x - 124.0 - MAP.x, 0), MAP)
+	draw_rect(box.grow(5), Color.WHITE)
+	draw_rect(box, Color("#3d9bd6"))
+	draw_texture_rect(_map_texture, box, false)
+	var ring := maxf(game.ring, 3.0) * MAP.x / FloeLand.WIDE
+	var heart := _on_map(box, game.heart)
+	if game.ring < 100.0:
+		var line := PackedVector2Array()
+		for i in 49:
+			line.append((heart + Vector2.from_angle(i * TAU / 48.0) * ring).clamp(box.position, box.end))
+		draw_polyline(line, Color("#ff7a2e", 0.7 + 0.3 * sin(_time * 5.0)), 4.0, true)
+	if game.me.state == "fly":
+		var from := _on_map(box, game.whale_from + game.whale_way * maxf(game.whale, 10.0)).clamp(box.position, box.end)
+		draw_line(from, _on_map(box, game.whale_from + game.whale_way * 156.0).clamp(box.position, box.end), Color(1, 1, 1, 0.8), 3.0)
+	for crate in game.crates:
+		if not crate.open:
+			draw_circle(_on_map(box, crate.at), 6.0, Color("#ffc52e"))
+	for who: FloeFighter in [game.friend(game.me), game.me]:
+		if who.state == "out":
+			continue
+		var p := _on_map(box, who.ground_at()).clamp(box.position + Vector2.ONE * 6.0, box.end - Vector2.ONE * 6.0)
+		var way := Vector2(sin(who.yaw), cos(who.yaw))
+		var color := Color("#ff3d5a") if who == game.me else Color("#2f7bff")
+		draw_circle(p, 9.0, Color.WHITE)
+		draw_circle(p, 7.0, color)
+		if who == game.me:
+			draw_colored_polygon(PackedVector2Array([p + way * 17.0, p + way.orthogonal() * 7.0 + way * 5.0, p - way.orthogonal() * 7.0 + way * 5.0]), color)
+
+
+func _on_map(box: Rect2, at: Vector2) -> Vector2:
+	return box.position + (at - FloeLand.FROM) / Vector2(FloeLand.WIDE, FloeLand.LONG) * box.size
+
+
+func _slots(me: FloeFighter) -> void:
+	for i in 2:
+		var box := _slot_at(i)
+		var gun: Dictionary = me.bag[i] if i < me.bag.size() else {}
+		var chosen := i == me.hand and not gun.is_empty()
+		var color := Catalog.COLORS[gun.rarity] if gun else Color(0.10, 0.25, 0.44)
+		if chosen:
+			draw_circle(box.get_center(), SLOT * 0.56, Color.WHITE, true, -1.0, true)
+		draw_circle(box.get_center(), SLOT * 0.49, Color(color, 0.9 if gun else 0.35), true, -1.0, true)
+		if gun:
+			var picture := picture_of(gun.kind)
+			var wide := SLOT * (0.86 if chosen else 0.72)
+			draw_texture_rect(picture, Rect2(box.get_center() - Vector2.ONE * wide / 2.0, Vector2.ONE * wide), false)
+
+
+func picture_of(kind: String) -> Texture2D:
+	if not _guns.has(kind):
+		var file := "res://assets/ui/floe_%s.png" % kind
+		_guns[kind] = load(file) if ResourceLoader.exists(file) else load("res://assets/ui/battle_button_throw.png")
+	return _guns[kind]
+
+
+## The ring round the one who will be hit, and an arrow to a frozen friend.
+func _marks(me: FloeFighter) -> void:
+	var middle := size / 2.0
+	if me.target and me.target.state == "play" and not camera.is_position_behind(me.target.middle()):
+		var at := _screen(me.target.middle())
+		var far := camera.global_position.distance_to(me.target.at)
+		var r := clampf(300.0 / maxf(far, 1.0), 24.0, 80.0) * (1.0 - 0.25 * _hit)
+		draw_arc(at, r, 0, TAU, 40, Color(0.1, 0.25, 0.44, 0.5), 9.0, true)
+		draw_arc(at, r, 0, TAU, 40, Color("#ffffff") if _hit > 0.0 else Color("#ff8a2a"), 5.0, true)
+		var part := me.target.life / FloeFighter.LIFE
+		var bar := Rect2(at + Vector2(-34, -r - 22), Vector2(68, 11))
+		_pill(bar.grow(3), Color(0.10, 0.25, 0.44, 0.75))
+		_pill(Rect2(bar.position, Vector2(maxf(11.0, 68.0 * part), 11)), Color("#ff6b5e"))
+	else:
+		draw_circle(middle + Vector2(0, -20), 5.0, Color(1, 1, 1, 0.75), true, -1.0, true)
+	var friend := game.friend(me)
+	if friend.state == "out" or friend.state == "fly":
+		return
+	var spot := friend.at + Vector3(0, 1.9, 0)
+	var behind := camera.is_position_behind(spot)
+	var at := _screen(spot)
+	var frame := Rect2(Vector2(90, 180), size - Vector2(180, 340))
+	var color := Color("#59b8ff") if friend.state != "down" else Color("#ff5d6c")
+	if behind or not frame.has_point(at):
+		if friend.state != "down" and friend.at.distance_to(me.at) < 14.0:
+			return
+		var way := (at - middle) * (-1.0 if behind else 1.0)
+		if behind:
+			way.y = absf(way.y)
+		at = middle + way.normalized() * 2000.0
+		at = at.clamp(frame.position, frame.end)
+		way = way.normalized()
+		draw_colored_polygon(PackedVector2Array([at + way * 46.0, at + way.orthogonal() * 26.0 + way * 14.0, at - way.orthogonal() * 26.0 + way * 14.0]), color)
+	else:
+		at.y -= 10.0 + 6.0 * sin(_time * 4.0)
+		draw_colored_polygon(PackedVector2Array([at + Vector2(0, 14), at + Vector2(-13, -8), at + Vector2(13, -8)]), color)
+	if friend.state == "down":
+		draw_circle(at, 42.0, color, true, -1.0, true)
+		draw_texture_rect(_cube, Rect2(at - Vector2.ONE * 36.0, Vector2.ONE * 72.0), false)
+		draw_arc(at, 42.0, -PI / 2.0, -PI / 2.0 + TAU * (1.0 - friend.melt / FloeRound.MELT), 40, Color.WHITE, 7.0, true)
+		if friend.helped > 0.0:
+			draw_arc(at, 54.0, -PI / 2.0, -PI / 2.0 + TAU * friend.helped / FloeRound.HELP, 40, Color("#6fdc6a"), 13.0, true)
+
+
+func _screen(spot: Vector3) -> Vector2:
+	return get_global_transform_with_canvas().affine_inverse() * camera.unproject_position(spot)
+
+
+func _melting(me: FloeFighter) -> void:
+	var at := Vector2(size.x / 2.0, size.y * 0.80)
+	draw_circle(at, 66.0, Color(0.10, 0.25, 0.44, 0.6), true, -1.0, true)
+	draw_arc(at, 62.0, -PI / 2.0, -PI / 2.0 + TAU * (1.0 - me.melt / FloeRound.MELT), 48, Color("#8fe3ff"), 12.0, true)
+	if me.helped > 0.0:
+		draw_arc(at, 80.0, -PI / 2.0, -PI / 2.0 + TAU * me.helped / FloeRound.HELP, 48, Color("#6fdc6a"), 14.0, true)
+	var face := _faces[1]
+	var box := face.get_size() * 96.0 / maxf(face.get_size().x, face.get_size().y)
+	draw_texture_rect(face, Rect2(at - box / 2.0, box), false)

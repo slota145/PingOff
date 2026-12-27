@@ -48,6 +48,8 @@ var watch := Vector2.INF
 ## Wing lift 0..1, beak opening 0..1 (on top of what the current trick does).
 var wings := 0.0
 var beak := 0.0
+## 0..1: both wings hold something in front of the belly.
+var carry := 0.0
 
 ## Nobody can see it: only time goes by, no part moves (the phone has enough to do).
 var unseen := false
@@ -448,6 +450,9 @@ func _hold(delta: float) -> void:
 	_nap = lerpf(_nap, 1.0 if stance == "nap" else 0.0, 1.0 - exp(-4.0 * delta))
 	_sit = lerpf(_sit, 1.0 if stance == "sit" else 0.0, quick)
 	_lie = lerpf(_lie, 1.0 if stance == "lie" else 0.0, quick)
+	if carry > 0.002:
+		_add_both(PenguinMove.Channel.LIFT_L, PenguinMove.Channel.LIFT_R, 0.30 * carry, 0.0)
+		_add_both(PenguinMove.Channel.FWD_L, PenguinMove.Channel.FWD_R, 1.15 * carry, 0.0)
 	if _sit > 0.002:  # legs in front, the soles to the viewer, toes that play a little
 		_add_both(PenguinMove.Channel.FOOT_LZ, PenguinMove.Channel.FOOT_RZ, body.x * 0.62 * _sit, 0.0)
 		_add_both(PenguinMove.Channel.FOOT_LY, PenguinMove.Channel.FOOT_RY, (0.06 + body.x * 0.12) * _sit, 0.0)

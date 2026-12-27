@@ -1,0 +1,172 @@
+class_name FloePad
+extends Control
+## The thumbs on the island: the left half is a stick, on the right a big button that throws as long as it is held and a smaller one that jumps;
+## a finger dragged anywhere on the right half (also from the big button) turns the view.
+
+## by = metres... of the finger as a part of the height of the screen.
+signal turned(by: Vector2)
+signal jump_pressed
+
+const STICK := 92.0
+const THROW := 104.0
+const JUMP := 72.0
+
+var stick := Vector2.ZERO
+var firing := false
+## The view has been moved by hand (seconds ago).
+var idle := 99.0
+var picture: Texture2D:
+	set(value):
+		if value != picture:
+			picture = value
+			queue_redraw()
+## How full the launcher is, 0..1, and whether it is being filled.
+var load_ := 1.0
+var filling := false
+var locked := false
+## Only the jump button: in the whale and in the air.
+var plain := false:
+	set(value):
+		if plain != value:
+			plain = value
+			queue_redraw()
+var _stick_finger := -1
+var _stick_from := Vector2.ZERO
+var _look_finger := -1
+var _fire_finger := -1
+var _jump_time := 0.0
+var _time := 0.0
+var _drawn := Vector3.ZERO
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+
+
+func throw_at() -> Vector2:
+	return size - Vector2(150, 150)
+
+
+func jump_at() -> Vector2:
+	return size - Vector2(150, 150) if plain else size - Vector2(342, 100)
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	idle = 0.0 if _look_finger >= 0 else idle + delta
+	_jump_time = maxf(0.0, _jump_time - delta * 5.0)
+	var now := Vector3(load_, float(locked) + float(filling) * 2.0, _jump_time)
+	if now != _drawn or plain:
+		_drawn = now
+		queue_redraw()
+
+
+func let_go() -> void:
+	_stick_finger = -1
+	_look_finger = -1
+	_fire_finger = -1
+	stick = Vector2.ZERO
+	firing = false
+	queue_redraw()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree() or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		let_go()
+
+
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
+	var touch := event as InputEventScreenTouch
+	if touch:
+		if touch.pressed:
+			_press(touch.index, get_global_transform_with_canvas().affine_inverse() * touch.position)
+		else:
+			_release(touch.index)
+		return
+	var drag := event as InputEventScreenDrag
+	if not drag:
+		return
+	if drag.index == _stick_finger:
+		var at := get_global_transform_with_canvas().affine_inverse() * drag.position
+		var way := (at - _stick_from) / STICK
+		if way.length() > 1.0:
+			_stick_from = at - way.normalized() * STICK
+			way = way.normalized()
+		stick = way if way.length() > 0.16 else Vector2.ZERO
+		queue_redraw()
+	elif drag.index == _look_finger or drag.index == _fire_finger:
+		idle = 0.0
+		turned.emit(drag.relative / maxf(1.0, get_viewport_rect().size.y))
+
+
+func _press(finger: int, at: Vector2) -> void:
+	if at.y < size.y * 0.2 and at.x > size.x * 0.86:
+		return  # the home button
+	if at.distance_to(jump_at()) < JUMP * (1.9 if plain else 1.3):
+		_jump_time = 1.0
+		jump_pressed.emit()
+		if _look_finger < 0:
+			_look_finger = finger
+	elif at.x < size.x * 0.44:
+		if _stick_finger < 0 and at.y > size.y * 0.16:
+			_stick_finger = finger
+			_stick_from = at.clamp(Vector2(STICK, STICK), size - Vector2(STICK, STICK))
+			stick = Vector2.ZERO
+			queue_redraw()
+	elif not plain and at.distance_to(throw_at()) < THROW * 1.35 and _fire_finger < 0:
+		_fire_finger = finger
+		firing = true
+		queue_redraw()
+	elif _look_finger < 0:
+		_look_finger = finger
+
+
+func _release(finger: int) -> void:
+	if finger == _stick_finger:
+		_stick_finger = -1
+		stick = Vector2.ZERO
+		queue_redraw()
+	if finger == _look_finger:
+		_look_finger = -1
+	if finger == _fire_finger:
+		_fire_finger = -1
+		firing = false
+		queue_redraw()
+
+
+func _draw() -> void:
+	var from := _stick_from if _stick_finger >= 0 else Vector2(170, size.y - 160)
+	var strong := 1.0 if _stick_finger >= 0 else 0.55
+	draw_circle(from, STICK, Color(0.10, 0.30, 0.55, 0.20 * strong), true, -1.0, true)
+	draw_arc(from, STICK, 0, TAU, 48, Color(1, 1, 1, 0.75 * strong), 7.0, true)
+	draw_circle(from + stick * STICK * 0.72, 42.0, Color(1, 1, 1, 0.92 * strong), true, -1.0, true)
+	draw_arc(from + stick * STICK * 0.72, 42.0, 0, TAU, 32, Color(0.18, 0.44, 0.72, 0.6 * strong), 5.0, true)
+	if not plain:
+		var middle := throw_at()
+		var small := 0.92 if firing else 1.0
+		draw_circle(middle, THROW + 9.0, Color(0.10, 0.27, 0.48, 0.30) if not locked else Color(1.0, 0.55, 0.15, 0.75), true, -1.0, true)
+		draw_arc(middle, THROW, 0, TAU, 40, Color(1, 1, 1, 0.25), 13.0, true)
+		if load_ > 0.01:
+			draw_arc(middle, THROW, -PI / 2.0, -PI / 2.0 + TAU * minf(load_, 1.0), 48, Color("#8fcbff") if filling else Color.WHITE, 13.0, true)
+		draw_circle(middle, THROW - 10.0, Color(0.75, 0.89, 0.98, 0.66), true, -1.0, true)
+		if picture:
+			_put(picture, middle, 158.0 * small, Color(0.75, 0.82, 0.9) if filling else Color.WHITE)
+	var middle := jump_at()
+	var r := (JUMP + (34.0 + 5.0 * sin(_time * 6.0) if plain else 0.0)) * (1.0 - 0.12 * _jump_time)
+	draw_circle(middle, r + 8.0, Color(0.10, 0.27, 0.48, 0.30) if not plain else Color(1.0, 0.72, 0.18, 0.7), true, -1.0, true)
+	draw_circle(middle, r, Color(0.36, 0.80, 0.45, 0.85), true, -1.0, true)
+	draw_arc(middle, r, 0, TAU, 40, Color.WHITE, 7.0, true)
+	# a thick arrow: up to jump, down to leave the whale
+	var side := -1.0 if not plain else 1.0
+	var arrow := PackedVector2Array()
+	for p: Vector2 in [Vector2(0, 0.55), Vector2(0.48, 0.05), Vector2(0.2, 0.05), Vector2(0.2, -0.45), Vector2(-0.2, -0.45), Vector2(-0.2, 0.05), Vector2(-0.48, 0.05)]:
+		arrow.append(middle + Vector2(p.x, p.y * side) * r)
+	draw_colored_polygon(arrow, Color.WHITE)
+
+
+func _put(what: Texture2D, middle: Vector2, wide: float, color: Color) -> void:
+	var box := what.get_size() * wide / maxf(what.get_size().x, what.get_size().y)
+	draw_texture_rect(what, Rect2(middle - box / 2.0, box), false, color)

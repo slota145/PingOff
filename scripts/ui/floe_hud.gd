@@ -1,0 +1,195 @@
+class_name FloeHud
+extends CanvasLayer
+## The screen of "the last one on the floe": choosing oneself and a friend, the thumbs and what one needs to know, the card at the end.
+
+signal back_pressed
+signal go_pressed
+signal other_pressed(friend: bool, step: int)
+signal again_pressed
+
+var pad: FloePad
+var status: FloeStatus
+var _root: Control
+var _area: Control
+var _bar: CoinBar
+var _choose: Control
+var _names: Array[Label] = []
+var _hint: TextureRect
+var _hinting := ""
+var _time := 0.0
+
+
+func _ready() -> void:
+	_root = Control.new()
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root)
+	var safe := SafeArea.new()
+	safe.set_anchors_preset(Control.PRESET_FULL_RECT)
+	safe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(safe)
+	_area = Control.new()
+	_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	safe.add_child(_area)
+	status = FloeStatus.new()
+	status.hide()
+	_area.add_child(status)
+	pad = FloePad.new()
+	pad.hide()
+	_area.add_child(pad)
+	_bar = CoinBar.new()
+	_area.add_child(_bar)
+	var home := Hud.button_of("button_home", 104)
+	home.name = "Home"
+	home.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	home.position = Vector2(-104, 0)
+	home.pressed.connect(back_pressed.emit)
+	_area.add_child(home)
+	_make_choice()
+	_hint = Hud.picture_of(load(Hud.ART % "tool_hand"), 130)
+	_hint.size = Vector2(130, 130)
+	_hint.hide()
+	_root.add_child(_hint)
+
+
+func _make_choice() -> void:
+	_choose = Control.new()
+	_choose.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_choose.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_area.add_child(_choose)
+	for i in 2:
+		var side := -1.0 if i == 0 else 1.0
+		var name_ := Label.new()
+		Hud.outlined(name_, 52)
+		name_.add_theme_constant_override("outline_size", 18)
+		name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		name_.size = Vector2(420, 70)
+		name_.position = Vector2(side * 230 - 210, -262)
+		_choose.add_child(name_)
+		_names.append(name_)
+		for step: int in [-1, 1]:
+			var arrow := Hud.button_of("button_back", 104)
+			arrow.name = ("Friend" if i == 1 else "Me") + ("Next" if step > 0 else "Before")
+			arrow.flip_h = step > 0
+			arrow.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+			arrow.position = Vector2(side * 230 + step * 74 - 52, 112)
+			arrow.pressed.connect(other_pressed.emit.bind(i == 1, step))
+			_choose.add_child(arrow)
+	var go := Button.new()
+	go.name = "Go"
+	go.text = "FLOE_GO"
+	go.icon = load("res://assets/icons/play.svg")
+	go.theme_type_variation = "BigButton"
+	go.add_theme_font_size_override("font_size", 46)
+	go.add_theme_constant_override("icon_max_width", 48)
+	go.custom_minimum_size = Vector2(290, 112)
+	go.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	go.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	go.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	go.pressed.connect(go_pressed.emit)
+	_choose.add_child(go)
+
+
+func show_choice(me: String, friend: String) -> void:
+	_names[0].text = "NAME_" + me.to_upper()
+	_names[1].text = "NAME_" + friend.to_upper()
+
+
+func set_running(game: FloeRound, camera: Camera3D) -> void:
+	_choose.hide()
+	_bar.hide()
+	status.set_up(game, camera)
+	status.show()
+	pad.plain = true
+	pad.show()
+
+
+## The hand shows what to do: jump, stick, throw or nothing.
+func hint(what: String) -> void:
+	_hinting = what
+	_hint.visible = what != ""
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	if _hint.visible:
+		var at := pad.jump_at()
+		match _hinting:
+			"stick":
+				at = Vector2(170, pad.size.y - 160) + Vector2.from_angle(_time * 3.0) * 60.0
+			"throw":
+				at = pad.throw_at()
+		_hint.position = pad.get_global_transform_with_canvas() * at + Vector2(-20, 8 + (26.0 * absf(sin(_time * 4.5)) if _hinting != "stick" else 0.0))
+
+
+func shout(text: String, color: Color, big := false) -> void:
+	var word := Label.new()
+	word.text = text
+	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	Hud.outlined(word, 130 if big else 72)
+	word.add_theme_constant_override("outline_size", 36 if big else 22)
+	word.add_theme_color_override("font_color", color)
+	word.size = Vector2(1200, 220)
+	word.pivot_offset = word.size / 2.0
+	word.position = _root.size * Vector2(0.5, 0.27) - word.size / 2.0
+	word.scale = Vector2.ONE * 0.2
+	word.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(word)
+	var pop := word.create_tween()
+	pop.tween_property(word, "scale", Vector2.ONE, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	pop.tween_interval(0.9)
+	pop.tween_property(word, "modulate:a", 0.0, 0.25)
+	pop.tween_callback(word.queue_free)
+
+
+func show_card(place: int, result: Dictionary, from: Vector2) -> void:
+	pad.hide()
+	status.hide()
+	hint("")
+	_bar.show()
+	var paper := PanelContainer.new()
+	paper.name = "Result"
+	paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var look := IceBox.make("window", 0.5)
+	look.content_margin_left = 44.0
+	look.content_margin_right = 52.0
+	look.content_margin_top = 26.0
+	look.content_margin_bottom = 20.0
+	paper.add_theme_stylebox_override("panel", look)
+	paper.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	paper.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_area.add_child(paper)
+	var line := HBoxContainer.new()
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_theme_constant_override("separation", 22)
+	paper.add_child(line)
+	if place == 1:
+		line.add_child(Hud.picture_of(load("res://assets/ui/floe_crown.png"), 104))
+	else:
+		var medal := RaceMedal.new()
+		medal.place = place
+		medal.custom_minimum_size = Vector2(104, 104)
+		medal.size = medal.custom_minimum_size
+		line.add_child(medal)
+	line.add_child(Hud.picture_of(CoinBar.COIN, 72))
+	line.add_child(Ice.label("+%d" % int(result.get("coins", 0)), 66))
+	paper.scale = Vector2.ONE * 0.4
+	paper.resized.connect(func() -> void: paper.pivot_offset = paper.size / 2.0)
+	paper.create_tween().tween_property(paper, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var again := Button.new()
+	again.name = "Again"
+	again.text = "SLIDE_AGAIN"
+	again.icon = load("res://assets/icons/play.svg")
+	again.theme_type_variation = "BigButton"
+	again.add_theme_font_size_override("font_size", 46)
+	again.add_theme_constant_override("icon_max_width", 48)
+	again.custom_minimum_size = Vector2(300, 104)
+	again.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	again.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	again.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	again.pressed.connect(again_pressed.emit)
+	_area.add_child(again)
+	_bar.amount = -1
+	_bar.coins_from(_root, from, int(result.get("coins", 0)))

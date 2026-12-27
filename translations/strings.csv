@@ -78,6 +78,21 @@ RACE_START,Start!,Go!
 RACE_PLACE,%d. miejsce!,Place %d!
 RACE_WIN,Wygrana!,You win!
 RACE_FINISH,Meta!,Finish!
+FLOE_GO,Skaczemy!,Jump!
+FLOE_CRACK,Lód pęka!,The ice is cracking!
+FLOE_CRATE,Leci skarb!,Treasure is coming!
+FLOE_HELP,Ratuj przyjaciela!,Help your friend!
+FLOE_CUBE,Bałwanek!,Snowman!
+FLOE_SAVED,Dzięki!,Thanks!
+FLOE_WIN,Wygrana!,You win!
+FLOE_PLACE,%d. miejsce!,Place %d!
+FLOE_MOUNTAIN,Góra,Mountain
+FLOE_TOWN,Miasteczko,Town
+FLOE_FOREST,Las,Forest
+FLOE_CANDY,Słodka kraina,Candy land
+FLOE_PIRATE,Zatoka piratów,Pirate bay
+FLOE_CRYSTAL,Kryształy,Crystals
+FLOE_HARBOR,Port,Harbour
 RACE_OPPS,Ojej!,Oops!
 SLIDE_BOOM,BUM!,BOOM!
 VERSION,Wersja %s,Version %s

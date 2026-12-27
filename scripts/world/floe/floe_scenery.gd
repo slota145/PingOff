@@ -1,0 +1,112 @@
+class_name FloeScenery
+extends Node3D
+## Everything that stands on the island, drawn in one go for each kind and part of the island (MultiMesh): few calls for the phone. Models:
+## assets/models/floe/<kind>.glb with one mesh; without one a plain block of the size in FloeLayout.KINDS is shown.
+
+const FILE := "res://assets/models/floe/%s.glb"
+const TINTS: Array[Color] = [Color("#ff6b5e"), Color("#4da3ff"), Color("#ffc83d"), Color("#5fcf6c"), Color("#ff9a3d"), Color("#b07bff")]
+
+static var _meshes: Dictionary[String, Mesh] = {}
+
+## For every thing: [MultiMesh, number in it].
+var _where: Array[Array] = []
+var _things: Array[Dictionary] = []
+var _gone: Dictionary[int, bool] = {}
+
+
+static func mesh(kind: String) -> Mesh:
+	if _meshes.has(kind):
+		return _meshes[kind]
+	var found: Mesh
+	if ResourceLoader.exists(FILE % kind):
+		var scene: Node = (load(FILE % kind) as PackedScene).instantiate()
+		for node: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+			found = node.mesh
+			break
+		scene.free()
+		for i in found.get_surface_count():
+			if not found.surface_get_name(i).begins_with("Glass"):
+				found.surface_set_material(i, _paint())
+	else:
+		found = _block(kind)
+	_meshes[kind] = found
+	return found
+
+
+static var _look: ShaderMaterial
+
+
+static func _paint() -> ShaderMaterial:
+	if not _look:
+		_look = ShaderMaterial.new()
+		_look.shader = load("res://assets/shaders/floe_paint.gdshader")
+	return _look
+
+
+static func _block(kind: String) -> Mesh:
+	var tool := SurfaceTool.new()
+	for part: Array in FloeLayout.KINDS.get(kind, {"parts": [[0.0, 0.0, 0.3, 0.0, 0.6]]}).parts:
+		var shape: PrimitiveMesh
+		if part.size() == 5:
+			shape = CylinderMesh.new()
+			shape.top_radius = part[2] * 0.7
+			shape.bottom_radius = part[2]
+			shape.height = part[4] - part[3]
+			shape.radial_segments = 10
+			shape.rings = 0
+		else:
+			shape = BoxMesh.new()
+			shape.size = Vector3(part[2] * 2, part[5] - part[4], part[3] * 2)
+		tool.append_from(shape, 0, Transform3D(Basis(), Vector3(part[0], (part[-1] + part[-2]) / 2.0, part[1])))
+	var look := StandardMaterial3D.new()
+	look.albedo_color = Color.from_hsv(fmod(kind.hash() * 0.0001, 1.0), 0.4, 0.9)
+	tool.set_material(look)
+	return tool.commit()
+
+
+func build(things: Array[Dictionary]) -> void:
+	_things = things
+	_where.resize(things.size())
+	var groups: Dictionary[String, PackedInt32Array] = {}
+	for i in things.size():
+		var at: Vector2 = things[i].at
+		var key := "%s %d %d" % [things[i].kind, int((at.x + 88.0) / 60.0), int((at.y + 64.0) / 66.0)]
+		if not groups.has(key):
+			groups[key] = PackedInt32Array()
+		groups[key].append(i)
+	for key in groups:
+		var kind := key.get_slice(" ", 0)
+		var many := MultiMesh.new()
+		many.transform_format = MultiMesh.TRANSFORM_3D
+		many.use_custom_data = true
+		many.mesh = mesh(kind)
+		many.instance_count = groups[key].size()
+		for k in groups[key].size():
+			var i := groups[key][k]
+			_where[i] = [many, k]
+			many.set_instance_transform(k, _place(things[i], 0.0))
+			many.set_instance_custom_data(k, TINTS[i % TINTS.size()] if kind in ["container", "gumdrop", "lollipop"] else Color.WHITE)
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = many
+		if FloeLayout.KINDS[kind].get("thin", false):
+			node.visibility_range_end = 75.0
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+
+
+static func _place(thing: Dictionary, sunk: float) -> Transform3D:
+	var base: float = thing.base
+	return Transform3D(Basis(Vector3.UP, thing.turn) * Basis(Vector3.BACK, sunk * 0.35 * sin(float(thing.at.x))) * Basis.from_scale(Vector3.ONE * float(thing.size)),
+		Vector3(thing.at.x, base - 0.04 - (maxf(base, 0.0) + 12.0) * sunk, thing.at.y))
+
+
+## Goes down with the ice under it.
+func sink(land: FloeLand) -> void:
+	for i in _things.size():
+		if _gone.has(i):
+			continue
+		var sunk := land.sunk[FloeLand.cell_index(_things[i].at)]
+		if sunk > 0.0:
+			(_where[i][0] as MultiMesh).set_instance_transform(_where[i][1], _place(_things[i], sunk))
+			if sunk >= 1.0:
+				_gone[i] = true
