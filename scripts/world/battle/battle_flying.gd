@@ -48,7 +48,14 @@ func show_round(battle: BattleRound) -> void:
 		_ready_look(my_look)
 	# everything these six can throw is made now, not in the middle of the round
 	for who in battle.fighters:
-		for block: Dictionary in who.numbers.throw + BattleStyles.STARS[who.species].blocks:
+		BattleMeshes.learn(who.species)
+		var pools: Dictionary = BattleStyles.own(who.species, "POOLS", {})
+		for look: String in pools:
+			_pool_looks[look] = BattleMeshes.film(pools[look])
+		var looks: Dictionary = BattleStyles.own(who.species, "LOOKS", {})
+		for look: String in looks:
+			_ready_look(look)
+		for block: Dictionary in who.numbers.throw + BattleStyles.star_of(who.species).blocks:
 			if block.has("shot"):
 				_ready_look(block.shot.look)
 				if block.shot.has("pieces"):
@@ -59,7 +66,7 @@ func _ready_look(look: String) -> void:
 	if _balls.has(look):
 		return
 	_balls[look] = _many(BattleMeshes.of(look), BattleRound.SHOTS)
-	_tint[look] = (BattleMeshes.LOOKS[look][3] as Array).map(func(text: String) -> Color: return Color(text))
+	_tint[look] = (BattleMeshes.info(look)[3] as Array).map(func(text: String) -> Color: return Color(text))
 	_count[look] = 0
 
 
@@ -108,7 +115,7 @@ func _process(delta: float) -> void:
 		var many := _balls[look]
 		var number := _count[look]
 		_count[look] = number + 1
-		var info: Array = BattleMeshes.LOOKS[look]
+		var info: Array = BattleMeshes.info(look)
 		var at := Vector3(shot.at.x, shot.height if info[2] != "gallop" else 0.16 * absf(sin(shot.age * 8.5 + shot.born)), shot.at.y)
 		var way := Vector3(shot.velocity.x, 0, shot.velocity.y)
 		var size := shot.radius / float(info[1]) * (1.12 if shot.radius < 0.5 else 1.0) * minf(1.0, 0.35 + shot.age * 9.0)

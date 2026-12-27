@@ -139,22 +139,52 @@ const SLOWER := 0.55
 
 ## How long a star show lasts: the penguin cannot throw until it ends.
 static func seconds(species: String) -> float:
+	if star_of(species).has("long"):
+		return star_of(species).long
 	var out := 0.35
-	for block: Dictionary in STARS[species].blocks:
+	for block: Dictionary in star_of(species).blocks:
 		out = maxf(out, float(block.get("at", 0.0)) + maxf(float(block.get("every", 0.0)) * (int(block.get("times", 1)) - 1), float(block.get("seconds", 0.0)) if block.do in ["dash", "leap"] else 0.0) + 0.15)
 	return out
 
 
 ## What the finger draws for the star of this species, and how far it reaches.
 static func star_aim(species: String) -> String:
-	for block: Dictionary in STARS[species].blocks:
+	if star_of(species).has("aim"):
+		return star_of(species).aim
+	for block: Dictionary in star_of(species).blocks:
 		if block.do == "leap":
 			return "spot"
 		if block.do == "rain" and not block.has("here"):
 			return "spot"
-	for block: Dictionary in STARS[species].blocks:
+	for block: Dictionary in star_of(species).blocks:
 		if block.do == "dash":
 			return "dash"
 		if block.do == "shots" and not block.has("ring"):
 			return "fan" if float(block.get("spread", 0.0)) + float(block.get("beside", 0.0)) > 0.0 else "line"
 	return "around"
+
+
+# --- the kits: penguins with something of their own (battle_kit.gd) ---
+
+static var _kits: Dictionary[String, Script] = {}
+
+
+## The script kits/<species>.gd, or null.
+static func kit(species: String) -> Script:
+	if not _kits.has(species):
+		var file := "res://scripts/world/battle/kits/%s.gd" % species
+		_kits[species] = load(file) as Script if ResourceLoader.exists(file) else null
+	return _kits[species]
+
+
+## A constant of the kit, or other.
+static func own(species: String, what: String, other: Variant = null) -> Variant:
+	return kit(species).get_script_constant_map().get(what, other) if kit(species) else other
+
+
+static func throw_of(species: String) -> Dictionary:
+	return own(species, "THROW", ALL[Catalog.THROWS[species]])
+
+
+static func star_of(species: String) -> Dictionary:
+	return own(species, "STAR", STARS.get(species, {}))

@@ -20,10 +20,11 @@ func _tables() -> void:
 	var catalog: GDScript = load("res://scripts/core/catalog.gd")
 	var meshes: GDScript = load("res://scripts/world/battle/battle_meshes.gd")
 	var ok := true
+	var rules: GDScript = load("res://scripts/world/battle/battle_styles.gd")
 	for species: String in catalog.RARITY:
-		ok = ok and catalog.THROWS.has(species) and styles.has(catalog.THROWS[species]) and stars.has(species)
-		ok = ok and ResourceLoader.exists("res://assets/ui/throw_%s.png" % catalog.THROWS[species])
-		for block: Dictionary in styles[catalog.THROWS[species]].throw + stars[species].blocks:
+		ok = ok and catalog.THROWS.has(species) and ResourceLoader.exists("res://assets/ui/attack_%s.png" % species) and ResourceLoader.exists("res://assets/ui/power_%s.png" % species)
+		meshes.learn(species)
+		for block: Dictionary in rules.throw_of(species).throw + rules.star_of(species).blocks:
 			if block.has("shot"):
 				ok = ok and meshes.of(block.shot.look) != null
 	check(ok, "every penguin has a way of throwing, a star and pictures of both")

@@ -49,8 +49,14 @@ func _ready() -> void:
 		var voice := AudioStreamPlayer.new()
 		add_child(voice)
 		_voices.append(voice)
-	for clip in CLIPS:
-		_streams[clip] = load(Sounds.FOLDER % clip)
+	learn(CLIPS)
+
+
+## Sounds of a kit.
+func learn(clips: Array) -> void:
+	for clip: String in clips:
+		if not _streams.has(clip):
+			_streams[clip] = load(Sounds.FOLDER % clip)
 
 
 func _drop(mesh: Mesh, amount: int) -> CPUParticles3D:

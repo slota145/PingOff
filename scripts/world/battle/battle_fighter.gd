@@ -11,6 +11,8 @@ var index: int
 var team: int
 var species: String
 var style: String
+## What only this penguin can do, or null.
+var kit: BattleKit
 ## The numbers of the style (BattleStyles.ALL).
 var numbers: Dictionary
 var speed: float
@@ -106,8 +108,11 @@ func _init(index_: int, team_: int, species_: String, level_ := 1) -> void:
 	index = index_
 	team = team_
 	species = species_
-	style = Catalog.THROWS[species]
-	numbers = BattleStyles.ALL[style]
+	style = species if BattleStyles.own(species, "THROW") else Catalog.THROWS[species]
+	numbers = BattleStyles.throw_of(species)
+	if BattleStyles.kit(species):
+		kit = BattleStyles.kit(species).new()
+		kit.me = self
 	most = numbers.snow
 	load_time = float(numbers.load) * (0.8 if level >= 2 else 1.0)
 	if level >= 3:
@@ -117,14 +122,14 @@ func _init(index_: int, team_: int, species_: String, level_ := 1) -> void:
 	health = most
 	speed = numbers.speed
 	reach = numbers.range
-	need = BattleStyles.STARS[species].need
+	need = BattleStyles.star_of(species).need
 	show_done.resize(4)
 	for block: Dictionary in numbers.throw:
 		fly = float(block.shot.fly) if block.has("shot") else float(block.get("fly", 40.0))
 		if block.has("shot"):
 			fly += float(block.shot.get("gain", 0.0)) * 0.4
 		break
-	for block: Dictionary in BattleStyles.STARS[species].blocks:
+	for block: Dictionary in BattleStyles.star_of(species).blocks:
 		if block.has("radius") and block.do == "boom":
 			star_reach = float(block.radius) - 0.4
 		elif block.do in ["orbit"]:
@@ -133,6 +138,7 @@ func _init(index_: int, team_: int, species_: String, level_ := 1) -> void:
 			star_reach = minf(8.0, float(block.shot.far))
 		elif block.has("ring"):
 			star_reach = 4.5
+	star_reach = BattleStyles.star_of(species).get("reach", star_reach)
 
 
 ## How far it can throw now: a drawn bow reaches farther.

@@ -85,11 +85,12 @@ func demo() -> void:
 	_turn += 1
 	_demo = 5.0
 	var species := team[0]
-	var blocks: Array = BattleStyles.STARS[species].blocks if star else BattleStyles.ALL[Catalog.THROWS[species]].throw
+	var blocks: Array = BattleStyles.star_of(species).blocks if star else BattleStyles.throw_of(species).throw
+	BattleMeshes.learn(species)
 	if star:
 		who.trick("signature")
 	else:
-		BattleMoves.play(who, BattleMoves.THROW.get(Catalog.THROWS[species], "throw"))
+		BattleMoves.throw(who, Catalog.THROWS[species])
 	_show.clear()
 	for block: Dictionary in blocks:
 		if not block.has("shot"):
@@ -132,7 +133,7 @@ func _process(delta: float) -> void:
 			at += Vector3(sin(way) * (0.9 + 1.7 * t), 0.1 + cos(way) * (0.8 + 0.9 * t), 0.5)
 		else:
 			at += Vector3(sin(one.turn * 0.7 + 0.5), 0, cos(one.turn * 0.7 + 0.5)) * 6.0 * t + Vector3(0.35, sin(t * PI) * 0.9 - 1.2 * t, 0.3)
-		var info: Array = BattleMeshes.LOOKS[one.look]
+		var info: Array = BattleMeshes.info(one.look)
 		part.position = at
 		part.scale = Vector3.ONE * float(one.size) / float(info[1]) * minf(1.0, minf(t * 8.0, (1.0 - t) * 8.0))
 		part.rotation = Vector3(t * 7.0, one.turn, 0) if info[2] in ["roll", "tumble", "spin"] else Vector3(0, one.turn * 0.7 + 0.5, 0) if info[2] == "fly" else Vector3(0, 0.3 * sin(t * 9.0), 0)

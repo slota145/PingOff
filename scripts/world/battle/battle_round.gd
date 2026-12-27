@@ -102,6 +102,9 @@ func _init(arena_: BattleArena, blue: Array, orange: Array, skill := 0.5, friend
 		fighters.append(who)
 		if i > 0 or not with_player:
 			bots.append(BattleBot.new(self, who, friends if team == 0 else skill))
+	for who in fighters:
+		if who.kit:
+			who.kit.battle = self
 	for i in SHOTS:
 		shots.append(BattleShot.new())
 		shots[i].number = i
@@ -111,12 +114,20 @@ func _init(arena_: BattleArena, blue: Array, orange: Array, skill := 0.5, friend
 		var fish := Fish.new()
 		fish.number = i
 		fishes.append(fish)
+	for who in fighters:
+		if who.kit:
+			who.kit.begin()
 
 
 ## Lets everybody go (they know each other, so nothing would be freed by itself).
 func close() -> void:
 	over = true
 	bots.clear()
+	for who in fighters:
+		if who.kit:
+			who.kit.battle = null
+			who.kit.me = null
+		who.kit = null
 	fighters.clear()
 	shots.clear()
 	zones.clear()
@@ -152,6 +163,8 @@ func step(delta: float) -> void:
 		bot.step(delta)
 	for who in fighters:
 		_live(who, delta)
+		if who.kit:
+			who.kit.step(delta)
 	_part()
 	for shot in shots:
 		if shot.alive:
@@ -296,7 +309,7 @@ func use_star(who: BattleFighter, way: Vector2, far := 99.0) -> bool:
 		return false
 	who.star = 0.0
 	who.stars += 1
-	_begin(who, BattleStyles.STARS[who.species].blocks, way.normalized(), clampf(far, 2.0, 8.5), true)
+	_begin(who, BattleStyles.star_of(who.species).blocks, way.normalized(), clampf(far, 2.0, 8.5), true)
 	who.show_long = BattleStyles.seconds(who.species)
 	who.seen = who.show_long + 0.8
 	star_used.emit(who)
@@ -341,6 +354,8 @@ func _do(who: BattleFighter, block: Dictionary, turn: int) -> void:
 	var there := who.at
 	var more := who.star_more if who.show_star else 1.0
 	match block.do:
+		"own":
+			who.kit.act(block, turn)
 		"shots":
 			_shots(who, block, turn)
 		"rain":
@@ -606,6 +621,9 @@ func _lob(who: BattleFighter, to: Vector2, what: Dictionary) -> void:
 
 func _fly(shot: BattleShot, delta: float) -> void:
 	shot.age += delta
+	if shot.spec.has("own"):
+		shot.owner.kit.fly(shot, delta)
+		return
 	shot.at += shot.velocity * delta
 	var t := shot.age / shot.life
 	match shot.way:
@@ -745,6 +763,10 @@ func _touch(shot: BattleShot) -> void:
 		if shot.roll and not shot.heavy:
 			damage *= lerpf(0.75, 1.5, minf(1.0, shot.age / shot.life))
 		_strike(who, damage, shot.velocity if shot.way != BattleShot.ORBIT else who.at - shot.owner.at, shot.push, shot.owner, not shot.from_star)
+		if shot.owner.kit:
+			shot.owner.kit.touched(shot, who)
+			if not shot.alive:
+				return
 		if shot.spec.has("fetch"):
 			_fetch(shot, who)
 		if shot.chain > 0:  # leaps to somebody else
@@ -806,6 +828,8 @@ func _burst(shot: BattleShot) -> void:
 				_strike(who, shot.damage, who.at - shot.at, shot.push, shot.owner, not shot.from_star)
 	if shot.spec.has("leave"):
 		_pour(shot.owner, shot.at, shot.spec.leave, shot.spec.leave.get("look", "potion"))
+	if shot.owner.kit:
+		shot.owner.kit.burst(shot)
 	if shot.split > 0:
 		var marks := shot.marks
 		var owner := shot.owner
@@ -910,6 +934,8 @@ func _cover(who: BattleFighter, by: BattleFighter) -> void:
 	who.safe = 0.0
 	who.slow = 0.0
 	who.dizzy = 0.0
+	if who.kit:
+		who.kit.fallen()
 	var count := ceili(who.fish / 2.0)  # the other half stays: nobody loses everything
 	who.fish -= count
 	for i in count:

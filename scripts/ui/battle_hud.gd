@@ -10,7 +10,8 @@ signal again_pressed
 signal change_pressed
 signal upgrade_pressed
 
-const STYLE := "res://assets/ui/throw_%s.png"
+const ATTACK := "res://assets/ui/attack_%s.png"
+const POWER := "res://assets/ui/power_%s.png"
 ## What the bought levels 2..5 bring, as pictures.
 const GIFTS: Array[String] = ["res://assets/ui/throw_ball.png", "res://assets/ui/battle_heart.png", "res://assets/ui/battle_star.png", "res://assets/ui/throw_rainbow.png"]
 const MEDALS: Array[Color] = [Color("#d8894a"), Color("#c3d3e2"), Color("#ffc93a")]
@@ -129,7 +130,7 @@ func _make_choice() -> void:
 	box.add_child(both)
 	_style = Hud.picture_of(null, 104)
 	both.add_child(_style)
-	_star = Hud.picture_of(load("res://assets/ui/battle_star.png"), 70)
+	_star = Hud.picture_of(null, 104)
 	both.add_child(_star)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -219,6 +220,7 @@ func show_choice(species: String, others: bool) -> void:
 	var day := Save.battle_day()
 	_day.visible = day.who == species and int(day.left) > 0
 	_style.texture = picture_of_style(species)
+	_star.texture = picture_of_power(species)
 	for i in 5:
 		_flakes[i].modulate = Color.WHITE if i < int(one[2]) else Color(0.35, 0.5, 0.7, 0.35)
 	var price := Save.battle_price(species)
@@ -234,7 +236,11 @@ func show_choice(species: String, others: bool) -> void:
 
 
 static func picture_of_style(species: String) -> Texture2D:
-	return load(STYLE % Catalog.THROWS[species])
+	return load(ATTACK % species)
+
+
+static func picture_of_power(species: String) -> Texture2D:
+	return load(POWER % species)
 
 
 ## A small party: the new snowflake jumps in, the gift flies up.
@@ -294,7 +300,7 @@ func show_round(battle: BattleRound, actors: Array[BattleActor], camera: Camera3
 	_choose.hide()
 	_bar.hide()
 	pad.let_go()
-	pad.set_style(picture_of_style(battle.fighters[0].species))
+	pad.set_style(picture_of_style(battle.fighters[0].species), picture_of_power(battle.fighters[0].species))
 	pad.ammo = 3.0
 	pad.set_star(0.0)
 	pad.show()

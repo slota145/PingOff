@@ -6,11 +6,18 @@ extends RefCounted
 static func play(who: Penguin, what: String) -> void:
 	var key := who.species + " battle_" + what
 	if not PenguinTricks._made.has(key):
-		PenguinTricks._made[key] = _make(what)
+		var own: PenguinMove = BattleStyles.kit(who.species).move(what) if BattleStyles.kit(who.species) else null
+		PenguinTricks._made[key] = own if own else _make(what)
 	who.calm()
 	who.doing = what
 	who._move = PenguinTricks._made[key]
 	who.busy = true
+
+
+static func throw(who: Penguin, style: String) -> void:
+	var what: String = BattleStyles.own(who.species, "THROW_MOVE", THROW.get(style, "throw"))
+	if what != "":
+		play(who, what)
 
 
 ## How a style throws and what a penguin does in its star show, if not the usual (a throw, the signature trick).

@@ -35,6 +35,7 @@ var _aim_at := Vector2.ZERO
 var _kick := 0.0
 var _shine := 0.0
 var _picture: Texture2D
+var _power: Texture2D
 var _throw: Texture2D = load("res://assets/ui/battle_button_throw.png")
 var _star: Texture2D = load("res://assets/ui/battle_button_star.png")
 
@@ -44,9 +45,10 @@ func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 
 
-## The snowball of this penguin on the button.
-func set_style(picture: Texture2D) -> void:
+## The medals of this penguin on both buttons.
+func set_style(picture: Texture2D, power: Texture2D) -> void:
 	_picture = picture
+	_power = power
 	queue_redraw()
 
 
@@ -184,7 +186,7 @@ func _draw() -> void:
 	draw_circle(middle, THROW - 10.0, Color(0.75, 0.89, 0.98, 0.62) if _drawn_ammo >= 1.0 else Color(0.58, 0.68, 0.78, 0.55), true, -1.0, true)
 	var small := 0.92 if held else 1.0
 	var shade := Color.WHITE if _drawn_ammo >= 1.0 else Color(0.75, 0.82, 0.9)
-	_put(_picture if _picture else _throw, middle, 128.0 * small, shade)
+	_put(_picture if _picture else _throw, middle, (THROW - 12.0) * 2.0 * small if _picture else 128.0 * small, shade)
 	if held:
 		_knob(middle, THROW)
 	# the star
@@ -196,7 +198,7 @@ func _draw() -> void:
 	if star > 0.01:
 		draw_arc(middle, STAR, -PI / 2.0, -PI / 2.0 + TAU * minf(star, 1.0), 40, Color("#ffd23c"), 11.0, true)
 	draw_circle(middle, STAR - 9.0, Color("#fff3c4") if ready else Color(0.66, 0.76, 0.85, 0.5), true, -1.0, true)
-	_put(STAR_SIGN, middle, 98.0 * beat, Color.WHITE if ready else Color(0.62, 0.70, 0.80, 0.8))
+	_put(_power if _power else STAR_SIGN, middle, ((STAR - 10.0) * 2.0 if _power else 98.0) * beat, Color.WHITE if ready else Color(0.62, 0.70, 0.80, 0.8))
 	if aiming and aims_star:
 		_knob(middle, STAR)
 

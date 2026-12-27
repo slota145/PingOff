@@ -74,7 +74,7 @@ func setup(who: BattleFighter, clothes: Array, stars: int, player: bool) -> void
 	_ice.position.y = 0.78
 	_ice.hide()
 	add_child(_ice)
-	if BattleStyles.STARS[who.species].blocks[0].has("ride"):
+	if BattleStyles.star_of(who.species).blocks[0].has("ride"):
 		_horse = BattleModel.make("hobbyhorse")
 		_horse.hide()
 		add_child(_horse)
@@ -258,7 +258,7 @@ func _forest(delta: float) -> void:
 func thrown(strong := 1.0) -> void:
 	_aimed = 0.3
 	_squash_speed = -5.5 * strong
-	BattleMoves.play(penguin, BattleMoves.THROW.get(fighter.style, "throw"))
+	BattleMoves.throw(penguin, fighter.style)
 
 
 func hit(damage: float) -> void:
@@ -269,13 +269,18 @@ func hit(damage: float) -> void:
 
 func star() -> void:
 	_squash_speed = 6.0
-	if BattleMoves.STAR.has(fighter.species) and fighter.show_star and fighter.show >= 0.0:
+	var own: String = BattleStyles.own(fighter.species, "STAR_MOVE", "")
+	if own.begins_with("trick:"):
+		penguin.trick(own.trim_prefix("trick:"))
+	elif own != "":
+		BattleMoves.play(penguin, own)
+	elif BattleMoves.STAR.has(fighter.species) and fighter.show_star and fighter.show >= 0.0:
 		BattleMoves.play(penguin, BattleMoves.STAR[fighter.species])
 	elif _horse:
 		BattleMoves.play(penguin, "ride")
-	elif BattleStyles.STARS[fighter.species].blocks[0].has("boat"):
+	elif BattleStyles.star_of(fighter.species).blocks[0].has("boat"):
 		penguin.trick("flap")
-	elif not BattleStyles.STARS[fighter.species].blocks[0].has("over"):
+	elif not BattleStyles.star_of(fighter.species).blocks[0].has("over"):
 		penguin.trick("signature")
 
 

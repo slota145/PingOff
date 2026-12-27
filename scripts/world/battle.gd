@@ -272,6 +272,13 @@ func start(seed_ := randi(), arena := 0) -> void:
 	_field.add_child(_shows)
 	_shows.ready_for(battle.fighters)
 	_shows.phone_won.connect(_on_phone_won)
+	for who in battle.fighters:
+		if who.kit:
+			who.kit.field = _shows
+			who.kit.actor = actors[who.index]
+			who.kit.effects = _effects
+			_effects.learn(who.kit.own("CLIPS", []))
+			who.kit.ready()
 	_aim = BattleAim.new()
 	_field.add_child(_aim)
 	_banked = false
@@ -330,6 +337,9 @@ func _process(delta: float) -> void:
 					_stage.rustle(battle.fighters[i].at)
 	_stage.see_through(battle.fighters[0].bush if state == "play" else -1)
 	_shows.move(step, battle.fighters)
+	for who in battle.fighters:
+		if who.kit:
+			who.kit.show(step)
 	_shake = maxf(0.0, _shake - delta * 2.6)
 	_move_camera(delta)
 
@@ -428,6 +438,10 @@ static func _color(who: BattleFighter) -> Color:
 
 func _on_thrown(who: BattleFighter) -> void:
 	actors[who.index].thrown()
+	if who.kit and who.kit.own("THROW_SOUND"):
+		var own: Array = who.kit.own("THROW_SOUND")
+		_effects.sound(own[0], float(own[1]) - (0.0 if who.index == 0 else 7.0) + _near(who.at), float(own[2]) * randf_range(0.94, 1.08))
+		return
 	var pitch := {"cannon": 0.7, "rocket": 0.9, "mop": 0.9, "drone": 1.6, "roller": 0.75, "antlers": 1.0, "bow": 1.0, "stardust": 1.0, "winged": 1.0, "bash": 1.0, "pepper": 1.0, "bat": 1.0, "disc": 1.0, "honey": 0.9}.get(who.style, 1.15) as float
 	var clip: String = {"cannon": "cannon", "rocket": "boost", "mop": "scrub", "drone": "beep", "frost": "glide", "antlers": "scoop", "bow": "bow_shot", "stardust": "star_dust",
 		"winged": "wing_heart", "bash": "visor", "pepper": "pepper_hop", "bat": "bat_throw", "disc": "disc"}.get(who.style, "throw")
@@ -439,7 +453,11 @@ func _on_star(who: BattleFighter) -> void:
 	_shows.begin(who)
 	_effects.ring(who.at, 2.6, Color("#ffd23c"), 0.6)
 	_effects.puff(Vector3(who.at.x, 0.8, who.at.y), Color("#ffe14d"), 0.08, 5.0, 0.7, true, 90.0)
-	_effects.sound({"olek": "star_olek", "ola": "star_ola", "daniel": "horn", "angel": "angel_choir", "devil": "kettle", "knight": "fanfare"}.get(who.species, "power"), (-5.0 if who.index == 0 else -12.0) + _near(who.at))
+	if who.kit and who.kit.own("STAR_SOUND"):
+		var own: Array = who.kit.own("STAR_SOUND")
+		_effects.sound(own[0], float(own[1]) - (0.0 if who.index == 0 else 6.0) + _near(who.at), own[2])
+	else:
+		_effects.sound({"olek": "star_olek", "ola": "star_ola", "daniel": "horn", "angel": "angel_choir", "devil": "kettle", "knight": "fanfare"}.get(who.species, "power"), (-5.0 if who.index == 0 else -12.0) + _near(who.at))
 	if who.index == 0:
 		_shake = maxf(_shake, 0.5)
 
@@ -455,6 +473,8 @@ func _on_phone_won() -> void:
 
 func _on_block(who: BattleFighter, block: Dictionary, at: Vector2) -> void:
 	var color := _color(who)
+	if who.kit:
+		who.kit.block(block, at)
 	match block.do:
 		"leap":
 			_shows.lay_rainbow(who)
@@ -515,6 +535,12 @@ func _on_hit(who: BattleFighter, damage: float, by: BattleFighter) -> void:
 
 func _on_splat(shot: BattleShot, big: float) -> void:
 	var color := Color("#f2f9ff")
+	var own: Dictionary = shot.owner.kit.own("SPLATS", {}) if shot.owner.kit else {}
+	if own.has(shot.look):
+		var how: Array = own[shot.look]
+		color = how[0]
+		if how[1] != "":
+			_effects.sound(how[1], float(how[2]) + _near(shot.at), float(how[3]) * randf_range(0.92, 1.1), 60)
 	match shot.look:
 		"melon", "seed":
 			color = Color("#ff6f7c")

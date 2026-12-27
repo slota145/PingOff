@@ -51,8 +51,26 @@ static var _made: Dictionary[String, Mesh] = {}
 
 static func of(look: String) -> Mesh:
 	if not _made.has(look):
-		_made[look] = _merge(BattleModel.make(LOOKS[look][0])) if LOOKS[look][0] != "" else _own(look)
+		if info(look)[0] != "":
+			_made[look] = _merge(BattleModel.make(info(look)[0]))
+		else:
+			_made[look] = _own(look) if LOOKS.has(look) else BattleStyles.kit(_whose[look]).mesh(look) as Mesh
 	return _made[look]
+
+
+## The line of LOOKS, also for the looks a kit brings along (after learn()).
+static func info(look: String) -> Array:
+	return LOOKS[look] if LOOKS.has(look) else BattleStyles.own(_whose[look], "LOOKS")[look]
+
+
+## Whose look is it? Called for every penguin that comes to the arena.
+static var _whose: Dictionary[String, String] = {}
+
+
+static func learn(species: String) -> void:
+	var looks: Dictionary = BattleStyles.own(species, "LOOKS", {})
+	for look: String in looks:
+		_whose[look] = species
 
 
 ## All pieces of a model as one mesh.
