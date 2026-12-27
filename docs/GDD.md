@@ -254,9 +254,11 @@ płynnie na telefonie. Wygląd: `docs/references/floe_*.jpg`. Reszta to propozyc
 
 **Dopieszczanie, plan ustalony z autorem** (najpierw ta gra, potem pozostałe):
 
-- Większa wyspa i więcej par (życzenie młodego). Najpierw pomiar płynności z 20 pingwinami.
-- Nowe tryby (autor): wszyscy razem na wielkiego bossa, każdy na każdego i drużyna na drużynę, na innych, mniejszych mapach.
-- Na co wydawać monety (propozycje, bez decyzji): lotnie, sterowce, kolory i ślady śnieżek, malowania wyrzutni, tańce po wygranej, ulepszenia wyrzutni.
+- Kolejność zatwierdzona przez autora: 1) drużyna na drużynę i każdy na każdego, 2) sklepik, 3) wielki boss, 4) większa wyspa i więcej par (życzenie młodego).
+- Drużyny: *4 na 4 do 20 bałwanków, trafiony wraca po 3 sekundach.* Trzy mniejsze mapy: *lodowy zamek, piracki port, fabryka cukierków* (prompty: część 30).
+- Sklepik zaczyna się od lotni (zatwierdzone).
+- Większa wyspa: najpierw pomiar płynności z 20 pingwinami.
+- Dalsze rzeczy do kupienia (propozycje): kolory i ślady śnieżek, malowania wyrzutni, tańce po wygranej, sterowce. *Bez ulepszeń siły: gra znów byłaby za łatwa.*
 
 ### Piłka nożna (wersja 0.19.0)
 

@@ -808,3 +808,56 @@ Dołącz `docs/references/football_icons.jpg`.
 ```text
 Game icon sheet for a cute penguin crowd running game for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 round icons, all the same size, clearly separated, nothing overlapping. Exactly the same style, medallions and colors as the attached picture: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. Every icon is a round icy light blue medallion with a white rim and one object in the middle. Row 1: three penguins running close together; one single penguin with a small plus-shaped sparkle; a coin magnet; a round ice shield. Row 2: a green gate; a finish flag; a walrus head; a tower of three penguins standing on each other. Objects stay fully inside their medallion. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
 ```
+
+## 30. Ostatni na krze: nowe tryby i lotnie
+
+Pomysł autora: drużyna na drużynę i każdy na każdego, na trzech mniejszych mapach. Do tego lotnie do kupienia za monety.
+Najpierw 30a. Każda mapa ma dwie jednakowe połowy, żeby drużyny miały równe szanse.
+
+### 30a. Mecz drużynowy
+
+Dołącz `docs/references/floe_scene.jpg`.
+
+```text
+Mobile game screenshot concept for a cute penguin snowball game for small children, landscape 16:9, camera behind the shoulder of one chubby penguin with a red scarf, like in the attached picture. A team match in the courtyard of a big ice castle: the penguin and his three friends with blue scarves and blue headbands throw snowballs at four funny penguins with orange scarves and orange headbands, who hide behind snow walls and ice blocks. Snowballs fly with bright trails, one orange penguin has just turned into a round snowman with only his surprised face looking out. Everybody laughs, nobody is hurt. In the background round ice towers with blue and orange flags. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors. Clear and easy to read at first sight. Original design, no text, no letters, no numbers, no logos, no user interface, no watermark.
+```
+
+### 30b. Mapa: lodowy zamek
+
+Dołącz `docs/references/floe_map.jpg` i obrazek 30a.
+
+```text
+3D game map concept for a cute penguin snowball game for small children, landscape 16:9, seen from high above at an angle so that the whole arena fits in the picture with some water around it, in the same style as the attached pictures. An ice castle: in the middle a round courtyard with a frozen fountain and a wide bridge above it, thick ice walls with big arched gates, four round towers with cone roofs covered with snow, ramps up onto the walls, an ice slide down from every tower, snow walls and ice blocks to hide behind. One small compact arena, floating alone in a turquoise icy sea, so the water is its natural border. The left half and the right half are built the same way, like a mirror: a starting place with blue flags at the left end, a starting place with orange flags at the right end, three clear ways between them. Wide paths, big simple blocks to hide behind, gentle ramps and small steps, nothing tiny. No penguins. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors. Original design, no text, no letters, no numbers, no logos, no user interface, no watermark.
+```
+
+### 30c. Mapa: piracki port
+
+Dołącz `docs/references/floe_map.jpg` i obrazek 30a.
+
+```text
+3D game map concept for a cute penguin snowball game for small children, landscape 16:9, seen from high above at an angle so that the whole arena fits in the picture with some water around it, in the same style as the attached pictures. A cheerful pirate harbour: in the middle a big wooden pirate ship on the sand which one can walk through and over, with a wide gangplank on both sides, wooden piers and rope bridges above shallow water, stacks of barrels and crates to hide behind, a round stone lookout tower, palm trees with a little snow on them, fishing nets, treasure chests with golden coins with a fish symbol. One small compact arena, floating alone in a turquoise icy sea, so the water is its natural border. The left half and the right half are built the same way, like a mirror: a starting place with blue flags at the left end, a starting place with orange flags at the right end, three clear ways between them. Wide paths, big simple blocks to hide behind, gentle ramps and small steps, nothing tiny. No penguins. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors. Original design, no text, no letters, no numbers, no logos, no user interface, no watermark.
+```
+
+### 30d. Mapa: fabryka cukierków
+
+Dołącz `docs/references/floe_map.jpg` i obrazek 30a.
+
+```text
+3D game map concept for a cute penguin snowball game for small children, landscape 16:9, seen from high above at an angle so that the whole arena fits in the picture with some water around it, in the same style as the attached pictures. An open candy factory without a roof: in the middle a huge round pot of pink candy with a wide walkway around it, wide conveyor belts which carry giant candies and donuts and which one can ride on, striped candy pipes, big jelly cubes for jumping high, walls of chocolate blocks and waffles to hide behind, a chocolate river with cookie bridges. One small compact arena, floating alone in a turquoise icy sea, so the water is its natural border. The left half and the right half are built the same way, like a mirror: a starting place with blue flags at the left end, a starting place with orange flags at the right end, three clear ways between them. Wide paths, big simple blocks to hide behind, gentle ramps and small steps, nothing tiny. No penguins. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors. Original design, no text, no letters, no numbers, no logos, no user interface, no watermark.
+```
+
+### 30e. Lotnie
+
+Dołącz `docs/references/floe_drop.jpg`.
+
+```text
+3D model reference sheet of funny gliders for a cute penguin snowball game for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 separate gliders, all the same size, clearly separated, nothing overlapping, all seen from the same slightly low front three-quarter view, the same style as in the attached picture. Every glider has two simple ropes or one handle at the bottom to hold on to, no penguins. Row 1: a friendly green dragon with spread wings; a giant slice of pizza; a flying carpet with golden tassels; a lollipop umbrella in pink and white. Row 2: a big golden fish with fins as wings; a bunch of colorful balloons shaped like stars; a fluffy white cloud with a rainbow; a small red rocket plane with wide wings. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no user interface, no watermark.
+```
+
+### 30f. Ikony
+
+Dołącz `docs/references/football_icons.jpg`.
+
+```text
+Game icon sheet for a cute penguin snowball game for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 round icons, all the same size, clearly separated, nothing overlapping. Exactly the same style, medallions and colors as the attached picture: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. Every icon is a round icy light blue medallion with a white rim and one object in the middle. Row 1: an island with a parachute above it; a blue penguin and an orange penguin face to face; three snowballs flying in different directions; a big round angry-funny snowman with a crown. Row 2: an ice castle tower; a pirate ship; a pink candy; a glider with a rainbow. Objects stay fully inside their medallion. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
