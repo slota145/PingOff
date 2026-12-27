@@ -13,6 +13,9 @@ const FILES: Array[String] = [
 	"res://assets/shaders/football_net.gdshader",
 	"res://assets/shaders/football_fan.gdshader",
 	"res://assets/shaders/football_aurora.gdshader",
+	"res://assets/shaders/sea_water.gdshader",
+	"res://assets/shaders/sea_wake.gdshader",
+	"res://assets/shaders/sea_sky.gdshader",
 ]
 ## c = colours of points, s = these are sRGB, u = unshaded, e = emission, r = rim, a = alpha, d = alpha with depth, n = no shadows on it,
 ## t = texture, g = glowing texture added, 1 and 2 = culling. Models come from the file without c and get it later.

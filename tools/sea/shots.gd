@@ -38,6 +38,14 @@ func _go() -> void:
 		await _shot("03_island", 60)
 		_put(game, Vector2(-120, 262), -2.6, 60)
 		await _shot("03_harbor", 60)
+	if "places" in what:
+		for id: String in game.world.get_children().map(func(n: Node) -> String: return str(n.name)):
+			var node: Node3D = game.world.get_node_or_null(id)
+			if node and not id.begins_with("@") and args.size() > 4 and id in args[4]:
+				var off := Vector2(sin(node.rotation.y + 0.5), cos(node.rotation.y + 0.5)) * 82.0
+				var at := Vector2(node.position.x, node.position.z) + off
+				_put(game, at, atan2(-off.x, -off.y) + 0.25, 60)
+				await _shot("30_" + id, 25)
 	if "deck" in what:
 		game.press("steps")
 		await _shot("04_deck", 40)

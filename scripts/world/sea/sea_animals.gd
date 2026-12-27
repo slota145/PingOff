@@ -66,6 +66,11 @@ func move(delta: float, me: SeaShip, course: Vector2, awake: bool) -> void:
 			var up := smoothstep(0.0, 2.0, t) * smoothstep(VISIT, VISIT - 2.0, t)
 			node.position = Vector3(place.x, SeaWaves.height(place, world.clock) - 4.0 * (1.0 - up), place.y)
 			node.rotation = Vector3(0.05 * sin(t * 1.3), guest.yaw, 0.06 * sin(t * 1.7))
+			for part: Node3D in node.find_children("Flip*", "Node3D", true, false):
+				part.rotation.y = 0.5 * sin(t * 2.2 + (PI if "R" in part.name else 0.0))
+			var head := node.find_child("Head", true, false) as Node3D
+			if head:
+				head.rotation.y = 0.35 * sin(t * 0.9)
 
 
 func _invite(me: SeaShip) -> void:

@@ -5,7 +5,7 @@ extends Node3D
 const NOTE := 8.0
 const SEE := 330.0
 const ROD := Vector3(-0.1, 1.0, 1.05)
-const FRIENDS: Dictionary[String, String] = {"gull": "gull", "walrus": "walrus", "crab": "crab", "fox": "fox", "bear": "bear"}
+const FRIENDS: Dictionary[String, String] = {"gull": "gull", "walrus": "walrus", "crab": "crab", "fox": "fox", "bear": "bear", "octopus": "gull"}
 
 @onready var camera: Camera3D = %Camera
 @onready var hud: SeaHud = %Hud
