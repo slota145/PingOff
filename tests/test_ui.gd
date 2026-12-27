@@ -334,14 +334,14 @@ func _music() -> void:
 	for one: Array in [["main_menu", "menu_song"], ["enclosure", "island_song"], ["slide", "slide_song"], ["house", "home_song"], ["battle", "lobby_song"]]:
 		await _go("res://scenes/%s.tscn" % one[0])
 		await wait_frames(90)
-		check(music.song == one[1] and music._players.size() == 1 and is_equal_approx(music._players[one[1]].volume_db, music.SONGS[one[1]]), "%s: %s" % [one[0], music._players.keys()])
+		check(music.song == one[1] and music._players.size() == 1 and is_equal_approx(music._players[one[1]].volume_db, music.goal(one[1])) and music.goal(one[1]) > -30.0, "%s: %s" % [one[0], music._players.keys()])
 	var bay := await _go("res://scenes/enclosure.tscn")
 	await wait_frames(60)
 	var player: AudioStreamPlayer = music._players.island_song
 	var tune: AudioStreamPlayer = load("res://scripts/core/sounds.gd").loop(bay, "radio", -10.0)
 	tune.play()
 	await wait_frames(30)
-	check(player.volume_db < music.SONGS.island_song - 10.0, "quieter next to a radio")
+	check(player.volume_db < music.SONGS.island_song - 13.0, "quieter next to a radio")
 	tune.queue_free()
 	music.hush = true
 	await wait_frames(60)
@@ -350,7 +350,12 @@ func _music() -> void:
 	bay.hud._open_options()
 	await wait_frames(4)
 	bay.hud._window._music.value = 0.0
-	var bus := AudioServer.get_bus_index(music.BUS)
-	check(AudioServer.is_bus_mute(bus) and not AudioServer.is_bus_mute(0), "music off, sounds on")
+	await wait_frames(60)
+	check(player.volume_db <= music.SILENT and not AudioServer.is_bus_mute(0) and AudioServer.bus_count == 1, "music off, sounds on")
 	bay.hud._window._music.value = 0.8
-	check(not AudioServer.is_bus_mute(bus), "music on")
+	await wait_frames(60)
+	check(player.volume_db > -30.0, "music on")
+	music.under_water(true)
+	await wait_frames(30)
+	check(player.pitch_scale < 0.8, "deep under water")
+	music.under_water(false)

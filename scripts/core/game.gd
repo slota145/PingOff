@@ -154,4 +154,4 @@ func music_volume() -> float:
 
 func set_music_volume(value: float) -> void:
 	settings.set_value("sound", "music", clampf(value, 0.0, 1.0))
-	Music.set_loudness(music_volume())
+	music.set_loudness(music_volume())
