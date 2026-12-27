@@ -46,8 +46,9 @@ const LUCK: Dictionary[String, Vector3] = {
 	"bubble": Vector3(3, 2, 0), "fish": Vector3(4, 1, 0), "magnet": Vector3(3, 2, 1), "snowball": Vector3(1, 4, 2),
 	"chili": Vector3(1, 3, 4), "cloud": Vector3(0, 1, 3), "rainbow": Vector3(0, 1, 3), "giant": Vector3(0, 2, 3),
 }
-const BAND := 0.05
-const BAND_MOST := 2.2
+## The computer's karts stay near the player: m/s for every metre between them, and at most.
+const BAND := 0.10
+const BAND_MOST := 3.0
 
 var track: KartTrack
 var random := RandomNumberGenerator.new()
@@ -79,8 +80,8 @@ func _init(way: KartTrack, who: Array[String], cars: Array[String], hard: float,
 		one.species = who[i]
 		one.car = cars[i]
 		one.human = i == 0
-		# the player starts in the middle, a bit in front
-		one.s = -4.0 - (0.0 if i == 0 else 3.2 * ((i - 1) % 2) + 1.0)
+		# the player starts in the middle, a bit behind: somebody to overtake
+		one.s = -6.5 if i == 0 else [-3.2, -3.2, -0.6, -0.6][(i - 1) % 4]
 		one.u = [0.0, -2.8, 2.8, -5.4, 5.4][i % 5]
 		one.lane = one.u
 		one.skill = clampf(lerpf(0.05, 0.9, level) + (i - 2.5) * 0.12, 0.0, 1.0)

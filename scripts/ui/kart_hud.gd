@@ -47,7 +47,7 @@ func _make_choice() -> void:
 	_choose.add_child(_garage)
 	_auto = Button.new()
 	_auto.name = "Auto"
-	_auto.custom_minimum_size = Vector2(196, 84)
+	_auto.custom_minimum_size = Vector2(226, 84)
 	_auto.size = _auto.custom_minimum_size
 	_auto.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
 	_auto.position = Vector2(4, -60)

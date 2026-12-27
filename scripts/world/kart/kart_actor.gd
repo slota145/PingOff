@@ -54,8 +54,8 @@ func set_up(racer: KartRacer, way: KartTrack, dust: Color) -> void:
 	_bubble.position.y = 0.95
 	_bubble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_bubble)
-	_magnet = _part("magnet", Vector3(0, 1.1, 1.75), 0.75)
-	_magnet.rotation.x = PI / 2.0
+	_magnet = _part("magnet", Vector3(0, 2.05, 0.55), 0.85)
+	_magnet.rotation.x = 0.35
 	_cloud = _part("cloud", Vector3(0, 2.75, 0), 1.0)
 	_chili = _part("chili", Vector3(0, 0.95, -1.35), 0.9)
 	_ribbon = _part("rainbow", Vector3(0, 0.1, -1.3), 1.0)

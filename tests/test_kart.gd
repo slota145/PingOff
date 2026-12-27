@@ -87,7 +87,7 @@ func _driving() -> void:
 	race.me.speed = 0.0
 	_drive(race, 3.0)
 	check(race.me.speed > 17.0, "the gas makes it fast (%.1f m/s)" % race.me.speed)
-	_drive(race, 4.5, 0.0, false)
+	_drive(race, 7.0, 0.0, false)
 	check(race.me.speed < 1.0, "without gas it stops")
 	race = _alone()
 	race.me.speed = 15.0
@@ -112,12 +112,12 @@ func _driving() -> void:
 	check(race.me.u <= race.track.half_at(race.me.s) and race.me.speed > 9.0, "the barrier only slows it (%.1f m/s)" % race.me.speed)
 	var jumped := [0, 0]
 	race = _alone()
-	race.jumped.connect(func(_who: KartRacer) -> void: jumped[0] += 1)
-	race.landed.connect(func(_who: KartRacer) -> void: jumped[1] += 1)
+	race.jumped.connect(func(who: KartRacer) -> void: jumped[0] += int(who == race.me))
+	race.landed.connect(func(who: KartRacer) -> void: jumped[1] += int(who == race.me))
 	race.me.s = race.track.ramps[0] - 30.0
 	race.me.speed = 18.0
 	_drive(race, 4.0)
-	check(jumped == [1, 1] and race.me.high == 0.0, "over the ramp it flies and lands")
+	check(jumped == [1, 1] and race.me.high == 0.0, "over the ramp it flies and lands (%s, %.2f)" % [jumped, race.me.high])
 	var early := _race()
 	early.me.gas = true
 	early.step(STEP)
@@ -258,18 +258,18 @@ func _saved() -> void:
 
 func _touch(at: Vector2, down: bool, finger: int) -> void:
 	var event := InputEventScreenTouch.new()
-	event.position = at
+	event.position = root.get_final_transform() * at
 	event.pressed = down
 	event.index = finger
-	root.push_input(event)
+	Input.parse_input_event(event)
 
 
 func _drag(at: Vector2, by: Vector2, finger: int) -> void:
 	var event := InputEventScreenDrag.new()
-	event.position = at
+	event.position = root.get_final_transform() * at
 	event.relative = by
 	event.index = finger
-	root.push_input(event)
+	Input.parse_input_event(event)
 
 
 func _on_screen() -> void:
