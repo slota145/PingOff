@@ -9,7 +9,7 @@ signal landed(who: FloeFighter, hard: float)
 signal bounced(who: FloeFighter)
 signal splashed(who: FloeFighter)
 signal shot(who: FloeFighter, kind: String)
-signal burst(at: Vector3, blast: float)
+signal burst(at: Vector3, blast: float, shot: Dictionary)
 signal hurt(who: FloeFighter, by: FloeFighter, much: float)
 signal downed(who: FloeFighter, by: FloeFighter)
 signal helped(who: FloeFighter, by: FloeFighter)
@@ -565,8 +565,13 @@ func _throwing(who: FloeFighter, delta: float) -> void:
 		if wild > 0.0:
 			way = (way + Vector3(random.randf_range(-1, 1), random.randf_range(-0.6, 0.6), random.randf_range(-1, 1)) * wild).normalized()
 		_shot_id += 1
-		shots.append({"id": _shot_id, "by": who, "kind": who.launcher(), "at": from, "move": way * float(gun.speed), "drop": gun.drop, "hurt": float(gun.hurt) * more,
+		shots.append({"id": _shot_id, "by": who, "kind": who.launcher(), "at": from, "from": from, "move": way * float(gun.speed), "drop": gun.drop, "hurt": float(gun.hurt) * more,
 			"left": float(gun.range) * 1.25 / float(gun.speed), "blast": float(gun.get("blast", 0.0)), "bounce": int(gun.get("bounce", 0)), "rarity": who.rarity()})
+
+
+## Does the wind of a hair dryer blow now?
+func blows(who: FloeFighter) -> bool:
+	return who.state == "play" and who.fire and who.wait <= 0.0 and who.reload <= 0.0 and not who.swims and who.launcher() == "dryer"
 
 
 func _blow(who: FloeFighter, gun: Dictionary, more: float, delta: float) -> void:
@@ -608,7 +613,7 @@ func _fly_shots(delta: float) -> void:
 					_blast(one, at)
 				else:
 					_lose(victim, one.by, one.hurt)
-					burst.emit(at, 0.0)
+					burst.emit(at, 0.0, one)
 			elif at.y < FloeLand.SEA - 0.1 or land.blocked(at):
 				if one.bounce > 0 and at.y > 0.0:
 					one.bounce -= 1
@@ -626,7 +631,7 @@ func _fly_shots(delta: float) -> void:
 				if one.blast > 0.0:
 					_blast(one, at)
 				else:
-					burst.emit(at, 0.0)
+					burst.emit(at, 0.0, one)
 		if stays:
 			left.append(one)
 		elif one.left <= 0.0 and one.blast > 0.0:
@@ -656,7 +661,7 @@ func _hook(by: FloeFighter, victim: FloeFighter) -> void:
 
 
 func _blast(one: Dictionary, at: Vector3) -> void:
-	burst.emit(at, one.blast)
+	burst.emit(at, one.blast, one)
 	for other in fighters:
 		if other.state != "play" or other.team == (one.by as FloeFighter).team:
 			continue

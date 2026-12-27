@@ -4,7 +4,6 @@ extends Node3D
 ## decide and tells them what the thumbs want.
 
 const TURN := 3.0
-const SHOTS := 96
 const SONG := "floe_song"
 ## Where the two friends stand while one chooses.
 const STAGE := Vector2(-19, -31)
@@ -31,7 +30,7 @@ var _age := 0.0
 var _ground: FloeGround
 var _scenery: FloeScenery
 var _whale: Node3D
-var _balls: MultiMesh
+var _sparks: FloeSparks
 var _flying: Dictionary[int, MeshInstance3D] = {}
 var _chests: Array[MeshInstance3D] = []
 var _loot: Dictionary[int, Node3D] = {}
@@ -78,16 +77,8 @@ func _ready() -> void:
 	add_child(_scenery)
 	_scenery.build(game.things)
 	_scenery.build_far()
-	var many := MultiMeshInstance3D.new()
-	_balls = MultiMesh.new()
-	_balls.transform_format = MultiMesh.TRANSFORM_3D
-	_balls.mesh = Puff.ball(Color("#fbfdff"), 0.17)
-	_balls.instance_count = SHOTS
-	_balls.visible_instance_count = 0
-	many.multimesh = _balls
-	many.custom_aabb = AABB(Vector3(-100, -10, -80), Vector3(200, 80, 160))
-	many.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(many)
+	_sparks = FloeSparks.new()
+	add_child(_sparks)
 	_pose_choice()
 
 
@@ -357,7 +348,7 @@ func _hints() -> void:
 
 func _show_shots() -> void:
 	var seen := {}
-	var count := 0
+	_sparks.show_shots(game, me.team, camera.global_position, get_process_delta_time())
 	for one in game.shots:
 		var kind: String = one.kind
 		if kind in ["fish", "melon", "rod"]:
@@ -369,17 +360,12 @@ func _show_shots() -> void:
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				add_child(node)
 				_flying[id] = node
-			_flying[id].position = one.at
+			_flying[id].position = FloeSparks.seen_at(one)
 			var way: Vector3 = one.move
 			if way.length() > 0.1 and absf(way.normalized().y) < 0.99:
 				_flying[id].basis = Basis.looking_at(-way.normalized())
 				if kind == "melon":
 					_flying[id].rotate_object_local(Vector3.RIGHT, _age * 9.0)
-		elif count < SHOTS:
-			var big := 0.55 if kind == "crank" else 0.6 if kind == "trumpet" else 1.0
-			_balls.set_instance_transform(count, Transform3D(Basis.from_scale(Vector3.ONE * big), one.at))
-			count += 1
-	_balls.visible_instance_count = count
 	for id: int in _flying.keys():
 		if not seen.has(id):
 			_flying[id].queue_free()
@@ -421,7 +407,7 @@ func _camera(delta: float) -> void:
 	var whom := _watched()
 	var at := whom.at
 	var far := 4.7
-	var high := 1.45
+	var high := 1.6
 	var up := lift
 	var spin := look
 	match whom.state:
@@ -446,7 +432,7 @@ func _camera(delta: float) -> void:
 		up = -0.12
 		spin = whom.yaw + PI
 	var way := Vector3(sin(spin) * cos(up), sin(up), cos(spin) * cos(up))
-	var side := Vector3(-cos(spin), 0, sin(spin)) * (0.55 if whom.state == "play" and state == "run" and me.place != 1 else 0.0)
+	var side := Vector3(-cos(spin), 0, sin(spin)) * (1.1 if whom.state == "play" and state == "run" and me.place != 1 else 0.0)
 	var head := at + Vector3(0, high, 0) + side
 	var free := far
 	if whom.state != "fly":
@@ -522,20 +508,27 @@ func _on_splashed(who: FloeFighter) -> void:
 func _on_shot(who: FloeFighter, kind: String) -> void:
 	actors[who.index].kick()
 	_sound_at("throw" if kind == "hand" else "floe_" + kind, who.at, -9.0 if who == me else -12.0, randf_range(0.94, 1.07))
-	if kind == "trumpet" and _near(who.at) < 30.0:
-		Puff.burst(self, game.muzzle(who), 14, 22.0, 9.0, Color("#f7fbff"), 0.16, 0.4, who.aim, 0.0)
+	if _near(who.at) > 45.0:
+		return
+	var tint := FloeSparks.color(kind, who.team == me.team)
+	_sparks.flash(game.muzzle(who) + FloeSparks.beside(who) + who.aim * 0.35, tint, 0.24 if kind == "crank" else 0.75 if kind in ["fish", "melon", "trumpet"] else 0.42, 0.16)
+	if kind == "trumpet":
+		Puff.burst(self, game.muzzle(who), 14, 22.0, 9.0, tint.lerp(Color.WHITE, 0.35), 0.16, 0.4, who.aim, 0.0)
 
 
-func _on_burst(at: Vector3, blast: float) -> void:
+func _on_burst(at: Vector3, blast: float, shot: Dictionary) -> void:
 	var far := _near(at)
 	if far > 45.0:
 		return
+	var tint := FloeSparks.color(shot.kind, (shot.by as FloeFighter).team == me.team)
+	_sparks.flash(at, tint, blast * 0.8 if blast > 0.0 else 0.6, 0.5 if blast > 0.0 else 0.28)
 	if blast > 0.0:
-		Puff.burst(self, at, 46, 90.0, 7.5, Color("#f4faff"), 0.17, 1.0)
+		Puff.burst(self, at, 30, 90.0, 7.5, Color("#f4faff"), 0.17, 1.0)
+		Puff.burst(self, at, 24, 90.0, 6.5, tint, 0.15, 0.9)
 		_sound_at("snow_boom", at, -3.0)
 		_shake = maxf(_shake, clampf(1.3 - far / 14.0, 0.0, 1.0))
 	elif far < 30.0:
-		Puff.burst(self, at, 7, 80.0, 2.6, Color("#f4faff"), 0.07, 0.45)
+		Puff.burst(self, at, 9, 80.0, 3.4, tint.lerp(Color.WHITE, 0.3), 0.09, 0.45)
 
 
 func _on_hurt(who: FloeFighter, by: FloeFighter, _much: float) -> void:

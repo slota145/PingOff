@@ -94,7 +94,7 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
 - Atak i supermoc jednego pingwina: `scripts/world/battle/kits/<gatunek>.gd` (wzór `kaniek.gd`, opis `battle_kit.gd`; połowa z zasadami bez węzłów i grafiki),
   modele `tools/blender/battle_{kaniek,kitchen,magic,sport,treasure}.py`, klatki: `tools/attack_sheet.gd`, medale na przyciskach: `attack_*.png` i `power_*.png`
   (`tools/ui/make_ui.py medals`). Nowy pingwin musi mieć oba medale.
-- Ostatni na krze: `scenes/floe.tscn`, `scripts/world/floe.gd` (obraz), `scripts/world/floe/` (zasady bez grafiki: `floe_round.gd`, komputer `floe_bot.gd`, wyrzutnie `floe_guns.gd`),
+- Ostatni na krze: `scenes/floe.tscn`, `scripts/world/floe.gd` (obraz), `scripts/world/floe/` (zasady bez grafiki: `floe_round.gd`, komputer `floe_bot.gd`, wyrzutnie `floe_guns.gd`; smugi, błyski i kolory strzałów: `floe_sparks.gd`),
   kształt wyspy `floe_shape.gd` (po zmianie `godot --headless --path . -s res://tools/floe/bake.gd`), co gdzie stoi i jakie jest duże `floe_layout.gd`, `scripts/ui/floe_*.gd`, liczby `Catalog.FLOE_*`,
   ikonki `tools/ui/make_ui.py floe`. Modele `tools/blender/floe_*.py` (wspólne: `floe_kit.py`), podgląd `tools/floe/sheet.gd`, wyrównanie sił `tools/floe/balance.gd`, zrzuty meczu `tools/floe/shots.gd`.
 - Płynność: `scripts/core/smooth.gd` (`Game.smooth`) sam zmniejsza ostrość 3D, gdy telefon nie nadąża. Licznik klatek: hasło „klatki” w tym samym polu co tajne hasło autora.

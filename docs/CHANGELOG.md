@@ -1,5 +1,11 @@
 # Co nowego
 
+## 0.18.1
+
+- **Kolorowe strzały na krze:** śnieżki mają kolory i świecące smugi. Twoje są kolorowe, a rywali czerwone.
+- Gdy trafisz, błyska gwiazda. Suszarka wieje tak, że to widać!
+- Pingwin stoi trochę z boku, więc lepiej widać, w kogo celujesz.
+
 ## 0.18.0 – Ostatni na krze!
 
 - **Wielka nowa gra!** Wyskocz z latającego wieloryba i wyląduj na śnieżnej wyspie.
