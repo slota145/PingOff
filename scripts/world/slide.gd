@@ -18,19 +18,14 @@ const DRY := 28.0
 const NOTE := 3.0
 ## Metres to the side for a finger dragged across the whole screen: a third of it is enough from edge to edge.
 const DRAG := 13.0
-## Light of the day, level after level: sky, horizon, sunlight, its strength, light of the shade.
-const MOODS: Array[Array] = [
-	[Color(0.20, 0.55, 0.92), Color(0.74, 0.90, 1.00), Color(1.00, 0.95, 0.86), 0.78, Color(0.62, 0.78, 1.00)],
-	[Color(0.36, 0.58, 0.90), Color(1.00, 0.84, 0.64), Color(1.00, 0.84, 0.62), 0.80, Color(0.78, 0.76, 0.94)],
-	[Color(0.36, 0.32, 0.72), Color(1.00, 0.62, 0.68), Color(1.00, 0.70, 0.66), 0.66, Color(0.76, 0.66, 0.96)],
-	[Color(0.05, 0.08, 0.28), Color(0.24, 0.36, 0.66), Color(0.70, 0.80, 1.00), 0.46, Color(0.44, 0.54, 0.96)],
-]
 const LOST := 3
 const FRIENDS := 5
 const HEART := 0.45  # the height the penguin turns somersaults round
 
 ## Who slid last time: comes first again.
 static var favourite := "kaniek"
+## The climate the next ride begins with: every ride another one, so that also a short ride shows something new.
+static var first_climate := 0
 
 @onready var camera: Camera3D = %Camera
 @onready var _sun: DirectionalLight3D = %Sun
@@ -41,6 +36,7 @@ static var favourite := "kaniek"
 ## choose (who slides?), run, arrive (no more hearts, stopping), card.
 var state := "choose"
 var track: SlideTrack
+var climate: SlideClimate
 var runner: Penguin
 var coins := 0
 var hearts := HEARTS
@@ -75,7 +71,6 @@ var _safe := 0.0
 var _stop_from := 0.0
 var _stop_way := 0.0
 var _record := 0
-var _mood := 0.0
 var _combo := 0
 var _combo_left := 0.0
 var _cheered := 0.0
@@ -93,12 +88,16 @@ var _shadow: MeshInstance3D
 func _ready() -> void:
 	Game.quality_changed.connect(_on_quality_changed)
 	_on_quality_changed()
-	_paint()  # the last ride may have ended at night
 	track = SlideTrack.new()
 	add_child(track)
 	for what: String in Save.powers:
 		track.powers.append(what)
+	for i in SlideTheme.ORDER.size():
+		track.themes.append(SlideTheme.make(SlideTheme.ORDER[(first_climate + i) % SlideTheme.ORDER.size()]))
 	track.build(randi())
+	climate = SlideClimate.new()
+	add_child(climate)
+	climate.set_up(_world, _sun, _sea, track.theme_at(0.0))
 	_rig = Node3D.new()
 	add_child(_rig)
 	_spray = CPUParticles3D.new()
@@ -211,6 +210,7 @@ func start() -> void:
 	if state != "choose":
 		return
 	state = "run"
+	first_climate = (first_climate + 1) % SlideTheme.ORDER.size()
 	speed = 3.0
 	_hud.set_running(hearts)
 	_record = Save.records.get("slide", 0)
@@ -233,7 +233,6 @@ func _process(delta: float) -> void:
 	_move_runner(delta)
 	_watch_friends(delta)
 	_animate()
-	_light(delta)
 	var view := _camera_goal()
 	var quick := 1.0 - exp(-(9.0 if state == "run" and s > 14.0 else 2.6) * delta)
 	camera.position = camera.position.lerp(view[0], quick)
@@ -300,6 +299,7 @@ func metres() -> int:
 ## Through an ice gate: coins for bravery, another light and a harder way.
 func _next_level() -> void:
 	level += 1
+	climate.go(track.theme_at(s), level / track.themes.size())
 	coins += 5
 	_hud.set_coins(coins)
 	_hud.shout(tr("SLIDE_LEVEL") % (level + 1), Color("#8dff9a"))
@@ -311,31 +311,6 @@ func _next_level() -> void:
 func _confetti(at: float) -> void:
 	for color: Color in [Color("#ff5f6d"), Color("#ffd23c"), Color("#5fd0ff"), Color("#8be36b")]:
 		Puff.burst(self, track.place(at, randf_range(-2.0, 2.0), 1.5), 22, 60.0, 8.0, color, 0.08, 1.6)
-
-
-## The light of the day changes slowly from level to level.
-func _light(delta: float) -> void:
-	if is_equal_approx(_mood, level):
-		return
-	_mood = move_toward(_mood, level, delta * 0.35)
-	if deep == null:
-		_paint()
-
-
-func _paint() -> void:
-	var from: Array = MOODS[int(_mood) % MOODS.size()]
-	var to: Array = MOODS[(int(_mood) + 1) % MOODS.size()]
-	var t := _mood - floorf(_mood)
-	var sky := (_world.sky.sky_material as ProceduralSkyMaterial)
-	var horizon := (from[1] as Color).lerp(to[1], t)
-	sky.sky_top_color = (from[0] as Color).lerp(to[0], t)
-	sky.sky_horizon_color = horizon
-	sky.ground_bottom_color = horizon
-	sky.ground_horizon_color = horizon
-	_world.fog_light_color = horizon
-	_world.ambient_light_color = (from[4] as Color).lerp(to[4], t)
-	_sun.light_color = (from[2] as Color).lerp(to[2], t)
-	_sun.light_energy = lerpf(from[3], to[3], t)
 
 
 static func _limit() -> float:
@@ -502,6 +477,7 @@ func _go_under() -> void:
 	var fast := SlideTrack.speed_at(s) + (ROCKET * 0.5 if powers.turbo > 0.0 else 0.0)
 	deep.build(track, s, s + fast * powers.hole)
 	_show_top(false)
+	climate.paused = true
 	var sky := (_world.sky.sky_material as ProceduralSkyMaterial)
 	for what: String in ["sky_top_color", "sky_horizon_color", "ground_bottom_color", "ground_horizon_color"]:
 		sky.set(what, SlideDeep.DEEP)
@@ -549,9 +525,8 @@ func _top_again() -> void:
 	_murmur.stop()
 	Game.music.under_water(false)
 	_show_top(true)
-	_world.fog_depth_begin = 45.0
-	_world.fog_depth_end = 170.0
-	_paint()
+	climate.paused = false
+	climate.paint()
 
 
 func _show_top(on: bool) -> void:
@@ -598,7 +573,7 @@ func _heal(item: Dictionary) -> void:
 
 func _crash(item: Dictionary) -> void:
 	var node: Node3D = item.node
-	Puff.burst(self, node.position + Vector3(0, 0.6, 0), 60, 75.0, 6.0, Color("#f4faff"), 0.15, 1.1)
+	Puff.burst(self, node.position + Vector3(0, 0.6, 0), 60, 75.0, 6.0, track.theme_at(s).crumbs, 0.15, 1.1)
 	Puff.burst(self, node.position + Vector3(0, 1.0, 0), 14, 60.0, 5.0, Color("#d5e8f8"), 0.26, 1.0)
 	node.hide()
 	Sounds.play(self, "snow_boom", -2.0)

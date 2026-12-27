@@ -2,7 +2,7 @@ class_name SlideTrack
 extends Node3D
 ## The belly slide: an endless winding bed of ice between snowy banks, different every time. It grows in front of the penguin and
 ## disappears behind it (follow). A place on it is s (metres down the track), u (metres to the right of the middle) and h (height
-## above the ice). The track runs towards -Z.
+## above the ice). The track runs towards -Z. What it looks like: SlideTheme, another one behind every gate.
 
 const HALF := 2.6
 ## The hill at the start.
@@ -37,10 +37,13 @@ var powers: Array[String] = []
 var items: Array[Dictionary] = []
 ## Where the audience stands: {s, u}, ordered by s.
 var seats: Array[Dictionary] = []
-var _random := RandomNumberGenerator.new()
+## Half of the width of the ice: set it before build().
+var half := HALF
+## The climates, one after another; the first one again after the last. Set them before build().
+var themes: Array[SlideTheme] = []
+var random := RandomNumberGenerator.new()
 var _phase := Vector3.ZERO
 var _ramps: Array[Dictionary] = []
-var _models: Dictionary[String, Mesh] = {}
 var _look: ShaderMaterial
 var _spot: PlaneMesh
 var _bag: Array = []
@@ -79,20 +82,17 @@ static func speed_at(s: float) -> float:
 
 
 func build(track_seed: int) -> void:
-	_random.seed = track_seed
-	_phase = Vector3(_random.randf(), _random.randf(), _random.randf()) * TAU
+	random.seed = track_seed
+	_phase = Vector3(random.randf(), random.randf(), random.randf()) * TAU
 	_look = ShaderMaterial.new()
 	_look.shader = load("res://assets/shaders/slide.gdshader")
 	_spot = _shadow_mesh(0.34)
-	var props: Node3D = (load("res://assets/models/slide.glb") as PackedScene).instantiate()
-	for mesh: MeshInstance3D in props.find_children("*", "MeshInstance3D"):
-		_models[mesh.name] = mesh.mesh
-	props.free()
-	((_models["Boost"] as Mesh).surface_get_material(2) as StandardMaterial3D).shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	for i in (_models["Coin"] as Mesh).get_surface_count():  # gold shines in the shade too
-		var gold := _models["Coin"].surface_get_material(i) as StandardMaterial3D
-		gold.emission_enabled = true
-		gold.emission = gold.albedo_color * 0.42
+	if themes.is_empty():
+		for id in SlideTheme.ORDER:
+			themes.append(SlideTheme.make(id))
+	for theme in themes:
+		theme.prepare()
+	theme_at(0.0).enter(self, _planted, true)
 	# coins from the first moment, so that it is clear what to do
 	for i in 5:
 		_add("coin", 20.0 + i * 3.0, 0.0)
@@ -112,8 +112,14 @@ func follow(s: float) -> void:
 		_section_plan(_planned)
 		_planned += SECTION
 	while _planted < s + AHEAD:
-		_scenery(_planted, _planted + SCENE)
-		_planted += SCENE
+		var to := minf(_planted + SCENE, border(_planted))
+		theme_at(_planted).scenery(self, _planted, to)
+		_planted = to
+		if theme_at(to) != theme_at(to - 0.1):
+			theme_at(to - 0.1).leave(self, to)
+			theme_at(to).enter(self, to, false)
+		elif border(to - 0.1) == to:  # a gate without a new climate
+			arch(theme_at(to), to)
 	while _laid < s + AHEAD:
 		var box: Array = []
 		_coming.append({"task": WorkerThreadPool.add_task(_land.bind(_laid, box)), "from": _laid, "box": box})
@@ -149,7 +155,31 @@ func clear(from: float, to: float) -> void:
 
 
 func model(thing: String) -> Mesh:
-	return _models[thing]
+	return SlideTheme.common()[thing]
+
+
+# --- the climates ---
+
+func theme_at(s: float) -> SlideTheme:
+	return themes[level(s) % themes.size()]
+
+
+## Where the climate of this place ends.
+func border(s: float) -> float:
+	return gate(level(s) + 1)
+
+
+## A colour of the land: near a gate the climates run into each other.
+func _tint(s: float, what: StringName) -> Color:
+	var here: Color = theme_at(s).get(what)
+	var end := border(s)
+	var other := theme_at(end + 0.1)
+	if s > end - 4.0:
+		return here.lerp(other.get(what), (s - end + 4.0) / 8.0)
+	var begin := end - LEVEL
+	if s < begin + 4.0 and level(s) > 0:
+		return (theme_at(begin - 0.1).get(what) as Color).lerp(here, (s - begin + 4.0) / 8.0)
+	return here
 
 
 # --- the shape ---
@@ -157,6 +187,16 @@ func model(thing: String) -> Mesh:
 func _bend(s: float) -> float:
 	var calm := smoothstep(8.0, 45.0, s)
 	return (6.5 * sin(s / 24.0 + _phase.x) + 2.0 * sin(s / 10.5 + _phase.y)) * calm
+
+
+## The ice is a bit higher at its edges.
+func _bowl(u: float) -> float:
+	return 0.304 * minf(u * u / (half * half), 1.0)
+
+
+## Half of the width of the ice at a place.
+func half_at(_s: float) -> float:
+	return half
 
 
 func heading(s: float) -> float:
@@ -171,7 +211,7 @@ func _rise(s: float) -> float:
 ## The place in the world; h is counted from the ice (or from the ramp when with_ramps).
 func place(s: float, u: float, h := 0.0) -> Vector3:
 	var a := heading(s)
-	return Vector3(_bend(s) + u * cos(a), _rise(s) + 0.045 * minf(u * u, HALF * HALF) + h, -s + u * sin(a))
+	return Vector3(_bend(s) + u * cos(a), _rise(s) + _bowl(u) + h, -s + u * sin(a))
 
 
 ## Height of the snow ramps above the ice.
@@ -195,7 +235,7 @@ func _add(kind: String, s: float, u: float, h := 0.0, worth := 1, skate := 0.0) 
 	var item := {"kind": kind, "s": s, "u": u, "h": h, "worth": worth}
 	if skate > 0.0:
 		item["skate"] = skate
-		item["phase"] = _random.randf() * TAU
+		item["phase"] = random.randf() * TAU
 	# always in order
 	var at := items.size()
 	while at > 0 and float(items[at - 1].s) > s:
@@ -212,21 +252,21 @@ func _section_plan(s: float) -> void:
 	if next >= s and next > START:
 		for k in 4:
 			_add("coin", next - 3.0 + k * 2.4, 0.0)
-		_add("heart", next + 9.0, 1.3 if _random.randf() < 0.5 else -1.3)
+		_add("heart", next + 9.0, 1.3 if random.randf() < 0.5 else -1.3)
 		return
 	_wait -= 1
 	if _wait < 0 and not powers.is_empty():
-		_wait = _random.randi_range(3, 4)
+		_wait = random.randi_range(3, 4)
 		if _power(s):
 			return
 	if _bag.is_empty():
 		_bag = (KINDS[mini(hard, KINDS.size() - 1)] as Array).duplicate()
 		for k in range(_bag.size() - 1, 0, -1):
-			var other := _random.randi_range(0, k)
+			var other := random.randi_range(0, k)
 			var kept: String = _bag[k]
 			_bag[k] = _bag[other]
 			_bag[other] = kept
-	var side := -1.0 if _random.randf() < 0.5 else 1.0
+	var side := -1.0 if random.randf() < 0.5 else 1.0
 	match _bag.pop_back():
 		"coins":
 			for k in 6:
@@ -235,7 +275,7 @@ func _section_plan(s: float) -> void:
 			for k in 8:
 				_add("coin", s + 2.0 + k * 2.4, side * 1.7 * sin(k * 0.8))
 		"ramp":
-			_ramp(s, side * 1.1, _random.randf() < 0.4)
+			_ramp(s, side * 1.1, random.randf() < 0.4)
 		"boost":
 			_add("boost", s + 4.0, side * 1.2)
 			for k in 5:
@@ -293,11 +333,11 @@ func _power(s: float) -> bool:
 		able = _next_powers.filter(func(power: String) -> bool: return power != "hole")
 	if able.is_empty():
 		return false
-	var what: String = able[_random.randi_range(0, able.size() - 1)]
+	var what: String = able[random.randi_range(0, able.size() - 1)]
 	_next_powers.erase(what)
 	if what == "hole":
 		_dry_to = s + HOLES
-	var side := -1.0 if _random.randf() < 0.5 else 1.0
+	var side := -1.0 if random.randf() < 0.5 else 1.0
 	for k in 4:
 		_add("coin", s + 2.0 + k * 2.4, side * (0.2 + k * 0.25))
 	_add(what, s + 12.5, side * 1.1)
@@ -329,7 +369,7 @@ func skate(item: Dictionary, time: float) -> void:
 func _put(item: Dictionary) -> void:
 	var floats: bool = item.kind in ["coin", "heart", "magnet", "turbo"]
 	var node := MeshInstance3D.new()
-	node.mesh = _models[(item.kind as String).capitalize()]
+	node.mesh = theme_at(item.s).mesh((item.kind as String).capitalize())
 	node.position = place(item.s, item.u, float(item.h) + (0.55 if floats else 0.0))
 	node.rotation = Vector3(atan(slope(item.s)) if item.kind in ["ramp", "boost", "hole"] else 0.0, -heading(item.s), 0)
 	if item.kind in ["boost", "hole"]:
@@ -394,36 +434,45 @@ static func _shadow_mesh(radius: float) -> PlaneMesh:
 # --- the land ---
 
 ## Width of the land on one side: the coast winds too.
-func _shore(s: float, side: float) -> float:
-	return 13.5 + 2.2 * sin(s / 13.0 + side * 2.0 + _phase.y) + 1.2 * sin(s / 5.3 + side)
+func shore(s: float, side: float) -> float:
+	return 13.5 + half_at(s) - HALF + 2.2 * sin(s / 13.0 + side * 2.0 + _phase.y) + 1.2 * sin(s / 5.3 + side)
 
 
 ## The cross-section: [u, height above the middle of the ice, colour, is it ice].
 func _section(s: float) -> Array[Array]:
-	var snow := Color("#f6faff")
-	var bed := Color("#b9e4f5")
-	var wall := Color("#7cc3e4")
+	var snow := _tint(s, &"snow")
+	var ground := _tint(s, &"ground")
+	var bed := _tint(s, &"bed")
+	var wall := _tint(s, &"wall")
+	var wide := half_at(s)
 	var row: Array[Array] = []
-	var half: Array[Array] = []
+	var slope_: Array[Array] = []
 	for side: float in [-1.0, 1.0]:
 		var edge := 0.10 * sin(s * 0.9 + side) + 0.06 * sin(s * 2.1 + side * 3.0)
 		var bank := 0.92 + 0.10 * sin(s * 0.5 + side * 2.0)
-		var shore := _shore(s, side)
+		var coast := shore(s, side)
 		var hill := 0.45 * sin(s * 0.11 + side * 1.7 + _phase.z)
-		half = [
-			[HALF, 0.30, bed, 1.0], [HALF, 0.30, wall, 0.6], [HALF + 0.12, bank - 0.22, wall, 0.6],
-			[HALF + 0.04 + edge, bank - 0.14, snow, 0.0], [HALF + 0.28 + edge, bank, snow, 0.0], [HALF + 0.9, bank + 0.06, snow, 0.0],
-			[5.0, bank + 0.05, snow, 0.0], [8.0, bank + 0.25 + hill, snow, 0.0], [shore - 2.0, 0.75 + hill * 0.6, snow, 0.0],
-			[shore, 0.25, snow, 0.0], [shore + 0.25, 0.0, wall, 0.3], [shore + 0.6, -3.0, wall, 0.3]]
+		slope_ = [
+			[wide, 0.30, bed, 1.0], [wide, 0.30, wall, 0.6], [wide + 0.12, bank - 0.22, wall, 0.6],
+			[wide + 0.04 + edge, bank - 0.14, snow, 0.0], [wide + 0.28 + edge, bank, snow, 0.0], [wide + 0.9, bank + 0.06, snow, 0.0],
+			[wide + 2.4, bank + 0.05, ground, 0.0], [wide + 5.4, bank + 0.25 + hill, ground, 0.0], [coast - 2.0, 0.75 + hill * 0.6, ground, 0.0],
+			[coast, 0.25, ground, 0.0], [coast + 0.25, 0.0, wall, 0.3], [coast + 0.6, -3.0, wall, 0.3]]
 		if side < 0:
-			half.reverse()
-			for column in half:
+			slope_.reverse()
+			for column in slope_:
 				row.append([-float(column[0]), column[1], column[2], column[3]])
 			for i in range(-3, 4):
-				row.append([i * 0.75, 0.045 * pow(i * 0.75, 2.0), bed, 1.0])
+				var u := i * 0.29 * wide
+				row.append([u, 0.304 * pow(u / wide, 2.0), bed, 1.0])
 		else:
-			row.append_array(half)
+			row.append_array(slope_)
 	return row
+
+
+## The land far from the track goes down to the sea.
+func _sinks(s: float, u: float) -> float:
+	var far := half_at(s) - HALF
+	return _rise(s) * smoothstep(9.0 + far, 15.0 + far, absf(u)) * 0.8
 
 
 ## Counts one piece of land (on another thread) and puts its arrays into the box.
@@ -445,8 +494,7 @@ func _land(from: float, box: Array) -> void:
 			var color: Color = column[2]
 			tool.set_color(Color(color.r, color.g, color.b, float(column[3])))
 			tool.set_uv(Vector2(u, s))
-			# the land far from the track sinks to the level of the sea
-			var high: float = float(column[1]) - (_rise(s) * smoothstep(9.0, 15.0, absf(u)) * 0.8)
+			var high: float = float(column[1]) - _sinks(s, u)
 			tool.add_vertex(middle + Vector3(u * cos(a), high, u * sin(a)))
 	for j in rows + 2:
 		for i in width - 1:
@@ -466,10 +514,11 @@ func _lay(from: float, arrays: Array) -> void:
 	mesh.surface_set_material(0, _look)
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
-	_keep(node, from + PIECE)
+	keep(node, from + PIECE)
 
 
-func _keep(node: Node3D, to: float) -> void:
+## Something built beside the track: thrown away when the penguin is past "to".
+func keep(node: Node3D, to: float) -> void:
 	add_child(node)
 	var at := _built.size()
 	while at > 0 and float(_built[at - 1].to) > to:
@@ -479,78 +528,77 @@ func _keep(node: Node3D, to: float) -> void:
 
 # --- trees, fences, icebergs, audience ---
 
-func _scenery(from: float, to: float) -> void:
-	var many: Dictionary[String, Array] = {"Pine": [], "Post": [], "Rope": [], "Iceberg": [], "Arch": []}
-	# the audience with a fence in front of it, now on the left, now on the right
+## The audience with a fence in front of it, now on the left, now on the right, up to a place.
+func fences(theme: SlideTheme, to: float) -> void:
+	var posts: Array[Transform3D] = []
+	var ropes: Array[Transform3D] = []
 	while _fence_at < to:
-		_fence(many, _fence_at, _fence_side)
-		for i in _random.randi_range(2, 3):
-			seats.append({"s": _fence_at + 2.0 + i * 1.9 + _random.randf_range(0, 0.5), "u": _fence_side * _random.randf_range(4.5, 5.6)})
+		_fence(posts, ropes, _fence_at, _fence_side)
+		for i in random.randi_range(2, 3):
+			seats.append({"s": _fence_at + 2.0 + i * 1.9 + random.randf_range(0, 0.5), "u": _fence_side * (half_at(_fence_at) + random.randf_range(1.9, 3.0))})
 		_fence_side = -_fence_side
-		_fence_at += _random.randf_range(17.0, 23.0)
-	var s := maxf(from, -8.0)
-	while s < to:
-		for way: float in [-1.0, 1.0]:
-			var u := way * _random.randf_range(7.0, _shore(s, way) - 2.0)
-			var size := _random.randf_range(0.75, 1.45)
-			var at := place(s, u)
-			at.y = _snow_level(s, u) - 0.15
-			many["Pine"].append(Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * size), at))
-		s += _random.randf_range(4.5, 9.0)
-	s = from
-	while s < to:
-		for way: float in [-1.0, 1.0]:
-			var at := Vector3(way * _random.randf_range(27.0, 65.0), -1.1, -s)
-			many["Iceberg"].append(Transform3D(Basis(Vector3.UP, _random.randf() * TAU).scaled(Vector3.ONE * _random.randf_range(0.5, 2.2)), at))
-		s += _random.randf_range(16.0, 30.0)
-	var arch := gate(level(to - 0.01))
-	if arch >= from and arch > START:
-		many["Arch"].append(Transform3D(Basis(Vector3.UP, -heading(arch)) * Basis.from_scale(Vector3(1.22, 1.30, 1.22)), place(arch, 0.0, -0.1)))
-	for thing in many:
-		_plant(thing, many[thing], to + (30.0 if thing == "Iceberg" else 8.0))
+		_fence_at += random.randf_range(17.0, 23.0)
+	plant(theme.mesh("Post"), posts, to + 8.0)
+	plant(theme.mesh("Rope"), ropes, to + 8.0)
+
+
+## A place on the snow beside the track, turned somehow.
+func beside(s: float, u: float, size := 1.0, turn := INF) -> Transform3D:
+	var at := place(s, u)
+	at.y = snow_level(s, u) - 0.15 * size
+	return Transform3D(Basis(Vector3.UP, random.randf() * TAU if turn == INF else turn - heading(s)).scaled(Vector3.ONE * size), at)
+
+
+## A gate across the track.
+func arch(theme: SlideTheme, s: float) -> void:
+	var wide := 1.22 * half_at(s) / HALF
+	var all: Array[Transform3D] = [Transform3D(Basis(Vector3.UP, -heading(s)) * Basis.from_scale(Vector3(wide, 1.30, 1.22)), place(s, 0.0, -0.1))]
+	plant(theme.mesh("Arch"), all, s + 8.0)
 
 
 ## Height of the snow beside the track.
-func _snow_level(s: float, u: float) -> float:
+func snow_level(s: float, u: float) -> float:
 	var row := _section(s)
 	for i in row.size() - 1:
 		if u >= float(row[i][0]) and u <= float(row[i + 1][0]):
 			var high := lerpf(row[i][1], row[i + 1][1], inverse_lerp(row[i][0], row[i + 1][0], u))
-			return _rise(s) + high - _rise(s) * smoothstep(9.0, 15.0, absf(u)) * 0.8
+			return _rise(s) + high - _sinks(s, u)
 	return 0.0
 
 
-func _fence(many: Dictionary[String, Array], from: float, side: float) -> void:
+func _fence(posts: Array[Transform3D], ropes: Array[Transform3D], from: float, side: float) -> void:
 	var before := Vector3.INF
 	for i in 5:
 		var s := from + i * 2.4
-		var at := place(s, side * 3.75)
-		at.y = _snow_level(s, side * 3.75)
-		many["Post"].append(Transform3D(Basis(Vector3.UP, i * 1.3), at))
+		var u := side * (half_at(s) + 1.15)
+		var at := place(s, u)
+		at.y = snow_level(s, u)
+		posts.append(Transform3D(Basis(Vector3.UP, i * 1.3), at))
 		if before != Vector3.INF:
 			var way := at - before
 			var turn := Basis.looking_at(way)
-			many["Rope"].append(Transform3D(Basis(turn.x, turn.y, turn.z * way.length()), before))
+			ropes.append(Transform3D(Basis(turn.x, turn.y, turn.z * way.length()), before))
 		before = at
 
 
 ## Audience place in the world.
 func seat(which: Dictionary) -> Vector3:
 	var at := place(which.s, which.u)
-	at.y = _snow_level(which.s, which.u) if absf(which.u) > HALF + 0.3 else at.y
+	at.y = snow_level(which.s, which.u) if absf(which.u) > half_at(which.s) + 0.3 else at.y
 	return at
 
 
 ## Many copies of one thing, drawn at once.
-func _plant(thing: String, all: Array, to: float) -> void:
+func plant(what: Mesh, all: Array[Transform3D], to: float) -> MultiMeshInstance3D:
 	if all.is_empty():
-		return
+		return null
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
-	many.mesh = _models[thing]
+	many.mesh = what
 	many.instance_count = all.size()
 	for i in all.size():
 		many.set_instance_transform(i, all[i])
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = many
-	_keep(node, to)
+	keep(node, to)
+	return node

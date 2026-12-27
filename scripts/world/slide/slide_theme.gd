@@ -1,0 +1,156 @@
+class_name SlideTheme
+extends RefCounted
+## One climate of the belly slide and of the race: colours, light, models along the track and what stands there. Every climate is a file
+## scripts/world/slide/<id>.gd that changes only what is different; its models (one mesh per object, like slide.glb) are in
+## assets/models/slide/<id>.glb, built by tools/blender/slide_<id>.py. A mesh with the name of a usual one (Snowman, Ramp, Boost, Arch,
+## Post, Rope, Pine, Iceberg, Island...) takes its place in this climate, with the same size and the same meaning.
+## The colours are read by other threads: set them in _init() and never later.
+
+## The order on the endless slide; after the last one the first comes again.
+const ORDER: Array[String] = ["mountain", "aurora", "cave", "pirate", "candy"]
+const MODELS := "res://assets/models/slide/%s.glb"
+
+var id := ""
+
+# --- the land (vertex colours) ---
+var snow := Color("#f6faff")
+var bed := Color("#b9e4f5")
+var wall := Color("#7cc3e4")
+## The land from the bank to the shore.
+var ground := Color("#f6faff")
+
+# --- the light: one list for each round of the endless slide: sky, horizon, sunlight, its strength, light of the shade ---
+var moods: Array[Array] = [[Color(0.20, 0.55, 0.92), Color(0.74, 0.90, 1.00), Color(1.00, 0.95, 0.86), 0.78, Color(0.62, 0.78, 1.00)]]
+## The fog hides where the track is not ready yet: never let it end further than 170 m away.
+var fog_begin := 45.0
+var fog_end := 170.0
+## The sea: deep water, shallow water, foam.
+var sea: Array[Color] = [Color(0.18, 0.63, 0.75), Color(0.36, 0.82, 0.86), Color(0.86, 0.98, 1.0)]
+## How fast the light changes when the penguin comes here: 1 = in one second.
+var quick := 0.35
+## What flies about when an obstacle breaks.
+var crumbs := Color("#f4faff")
+
+var _models: Dictionary[String, Mesh] = {}
+var _loaded := false
+
+static var _common: Dictionary[String, Mesh] = {}
+
+
+static func make(which: String) -> SlideTheme:
+	var file := "res://scripts/world/slide/%s.gd" % which
+	var theme: SlideTheme = (load(file) as GDScript).new() if ResourceLoader.exists(file) else SlideTheme.new()
+	theme.id = which
+	return theme
+
+
+## The models of all the climates, for every track.
+static func common() -> Dictionary[String, Mesh]:
+	if _common.is_empty():
+		_common = _meshes("res://assets/models/slide.glb")
+		((_common["Boost"] as Mesh).surface_get_material(2) as StandardMaterial3D).shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		for i in (_common["Coin"] as Mesh).get_surface_count():  # gold shines in the shade too
+			var gold := _common["Coin"].surface_get_material(i) as StandardMaterial3D
+			gold.emission_enabled = true
+			gold.emission = gold.albedo_color * 0.42
+	return _common
+
+
+static func _meshes(file: String) -> Dictionary[String, Mesh]:
+	var all: Dictionary[String, Mesh] = {}
+	var props: Node3D = (load(file) as PackedScene).instantiate()
+	for mesh: MeshInstance3D in props.find_children("*", "MeshInstance3D"):
+		all[mesh.name] = mesh.mesh
+	props.free()
+	return all
+
+
+## Begins loading in the background; a track calls it long before anything is needed.
+func prepare() -> void:
+	if ResourceLoader.exists(MODELS % id):
+		ResourceLoader.load_threaded_request(MODELS % id)
+
+
+func models() -> Dictionary[String, Mesh]:
+	if not _loaded:
+		_loaded = true
+		if ResourceLoader.exists(MODELS % id):
+			_models = _meshes(MODELS % id)
+			dress_up()
+	return _models
+
+
+## The model of this climate, or the usual one.
+func mesh(thing: String) -> Mesh:
+	return models()[thing] if models().has(thing) else common()[thing]
+
+
+func has(thing: String) -> bool:
+	return models().has(thing) or common().has(thing)
+
+
+func mood(loop: int) -> Array:
+	return moods[loop % moods.size()]
+
+
+# --- to change in a climate ---
+
+## The models have just been loaded: materials that should glow and so on.
+func dress_up() -> void:
+	pass
+
+
+## A piece of the way in this climate is planned (never longer than SlideTrack.SCENE): add transforms to track.plant() or nodes to track.keep().
+## Take chances only from track.random. The usual one: fence with audience, pines, icebergs.
+func scenery(track: SlideTrack, from: float, to: float) -> void:
+	audience(track, from, to)
+	pines(track, from, to)
+	icebergs(track, from, to)
+
+
+## The way comes into this climate at s (a gate): what stands across it. "first" = here the whole track begins, behind the penguin.
+func enter(track: SlideTrack, s: float, first: bool) -> void:
+	if not first:
+		track.arch(self, s)
+
+
+## The way leaves this climate at s, the gate of the next one stands there already.
+func leave(_track: SlideTrack, _s: float) -> void:
+	pass
+
+
+## Something round the camera while the penguin is here (an aurora, snowflakes): made once, null = nothing.
+func around() -> Node3D:
+	return null
+
+
+## Every frame while around() is there: part goes from 0 (not here) to 1 (here).
+func breathe(_node: Node3D, _part: float, _time: float) -> void:
+	pass
+
+
+# --- help ---
+
+func audience(track: SlideTrack, _from: float, to: float) -> void:
+	track.fences(self, to)
+
+
+func pines(track: SlideTrack, from: float, to: float, thing := "Pine", gap := Vector2(4.5, 9.0), size := Vector2(0.75, 1.45)) -> void:
+	var all: Array[Transform3D] = []
+	var s := maxf(from, -8.0)
+	while s < to:
+		for way: float in [-1.0, 1.0]:
+			all.append(track.beside(s, way * track.random.randf_range(track.half_at(s) + 4.4, track.shore(s, way) - 2.0), track.random.randf_range(size.x, size.y)))
+		s += track.random.randf_range(gap.x, gap.y)
+	track.plant(mesh(thing), all, to + 8.0)
+
+
+func icebergs(track: SlideTrack, from: float, to: float, thing := "Iceberg", gap := Vector2(16.0, 30.0)) -> void:
+	var all: Array[Transform3D] = []
+	var s := from
+	while s < to:
+		for way: float in [-1.0, 1.0]:
+			var at := Vector3(way * track.random.randf_range(27.0, 65.0), -1.1, -s)
+			all.append(Transform3D(Basis(Vector3.UP, track.random.randf() * TAU).scaled(Vector3.ONE * track.random.randf_range(0.5, 2.2)), at))
+		s += track.random.randf_range(gap.x, gap.y)
+	track.plant(mesh(thing), all, to + 30.0)
