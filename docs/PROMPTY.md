@@ -557,3 +557,57 @@ Strzał, podanie, wślizg, superstrzał / przyspieszenie, śliska rybka, wielka 
 ```text
 Game icon sheet for a cute penguin football (soccer) game for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 round icons, all the same size, clearly separated, nothing overlapping. Exactly the same style, medallions and colors as the attached picture: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. Every icon is a round icy light blue medallion with a white rim and one object in the middle. Row 1: an orange penguin foot kicking a football; a football with a curved arrow between two small penguin heads; a penguin sliding on its belly with speed lines; a blazing golden football with a star. Row 2: a red winged boot; a slippery fish lying on a shiny puddle; a giant football next to a tiny one; a snowflake inside an ice cube. Objects stay fully inside their medallion. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
 ```
+
+## 26. Wyścigi samochodzików
+
+Zapisz jako `docs/references/kart_*.jpg`: `scene`, `tracks`, `cars`, `cars_2`, `powers`, `things`, `icons`.
+
+### 26a. Wyścig
+
+Dołącz `docs/references/football_scene.jpg` albo inny obrazek z pingwinami z gry.
+
+```text
+Mobile game screenshot concept for a crazy cute penguin kart racing game for small children, landscape 16:9, low chase camera close behind the player's kart. In the lower middle, seen from behind, a chubby cartoon penguin with a blue striped scarf sits in a small round red kart with big chunky tires, drifting around a bend with bright blue sparks and puffs of snow behind the wheels, its head and shoulders sticking out so it is easy to see. Ahead of it four other chubby penguins of clearly different kinds drive clearly different funny karts. A very wide smooth snowy road with soft colorful striped barriers on both sides winds up a hill, over a big snow ramp and through a loop shaped ice gate. On the road floats a row of three clear ice cubes with a golden star inside, golden coins with a fish symbol, and a glowing blue speed strip with arrows. Fir trees, igloos, colorful flags and tiny cheering penguins beside the road. Strong feeling of speed, everything important big and easy to see. Glossy soft 3D toy style, simple big shapes, bright cheerful colors, clean readable composition. Original design, not resembling any existing racing game, no text, no letters, no numbers, no logos, no user interface, no watermark.
+```
+
+### 26b. Cztery trasy
+
+Dołącz obrazek z wyścigiem (26a).
+
+```text
+Four landscape panels in a clean 2x2 grid, separated by thin white lines, each showing a different kart race track for a cute penguin game for small children, all seen from the same low camera above the middle of the road, looking ahead along the track, no karts and no characters. Every road has the same large width, soft barriers on both sides, gentle bends and one clearly visible special attraction. Same style as the attached picture. Panel 1: a cozy snowy penguin town at sunset, igloo houses with warm windows, strings of lights, a road over an arched bridge. Panel 2: a giant child's room where the road runs across the floor and the furniture, huge building blocks, pencils, books as ramps, a toy train, a teddy bear as big as a house. Panel 3: a warm dinosaur jungle with friendly big dinosaurs, giant eggs, ferns, a cheerful volcano with orange glow and a road along a dinosaur's skeleton. Panel 4: a colorful road in space, floating planets, stars, a moon made of cheese, rockets, the road half transparent and glowing. Glossy soft 3D toy style, simple big shapes, bright cheerful colors. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 26c. Samochodziki, pierwsza szóstka
+
+```text
+3D model reference sheet of six funny small karts for a cute penguin racing game for small children, landscape 4:3, a clean grid of exactly 3 columns and 2 rows, 6 separate empty vehicles without drivers, nothing overlapping, all seen from the same front three-quarter view and all the same size. Every kart has one wide open seat for a chubby penguin, a steering wheel, four big separate chunky wheels and no roof, so that the driver would be seen from every side. Row 1: a classic round red kart with a white stripe and a small fish symbol on the front; a wooden sledge with wheels, a lantern and a rolled blanket; a kart made from a big orange fish with fins and a tail. Row 2: a bathtub on wheels full of foam with a yellow rubber duck on the front; a kart made from a cracked colorful egg shell; a little rocket with wheels, fins and one big exhaust pipe. Glossy soft 3D toy style, simple big smooth shapes, bright flat colors, very different silhouettes, easy to model. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 26d. Samochodziki, druga szóstka
+
+Dołącz arkusz 26c.
+
+```text
+3D model reference sheet of six more funny small karts for a cute penguin racing game for small children, landscape 4:3, a clean grid of exactly 3 columns and 2 rows, 6 separate empty vehicles without drivers, nothing overlapping. Exactly the same style, view, size and proportions as in the attached picture: one wide open seat, a steering wheel, four big separate chunky wheels, no roof. Row 1: a pirate ship kart with a small mast, a fish bone flag and a treasure chest at the back; a kart made of a donut and candies with cookies as wheels; a green dinosaur kart with a head at the front, a tail and spikes. Row 2: a small fire engine with a ladder and a hose; a monster truck with a small round blue body and enormous wheels; a royal golden carriage with red cushions and crystals. Glossy soft 3D toy style, simple big smooth shapes, bright flat colors, very different silhouettes, easy to model. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 26e. Moce z kostek
+
+```text
+Reference sheet of silly friendly power-ups for a cute penguin kart racing game for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 separate objects or effects, nothing overlapping, all seen from the same three-quarter view. Row 1: a red chili pepper shaped rocket booster with an orange flame; a big shiny soap bubble used as a shield; a heavy snowball with a funny grumpy face; a slippery puddle with a small fish lying in it. Row 2: a horseshoe magnet with golden coins with a fish symbol flying to it; a small grey cloud with a cute face, snowing; a wide rainbow road with stars; a giant round inflated penguin balloon with a cape. Glossy soft 3D toy style, simple big shapes, bright cheerful colors, clearly different colors and silhouettes, nothing dangerous or scary. Plain flat medium blue-grey background so that white effects are visible. Original design, not resembling items of any existing racing game, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 26f. Rzeczy na trasie
+
+```text
+3D model reference sheet for a cute penguin kart racing game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 separate objects, nothing overlapping, all seen from the same three-quarter view. Row 1: a wide start and finish gate made of ice with checkered flags; a start light made of three round lamps on a snowy pole; a floating clear ice cube with a golden star inside; a glowing blue speed strip with arrows. Row 2: a snow ramp with colorful stripes; a piece of soft striped barrier made of inflated tubes; a stack of colorful tires with snow on top; a big arrow sign on a pole without writing. Row 3: a round winners' podium with three steps of ice; a big golden winner cup with a kart wheel and fish shaped handles; a small wooden stand with tiny cheering penguins; a cute mechanic penguin's repair box with a wrench and a spare wheel. Glossy soft 3D toy style, simple big shapes, bright cheerful colors. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 26g. Ikony na przyciski
+
+Dołącz `docs/references/football_icons.jpg`. Osiem mocy, a niżej: drift, trąbka, samochodzik, puchar.
+
+```text
+Game icon sheet for a cute penguin kart racing game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 round icons, all the same size, clearly separated, nothing overlapping. Exactly the same style, medallions and colors as the attached picture: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. Every icon is a round icy light blue medallion with a white rim and one object in the middle. Row 1: a red chili pepper with a flame; a shiny soap bubble around a small penguin; a snowball with a grumpy face; a fish lying on a shiny puddle. Row 2: a red horseshoe magnet with a golden coin; a grey snowing cloud with a cute face; a rainbow with a star; a round inflated penguin with a cape. Row 3: a kart wheel with blue sparks and a curved arrow; a golden horn with sound waves; a small red kart seen from the front; a golden winner cup. Objects stay fully inside their medallion. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```

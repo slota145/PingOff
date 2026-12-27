@@ -87,8 +87,11 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
   - [x] lekkie wersje pingwinów do patrzenia z daleka (`assets/models/light/`), na razie tylko w „Ostatnim na krze”
   - [ ] lekkie pingwiny też w zatoce, wyścigu i bitwie
 - [x] **Wybór pingwina z listy** we wszystkich grach zamiast strzałek (pomysł autora)
-- [x] **0.19.0 Piłka nożna** (decyzja autora): mecz 3 na 3 z superstrzałami, cztery stadiony, puchar. Opis: `docs/GDD.md`
+- [x] **0.19.0 Piłka nożna** (decyzja autora): mecz 3 na 3 z superstrzałami, cztery stadiony, puchar. Opis: `docs/GDD.md`. Autorowi super się gra
 - [ ] Próba na telefonie: płynność meczu, czy rywale nie są za łatwi albo za trudni. Potem może: turniej, mecz we dwoje na jednym telefonie, stroje
+- [ ] **Wyścigi samochodzików** (następna duża gra, pomysł szefa): gokarty z mocami zbieranymi na trasie (autor). Prompty 26a–g. Propozycje, jeszcze bez
+  decyzji autora: gaz sam, gracz skręca i driftuje jednym guzikiem; pięciu zawodników; dwanaście pojazdów, każdy pingwin wsiada do każdego;
+  cztery nowe trasy (miasteczko, pokój zabawek, dinozaury, kosmos), dwa okrążenia; nikt nie spycha gracza, a moce rywali spowalniają go tylko na chwilę
 - [ ] **Album zdjęć:** aparat i śmieszne scenki do złapania
 
 Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, które rośnie dzięki opiece.
