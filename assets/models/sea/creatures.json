@@ -1,0 +1,70 @@
+{
+	"whale": {
+		"length": 13.27,
+		"width": 8.91,
+		"height": 3.57,
+		"deep": 2.51,
+		"spout": [
+			0,
+			2.75,
+			2.45
+		],
+		"over": 2.6
+	},
+	"dolphin": {
+		"length": 3.37,
+		"width": 1.32,
+		"height": 0.81,
+		"deep": 0.7,
+		"water": "the origin is the middle of the body"
+	},
+	"turtle": {
+		"length": 7.39,
+		"width": 6.73,
+		"height": 4.31,
+		"deep": 0.87,
+		"seat": [
+			0.0,
+			2.16,
+			0.55
+		],
+		"over": 4.8
+	},
+	"serpent": {
+		"length": 13.85,
+		"width": 1.8,
+		"height": 5.2,
+		"deep": 1.64
+	},
+	"gull_fly": {
+		"length": 1.93,
+		"width": 3.03,
+		"height": 0.56,
+		"deep": 0.23,
+		"water": "it flies: the origin is the middle of the body"
+	},
+	"gull_boat": {
+		"length": 4.39,
+		"width": 5.13,
+		"height": 3.3,
+		"deep": 0.7
+	},
+	"walrus_raft": {
+		"length": 5.04,
+		"width": 3.32,
+		"height": 2.84,
+		"deep": 0.23
+	},
+	"crab_barrel": {
+		"length": 3.5,
+		"width": 2.13,
+		"height": 3.16,
+		"deep": 0.74
+	},
+	"octopus": {
+		"length": 5.14,
+		"width": 9.1,
+		"height": 5.51,
+		"deep": 1.11
+	}
+}
