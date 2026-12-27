@@ -1,0 +1,1061 @@
+extends Node3D
+## The open sea (docs/references/sea_voyage.jpg): a pirate galleon with a crew of penguins. The picture, the sounds and the thumbs; the rules are in
+## sea/sea_voyage.gd. The player may leave the wheel at any time and walk round the ship.
+
+const NOTE := 8.0
+const SEE := 330.0
+const FRIENDS: Dictionary[String, String] = {"gull": "gull", "walrus": "walrus", "crab": "crab", "fox": "fox", "bear": "bear"}
+
+@onready var camera: Camera3D = %Camera
+@onready var hud: SeaHud = %Hud
+
+## choose (which ship, who sails), sail (at the wheel), deck (walking), nest (up in the crow's nest), rod (fishing), shake (hands after a battle)
+var state := "choose"
+var world: SeaWorld
+var voyage: SeaVoyage
+var animals: SeaAnimals
+var mine: SeaShipActor
+var actors: Dictionary[SeaShip, SeaShipActor] = {}
+var ship := "boat"
+var crew: Array[String] = []
+var course := Vector2.INF
+## The computer plays (tests and pictures).
+var robot := false
+var _things: Dictionary[int, Node3D] = {}
+var _crosses: Dictionary[int, Node3D] = {}
+var _floes: Dictionary[int, Node3D] = {}
+var _balls: Dictionary[int, Node3D] = {}
+var _guest: Node3D
+var _cargo: Node3D
+var _age := 0.0
+var _noted := 0.0
+var _look := Vector2.ZERO
+var _eye := Vector3.ZERO
+var _aim := Vector3.ZERO
+var _view := 0.0
+var _jump := true
+var _walk_yaw := 0.0
+var _going_back := false
+var _waves: AudioStreamPlayer
+var _bite := 0.0
+var _hooked := false
+var _friend: Node3D
+var _met: SeaShip
+var _met_won := false
+var _quick := 0.0
+
+
+func _ready() -> void:
+	ShaderWarm.run()
+	Game.music.play("sea_song")
+	Game.quality_changed.connect(_on_quality_changed)
+	hud.back_pressed.connect(go_back)
+	hud.go_pressed.connect(start)
+	hud.ship_chosen.connect(choose_ship)
+	hud.sailor_chosen.connect(choose_sailor)
+	hud.map_opened.connect(open_map)
+	hud.course_chosen.connect(set_course)
+	hud.pad.pressed.connect(press)
+	hud.pad.turned.connect(func(by: Vector2) -> void:
+		_look.x -= by.x * 3.2
+		_look.y = clampf(_look.y + by.y * 1.6, -0.45, 0.6))
+	hud.marks.camera = camera
+	_waves = Sounds.loop(self, "sea_waves", -20.0)
+	_waves.play()
+	world = SeaWorld.new()
+	world.shadows = Game.shadows()
+	add_child(world)
+	world.build()
+	animals = SeaAnimals.new()
+	add_child(animals)
+	animals.set_up(world)
+	ship = Save.sea.ship
+	_launch()
+
+
+func _on_quality_changed() -> void:
+	world.shadows = Game.shadows()
+
+
+# --- before the voyage ---
+
+## The saved crew, filled up with others who are at home, as many as this ship takes.
+func _muster() -> void:
+	crew.clear()
+	for one: String in (Save.sea.crew as Array) + Save.penguins:
+		if one in Save.penguins and not one in crew and crew.size() < int(SeaShip.OWN[ship].crew):
+			crew.append(one)
+
+
+func _launch() -> void:
+	_muster()
+	var memory: Dictionary = voyage.memory() if voyage else Save.sea.voyage
+	for actor: SeaShipActor in actors.values():
+		actor.queue_free()
+	actors.clear()
+	for nodes: Dictionary in [_things, _crosses, _floes, _balls]:
+		for node: Node in nodes.values():
+			node.queue_free()
+		nodes.clear()
+	_guest = null
+	_cargo = null
+	voyage = SeaVoyage.new(ship, crew, memory)
+	voyage.fired.connect(_on_fired)
+	voyage.fell.connect(_on_fell)
+	voyage.fight_began.connect(_on_fight_began)
+	voyage.fight_over.connect(_on_fight_over)
+	voyage.won.connect(_on_met.bind(true))
+	voyage.lost.connect(_on_met.bind(false))
+	voyage.small_won.connect(_on_small_won)
+	voyage.picked.connect(_on_picked)
+	voyage.quest_step.connect(_on_quest_step)
+	voyage.whale_met.connect(_on_whale_met)
+	voyage.bumped.connect(func() -> void: Sounds.play(self, "creak", -8.0))
+	voyage.arrived.connect(func() -> void: course = Vector2.INF)
+	voyage.marks_changed.connect(_on_marks_changed)
+	mine = _actor(voyage.me)
+	mine.board(crew)
+	for rival in voyage.rivals:
+		var actor := _actor(rival)
+		if FRIENDS.has(rival.kind):
+			actor.man(FRIENDS[rival.kind])
+	for quest in voyage.quests:
+		if quest.have:
+			_load(quest)
+	course = Vector2.INF
+	_jump = true
+	_age = 0.0
+	hud.show_choice(ship, crew)
+	world.show_weather(voyage.me.at)
+	for actor: SeaShipActor in actors.values():
+		actor.pose(0.0, actor == mine or actor.ship.at.distance_to(voyage.me.at) < SEE)
+	_camera(0.0)
+
+
+func _actor(one: SeaShip) -> SeaShipActor:
+	var actor := SeaShipActor.new()
+	add_child(actor)
+	actor.set_up(one, world)
+	actors[one] = actor
+	return actor
+
+
+func choose_ship(id: String) -> void:
+	if state != "choose" or id == ship:
+		return
+	ship = id
+	if Save.has_ship(id):
+		Save.sea.ship = id
+		Save.save_game()
+	_launch()
+	Sounds.play(self, "sea_sail", -8.0)
+	_splash(voyage.me.at, 40)
+
+
+func choose_sailor(slot: int, species: String) -> void:
+	if state != "choose" or not species in Save.penguins or slot >= crew.size():
+		return
+	var other := crew.find(species)
+	if other >= 0:
+		crew[other] = crew[slot]
+	crew[slot] = species
+	Save.sea.crew = crew.duplicate()
+	Save.save_game()
+	_launch()
+	var who: Penguin = mine.crew[slot].who
+	who.trick("wave")
+	who.quack()
+	Puff.burst(self, who.global_position + Vector3.UP, 20)
+
+
+func start() -> void:
+	if state != "choose":
+		return
+	if not Save.has_ship(ship):
+		if Save.buy_ship(ship):
+			Sounds.play(self, "success", -4.0)
+			Sounds.play(self, "sea_hooray", -6.0)
+			hud.show_choice(ship, crew)
+			_confetti(mine.position + Vector3(0, 4, 0))
+			mine.cheer()
+		else:
+			hud.too_poor()
+		return
+	Save.sea.ship = ship
+	Save.sea.crew = crew.duplicate()
+	Save.save_game()
+	state = "sail"
+	_age = 0.0
+	hud.sail()
+	voyage.me.sail = 1.0
+	Sounds.play(self, "ship_horn", -12.0)
+	Sounds.play(self, "sea_sail", -6.0)
+	mine.cheer("wave")
+	if not Save.sea.seen:  # the gull leads to the first treasure
+		var near := Vector2.INF
+		for one in voyage.crosses:
+			if voyage.treasure_at(one).distance_to(voyage.me.at) < near.distance_to(voyage.me.at) or near == Vector2.INF:
+				near = voyage.treasure_at(one)
+		course = near
+
+
+# --- thumbs ---
+
+func press(what: String) -> void:
+	match what:
+		"cannon":
+			if state in ["sail", "deck"]:
+				voyage.fire()
+		"sail":
+			voyage.me.sail = 1.0
+			Sounds.play(self, "sea_sail", -6.0)
+		"anchor":
+			voyage.me.sail = 0.0
+			Sounds.play(self, "creak", -8.0)
+		"steps":
+			_leave_wheel()
+		"wheel":
+			_back_to_wheel()
+		"pier":
+			_harbour()
+		"ladder":
+			_climb()
+		"rod":
+			_rod()
+
+
+func _leave_wheel() -> void:
+	if state != "sail":
+		return
+	state = "deck"
+	_going_back = false
+	_look = Vector2(0, 0)
+	_walk_yaw = 0.0
+	var captain := mine.captain()
+	captain.free = false
+	(captain.who as Penguin).quack()
+	Sounds.play(self, "snow_step", -8.0)
+
+
+func _back_to_wheel() -> void:
+	if state == "nest":
+		_climb()
+	if state == "rod":
+		_stop_fishing()
+	if state != "deck" or _going_back:
+		return
+	_going_back = true
+	mine.send(mine.captain(), _helm())
+
+
+func _helm() -> Array:
+	var all := mine.spots("helm")
+	return all[0] if not all.is_empty() else [0.0, 1.0, -2.0, 0.0]
+
+
+func _climb() -> void:
+	var captain := mine.captain()
+	var nest := mine.spots("nest")
+	if nest.is_empty():
+		return
+	if state == "deck":
+		state = "nest"
+		_look = Vector2.ZERO
+		captain.at = Vector2(nest[0][0], nest[0][2])
+		captain.up = float(nest[0][1])
+		captain.yaw = 0.0
+		for one in mine.crew:  # there is room for one only
+			if one.get("nest", false):
+				_come_down(one)
+		_jump = true
+		hud.flash()
+		Sounds.play(self, "jump", -8.0)
+	elif state == "nest":
+		state = "deck"
+		_come_down(captain)
+		captain.free = false
+		_jump = true
+		hud.flash()
+		Sounds.play(self, "snow_step", -6.0)
+
+
+func _come_down(one: Dictionary) -> void:
+	var foot := mine.spots("nest_foot")
+	one.at = mine.deck.nearest(Vector2(foot[0][0], foot[0][2]) if not foot.is_empty() else Vector2(one.at))
+	one.up = NAN
+	one.erase("nest")
+	one.free = true
+
+
+func _rod() -> void:
+	if state == "deck":
+		var fish := mine.spots("fish")
+		state = "rod"
+		var captain := mine.captain()
+		if not fish.is_empty():
+			captain.at = Vector2(fish[0][0], fish[0][2])
+			captain.yaw = float(fish[0][3])
+		_cast()
+	elif state == "rod":
+		if _hooked:
+			_hooked = false
+			Sounds.play(self, "sea_reel", -5.0)
+			Sounds.play(self, "fish", -6.0)
+			var captain := mine.captain()
+			(captain.who as Penguin).trick("overhead")
+			_earn(3, (captain.who as Node3D).global_position + Vector3.UP * 1.8)
+			hud.shout("SEA_FISH", Color("#8dff9a"))
+			_fly_fish()
+			_cast()
+			_bite += 1.2
+		else:
+			_stop_fishing()
+
+
+func _cast() -> void:
+	_hooked = false
+	_bite = randf_range(2.0, 4.5)
+	Sounds.play(self, "throw", -10.0)
+
+
+func _stop_fishing() -> void:
+	state = "deck"
+	_hooked = false
+	(mine.captain().who as Penguin).carry = 0.0
+
+
+func _fly_fish() -> void:
+	var fish := SeaKit.light("fish") if SeaKit.has("fish") else null
+	if fish == null:
+		return
+	add_child(fish)
+	var who: Penguin = mine.captain().who
+	var from := who.global_position + who.global_basis.z.normalized() * 5.0
+	fish.position = from
+	var fly := fish.create_tween()
+	fly.tween_method(func(t: float) -> void:
+		fish.position = from.lerp(who.global_position + Vector3.UP, t) + Vector3.UP * sin(t * PI) * 2.5
+		fish.rotation.x = t * 9.0, 0.0, 1.0, 0.8)
+	fly.tween_callback(fish.queue_free)
+
+
+## At the pier of the home island: another ship, another crew.
+func _harbour() -> void:
+	if state != "sail" or not _at_home():
+		return
+	state = "choose"
+	voyage.me.speed = 0.0
+	_keep()
+	hud.show_choice(ship, crew)
+	_age = 0.0
+	_jump = true
+	hud.flash()
+	Sounds.play(self, "bell", -8.0)
+
+
+func _at_home() -> bool:
+	var pier := SeaChart.pier(SeaChart.HOME)
+	return voyage.me.at.distance_to(Vector2(pier.x, pier.y)) < 38.0
+
+
+func open_map() -> void:
+	if state in ["sail", "deck", "nest", "rod"]:
+		Sounds.play(self, "click", -6.0)
+		hud.open_map(voyage.marks(), voyage.me.at, voyage.me.yaw, course)
+
+
+func set_course(mark: Dictionary) -> void:
+	course = mark.at
+	Sounds.play(self, "sea_gull", -6.0)
+
+
+func _on_marks_changed() -> void:
+	if voyage == null or course == Vector2.INF:
+		return
+	for mark in voyage.marks():
+		if mark.kind != "ship" and course.distance_to(mark.at) < 3.0:
+			return
+	course = Vector2.INF
+
+
+# --- every frame ---
+
+func _process(delta: float) -> void:
+	delta = minf(delta, 0.05)
+	_age += delta
+	var me := voyage.me
+	var still := hud.window_open() or state == "choose"
+	if state != "choose" and not still:
+		_thumbs(delta)
+		voyage.step(delta)
+		_noted += delta
+		if _noted > NOTE:
+			_note()
+	elif state == "choose":
+		me.speed = move_toward(me.speed, 0.0, delta * 6.0)
+	world.move(delta, camera.position)
+	world.show_weather(me.at)
+	for one in actors:
+		var actor := actors[one]
+		actor.pose(delta, one == me or one.at.distance_to(me.at) < SEE)
+	animals.whale_at = voyage.whale
+	animals.move(delta, me, course if state != "shake" else Vector2.INF, not still)
+	_show_things()
+	_show_balls()
+	if state in ["deck", "rod"] and not still:
+		_on_deck(delta)
+	elif state == "shake":
+		_shake_hands(delta)
+	_camera(delta)
+	_show_hud()
+	_waves.volume_db = lerpf(_waves.volume_db, -17.0 if me.speed > 3.0 else -21.0, 1.0 - exp(-delta))
+
+
+func _thumbs(delta: float) -> void:
+	var me := voyage.me
+	var pad := hud.pad
+	voyage.mate = state in ["deck", "nest", "rod"] or robot
+	voyage.course = course
+	if state == "sail":
+		var keys := Input.get_axis("ui_left", "ui_right")
+		me.steer = pad.steer if keys == 0.0 else keys
+		if Input.is_action_just_pressed("ui_accept") or pad.held == "cannon":
+			voyage.fire()
+	if robot:
+		var who := voyage.target()
+		if who and me.loaded >= 1.0 and state in ["sail", "deck"]:
+			voyage.fire()
+		if voyage.foe:
+			voyage.course = voyage.foe.at + (me.at - voyage.foe.at).normalized().rotated(0.6) * 25.0
+	if course != Vector2.INF and me.at.distance_to(course) < 8.0:
+		course = Vector2.INF
+	_quick = maxf(0.0, _quick - delta)
+
+
+func _show_hud() -> void:
+	if state == "choose":
+		return
+	var pad := hud.pad
+	var me := voyage.me
+	pad.wheel = state == "sail"
+	pad.ring = me.loaded
+	pad.calls = ""
+	match state:
+		"sail":
+			pad.buttons.assign(["cannon", "anchor" if me.sail > 0.5 else "sail", "steps", "pier" if _at_home() else ""])
+			if me.sail < 0.5:
+				pad.calls = "sail"
+			elif voyage.foe and me.loaded >= 1.0 and me.at.distance_to(voyage.foe.at) < SeaShip.RANGE:
+				pad.calls = "cannon"
+		"deck":
+			var near := _near_what()
+			pad.ring = me.loaded if near == "cannon" else 1.0
+			pad.buttons.assign([near, "wheel", "", ""])
+			pad.calls = near if near != "cannon" or voyage.foe else ""
+		"nest":
+			pad.buttons.assign(["ladder", "wheel", "", ""])
+		"rod":
+			pad.ring = 1.0
+			pad.buttons.assign(["rod", "wheel", "", ""])
+			pad.calls = "rod" if _hooked else ""
+		_:
+			pad.buttons.assign(["", "", "", ""])
+	var marks: Array[Dictionary] = []
+	var far := 420.0 if state == "nest" else 150.0
+	for mark in voyage.marks():
+		var chosen := course != Vector2.INF and course.distance_to(mark.at) < 12.0
+		if mark.kind == "ship" and course != Vector2.INF and chosen:
+			course = mark.at  # it sails
+		if chosen or me.at.distance_to(mark.at) < far:
+			var up := 9.0 if mark.kind != "ship" else 13.0
+			marks.append({"kind": mark.kind, "at": Vector3(mark.at.x, up, mark.at.y), "chosen": chosen})
+	hud.marks.marks = marks
+	var bars: Array[Dictionary] = []
+	if state != "shake":
+		if voyage.foe:
+			bars.append({"at": actors[voyage.foe].position + Vector3(0, 10.5, 0), "part": voyage.foe.covered(), "mine": false})
+		if voyage.foe or me.snow > 0.5:
+			bars.append({"at": mine.position + Vector3(0, float(mine.written.get("height", 9.0)) * 0.55 if state == "sail" else 4.5, 0), "part": me.covered(), "mine": true})
+	hud.marks.bars = bars
+
+
+# --- walking on the ship ---
+
+func _near_what() -> String:
+	var here: Vector2 = mine.captain().at
+	var best := ""
+	var least := 1.7
+	for one: Array in [["helm", "wheel"], ["nest_foot", "ladder"], ["fish", "rod"], ["guns_l", "cannon"], ["guns_r", "cannon"]]:
+		for spot in mine.spots(one[0]):
+			var far := here.distance_to(Vector2(spot[0], spot[2]))
+			if far < least:
+				least = far
+				best = one[1]
+	return best
+
+
+func _on_deck(delta: float) -> void:
+	var captain := mine.captain()
+	var who: Penguin = captain.who
+	if state == "rod":
+		who.carry = lerpf(who.carry, 1.0, 1.0 - exp(-6.0 * delta))
+		_bite -= delta
+		if _bite <= 0.0:
+			_hooked = not _hooked
+			_bite = 2.2 if _hooked else randf_range(1.5, 3.5)
+			if _hooked:
+				Sounds.play(self, "bell", -8.0, 1.3)
+				who.quack()
+				var there := who.global_position + who.global_basis.z.normalized() * 5.0
+				_splash(Vector2(there.x, there.z), 16)
+		return
+	var stick := hud.pad.stick
+	if stick == Vector2.ZERO:
+		stick = Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	if stick != Vector2.ZERO:
+		_going_back = false
+		captain.way = PackedVector2Array()
+	var goes := false
+	if _going_back:
+		var path: PackedVector2Array = captain.way
+		if path.is_empty():
+			_going_back = false
+			captain.yaw = float(_helm()[3])
+			captain.at = Vector2(_helm()[0], _helm()[2])
+			state = "sail"
+			_look = Vector2.ZERO
+			who.waddle = 0.0
+			Sounds.play(self, "creak", -12.0)
+			return
+		var to := path[0] - (captain.at as Vector2)
+		var step := 5.0 * delta
+		if to.length() <= step:
+			captain.at = path[0]
+			path.remove_at(0)
+			captain.way = path
+		else:
+			captain.at += to.normalized() * step
+			captain.yaw = atan2(to.x, to.y)
+		captain.walks += step
+		goes = true
+	elif stick != Vector2.ZERO:
+		# up = away from the camera
+		var turn := _walk_yaw + _look.x
+		var way := Vector2(sin(turn), cos(turn)) * -stick.y + Vector2(-cos(turn), sin(turn)) * stick.x
+		var next := mine.deck.walk(captain.at, way * 3.4 * delta)
+		captain.walks += (captain.at as Vector2).distance_to(next)
+		captain.at = next
+		captain.yaw = atan2(way.x, way.y)
+		goes = true
+	who.waddle = lerpf(who.waddle, 1.0 if goes else 0.0, 1.0 - exp(-10.0 * delta))
+	who.walked = captain.walks
+
+
+# --- the camera ---
+
+func _camera(delta: float) -> void:
+	var me := voyage.me
+	var long: float = me.numbers.long
+	var tall := float(mine.written.get("height", long * 0.7))
+	var at := Vector3(me.at.x, 0.4, me.at.y)
+	var eye := Vector3.ZERO
+	var aim := Vector3.ZERO
+	var quick := 1.0 - exp(-4.0 * delta)
+	if hud.pad.idle > 2.5 and state == "sail":
+		_look = _look.lerp(Vector2.ZERO, 1.0 - exp(-2.0 * delta))
+	match state:
+		"choose":
+			var turn := me.yaw + 0.75 + 0.10 * sin(_age * 0.3)
+			eye = at + Vector3(sin(turn), 0, cos(turn)) * (long * 0.95 + 7.5) + Vector3(0, tall * 0.45 + 1.2, 0)
+			aim = at + Vector3(0, tall * 0.38, 0)
+			camera.fov = 50.0
+			_shore_up(at)
+		"sail":
+			var to := 0.0
+			if voyage.foe:
+				var off := voyage.foe.at - me.at
+				to = clampf(wrapf(atan2(off.x, off.y) - me.yaw, -PI, PI), -0.9, 0.9) * 0.75
+			_view = lerp_angle(_view, me.yaw + to, 1.0 - exp(-2.2 * delta)) if not _jump else me.yaw
+			var turn := _view + _look.x
+			var back := long * 1.05 + 8.0
+			eye = at + Vector3(-sin(turn), 0, -cos(turn)) * back + Vector3(0, (long * 0.42 + 5.0) * (1.0 + _look.y), 0)
+			aim = at + Vector3(sin(turn), 0, cos(turn)) * 9.0 + Vector3(0, tall * 0.18, 0)
+			camera.fov = 58.0
+		"deck", "rod":
+			var captain := mine.captain()
+			var local := Vector3(captain.at.x, (captain.who as Node3D).position.y, captain.at.y)
+			var turn := _walk_yaw + _look.x if state == "deck" else float(captain.yaw) - 0.5
+			var way := Vector3(sin(turn), 0, cos(turn))
+			eye = mine.global_transform * (local - way * 5.2 + Vector3(0, 2.9 + _look.y * 3.0, 0))
+			aim = mine.global_transform * (local + way * 2.0 + Vector3(0, 0.9, 0))
+			camera.fov = 62.0
+			quick = 1.0 - exp(-9.0 * delta)
+		"nest":
+			var captain := mine.captain()
+			var local := (captain.who as Node3D).position
+			var turn := _look.x
+			var way := Vector3(sin(turn), 0, cos(turn))
+			eye = mine.global_transform * (local - way * 4.2 + Vector3(0, 2.7, 0))
+			aim = mine.global_transform * (local + way * 6.0 + Vector3(0, 0.3 - _look.y * 6.0, 0))
+			camera.fov = 66.0
+			quick = 1.0 - exp(-9.0 * delta)
+		"shake":
+			var pair := _pair()
+			var turn := 0.35 * sin(_age * 0.4)
+			eye = mine.global_transform * (pair + Vector3(sin(turn) * 5.4, 1.7, cos(turn) * 5.4))
+			aim = mine.global_transform * (pair + Vector3(0, 0.95, 0))
+			camera.fov = 48.0
+	if _jump or delta == 0.0:
+		_eye = eye
+		_aim = aim
+		_jump = false
+	else:
+		# the ship itself moves on: only what changes besides is softened
+		var by := Vector3(sin(me.yaw), 0, cos(me.yaw)) * me.speed * delta * (0.0 if hud.window_open() or voyage.paused else 1.0)
+		_eye = (_eye + by).lerp(eye, quick)
+		_aim = (_aim + by).lerp(aim, quick)
+	_eye.y = maxf(_eye.y, 1.6)
+	camera.position = _eye
+	if _eye.distance_squared_to(_aim) > 0.01:
+		camera.look_at(_aim)
+
+
+## While choosing: nothing between the ship and the camera.
+func _shore_up(_at: Vector3) -> void:
+	pass
+
+
+# --- what floats ---
+
+func _show_things() -> void:
+	var me := voyage.me
+	var there: Array[int] = []
+	for thing in voyage.things:
+		there.append(thing.id)
+		if not _things.has(thing.id):
+			var node := SeaKit.light(thing.kind)
+			add_child(node)
+			node.rotation.y = randf() * TAU
+			_things[thing.id] = node
+		_bob(_things[thing.id], thing.at, float(int(thing.id) % 7))
+		_things[thing.id].visible = (thing.at as Vector2).distance_to(me.at) < 150.0
+	for id: int in _things.keys():
+		if not id in there:
+			_things[id].queue_free()
+			_things.erase(id)
+	for which in voyage.crosses:
+		var at := voyage.treasure_at(which)
+		var close := at.distance_to(me.at) < 220.0
+		if close and not _crosses.has(which):
+			var node := SeaKit.light("chest")
+			add_child(node)
+			node.scale = Vector3.ONE * (1.5 if which == voyage.rich else 1.25)
+			var ring := SeaKit.light("ring")
+			node.add_child(ring)
+			_crosses[which] = node
+		if _crosses.has(which):
+			_crosses[which].visible = close
+			_bob(_crosses[which], at, float(which))
+			_crosses[which].rotation.y = _age * 0.5
+	for which: int in _crosses.keys():
+		if not which in voyage.crosses:
+			_crosses[which].queue_free()
+			_crosses.erase(which)
+	var floes: Array[int] = []
+	for quest in voyage.quests:
+		if quest.kind == "rescue" and not quest.have:
+			var from := int(quest.from)
+			var at := voyage.quest_at(quest)
+			if at.distance_to(me.at) < 220.0:
+				floes.append(from)
+				if not _floes.has(from):
+					var node := SeaKit.light("floe")
+					add_child(node)
+					node.add_child(_lost(int(quest.who)))
+					_floes[from] = node
+				_bob(_floes[from], at, float(from))
+	for from: int in _floes.keys():
+		if not from in floes:
+			_floes[from].queue_free()
+			_floes.erase(from)
+
+
+## A penguin that has drifted away.
+func _lost(number: int) -> Node3D:
+	var all: Array = Catalog.RARITY.keys().filter(func(one: String) -> bool: return not one in crew)
+	var who := Slide._penguin(all[number % all.size()])
+	who.adaptive = true
+	who.playful = true
+	who.position.y = float(SeaKit.written("islands", "floe").get("top", 0.45))
+	var shape: Dictionary = Penguin.SHAPES[who.species]
+	who.scale = Vector3.ONE * clampf(1.5 / (float(shape.head_z) + float(shape.head)), 0.72, 1.45)
+	return who
+
+
+func _bob(node: Node3D, at: Vector2, k: float) -> void:
+	node.position = Vector3(at.x, SeaWaves.height(at, world.clock), at.y)
+	node.rotation.x = 0.10 * sin(world.clock * 1.7 + k)
+	node.rotation.z = 0.12 * sin(world.clock * 1.4 + k * 2.0)
+
+
+## Somebody saved or a parcel is on board.
+func _load(quest: Dictionary) -> void:
+	var stand := mine.spots("stand")
+	var spot: Array = stand[stand.size() - (1 if quest.kind == "rescue" else 2)] if stand.size() > 1 else [0.8, 1.0, 1.0, 0.0]
+	var node: Node3D
+	if quest.kind == "rescue":
+		node = _lost(int(quest.who))
+		_guest = node
+	else:
+		node = SeaKit.light("parcel")
+		_cargo = node
+	node.position = Vector3(spot[0], mine.deck.height(Vector2(spot[0], spot[2])), spot[2])
+	if node.position.y < -9.0:
+		node.position.y = float(spot[1])
+	mine.model.add_child(node)
+
+
+func _show_balls() -> void:
+	var there: Array[int] = []
+	for shot in voyage.shots:
+		there.append(shot.id)
+		if not _balls.has(shot.id):
+			continue
+		var node := _balls[shot.id]
+		var t := clampf(float(shot.time) / float(shot.long), 0.0, 1.0)
+		node.visible = shot.time >= 0.0
+		var from: Vector3 = node.get_meta("from")
+		var to := Vector3(shot.to.x, 1.4, shot.to.y)
+		node.position = from.lerp(to, t) + Vector3.UP * sin(t * PI) * (1.6 + from.distance_to(to) * 0.14)
+		node.rotation.x += 0.2
+		if shot.time >= 0.0 and not node.has_meta("out"):
+			node.set_meta("out", true)
+			_boom(shot)
+	for id: int in _balls.keys():
+		if not id in there:
+			_balls[id].queue_free()
+			_balls.erase(id)
+
+
+func _boom(shot: Dictionary) -> void:
+	var who: SeaShip = shot.who
+	var actor := actors[who]
+	var from := actor.muzzle(shot.gun, shot.left)
+	_balls[shot.id].set_meta("from", from)
+	actor.shoot(shot.gun, shot.left)
+	if actor.visible:
+		Puff.burst(self, from, 16, 35.0, 5.0, Color("#f4fbff"), 0.20, 0.7, (Vector3(shot.to.x, from.y + 2.0, shot.to.y) - from).normalized(), -2.0)
+		Sounds.play(self, "sea_shot", -7.0 if who.human else -13.0, randf_range(0.92, 1.1))
+
+
+# --- what happens ---
+
+func _on_fired(shot: Dictionary) -> void:
+	var node := SeaKit.light("snowball")
+	node.scale = Vector3.ONE * 1.25
+	node.set_meta("from", actors[shot.who].muzzle(shot.gun, shot.left))
+	node.hide()
+	add_child(node)
+	_balls[shot.id] = node
+	if (shot.who as SeaShip).human and shot.gun == 0:
+		mine.to_guns(shot.left)
+
+
+func _on_fell(shot: Dictionary, what: String, who: SeaShip) -> void:
+	var at := Vector3(shot.to.x, 0.6, shot.to.y)
+	if what == "water":
+		if (shot.to as Vector2).distance_to(voyage.me.at) < 90.0:
+			_splash(shot.to, 22)
+			Sounds.play(self, "splash", -16.0, randf_range(1.0, 1.25))
+		return
+	at.y = 2.4
+	actors[who].hit()
+	Puff.burst(self, at, 34, 80.0, 7.0, Color("#f7fcff"), 0.26, 0.9)
+	Sounds.play(self, "snow_boom" if who.human else "snow_hit", -8.0 if who.human else -5.0, randf_range(0.92, 1.1))
+	if who.human:
+		(mine.crew[randi() % mine.crew.size()].who as Penguin).quack()
+
+
+func _splash(at: Vector2, many: int) -> void:
+	Puff.burst(self, Vector3(at.x, SeaWaves.height(at, world.clock) + 0.1, at.y), many, 26.0, 7.5, Color("#eaffff"), 0.17, 0.9)
+
+
+func _on_fight_began(rival: SeaShip) -> void:
+	mine.fighting = true
+	Game.music.play("sea_battle_song")
+	hud.shout("SEA_FIGHT", Color("#ffb347"), true)
+	Sounds.play(self, "horn", -8.0)
+	for one in actors[rival].mates:
+		one.act("joy")
+		get_tree().create_timer(1.4).timeout.connect(func() -> void:
+			if is_instance_valid(one):
+				one.act("idle"))
+
+
+func _on_fight_over(_rival: SeaShip) -> void:
+	mine.fighting = false
+	if state != "shake":
+		Game.music.play("sea_song")
+
+
+func _on_small_won(rival: SeaShip) -> void:
+	var at := actors[rival].position
+	_confetti(at + Vector3(0, 2, 0))
+	Sounds.play(self, "success", -6.0)
+	mine.cheer()
+	_earn(int(rival.numbers.gold), at + Vector3(0, 1.5, 0))
+
+
+func _on_picked(thing: Dictionary) -> void:
+	var at := Vector3(thing.at.x, 1.0, thing.at.y)
+	match thing.kind:
+		"barrel":
+			Sounds.play(self, "sea_barrel", -6.0, randf_range(0.95, 1.1))
+			_splash(thing.at, 14)
+		"fish":
+			at = mine.position + Vector3(0, 2.5, 0)
+			Sounds.play(self, "fish", -12.0)
+		"bottle":
+			Sounds.play(self, "star_dust", -6.0)
+			hud.shout("SEA_BOTTLE", Color("#ffe14d"))
+			course = voyage.treasure_at(voyage.rich)
+			mine.cheer("wave")
+		"chest":
+			Sounds.play(self, "chest", -4.0)
+			Sounds.play(self, "sea_hooray", -5.0)
+			hud.shout("SEA_TREASURE", Color("#ffe14d"), true)
+			_open_chest(int(thing.coins) > SeaVoyage.CHEST_COINS)
+			at = mine.position + Vector3(0, 5.0, 0)
+			mine.cheer()
+			Save.sea.seen = true
+			if course != Vector2.INF and course.distance_to(thing.at) < 14.0:
+				course = Vector2.INF
+	if thing.coins > 0:
+		_earn(int(thing.coins), at)
+
+
+## The chest hangs over the deck for a moment, open, and gold jumps out.
+func _open_chest(big: bool) -> void:
+	var chest := SeaKit.light("chest")
+	mine.add_child(chest)
+	var high := float(mine.written.get("eye", 1.2)) + 3.4
+	chest.position = Vector3(0, high - 2.0, -float(voyage.me.numbers.long) * 0.12)
+	chest.rotation.y = PI
+	chest.scale = Vector3.ONE * 0.2
+	var size_ := 2.0 if big else 1.5
+	var show_ := chest.create_tween()
+	show_.tween_property(chest, "scale", Vector3.ONE * size_, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	show_.parallel().tween_property(chest, "position:y", high, 0.4)
+	var lid := chest.find_child("Lid", true, false) as Node3D
+	if lid:
+		show_.tween_property(lid, "rotation:x", lid.rotation.x - 1.6, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	show_.tween_callback(func() -> void:
+		for i in 2:
+			Puff.burst(chest, Vector3(0, 0.8, 0), 26, 45.0, 6.0, Color("#ffd23c") if i == 0 else Color("#fff2b0"), 0.13, 1.2))
+	show_.tween_interval(1.5)
+	show_.tween_property(chest, "scale", Vector3.ONE * 0.05, 0.3)
+	show_.tween_callback(chest.queue_free)
+
+
+func _on_quest_step(quest: Dictionary, what: String) -> void:
+	if what == "take":
+		_load(quest)
+		Sounds.play(self, "success", -6.0)
+		hud.shout("SEA_SAVED" if quest.kind == "rescue" else "SEA_PARCEL", Color("#8dff9a"))
+		mine.cheer("wave")
+		if quest.kind == "rescue" and is_instance_valid(_guest):
+			(_guest as Penguin).trick("hop")
+			_splash(voyage.me.at + voyage.me.left() * 4.0, 20)
+		course = voyage.quest_at(quest)
+		return
+	var node := _guest if quest.kind == "rescue" else _cargo
+	if is_instance_valid(node):
+		node.queue_free()
+	if quest.kind == "rescue":
+		_guest = null
+	else:
+		_cargo = null
+	Sounds.play(self, "fanfare", -7.0)
+	Sounds.play(self, "sea_hooray", -5.0)
+	hud.shout("SEA_DONE", Color("#ffe14d"), true)
+	_confetti(mine.position + Vector3(0, 5, 0))
+	mine.cheer()
+	_earn(SeaVoyage.QUEST_COINS, mine.position + Vector3(0, 4, 0))
+	course = Vector2.INF
+
+
+func _on_whale_met(at: Vector2) -> void:
+	animals.spout()
+	Sounds.play(self, "whale_call", -5.0)
+	get_tree().create_timer(0.8).timeout.connect(func() -> void:
+		var hole := Vector3(at.x, 4.5, at.y)
+		Sounds.play(self, "whale_splash", -5.0)
+		Puff.burst(self, hole, 60, 14.0, 13.0, Color("#eaffff"), 0.26, 1.6)
+		Puff.burst(self, hole, 26, 20.0, 12.0, Color("#ffd23c"), 0.26, 1.7)
+		_earn(SeaVoyage.WHALE_COINS, hole + Vector3(0, 5, 0)))
+
+
+func _confetti(at: Vector3) -> void:
+	for color: Color in [Color("#ff5f6d"), Color("#ffd23c"), Color("#5fd0ff"), Color("#8be36b")]:
+		Puff.burst(self, at, 20, 70.0, 8.0, color, 0.15, 1.8)
+
+
+## Gold belongs to the player at once.
+func _earn(count: int, at: Vector3) -> void:
+	Save.add_coins(count)
+	Save.progress("coins", count)
+	var there := camera.unproject_position(at) if not camera.is_position_behind(at) else get_viewport().get_visible_rect().size / 2.0
+	var view := get_viewport().get_visible_rect().size
+	hud.coins_from(there.clamp(Vector2(80, 80), view - Vector2(80, 80)), count)
+	_noted = maxf(_noted, NOTE - 1.0)
+
+
+# --- hands after a battle ---
+
+## The middle between the two captains, on the player's deck.
+func _pair() -> Vector3:
+	if mine.has_meta("pair"):
+		return mine.get_meta("pair")
+	var best := Vector3(0, float(mine.written.get("eye", 1.0)), 0)
+	var deck := mine.deck
+	var least := INF
+	for y in deck.size.y:
+		var z := deck.from.y + y * deck.step
+		var a := deck.height(Vector2(-0.95, z))
+		var b := deck.height(Vector2(0.95, z))
+		if a > SeaDeck.NO and b > SeaDeck.NO and absf(a - b) < 0.1:
+			var far := absf(z - float(voyage.me.numbers.long) * 0.24)
+			if far < least:
+				least = far
+				best = Vector3(0, (a + b) / 2.0, z)
+	mine.set_meta("pair", best)
+	return best
+
+
+func _on_met(rival: SeaShip, win: bool) -> void:
+	if state == "rod":
+		_stop_fishing()
+	if state == "nest":
+		_climb()
+	state = "shake"
+	_met = rival
+	_met_won = win
+	_age = 0.0
+	_going_back = false
+	voyage.paused = true
+	mine.fighting = false
+	hud.pad.let_go()
+	hud.show_run(false)
+	Game.music.play("sea_song")
+	Sounds.play(self, "battle_won" if win else "success", -5.0)
+	if win:
+		Save.sea.wins += 1
+	hud.shout("SEA_WON" if win else "SEA_LOST", Color("#ffe14d") if win else Color("#8fe8ff"), true, 1.2)
+	for one in actors[rival].mates:
+		one.act("joy" if not win else "sad")
+	mine.cheer()
+
+
+## After a moment both captains stand together and shake hands.
+func _shake_hands(delta: float) -> void:
+	if _friend == null and _age > 0.9:
+		var pair := _pair()
+		if _met.kind == "octopus":
+			_friend = SeaKit.light("octopus")
+			_friend.scale = Vector3.ONE * (2.0 / maxf(1.0, float(SeaKit.written("creatures", "octopus").get("height", 4.0))))
+		else:
+			var mate := SeaMate.make(FRIENDS[_met.kind])
+			mate.act("shake")
+			mate.set_meta("floor", pair.y)
+			_friend = mate
+		mine.model.add_child(_friend)
+		_friend.position = pair + Vector3(-0.95, 0, 0)
+		_friend.rotation.y = PI / 2.0 - 0.35
+		var captain := mine.captain()
+		captain.at = Vector2(pair.x + 0.9, pair.z)
+		captain.up = NAN
+		captain.yaw = -PI / 2.0 + 0.35
+		captain.way = PackedVector2Array()
+		var who: Penguin = captain.who
+		who.calm()
+		who.waddle = 0.0
+		who.eyes = "happy"
+		for one in mine.crew:  # the others make room
+			if one.index > 0 and (one.at as Vector2).distance_to(Vector2(pair.x, pair.z)) < 1.8:
+				one.at = mine.deck.nearest(Vector2(pair.x + (1.0 if one.index % 2 else -1.0) * 1.2, pair.z - 2.4 - 0.5 * one.index))
+		_jump = true
+		hud.flash()
+		who.quack()
+		Sounds.play(self, "sea_hooray", -4.0)
+	if _friend:
+		var who: Penguin = mine.captain().who
+		who.wings = 0.45 + 0.18 * sin(_age * 9.0)
+		if _age > 1.6 and _met_won:
+			_met_won = false
+			_earn(int(_met.numbers.gold), _friend.global_position + Vector3(0, 1.6, 0))
+			_confetti(mine.global_transform * (_pair() + Vector3(0, 2.6, 0)))
+	if _age > 4.6 or _age > 2.4 and Input.is_action_just_pressed("ui_accept"):
+		_part()
+
+
+func _part() -> void:
+	if state != "shake":
+		return
+	if _met_won:
+		_met_won = false
+		_earn(int(_met.numbers.gold), mine.position)
+	if is_instance_valid(_friend):
+		_friend.queue_free()
+	_friend = null
+	var captain := mine.captain()
+	var helm := _helm()
+	captain.at = Vector2(helm[0], helm[2])
+	captain.yaw = float(helm[3])
+	(captain.who as Penguin).wings = 0.0
+	(captain.who as Penguin).eyes = "open"
+	for one in actors[_met].mates:
+		one.act("idle")
+	voyage.peace(_met)
+	state = "sail"
+	_look = Vector2.ZERO
+	_jump = true
+	hud.show_run(true)
+	hud.flash()
+	_keep()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		go_back()
+	elif event is InputEventScreenTouch and event.pressed and state == "shake" and _age > 2.4:
+		_part()
+
+
+# --- the log-book ---
+
+func _keep() -> void:
+	Save.sea.voyage = voyage.memory()
+	Save.save_game()
+
+
+func _note() -> void:
+	_noted = 0.0
+	_keep()
+
+
+func go_back() -> void:
+	if hud.close_window():
+		return
+	if state == "shake" and _met_won:
+		_part()
+	if state != "choose" or voyage:
+		_keep()
+	Game.go(Game.ENCLOSURE)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		go_back()
+	elif what == NOTIFICATION_APPLICATION_PAUSED and is_node_ready() and state != "choose":
+		_keep()

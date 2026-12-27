@@ -304,3 +304,17 @@ ROOM_LIVING,Pokój,Living room
 ROOM_KITCHEN,Kuchnia,Kitchen
 ROOM_BATHROOM,Łazienka,Bathroom
 ROOM_PLAYROOM,Bawialnia,Playroom
+SEA_GO,W morze!,Set sail!
+SHIP_BOAT,Łódka,Boat
+SHIP_SLOOP,Żaglówka,Sailboat
+SHIP_GALLEON,Galeon,Galleon
+SHIP_ROYAL,Złoty okręt,Golden ship
+SEA_FIGHT,Bitwa!,Battle!
+SEA_WON,Wygrana!,You won!
+SEA_LOST,Brawo oni!,Well played!
+SEA_TREASURE,Skarb!,Treasure!
+SEA_BOTTLE,Mapa skarbu!,A treasure map!
+SEA_SAVED,Uratowany!,Rescued!
+SEA_PARCEL,Paczka!,A parcel!
+SEA_DONE,Dziękujemy!,Thank you!
+SEA_FISH,Złapana!,Got it!

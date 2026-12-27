@@ -347,6 +347,7 @@ const GAMES: Dictionary[String, Dictionary] = {
 	"floe": {"scene": "res://scenes/floe.tscn", "mark": "floe_crown", "unit": "", "frozen": false},
 	"football": {"scene": "res://scenes/football.tscn", "mark": "football_cup", "unit": "", "frozen": false},
 	"kart": {"scene": "res://scenes/kart.tscn", "mark": "kart_cup", "unit": "", "frozen": false},
+	"sea": {"scene": "res://scenes/sea.tscn", "mark": "sea_chest", "unit": "", "frozen": false},
 	"hockey": {"scene": "", "mark": "", "unit": "", "frozen": true},
 	"fishing": {"scene": "", "mark": "", "unit": "", "frozen": true},
 }
@@ -390,6 +391,9 @@ const KART_HORNS: Dictionary[String, String] = {"fish": "bubbles", "bath": "duck
 	"royal": "floe_trumpet", "sledge": "bell"}
 const KART_COINS: Array[int] = [60, 48, 38, 30, 25]
 const KART_LEVEL: Array[float] = [0.10, 0.02, -0.03, -0.06, -0.10]
+
+## The open sea (sea.gd): price of every ship; they come one after another.
+const SHIPS: Dictionary[String, int] = {"boat": 0, "sloop": 200, "galleon": 500, "royal": 1200}
 
 
 # --- the ice house (house.gd) ---

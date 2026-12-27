@@ -1,0 +1,107 @@
+extends SceneTree
+## Pictures of the open sea: tools/sea/shots.gd -- <folder> [ship] [what: all or some of "choose sail deck nest rod fight shake map ice sunset night island"] [seed].
+
+var _out := ""
+
+
+func _initialize() -> void:
+	_go.call_deferred()
+
+
+func _go() -> void:
+	var args := OS.get_cmdline_user_args()
+	_out = args[0]
+	var ship := args[1] if args.size() > 1 else "galleon"
+	var what := args[2] if args.size() > 2 and args[2] != "all" else "choose sail deck nest rod fight shake map ice sunset night island"
+	DirAccess.make_dir_recursive_absolute(_out)
+	var save := root.get_node("Save")
+	save.path = "user://screenshot_sea_%s.json" % ship
+	save.penguins.assign(["pirate", "kaniek", "chef", "blue", "viking", "propeller", "rainbow", "robot", "king"])
+	save.sea.ships = ["sloop", "galleon", "royal"]
+	save.sea.ship = ship
+	save.sea.crew = ["pirate", "kaniek", "chef", "blue", "viking", "propeller"]
+	seed(int(args[3]) if args.size() > 3 else 4)
+	change_scene_to_file("res://scenes/sea.tscn")
+	await process_frame
+	await process_frame
+	var game: Node = current_scene
+	game.voyage.random.seed = 5
+	var me: RefCounted = game.voyage.me
+	if "choose" in what:
+		await _shot("00_choose", 30)
+	game.start()
+	if "sail" in what:
+		await _shot("01_start", 20)
+		await _shot("02_sail", 150)
+	if "island" in what:
+		_put(game, Vector2(-190, 20), 0.4, 60)
+		await _shot("03_island", 60)
+		_put(game, Vector2(-120, 262), -2.6, 60)
+		await _shot("03_harbor", 60)
+	if "deck" in what:
+		game.press("steps")
+		await _shot("04_deck", 40)
+		game.mine.captain().at = game.mine.deck.nearest(Vector2(0.6, 0.0))
+		await _shot("05_deck", 40)
+		game._look.x = 2.6
+		await _shot("06_deck", 40)
+	if "nest" in what:
+		game.state = "deck"
+		game.press("ladder")
+		await _shot("07_nest", 40)
+		game.press("ladder")
+	if "rod" in what:
+		game.state = "deck"
+		game.press("rod")
+		await _shot("08_rod", 40)
+		game.press("rod")
+	game.state = "sail"
+	if "map" in what:
+		game.open_map()
+		await _shot("09_map", 20)
+		game.go_back()
+	for sea: Array in [["ice", Vector2(430, -170), 0.6], ["sunset", Vector2(-560, 290), 2.9], ["night", Vector2(430, 300), 1.0]]:
+		if sea[0] in what:
+			_put(game, sea[1], sea[2], 60)
+			await _shot("10_" + sea[0], 70)
+	if "fight" in what:
+		var i := 0
+		for rival: RefCounted in game.voyage.rivals:
+			if rival.small() or i > 0 and not "everybody" in what:
+				continue
+			i += 1
+			_put(game, rival.at + Vector2(-26, 10), 0.0, 30)
+			me.yaw = rival.yaw
+			game.course = Vector2.INF
+			me.loaded = 1.0
+			for k in 260:
+				root.disable_3d = true
+				game.voyage.fire()
+				await process_frame
+				if rival.state == "fight" and k > 60 and me.loaded < 0.45 and me.loaded > 0.3:
+					break
+			await _shot("20_fight_" + rival.kind, 1)
+			if "shake" in what:
+				rival.snow = rival.holds - 1.0
+				game.voyage._snowed(rival, me)
+				await _shot("21_won_" + rival.kind, 18)
+				await _shot("22_shake_" + rival.kind, 50)
+				game._part()
+	quit()
+
+
+func _put(game: Node, at: Vector2, yaw: float, _frames: int) -> void:
+	game.voyage.me.at = at
+	game.voyage.me.yaw = yaw
+	game.voyage.me.speed = 10.0
+	game._jump = true
+
+
+func _shot(name: String, frames: int) -> void:
+	root.disable_3d = true
+	for i in frames:
+		await process_frame
+	root.disable_3d = false
+	for i in 2:
+		await process_frame
+	root.get_texture().get_image().save_png("%s/%s.png" % [_out, name])

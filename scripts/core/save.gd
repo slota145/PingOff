@@ -52,6 +52,8 @@ var floe: Dictionary = _known_floe(null)
 var football: Dictionary = _known_football(null)
 ## Kart racing: {level, races, wins, tracks and cars: bought ones, car: the last one, best: {track: best place}, auto: the gas presses itself, seen}.
 var kart: Dictionary = _known_kart(null)
+## The open sea: own ships, the one sailed, its crew, and where everything is (SeaVoyage.memory()).
+var sea: Dictionary = _known_sea(null)
 ## Today: {day, tasks: [{kind, goal, done, taken}], bonus (taken), treasure (dug out)}.
 var daily: Dictionary = {}
 ## The ice house: rooms, furniture ({room, x, z, turn}; room "" = in the box), patterns ("wall_ice"), what each room looks like ({wall, floor}).
@@ -102,6 +104,9 @@ func open_everything() -> void:
 	for id: String in Catalog.KARTS:
 		if not has_kart(id):
 			kart.cars.append(id)
+	for id: String in Catalog.SHIPS:
+		if not has_ship(id):
+			sea.ships.append(id)
 	save_game()
 
 
@@ -301,7 +306,7 @@ func save_game() -> void:
 	if file == null:
 		push_warning("Cannot write the save")
 		return
-	file.store_string(JSON.stringify({"version": VERSION, "battle": battle, "race": race, "floe": floe, "football": football, "kart": kart, "coins": coins, "love": love,
+	file.store_string(JSON.stringify({"version": VERSION, "battle": battle, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "coins": coins, "love": love,
 		"penguins": penguins, "out": out, "again": again, "things": things, "away_things": away_things, "dress": dress, "plain": plain, "eggs": eggs, "dry": dry, "records": records, "bay": bay, "toys": toys, "powers": powers, "finds": finds, "daily": daily, "ride": ride, "sorry": sorry, "seen": seen,
 		"house": {"rooms": rooms, "furniture": furniture, "patterns": patterns, "looks": looks, "now": room_now}}))
 	file.close()
@@ -386,6 +391,7 @@ func load_game() -> void:
 	floe = _known_floe(data.get("floe"))
 	football = _known_football(data.get("football"))
 	kart = _known_kart(data.get("kart"))
+	sea = _known_sea(data.get("sea"))
 	coins_changed.emit(coins)
 
 
@@ -526,6 +532,60 @@ func kart_over(id: String, place: int, found: int) -> Dictionary:
 	progress("coins", found)
 	save_game()
 	return {"coins": prize + found, "prize": prize, "best": better}
+
+
+# --- the open sea ---
+
+static func _known_sea(saved: Variant) -> Dictionary:
+	var data: Dictionary = saved if saved is Dictionary else {}
+	var out_ := {"ships": [], "ship": "boat", "crew": [], "voyage": {}, "wins": maxi(0, int(_number(data.get("wins")))), "seen": data.get("seen") is bool and data.seen}
+	for list: Array in [["ships", Catalog.SHIPS], ["crew", Catalog.RARITY]]:
+		var some: Variant = data.get(list[0])
+		if some is Array:
+			for id: Variant in some:
+				if id is String and (list[1] as Dictionary).has(id) and not id in out_[list[0]]:
+					out_[list[0]].append(id)
+	var ship: Variant = data.get("ship")
+	if ship is String and Catalog.SHIPS.has(ship) and (Catalog.SHIPS[ship] == 0 or ship in out_.ships):
+		out_.ship = ship
+	var trip: Variant = data.get("voyage")
+	if trip is Dictionary:
+		var keep: Dictionary = out_.voyage
+		var at: Variant = trip.get("at")
+		if at is Array and at.size() == 3:
+			keep.at = at.map(func(one: Variant) -> float: return _number(one))
+		keep.level = clampf(_number(trip.get("level")), 0.0, 1.0)
+		for what: String in ["found", "jobs"]:
+			keep[what] = maxi(0, int(_number(trip.get(what))))
+		keep.rich = clampi(int(_number(trip.get("rich", -1))), -1, 19)
+		keep.crosses = []
+		if trip.get("crosses") is Array:
+			for one: Variant in trip.crosses:
+				if int(_number(one)) in range(20) and not int(_number(one)) in keep.crosses:
+					keep.crosses.append(int(_number(one)))
+		if keep.rich >= 0 and not keep.rich in keep.crosses:
+			keep.rich = -1
+		keep.quests = []
+		if trip.get("quests") is Array:
+			for one: Variant in trip.quests:
+				if one is Dictionary and keep.quests.size() < 2 and one.get("kind") in ["rescue", "parcel"] and one.get("to") is String and SeaChart.PLACES.has(one.to):
+					keep.quests.append({"kind": one.kind, "from": int(_number(one.get("from"))) if one.kind == "rescue" else SeaChart.HOME, "to": one.to,
+						"have": one.get("have") is bool and one.have, "who": int(_number(one.get("who")))})
+	return out_
+
+
+func has_ship(id: String) -> bool:
+	return Catalog.SHIPS[id] == 0 or id in sea.ships
+
+
+func buy_ship(id: String) -> bool:
+	if has_ship(id) or coins < Catalog.SHIPS[id]:
+		return false
+	sea.ships.append(id)
+	sea.ship = id
+	add_coins(-Catalog.SHIPS[id])
+	save_game()
+	return true
 
 
 # --- football ---
@@ -874,6 +934,8 @@ func game_score(id: String) -> int:
 		return int(football.cups)
 	if id == "kart":
 		return int(kart.wins)
+	if id == "sea":
+		return int(sea.voyage.get("found", 0))
 	return int(records.get(id, 0))
 
 
