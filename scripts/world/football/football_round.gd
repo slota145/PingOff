@@ -345,7 +345,7 @@ func _act(who: FootballPlayer) -> void:
 		# towards the ball when it is near and before us
 		var to := ball - who.at
 		if to.length() < 3.6 and (who.human or absf(angle_difference(who.yaw, atan2(to.x, to.y))) < 1.2):
-			var where := to + (owner.move if owner else roll) * 0.2
+			var where := to + (owner.move if owner else roll) * minf(0.2, to.length() * 0.08)
 			who.yaw = atan2(where.x, where.y)
 		kicked.emit(who, "slide")
 
@@ -443,6 +443,7 @@ func _let_fly() -> void:
 # --- the ball ---
 
 func _take(who: FootballPlayer) -> void:
+	who.sliding = 0.0
 	var was := owner
 	if aimed == who and by and by != who and by.team == who.team:
 		_charge(who.team, 0.10)

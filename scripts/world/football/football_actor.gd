@@ -9,6 +9,8 @@ var who: FootballPlayer
 var penguin: Penguin
 ## Away from the match (choosing, celebrating): stands where it is put.
 var free := false
+## Turns to the camera (after a goal).
+var face := false
 var _ring: MeshInstance3D
 var _arrow: MeshInstance3D
 var _cube: MeshInstance3D
@@ -96,7 +98,7 @@ func pose(delta: float, game: FootballRound) -> void:
 	_time += delta
 	if not free:
 		position = Vector3(who.at.x, 0, who.at.y)
-		rotation.y = who.yaw
+		rotation.y = who.yaw if not face else lerp_angle(rotation.y, 0.0, 1.0 - exp(-7.0 * delta))
 	var lying := not free and (who.sliding > 0.0 or who.down > 0.0)
 	penguin.stance = "belly" if lying else "stand"
 	penguin.walked = who.walked

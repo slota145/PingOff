@@ -291,7 +291,8 @@ func _on_screen() -> void:
 	for i in 200:
 		await wait_frames(1)
 	match_.game.left = 0.01
-	match_.game.goals = [3, 1]
+	match_.game.goals[0] = 3
+	match_.game.goals[1] = 1
 	save.football.cup = Catalog.FOOTBALL_CUP - 1
 	for i in 260:
 		await wait_frames(1)

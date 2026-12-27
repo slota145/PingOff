@@ -79,16 +79,16 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
   broni zbieranych na miejscu, gra w parze z przyjacielem, bez budowania. Opis: `docs/GDD.md`, obrazki: `docs/references/floe_*.jpg`
   - [x] wyspa z mapy autora, zasady, komputerowi przeciwnicy, sterowanie, dźwięki i muzyka (`scenes/floe.tscn`)
   - [x] modele: wyrzutnie, rzeczy, wieloryb, siedem miejsc
-  - [x] pierwsze wydanie (0.18.0): szefowi się podoba
+  - [x] pierwsze wydanie (0.18.0): szefowi bardzo się podoba
+  - [x] strzały w kolorach, ze smugami i błyskami (0.18.1, uwaga autora)
   - [ ] potem: sanki ze śmigłem, supermoce z bitwy, beczki do chowania
 - [ ] **Płynność** (prośba autora): pingwin ma średnio 20 tysięcy trójkątów i 37 osobnych części, więc 12 naraz to za dużo dla telefonu
   - [x] ostrość obrazu 3D sama dopasowuje się do telefonu, licznik klatek dla autora (`scripts/core/smooth.gd`)
   - [x] lekkie wersje pingwinów do patrzenia z daleka (`assets/models/light/`), na razie tylko w „Ostatnim na krze”
   - [ ] lekkie pingwiny też w zatoce, wyścigu i bitwie
 - [x] **Wybór pingwina z listy** we wszystkich grach zamiast strzałek (pomysł autora)
-- [ ] **Piłka nożna** (następna duża gra, decyzja autora): zwariowany mecz z superstrzałami, a nie symulacja. Prompty 25a–f. Propozycje, jeszcze bez
-  decyzji autora: 3 na 3, bez fauli i autów (piłka odbija się od śnieżnych band), śmieszny bramkarz sterowany przez komputer, mecz na 2 minuty,
-  gracz zawsze steruje pingwinem przy piłce, każdy pingwin ma swój superstrzał, prezenty z mocami na boisku, cztery stadiony, puchar do zdobycia
+- [x] **0.19.0 Piłka nożna** (decyzja autora): mecz 3 na 3 z superstrzałami, cztery stadiony, puchar. Opis: `docs/GDD.md`
+- [ ] Próba na telefonie: płynność meczu, czy rywale nie są za łatwi albo za trudni. Potem może: turniej, mecz we dwoje na jednym telefonie, stroje
 - [ ] **Album zdjęć:** aparat i śmieszne scenki do złapania
 
 Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, które rośnie dzięki opiece.
@@ -96,10 +96,9 @@ Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, k
 ## Później
 
 - [ ] **Nowe gry (pomysły szefa i autora, na przyszłość).** Kolejność zatwierdzona przez autora:
-  piłka nożna, samochodziki, motorówka, fabryka. Kursywą propozycje, jeszcze bez decyzji autora:
+  samochodziki, motorówka, fabryka. Kursywą propozycje, jeszcze bez decyzji autora:
   - **Wyścigi samochodzików** (szef): gokarty z mocami zbieranymi na trasie (autor). *Gaz sam, gracz tylko skręca; każdy pingwin ma swój
     pojazd; moce mogą używać pomysłów z supermocy bitwy*
-  - **Piłka nożna** (szef lubi piłkę): zwariowany mecz z superstrzałami, a nie symulacja (autor). *3 na 3 na zasadach areny z bitwy, bez fauli i autów*
   - **Fabryka** (autor): układanie taśm, żeby coś produkować, bardzo prosto. *Rybki → konserwy, plansze-zagadki po 1–2 minuty*
   - **Motorówka albo statek** (autor): pływanie po wodzie. *Wyprawy między krami po skarby, może na zewnątrz wielkiej wyspy*
 - [ ] Kolejne minigierki, zagrody, czapki, dorastanie piskląt

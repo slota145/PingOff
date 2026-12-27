@@ -249,6 +249,22 @@ płynnie na telefonie. Wygląd: `docs/references/floe_*.jpg`. Reszta to propozyc
 - Mecz trwa 2–3 minuty. Przeciwnicy są słabsi po przegranej, mocniejsi po wygranej i nie rzucają się na gracza tuż po lądowaniu.
 - Monety: za miejsce pary od 25 do 90 i 5 za każdą kostkę lodu.
 
+### Piłka nożna (wersja 0.19.0)
+
+Ustalone z autorem: zwariowany mecz z superstrzałami, a nie symulacja. Szef nie ma jeszcze ulubionych drużyn, więc są niebiescy (nasi) i czerwoni.
+Wygląd: `docs/references/football_*.jpg`. Reszta to propozycje:
+
+- 3 na 3, bez fauli i autów: piłka odbija się od band. W bramkach stoją mors, niedźwiedź polarny albo ośmiornica i pilnują się sami.
+- Drużynę wybiera się z listy pingwinów. Gracz zawsze steruje tym, który ma piłkę albo jest najbliżej niej.
+- Gałka i jeden duży guzik: przy piłce strzał, bez piłki wślizg. Mniejszy guzik podaje do kolegi.
+- Złoty pierścień wokół guzika rośnie za podania, strzały i odebrane piłki. Pełny to superstrzał: jeden z ośmiu, każdy pingwin ma swój.
+- Pingwina gracza nikt nie przewróci ani nie zamrozi (szefa złościło popychanie w wyścigu).
+- Prezenty: szybkie buty, śliskie ryby, wielka piłka, mróz dla rywali.
+- Mecz trwa 100 sekund. Przy remisie gra się do złotego gola, a po pół minuty bramkarze zasypiają.
+- Stadiony: śnieżny i zorza za darmo, cukierkowy (150) i piracki (200) za monety. W dwóch ostatnich są odbijacze i przyspieszacze.
+- Monety: 70 za wygraną, 35 za przegraną, 5 za gola (najwyżej za 6). Trzy wygrane to puchar i 120 monet. Przegrana niczego nie zabiera.
+- Rywale słabną po przegranej gracza i mocnieją po wygranej.
+
 ## Wygląd
 
 Krągłe, zabawkowe 3D, duże głowy, miękkie światło, śnieg z niebieskim cieniem. Ekran w poziomie.

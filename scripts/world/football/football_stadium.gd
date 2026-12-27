@@ -57,14 +57,19 @@ func build(which: String) -> void:
 		push_warning("No football stadium: %s" % id)
 		return
 	data = JSON.parse_string(FileAccess.get_file_as_string(FILE % id + ".json"))
-	_air()
 	var model: Node3D = (load(FILE % id + ".glb") as PackedScene).instantiate()
 	add_child(model)
 	painted(model)
+	_fill_sea(model)
+	for flat: String in ["Ground", "Far", "Sea"]:
+		var part := model.find_child(flat, true, false) as GeometryInstance3D
+		if part:
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_hang_nets(model)
 	_hang_flags(model)
 	_seat_fans()
 	_load_cannons()
+	_air()  # last: see ShaderWarm
 	if data.get("aurora", false):
 		_aurora()
 
@@ -164,6 +169,17 @@ func _shader(file: String) -> ShaderMaterial:
 	var look := ShaderMaterial.new()
 	look.shader = load(SHADERS + file)
 	return look
+
+
+func _fill_sea(model: Node3D) -> void:
+	var sea := model.find_child("Sea", true, false) as MeshInstance3D
+	if sea == null:
+		return
+	var look := _shader("water.gdshader")
+	var colors: Dictionary = data.get("sea", {})
+	for part: String in colors:
+		look.set_shader_parameter(part, Color(str(colors[part])))
+	sea.material_override = look
 
 
 func _hang_nets(model: Node3D) -> void:

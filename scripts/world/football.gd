@@ -109,7 +109,8 @@ func _build() -> void:
 
 
 func _thing(what: String, at: Vector3) -> Node3D:
-	var node := BattleModel.painted((load("res://assets/models/football/%s.glb" % what) as PackedScene).instantiate())
+	var node: Node3D = (load("res://assets/models/football/%s.glb" % what) as PackedScene).instantiate()
+	FootballStadium.painted(node)
 	node.position = at
 	_stage.add_child(node)
 	return node
@@ -457,6 +458,7 @@ func _on_scored(by_team: int, by: FootballPlayer, shot: String) -> void:
 		_sound("crowd_ooh", -6.0)
 	for actor in actors:
 		if actor.who.team == by_team:
+			actor.face = true
 			actor.penguin.trick("dance" if actor == _hero else "hop")
 	if is_instance_valid(_hero):
 		_hero.create_tween().tween_callback(_hero.penguin.trick.bind("signature")).set_delay(1.3)
@@ -537,6 +539,7 @@ func _on_turned(phase: String) -> void:
 			ball.look = ""
 			for actor in actors:
 				actor.penguin.calm()
+				actor.face = false
 		"play":
 			if game.age <= 0.01 and game.owner == null and game.flight.is_empty() and game.time > 0.5:
 				_sound("referee", -9.0, 1.1)

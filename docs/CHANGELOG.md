@@ -1,5 +1,14 @@
 # Co nowego
 
+## 0.19.0 – Piłka nożna!
+
+- **Nowa gra: pingwini mecz 3 na 3!** Wybierz trzy pingwiny i strzelaj gole.
+- **Superstrzał:** każdy pingwin ma swój! Kometa, tęcza, śnieżna kula, a nawet rybopiłka. Naciśnij złoty guzik.
+- **Śmieszni bramkarze:** mors, niedźwiedź i ośmiornica.
+- **Cztery stadiony:** śnieżny, pod zorzą, ze słodyczy i na statku piratów.
+- W lodowych prezentach są: szybkie buty, śliskie ryby, wielka piłka i mróz.
+- Trzy wygrane mecze to **puchar** i dużo monet!
+
 ## 0.18.1
 
 - **Kolorowe strzały na krze:** śnieżki mają kolory i świecące smugi. Twoje są kolorowe, a rywali czerwone.
