@@ -109,6 +109,7 @@ def cube():
     group("Ice", parts)
     group("Star", [star(0.62, 0.26, "#ff9000", "#ffe838")])
     group("Glass", glass)
+    bpy.data.materials["glass"].node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.11
 
 
 def strip():

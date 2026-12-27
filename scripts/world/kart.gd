@@ -157,6 +157,8 @@ func _grid() -> void:
 		add_child(actor)
 		actor.set_up(racer, track, Color(world.data.get("dust", "#f4fbff")))
 		actors.append(actor)
+		actor.visible = racer == me  # the others come with the lamps
+		actor.pose(0.0)
 	race.coin.connect(_on_coin)
 	race.opened.connect(_on_opened)
 	race.got.connect(_on_got)
@@ -224,6 +226,8 @@ func start() -> void:
 	_age = 0.0
 	_banked = false
 	hud.run_with(race)
+	for actor in actors:
+		actor.show()
 	Sounds.play(self, "kart_rev", -5.0)
 	actors[0].penguin.quack()
 
