@@ -20,6 +20,7 @@ A = np.array
 TAU = 2 * math.pi
 FILE = os.path.join(OUT, "sea", "islands.json")
 SHADE = 0.55
+DEBUG = 0
 SKIN = "paint_both"
 kart_soft.ROUGH["paint"] = 0.55
 
@@ -284,11 +285,11 @@ def palm(tall=9.0, lean=1.6, turn=0.0, seed=1, leaf=4.3, count=9, colors=("#3f9a
     """A chubby palm; it leans towards turn."""
     h = Heap()
     rnd = random.Random(seed)
-    n = 3 if low else 9
+    n = 3 if low else 7
     way = A((math.sin(turn), 0, math.cos(turn)))
     pts = [way * lean * (t ** 1.8) + A((0, tall * t - 0.4 * (t == 0), 0)) for t in np.linspace(0, 1, n)]
     v, c, f = [], [], []
-    around = 4 if low else 7
+    around = 4 if low else 6
     for i, p in enumerate(pts):
         t = i / (n - 1)
         r = 0.46 * (1 - 0.52 * t) + 0.22 * max(0, 1 - 6 * t)
@@ -320,7 +321,7 @@ def palm(tall=9.0, lean=1.6, turn=0.0, seed=1, leaf=4.3, count=9, colors=("#3f9a
             r = rot(a)
             put(h, [r @ p + top for p in v], [(0, 1, 2), (0, 2, 3), (1, 4, 2), (2, 4, 3)], [mix(*colors, x) for x in (0.2, 0.3, 0.75, 0.3, 0.6)], normals=[(0, 1, 0)] * 5, shade=0)
         else:
-            h.set(frond(long, up, 0.62 + 0.5 * up, 0.86, 6, colors[0], colors[1], fold=0.42), tuple(top + (0, 0.05, 0)), a)
+            h.set(frond(long, up, 0.62 + 0.5 * up, 0.90, 5, colors[0], colors[1], fold=0.42), tuple(top + (0, 0.05, 0)), a)
     if not low:
         h.set(lump((0.42, 0.42, 0.45), colors[1], colors[0], 5, 6, 3, 0.05), tuple(top - (0, 0.05, 0)))
     return h
@@ -334,7 +335,7 @@ def fern(size=1.4, count=8, seed=1, colors=("#2f8f3c", "#8fd84a"), teeth=3):
     return h
 
 
-def bush(r=1.3, seed=1, colors=("#74bf3c", "#3b8a35"), around=8, rings=4):
+def bush(r=1.3, seed=1, colors=("#74bf3c", "#3b8a35"), around=7, rings=3):
     rnd = random.Random(seed)
     h = Heap()
     for k, (x, z, s) in enumerate(((0, 0, 1.0), (0.75, 0.2, 0.68), (-0.7, 0.3, 0.74))):
@@ -475,13 +476,13 @@ def stairs(h, low, a, b, wide=3.0, color="#cfc2ad", side="#9c8f80", rise=0.28):
     for k in range(n):
         y, z = up * (k + 1) / n, run * k / n
         q = wide / 2 * (1 + 0.02 * math.sin(k * 2.7))
-        t = run / n + 0.04
+        t = run / n + (0.04 if k < n - 1 else 1.0)
         v = [(-q, y - up / n - 0.5, z), (q, y - up / n - 0.5, z), (q, y - 0.07, z - 0.05), (-q, y - 0.07, z - 0.05), (-q, y, z), (q, y, z), (q, y, z + t), (-q, y, z + t), (-q, y - 1.4, z + t), (q, y - 1.4, z + t)]
         tone = mix(color, "#ffffff", 0.10 * (k % 2))
         solid(h, A(v) @ r.T + a, [(0, 1, 2, 3), (3, 2, 5, 4), (4, 5, 6, 7), (1, 9, 6, 5), (1, 5, 2), (0, 4, 7, 8), (0, 3, 4)],
             [lin(side), mix(color, "#ffffff", 0.35), tone, lin(side), lin(side), lin(side), lin(side)], flat=True, shade=0.4)
     q = wide / 2
-    v = [(-q, -0.3, 0), (q, -0.3, 0), (q, up, run), (-q, up, run), (-q, -1, run), (q, -1, run)]
+    v = [(-q, -0.3, 0), (q, -0.3, 0), (q, up, run + 0.6), (-q, up, run + 0.6), (-q, -1, run), (q, -1, run)]
     solid(low, A(v) @ r.T + a + (0, 0.05, 0), [(0, 3, 2, 1), (1, 5, 2), (0, 3, 4)], [lin(color), lin(side), lin(side)], flat=True, shade=0.3)
 
 
@@ -498,6 +499,8 @@ def pier(h, low, x, z0, z1, y=1.2, wide=3.6, wood=WOOD, dark=WOOD_DARK, light=WO
             for s in (-1, 1):
                 q = rnd.uniform(0.3, 0.8)
                 disc((x + s * (w / 2 - q * 0.5), y + 0.02, z0 + d * (k + 0.5)), q * 0.6, SNOW_DARK, SNOW, 6, 0.1, k, h=h, rz=d * 0.55)
+    put(h, [(x + a * (wide / 2 - 0.2), y - 0.07, z) for z in (z0 + 0.05, z1 - 0.05) for a in (-1, 1)], [(0, 1, 3, 2)], [lin("#4a2c1c")] * 4, up=True, shade=0)
+    box((wide - 0.3, 0.8, 0.8), (x, y - 0.24 - 0.4, z0 - 0.38), dark, top=wood, h=h)  # a step
     for s in (-1, 1):
         box((0.24, 0.30, z1 - z0 - 0.1), (x + s * (wide / 2 - 0.45), y - 0.34, (z0 + z1) / 2), dark, h=h)
         m = max(2, round((z1 - z0) / 4.2))
@@ -658,6 +661,7 @@ class Island:
         self.under = Heap()     # the pier: on both, but not a part of the shore
         self.moving = []        # (name, heap, at)
         self.plates = []
+        self.solids = []        # (outline, height): nobody walks deeper inside of these
         self.stops, self.digs = {}, []
         self.pier_at = None
         self.free = []          # places for nothing else: (x, z, r)
@@ -921,6 +925,48 @@ class Island:
                             pts = [(q[0] + s * math.sin(TAU * j / 5 + i) * rnd.uniform(0.85, 1.15), y + 0.035, q[1] + s * math.cos(TAU * j / 5 + i) * rnd.uniform(0.85, 1.15)) for j in range(5)]
                             put(self.near, pts, [(0, 1, 2, 3, 4)], [mix(zone.stones[0], zone.stones[1], rnd.random())] * 5, normals=[(0, 1, 0)] * 5, shade=0)
 
+    # ways up and over
+
+    def edge(self, plate, inner, outer):
+        """Where the line from a point on a plate to one outside of it crosses the edge; and the direction outwards."""
+        a, b = A(inner, float), A(outer, float)
+        d = (b - a) / np.linalg.norm(b - a)
+        s = np.arange(0, np.linalg.norm(b - a) + 4, 0.05)
+        q = a + d * s[:, None]
+        out = np.nonzero(~within(q, plate.ring))[0]
+        if not len(out) or out[0] == 0:
+            print("model   ERROR? no edge between", inner, outer)
+            return a, d
+        return q[out[0]], d
+
+    def climb(self, plate, inner, outer, wide=3.2, color="#cfc2ad", side="#9c8f80"):
+        """Stairs up to a plate, from outside, along the line outer - inner. Call it after ground()."""
+        e, d = self.edge(plate, inner, outer)
+        t = e - d * 0.4
+        top = float(self._top(plate, A([t]))[0])
+        b = e + d * 0.62
+        run = 1.0
+        for _ in range(8):
+            a = b + d * run
+            low = self.height(*a)
+            run = max(0.6, (top - low) / 0.28 * 0.47)
+        self.debug = getattr(self, "debug", []) + [(tuple(b + d * (run + 1)), tuple(b - d * 1.5))] * DEBUG
+        stairs(self.near, self.low, (a[0], low - 0.02, a[1]), (b[0], top + 0.03, b[1]), wide, color, side)
+        n, half = A((-d[1], d[0])), wide / 2 - 0.05
+        self.solids.append(([b + n * half - d * 0.9, a + n * half, a - n * half, b - n * half - d * 0.9],
+                            lambda x, z, a=a, b=b, d=d, run=run, low=low, top=top: low + (top - low) * np.clip(((a[0] - x) * d[0] + (a[1] - z) * d[1]) / run, 0, 1)))
+        for q in np.linspace(0, run + 1.6, 5):
+            self.free.append((*(b + d * q), wide * 0.62))
+        self.free.append((*(e - d * 1.5), wide * 0.6))
+
+    def bridge(self, one, two, a, b, wide=2.6, down=0.6):
+        p, d = self.edge(one, a, b)
+        q, d2 = self.edge(two, b, a)
+        ya, yb = (float(self._top(o, A([k]))[0]) + 0.05 for o, k in ((one, p - d * 0.4), (two, q - d2 * 0.4)))
+        p, q = p + d * 0.42, q + d2 * 0.42
+        rope_bridge(self.near, self.low, (p[0], ya, p[1]), (q[0], yb, q[1]), wide, down)
+        self.free += [(*(p - d * 1.5), 2.0), (*(q - d2 * 1.5), 2.0)]
+
     # things on it
 
     def set(self, heap, x, z, turn=0.0, size=1.0, y=None, low=None, sink=0.05, tilt=0.0, roll=0.0, clear=None):
@@ -988,7 +1034,9 @@ class Island:
         print("model   pier end z %.1f, shore in front of it %.1f; the island is deeper than 2 m from z %.1f on (%.1f near the ship)" % (z1, max([q[1] for q in line] or [0]), reach, (-shallow[:, 1]).max()))
         if reach > z1:
             print("model   ERROR? shallow water beyond the pier")
-        walk(near, data, self.stops, self.digs)
+        data["debug"] = getattr(self, "debug", [])
+        walk(near, data, self.stops, self.digs, self.solids + [(p.ring, p.top) for p in self.plates if not p.beach])
+        del data["debug"]
         for name, h, limit in (("Near", near, most), ("Low", low, 2000)):
             out(name, h)
             if h.count() > limit:
@@ -1043,7 +1091,7 @@ def outline(heap, count=36, reach=99.0, middle=(0, 0), grow=0.0):
 STEP, FINE, BODY, TALL = 0.5, 0.25, 0.45, 1.7
 
 
-def walk(heap, data, stops, digs):
+def walk(heap, data, stops, digs, solids=()):
     """Straight lines from above through the finished model: floors with room for a penguin over them, all reachable from the pier."""
     v = np.concatenate([p[0][p[1]] for parts in heap.parts.values() for p in parts])
     v = np.stack([v[..., 0], v[..., 2], -v[..., 1]], -1)
@@ -1072,13 +1120,18 @@ def walk(heap, data, stops, digs):
     for q in v.reshape(-1, 3):  # thin things between the lines
         i, j = round((q[0] - lo[0]) / FINE), round((q[2] - lo[1]) / FINE)
         hits[j * w + i].append((q[1], False))
+    deep = np.full(w * d, 0.12)
+    spots = np.stack([a.ravel() for a in np.meshgrid(lo[0] + np.arange(w) * FINE, lo[1] + np.arange(d) * FINE)], 1)
+    for poly, level in solids:
+        ok = within(spots, poly)
+        deep[ok] = np.maximum(deep[ok], level(spots[ok, 0], spots[ok, 1]) - 0.62)
     floors = []
-    for one in hits:
+    for one, least in zip(hits, deep):
         one.sort()
         ys = [h for h, _ in one]
         good = []
         for h, up in one:
-            if up and h > 0.12 and not any(h + 0.42 < y < h + TALL for y in ys):
+            if up and h > least and not any(h + 0.42 < y < h + TALL for y in ys):
                 if good and h - good[-1] < 0.42:
                     good[-1] = h
                 else:
@@ -1102,6 +1155,12 @@ def walk(heap, data, stops, digs):
                 if fit:
                     level[k] = max(fit)
                     todo.append(k)
+    for line in data.get("debug", []):
+        (ax, az), (bx, bz) = line
+        for t in np.linspace(0, 1, 26):
+            x_, z_ = ax + (bx - ax) * t, az + (bz - az) * t
+            k = round((z_ - lo[1]) / FINE) * w + round((x_ - lo[0]) / FINE)
+            print("model  %.1f %.1f level %.2f floors %s hits %s" % (x_, z_, level[k], np.round(floors[k], 2), [(round(h, 2), int(u)) for h, u in hits[k] if h > 0]))
     grid = level.reshape(d, w)
     # room for the whole body: floor of nearly the same height all round
     r = BODY
@@ -1149,3 +1208,43 @@ def walk(heap, data, stops, digs):
     data["dig"] = [snap("dig", p) for p in digs]
     data["pier_top"] = snap("pier", (x, z))
     print("model   walk: %d cells of %d x %d, %d lost" % (seen.sum(), data["walk"]["w"], data["walk"]["h"], lost))
+
+
+# --- helpers for special places ---
+
+def place(h, other, at, matrix, size=1.0):
+    """Puts a heap down turned by any matrix (Godot axes: its columns are where x, y and z go)."""
+    c = A([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)
+    m = c @ A(matrix, float) @ c.T
+    move = c @ A(at, float)
+    for kind, parts in other.parts.items():
+        for v, t, n, col in parts:
+            h.put(kind, v * size @ m.T + move, t, n @ m.T, col)
+    return h
+
+
+def aim(d, near=(0.0, 0.0, 1.0)):
+    """A matrix whose y looks along d."""
+    y = A(d, float) / np.linalg.norm(d)
+    x = np.cross(y, near)
+    x /= np.linalg.norm(x)
+    return np.stack([x, y, np.cross(x, y)], 1)
+
+
+def spread(isl, plate, what, count, out=0.6, seed=1, y=-1.2, clear=None, size=(0.7, 1.3), low=0.35, jump=None):
+    """Stones and floes along the shore of a plate; none near the pier."""
+    rnd = random.Random(seed)
+    ring = plate.ring
+    n = outward(ring)
+    for k in range(count):
+        for _ in range(60):
+            i = rnd.randrange(len(ring))
+            q = ring[i] + n[i] * out * rnd.uniform(0.5, 1.5)
+            if clear and clear(q[0], q[1]):
+                continue
+            if any(p is not plate and within([q], p.ring)[0] for p in isl.plates) or any(math.hypot(q[0] - a, q[1] - b) < 1.6 + r for a, b, r in isl.free):
+                continue
+            s = rnd.uniform(*size)
+            isl.set(what(k), q[0], q[1], rnd.uniform(0, TAU), s, y=y * s, low=None if rnd.random() < low else False)
+            isl.free.append((q[0], q[1], s))
+            break
