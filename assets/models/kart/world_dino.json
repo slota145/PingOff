@@ -1,0 +1,8 @@
+{
+"sky": {"top": "#5cbcec", "horizon": "#fff0b8", "ground": "#8fcf7a"},
+"sun": {"color": "#fff0d0", "energy": 0.78, "yaw": 0.7, "pitch": -0.9},
+"ambient": {"color": "#dcecf0", "energy": 0.62},
+"fog": {"color": "#d8efd8", "density": 0.35, "begin": 60, "end": 420},
+"dust": "#e8c890",
+"paths": {"Flyer": {"points": [[70, 21, 62], [30, 19, 72], [-30, 22, 66], [-62, 25, 40], [-66, 24, -10], [-50, 20, -44], [0, 20, -52], [50, 23, -50], [84, 25, -20], [88, 23, 30]], "speed": 11.0}}
+}
