@@ -63,7 +63,7 @@ func set_up(one: SeaShip, sea: SeaWorld) -> void:
 			_rudder = node
 		elif what.begins_with("Claw") or what.begins_with("Leg") or what.begins_with("Arm") or what.begins_with("Oar") or what == "Head" or what == "Captain" or what == "Crab" or what == "Crew":
 			_others[node] = node.transform
-		if node is GeometryInstance3D and (what.begins_with("Snow") or what.begins_with("Flag") or what.begins_with("Glow") or not own and what != "Hull"):
+		if node is GeometryInstance3D and (what.begins_with("Snow") or what.begins_with("Sail") or what.begins_with("Flag") or what.begins_with("Glow") or not own and what != "Hull"):
 			(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ribbon = MeshInstance3D.new()
 	_mesh = ArrayMesh.new()

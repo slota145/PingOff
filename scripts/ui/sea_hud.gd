@@ -28,7 +28,7 @@ var _white: ColorRect
 func _ready() -> void:
 	_root = _layer(self)
 	var safe := SafeArea.new()
-	safe.set_anchors_preset(Control.PRESET_FULL_RECT)
+	safe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	safe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	marks = SeaMarks.new()
 	_root.add_child(marks)
@@ -58,14 +58,14 @@ func _ready() -> void:
 	_make_choice()
 	_white = ColorRect.new()
 	_white.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_white.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_white.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_white.hide()
 	_root.add_child(_white)
 
 
 func _layer(parent: Node) -> Control:
 	var one := Control.new()
-	one.set_anchors_preset(Control.PRESET_FULL_RECT)
+	one.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	one.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(one)
 	return one

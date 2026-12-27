@@ -4,6 +4,7 @@ extends Node3D
 
 const NOTE := 8.0
 const SEE := 330.0
+const ROD := Vector3(-0.1, 1.0, 1.05)
 const FRIENDS: Dictionary[String, String] = {"gull": "gull", "walrus": "walrus", "crab": "crab", "fox": "fox", "bear": "bear"}
 
 @onready var camera: Camera3D = %Camera
@@ -42,7 +43,10 @@ var _hooked := false
 var _friend: Node3D
 var _met: SeaShip
 var _met_won := false
-var _quick := 0.0
+var _wide := 1.0
+var _rod_node: Node3D
+var _bobber: Node3D
+var _line: MeshInstance3D
 
 
 func _ready() -> void:
@@ -99,6 +103,10 @@ func _launch() -> void:
 		nodes.clear()
 	_guest = null
 	_cargo = null
+	_rod_node = null  # it went with the ship
+	for node: Node3D in [_bobber, _line]:
+		if is_instance_valid(node):
+			node.queue_free()
 	voyage = SeaVoyage.new(ship, crew, memory)
 	voyage.fired.connect(_on_fired)
 	voyage.fell.connect(_on_fell)
@@ -313,7 +321,56 @@ func _rod() -> void:
 			_stop_fishing()
 
 
+static func _part(mesh: Mesh) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return node
+
+
+## Rod, line and float.
+func _tackle(on: bool) -> void:
+	if on and _rod_node == null:
+		_rod_node = _part(FloeKit.mesh("rod"))
+		_bobber = SeaKit.light("buoy")
+		_bobber.scale = Vector3.ONE * 0.28
+		_line = MeshInstance3D.new()
+		var thread := BoxMesh.new()
+		thread.size = Vector3(0.025, 0.025, 1.0)
+		var look := StandardMaterial3D.new()
+		look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		look.albedo_color = Color("#f4fbff")
+		thread.material = look
+		_line.mesh = thread
+		_line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mine.model.add_child(_rod_node)
+		add_child(_bobber)
+		add_child(_line)
+	for node: Node3D in [_rod_node, _bobber, _line]:
+		if is_instance_valid(node):
+			node.visible = on
+
+
+func _hold_tackle() -> void:
+	var captain := mine.captain()
+	var who: Node3D = captain.who
+	var way := Vector3(sin(captain.yaw), 0, cos(captain.yaw))
+	var side := Vector3(way.z, 0, -way.x)
+	_rod_node.position = who.position + way * 0.45 - side * 0.35 + Vector3(0, 0.75, 0)
+	_rod_node.rotation = Vector3(-0.45 - (0.25 + 0.1 * sin(_age * 22.0)) * float(_hooked), captain.yaw, 0)
+	var tip := _rod_node.global_transform * ROD
+	var there := mine.global_transform * (who.position + way * 5.5)
+	var at := Vector2(there.x, there.z)
+	there.y = SeaWaves.height(at, world.clock) - (0.35 + 0.25 * sin(_age * 18.0) if _hooked else 0.0)
+	_bobber.position = there
+	var end := there + Vector3.UP * 0.4
+	_line.position = (tip + end) / 2.0
+	_line.look_at(end, Vector3.UP if absf((end - tip).normalized().y) < 0.98 else Vector3.RIGHT)
+	_line.scale = Vector3(1, 1, tip.distance_to(end))
+
+
 func _cast() -> void:
+	_tackle(true)
 	_hooked = false
 	_bite = randf_range(2.0, 4.5)
 	Sounds.play(self, "throw", -10.0)
@@ -322,6 +379,7 @@ func _cast() -> void:
 func _stop_fishing() -> void:
 	state = "deck"
 	_hooked = false
+	_tackle(false)
 	var captain := mine.captain()
 	captain.up = NAN
 	captain.at = mine.deck.nearest(captain.at)
@@ -329,9 +387,7 @@ func _stop_fishing() -> void:
 
 
 func _fly_fish() -> void:
-	var fish := SeaKit.light("fish") if SeaKit.has("fish") else null
-	if fish == null:
-		return
+	var fish := _part(FloeKit.mesh("fish"))
 	add_child(fish)
 	var who: Penguin = mine.captain().who
 	var from := who.global_position + who.global_basis.z.normalized() * 5.0
@@ -433,7 +489,6 @@ func _thumbs(delta: float) -> void:
 			voyage.course = voyage.foe.at + (me.at - voyage.foe.at).normalized().rotated(0.6) * 25.0
 	if course != Vector2.INF and me.at.distance_to(course) < 8.0:
 		course = Vector2.INF
-	_quick = maxf(0.0, _quick - delta)
 
 
 func _show_hud() -> void:
@@ -503,6 +558,7 @@ func _on_deck(delta: float) -> void:
 	var who: Penguin = captain.who
 	if state == "rod":
 		who.carry = lerpf(who.carry, 1.0, 1.0 - exp(-6.0 * delta))
+		_hold_tackle()
 		_bite -= delta
 		if _bite <= 0.0:
 			_hooked = not _hooked
@@ -573,22 +629,22 @@ func _camera(delta: float) -> void:
 			eye = at + Vector3(sin(turn), 0, cos(turn)) * (long * 0.95 + 7.5) + Vector3(0, tall * 0.45 + 1.2, 0)
 			aim = at + Vector3(0, tall * 0.38, 0)
 			camera.fov = 50.0
-			_shore_up(at)
 		"sail":
 			var to := 0.0
 			if voyage.foe:
 				var off := voyage.foe.at - me.at
-				to = clampf(wrapf(atan2(off.x, off.y) - me.yaw, -PI, PI), -0.9, 0.9) * 0.75
+				to = clampf(wrapf(atan2(off.x, off.y) - me.yaw, -PI, PI), -2.0, 2.0) * 0.75
 			_view = lerp_angle(_view, me.yaw + to, 1.0 - exp(-2.2 * delta)) if not _jump else me.yaw
 			var turn := _view + _look.x
-			var back := long * 1.05 + 8.0
-			eye = at + Vector3(-sin(turn), 0, -cos(turn)) * back + Vector3(0, (long * 0.42 + 5.0) * (1.0 + _look.y), 0)
+			_wide = lerpf(_wide, 1.28 if voyage.foe else 1.0, 1.0 - exp(-1.5 * delta))
+			var back := (long * 1.05 + 8.0) * _wide
+			eye = at + Vector3(-sin(turn), 0, -cos(turn)) * back + Vector3(0, (long * 0.42 + 5.0) * _wide * (1.0 + _look.y), 0)
 			aim = at + Vector3(sin(turn), 0, cos(turn)) * 9.0 + Vector3(0, tall * 0.18, 0)
 			camera.fov = 58.0
 		"deck", "rod":
 			var captain := mine.captain()
 			var local := Vector3(captain.at.x, (captain.who as Node3D).position.y, captain.at.y)
-			var turn := _walk_yaw + _look.x if state == "deck" else float(captain.yaw) - 0.5
+			var turn := _walk_yaw + _look.x if state == "deck" else float(captain.yaw) - 0.75 * signf(sin(float(captain.yaw)) + 0.01)
 			var way := Vector3(sin(turn), 0, cos(turn))
 			var from := local - way * 5.2 + Vector3(0, 2.9 + _look.y * 3.0, 0)
 			from.y = maxf(from.y, mine.deck.height(Vector2(from.x, from.z)) + 2.4)  # over the stairs
@@ -606,31 +662,35 @@ func _camera(delta: float) -> void:
 			camera.fov = 66.0
 			quick = 1.0 - exp(-9.0 * delta)
 		"shake":
+			if _friend == null:  # first a look at the other ship
+				var off := (_met.at - me.at).normalized()
+				var near := _met.at - off.rotated(0.5) * (float(_met.numbers.long) * 0.8 + 8.0)
+				eye = Vector3(near.x, 6.0, near.y)
+				_jump = _age < 0.1
+				aim = Vector3(_met.at.x, 3.0, _met.at.y)
+				camera.fov = 50.0
+				_set_eye(eye, aim, 1.0 - exp(-3.0 * delta), 0.0)
+				return
 			var pair := _pair()
-			var turn := 0.35 * sin(_age * 0.4)
-			eye = mine.global_transform * (pair + Vector3(sin(turn) * 5.4, 1.7, cos(turn) * 5.4))
+			var turn := 0.25 * sin(_age * 0.5) + 0.2
+			eye = mine.global_transform * (pair + Vector3(cos(turn) * 4.4, 2.0, sin(turn) * 4.4))
 			aim = mine.global_transform * (pair + Vector3(0, 0.95, 0))
 			camera.fov = 48.0
-	if _jump or delta == 0.0:
-		_eye = eye
-		_aim = aim
-		_jump = false
-	else:
-		# the ship itself moves on: only what changes besides is softened
-		var by := Vector3(sin(me.yaw), 0, cos(me.yaw)) * me.speed * delta * (0.0 if hud.window_open() or voyage.paused else 1.0)
-		_eye = (_eye + by).lerp(eye, quick)
-		_aim = (_aim + by).lerp(aim, quick)
+	# the ship itself moves on: only what changes besides is softened
+	_set_eye(eye, aim, 1.0 if delta == 0.0 else quick, 0.0 if hud.window_open() or voyage.paused else me.speed * delta)
+
+
+func _set_eye(eye: Vector3, aim: Vector3, quick: float, moved: float) -> void:
+	var by := Vector3(sin(voyage.me.yaw), 0, cos(voyage.me.yaw)) * moved
+	_eye = eye if _jump else (_eye + by).lerp(eye, quick)
+	_aim = aim if _jump else (_aim + by).lerp(aim, quick)
+	_jump = false
 	_eye.y = maxf(_eye.y, 1.6)
-	for one in mine.crew:  # nobody stands in front of the camera
-		(one.who as Node3D).visible = one.index == 0 or _eye.distance_squared_to((one.who as Node3D).global_position + Vector3.UP) > 4.0
 	camera.position = _eye
 	if _eye.distance_squared_to(_aim) > 0.01:
 		camera.look_at(_aim)
-
-
-## While choosing: nothing between the ship and the camera.
-func _shore_up(_at: Vector3) -> void:
-	pass
+	for one in mine.crew:  # nobody stands in front of the camera
+		(one.who as Node3D).visible = one.index == 0 or _eye.distance_squared_to((one.who as Node3D).global_position + Vector3.UP) > 4.0
 
 
 # --- what floats ---
@@ -905,7 +965,7 @@ func _on_whale_met(at: Vector2) -> void:
 
 func _confetti(at: Vector3) -> void:
 	for color: Color in [Color("#ff5f6d"), Color("#ffd23c"), Color("#5fd0ff"), Color("#8be36b")]:
-		Puff.burst(self, at, 20, 70.0, 8.0, color, 0.15, 1.8)
+		Puff.burst(self, at, 20, 70.0, 7.0, color, 0.09, 1.8)
 
 
 ## Gold belongs to the player at once.
@@ -929,13 +989,15 @@ func _pair() -> Vector3:
 	var least := INF
 	for y in deck.size.y:
 		var z := deck.from.y + y * deck.step
-		var a := deck.height(Vector2(-0.95, z))
-		var b := deck.height(Vector2(0.95, z))
-		if a > SeaDeck.NO and b > SeaDeck.NO and absf(a - b) < 0.1:
-			var far := absf(z - float(voyage.me.numbers.long) * 0.24)
+		var a := deck.height(Vector2(0, z))
+		var free := a > SeaDeck.NO
+		for by: float in [-1.0, -0.75, -0.5, -0.25, 0.25, 0.5, 0.75, 1.0]:  # no mast between them
+			free = free and absf(deck.height(Vector2(0, z + by)) - a) < 0.1
+		if free:
+			var far := absf(z - float(voyage.me.numbers.long) * 0.1)
 			if far < least:
 				least = far
-				best = Vector3(0, (a + b) / 2.0, z)
+				best = Vector3(0, a, z)
 	mine.set_meta("pair", best)
 	return best
 
@@ -977,12 +1039,12 @@ func _shake_hands(delta: float) -> void:
 			mate.set_meta("floor", pair.y)
 			_friend = mate
 		mine.model.add_child(_friend)
-		_friend.position = pair + Vector3(-0.95, 0, 0)
-		_friend.rotation.y = PI / 2.0 - 0.35
+		_friend.position = pair + Vector3(0, 0, 0.9)
+		_friend.rotation.y = PI - 0.4
 		var captain := mine.captain()
-		captain.at = Vector2(pair.x + 0.9, pair.z)
+		captain.at = Vector2(pair.x, pair.z - 0.9)
 		captain.up = NAN
-		captain.yaw = -PI / 2.0 + 0.35
+		captain.yaw = 0.4
 		captain.way = PackedVector2Array()
 		var who: Penguin = captain.who
 		who.calm()
@@ -990,7 +1052,7 @@ func _shake_hands(delta: float) -> void:
 		who.eyes = "happy"
 		for one in mine.crew:  # the others make room
 			if one.index > 0 and (one.at as Vector2).distance_to(Vector2(pair.x, pair.z)) < 1.8:
-				one.at = mine.deck.nearest(Vector2(pair.x + (1.0 if one.index % 2 else -1.0) * 1.2, pair.z - 2.4 - 0.5 * one.index))
+				one.at = mine.deck.nearest(Vector2(pair.x - 1.3, pair.z + (1.0 if one.index % 2 else -1.0) * (1.2 + 0.5 * one.index)))
 		_jump = true
 		hud.flash()
 		who.quack()
@@ -1000,13 +1062,13 @@ func _shake_hands(delta: float) -> void:
 		who.wings = 0.45 + 0.18 * sin(_age * 9.0)
 		if _age > 1.6 and _met_won:
 			_met_won = false
-			_earn(int(_met.numbers.gold), _friend.global_position + Vector3(0, 1.6, 0))
+			_earn(int(_met.numbers.gold), _friend.global_position + Vector3(0, 2.8, 0))
 			_confetti(mine.global_transform * (_pair() + Vector3(0, 2.6, 0)))
 	if _age > 4.6 or _age > 2.4 and Input.is_action_just_pressed("ui_accept"):
-		_part()
+		_farewell()
 
 
-func _part() -> void:
+func _farewell() -> void:
 	if state != "shake":
 		return
 	if _met_won:
@@ -1037,7 +1099,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		go_back()
 	elif event is InputEventScreenTouch and event.pressed and state == "shake" and _age > 2.4:
-		_part()
+		_farewell()
 
 
 # --- the log-book ---
@@ -1056,7 +1118,7 @@ func go_back() -> void:
 	if hud.close_window():
 		return
 	if state == "shake" and _met_won:
-		_part()
+		_farewell()
 	if state != "choose" or voyage:
 		_keep()
 	Game.go(Game.ENCLOSURE)

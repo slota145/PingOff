@@ -8,10 +8,10 @@ const LOOKS: Dictionary[String, Dictionary] = {
 		"shade": Color("#cfe4f5"), "light": Color("#fff6d8"), "sun": Color("#fff1d6"), "ambient": Color("#c2def6"), "energy": 0.80, "own": 0.62, "disc": 0.35, "stars": 0.0, "aurora": 0.0, "glow": 0.0},
 	"ice": {"deep": Color("#1f5f8c"), "shallow": Color("#58b4c4"), "foam": Color("#f4fdff"), "haze": Color("#9fd0dc"), "top": Color("#1c4574"), "middle": Color("#4a93ab"), "cloud": Color("#d3e8f0"),
 		"shade": Color("#8fb9cc"), "light": Color("#e6fbff"), "sun": Color("#dcecff"), "ambient": Color("#aacbe8"), "energy": 0.62, "own": 0.66, "disc": 0.1, "stars": 0.7, "aurora": 1.0, "glow": 0.06},
-	"sunset": {"deep": Color("#8b5a8c"), "shallow": Color("#ee9d86"), "foam": Color("#fff3e2"), "haze": Color("#ffcf9a"), "top": Color("#9a72b8"), "middle": Color("#f3a58e"), "cloud": Color("#ffdcc0"),
+	"sunset": {"deep": Color("#5f62a8"), "shallow": Color("#e79a94"), "foam": Color("#fff3e2"), "haze": Color("#ffcf9a"), "top": Color("#9a72b8"), "middle": Color("#f3a58e"), "cloud": Color("#ffdcc0"),
 		"shade": Color("#dc94a0"), "light": Color("#ffe9a0"), "sun": Color("#ffc48a"), "ambient": Color("#e8b8c4"), "energy": 0.78, "own": 0.58, "disc": 1.0, "stars": 0.0, "aurora": 0.0, "glow": 0.0},
 	"night": {"deep": Color("#152f6e"), "shallow": Color("#2a88a8"), "foam": Color("#a6fff2"), "haze": Color("#3a4c94"), "top": Color("#141643"), "middle": Color("#29307a"), "cloud": Color("#4e5aa2"),
-		"shade": Color("#353f82"), "light": Color("#eef8ff"), "sun": Color("#a9c4ff"), "ambient": Color("#8194dc"), "energy": 0.48, "own": 0.62, "disc": 1.0, "stars": 1.0, "aurora": 0.0, "glow": 0.75},
+		"shade": Color("#353f82"), "light": Color("#eef8ff"), "sun": Color("#a9c4ff"), "ambient": Color("#8194dc"), "energy": 0.60, "own": 0.80, "disc": 1.0, "stars": 1.0, "aurora": 0.0, "glow": 0.75},
 }
 const FAR := 330.0
 const SIMPLE := 105.0

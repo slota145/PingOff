@@ -86,7 +86,7 @@ func _go() -> void:
 				game.voyage._snowed(rival, me)
 				await _shot("21_won_" + rival.kind, 18)
 				await _shot("22_shake_" + rival.kind, 50)
-				game._part()
+				game._farewell()
 	quit()
 
 

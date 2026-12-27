@@ -15,7 +15,7 @@ const PICTURES: Dictionary[String, String] = {"treasure": "treasure", "bottle": 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 static func picture(kind: String) -> Texture2D:
@@ -47,6 +47,7 @@ func _draw() -> void:
 		if not seen:
 			var room := middle - Vector2(110, 120)
 			there = middle + way * minf(room.x / maxf(absf(way.x), 0.001), room.y / maxf(absf(way.y), 0.001))
+			there.y = minf(there.y, size.y * 0.50)  # over the thumbs
 		there.y += 6.0 * sin(_time * 3.0)
 		if mark.chosen:
 			draw_circle(there, r + 8.0, Color("#ffd23c"), true, -1.0, true)
