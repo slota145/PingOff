@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.24.1 – Fabryka podpowiada!
+
+- **Lista „co potrzebne”:** po prawej widać wszystkie maszyny do zamówienia. Zielony ptaszek? Działa! Plus? Stuknij i postaw!
+- **Maszyny mówią, czego chcą:** popatrz na dymki nad nimi. Stuknij w maszynę, a skrzydełko pokaże, co zrobić.
+- **Pociągnij palcem prosto z maszyny**, a sama zrobi się taśma.
+- **Nowość: tunel!** Towary jadą pod podłogą, nawet pod maszynami.
+- **Rozdzielacz i tunel** masz już przy pierwszym wynalazku.
+
 ## 0.24.0 – Fabryka wynalazków!
 
 - **Masz własną fabrykę!** Znajdziesz ją w minigrach. Narysuj palcem taśmę, a towary same pojadą!

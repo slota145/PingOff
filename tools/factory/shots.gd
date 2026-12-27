@@ -50,6 +50,25 @@ func _go() -> void:
 			_game.hud.open_news(["lab", "blower"] as Array[String])
 			await _shot("16_news", 20)
 			_game.hud.close_window()
+	if "plan" in what:
+		var some := _line().filter(func(one: Array) -> bool: return not one[0] in ["press", "ball"] and not (one[0] == "belt" and one[1] < 6))
+		save.factory = save._known_factory({"stars": 4, "hall": 1, "things": some, "seen": true, "orders": [{"what": "blower", "need": 1, "have": 0, "coins": 45, "who": "king"}]})
+		await _open()
+		await _shot("40_plan", 90)
+		_game.hud.choose_tool("press")
+		await _shot("41_info", 10)
+		_game.hud.choose_tool("tunnel")
+		_game._path.assign([Vector2i(3, 8), Vector2i(4, 8), Vector2i(5, 8), Vector2i(6, 8), Vector2i(7, 8)])
+		_game._show_path()
+		await _shot("42_tunnel", 5)
+		_game._dig()
+		for one: Array in [["fish", Vector2i(0, 8), 0], ["arm", Vector2i(2, 8), 0], ["belt", Vector2i(8, 8), 0], ["belt", Vector2i(9, 8), 0], ["fork", Vector2i(10, 8), 0], ["belt", Vector2i(10, 7), 3], ["belt", Vector2i(11, 8), 0], ["belt", Vector2i(10, 9), 1],
+				["belt", Vector2i(5, 7), 1], ["belt", Vector2i(5, 8), 1], ["belt", Vector2i(5, 9), 1]]:
+			_game.works.put(one[0], one[1], one[2])
+		_game.hud.choose_tool("fork")
+		_game._goal_wide = 13.0
+		_game._goal_center = Vector2(6, 7)
+		await _shot("43_works", 260)
 	if "big" in what:
 		save.factory = save._known_factory({"stars": 40, "hall": 3, "things": [], "made": {"blower": 2}, "seen": true})
 		await _open()

@@ -47,6 +47,15 @@ var _prize := 0.0
 var _aiming := false
 var _news: Array[String] = []
 var _shake := 0.0
+## The order which the list and the wing are about.
+var _focus := 0
+## The machine the player has just asked about: the wing helps with this one first.
+var _about: FactoryThing
+## What each machine says in its bubble, worked out now and then: {thing: {arts, out}}.
+var _says: Dictionary[FactoryThing, Dictionary] = {}
+var _look_again := 0.0
+## A belt pulled right out of a machine, without choosing the belt first.
+var _pulling := false
 
 
 func _ready() -> void:
@@ -57,8 +66,15 @@ func _ready() -> void:
 	hud.tool_chosen.connect(_on_tool)
 	hud.ring_pressed.connect(_on_ring)
 	hud.order_pressed.connect(func(i: int) -> void:
-		if not works.orders[i].is_empty():
-			hud.open_recipe(works.orders[i].what))
+		if works.orders[i].is_empty():
+			return
+		if i == _focus:
+			hud.open_recipe(works.orders[i].what)
+			return
+		Sounds.play(self, "click", -8.0)
+		_about = null
+		_look_at_order(i))
+	hud.step_pressed.connect(_on_step)
 	hud.range_pressed.connect(open_range)
 	hud.grow_pressed.connect(func() -> void: hud.open_grow(works.hall, works.stars, Save.coins))
 	hud.grow_agreed.connect(grow)
@@ -80,6 +96,7 @@ func _ready() -> void:
 	works.delivered.connect(_on_delivered)
 	works.order_done.connect(_on_order_done)
 	works.order_came.connect(_on_order_came)
+	works.changed.connect(func() -> void: _look_again = 0.0)
 	works.unlocked.connect(func(what: Array[String]) -> void: _news.append_array(what))
 	view = FactoryView.new()
 	add_child(view)
@@ -93,8 +110,7 @@ func _ready() -> void:
 	_hum.play()
 	hud.fill_row(works.stars)
 	hud.show_stars(works.stars)
-	for i in 3:
-		hud.show_order(i, works.orders[i])
+	_look_at_order(_focus)
 	_whole()
 	_center = _goal_center
 	_wide = _goal_wide
@@ -107,8 +123,8 @@ func _on_quality_changed() -> void:
 
 ## The camera sees the whole hall and the customers.
 func _whole() -> void:
-	_goal_center = Vector2(works.size.x / 2.0 + 2.6, works.size.y / 2.0)
-	_goal_wide = maxf(works.size.x + 10.5, works.size.y * 2.25 + 7.5)
+	_goal_center = Vector2(works.size.x / 2.0 + 3.6, works.size.y / 2.0)
+	_goal_wide = maxf(works.size.x + 12.5, works.size.y * 2.25 + 7.5)
 
 
 func _process(delta: float) -> void:
@@ -184,7 +200,7 @@ func _on_made(thing: FactoryThing) -> void:
 func _on_delivered(what: String, i: int) -> void:
 	if i < 0:
 		return
-	hud.show_order(i, works.orders[i])
+	hud.show_order(i, works.orders[i], i == _focus)
 	hud.pop_order(i)
 	if state == "build":
 		Sounds.play(self, "gold_ting", -14.0, 1.0 + 0.06 * int(works.orders[i].get("have", 0)))
@@ -192,7 +208,7 @@ func _on_delivered(what: String, i: int) -> void:
 
 
 func _on_order_came(i: int) -> void:
-	hud.show_order(i, works.orders[i])
+	_look_at_order(_focus)
 	if yard.guests[i].is_empty():
 		yard.come(i)
 	if state == "build":
@@ -204,7 +220,7 @@ func _on_order_done(i: int, coins: int) -> void:
 	Save.progress("coins", coins)
 	hud.coins_from(hud.order_place(i), coins)
 	hud.star_from(hud.order_place(i))
-	hud.show_order(i, {})
+	_look_at_order(_focus)
 	hud.show_stars(works.stars)
 	hud.fill_row(works.stars)
 	yard.leave(i)
@@ -238,23 +254,94 @@ func grow() -> void:
 
 # --- marks and advice ---
 
+## This order from now on, or the first there is.
+func _look_at_order(i: int) -> void:
+	if works.orders[i].is_empty():
+		for k in 3:
+			if not works.orders[k].is_empty():
+				i = k
+				break
+	_focus = i
+	for k in 3:
+		hud.show_order(k, works.orders[k], k == i)
+	_look_again = 0.0
+	_tip_at = 0.0
+
+
+## A tap on the list: the missing machine is in the hand at once, or the belt that is missing is shown.
+func _on_step(step: Dictionary) -> void:
+	_calm = 99.0
+	_asked = 14.0
+	_tip_at = 0.0
+	if int(step.state) == 0:
+		if hud.tool != step.kind:
+			hud.choose_tool(step.kind)
+		return
+	hud.choose_tool("")
+	var thing := works.maker(step.what)
+	if thing == null:
+		for one in works.things:
+			if one.role == "lab" and one.gives == "":
+				thing = one
+	if thing == null:
+		return
+	_select(thing)
+	_about = thing if int(step.state) == 1 else null
+
+
+## Every machine says what it takes: with ticks when it comes, and with an arrow what nobody takes away.
+func _listen() -> void:
+	_says.clear()
+	var gear: Texture2D = load("res://assets/ui/factory_gear.png")
+	for thing in works.things:
+		if not thing.makes():
+			continue
+		if thing.gives == "":
+			_says[thing] = {"arts": [[gear, "wanted"]], "out": false}
+			continue
+		var arts: Array = []
+		var all := true
+		for part: String in thing.needs():
+			var comes := works.brings(thing, part)
+			all = all and comes
+			arts.append([FactoryHud.picture(part), "tick" if comes else "wanted"])
+		if not all or thing == chosen and not arts.is_empty():
+			_says[thing] = {"arts": arts, "out": false}
+		elif works.free_end(thing):
+			_says[thing] = {"arts": [[FactoryHud.picture(thing.gives), ""]], "out": true}
+	var rows: Array[Dictionary] = []
+	if not works.orders[_focus].is_empty():
+		rows = works.plan(works.orders[_focus].what)
+	if rows.all(func(row: Dictionary) -> bool: return row.steps.all(func(step: Dictionary) -> bool: return int(step.state) == 2)):
+		rows = rows.slice(-1)  # everything works: only what comes out
+	hud.show_plan(rows, _next_kind())
+
+
+## The machine on the list which the wing means now.
+func _next_kind() -> String:
+	match _tip.get("do", ""):
+		"build":
+			return _tip.what
+		"choose":
+			return "lab"
+		"link":
+			var from := works.thing_at(_tip.path[0])
+			return from.kind if from and from.makes() else "fish" if works.stars == 0 else ""
+	return ""
+
 func _marks(delta: float) -> void:
 	_calm += delta
 	_asked = maxf(0.0, _asked - delta)
 	var bubbles: Array[Dictionary] = []
 	for i in 3:
 		if not works.orders[i].is_empty() and yard.here(i):
-			bubbles.append({"at": yard.bubble(i), "art": FactoryHud.picture(works.orders[i].what), "big": true})
-	for thing in works.things:
-		if not thing.makes() or thing.working():
-			continue
-		var over := FactoryView.spot(thing) + Vector3(0, 2.5, 0)
-		if thing.gives == "":
-			bubbles.append({"at": over, "art": load("res://assets/ui/factory_gear.png"), "big": false, "no": true})
-		elif thing.ready < 3 and thing.idle > 6.0:
-			var lacks := thing.lacks()
-			if lacks != "":
-				bubbles.append({"at": over, "art": FactoryHud.picture(lacks), "big": false, "no": true})
+			bubbles.append({"at": yard.bubble(i), "arts": [[FactoryHud.picture(works.orders[i].what), ""]], "big": true})
+	_look_again -= delta
+	if _look_again <= 0.0:
+		_look_again = 0.6
+		_listen()
+	for thing in _says:
+		bubbles.append({"at": FactoryView.spot(thing) + Vector3(0, 2.5, 0), "arts": _says[thing].arts, "out": _says[thing].out, "big": false})
 	hud.marks.bubbles = bubbles
 	var next := works.hall + 1 < FactoryBook.HALLS.size()
 	var tried := not works.made_all.is_empty()
@@ -266,12 +353,22 @@ func _marks(delta: float) -> void:
 	if _tip_at <= 0.0:
 		_tip_at = 1.0
 		_tip = {}
-		if (works.stars < 6 and _calm > 2.5 or _asked > 0.0) and not hud.window_open() and _path.is_empty() and not _dragging:
-			for order in works.orders:
-				if not order.is_empty():
+		if (_calm > (2.5 if works.stars < 6 else 9.0) or _asked > 0.0) and not hud.window_open() and _path.is_empty() and not _dragging:
+			if _about and not _about in works.things:
+				_about = null
+			if _about:
+				_tip = works.advice_for(_about)
+				if _tip.is_empty():
+					_about = null
+			if tool != "" and not works.orders[_focus].is_empty():  # the right machine is in the hand: where to put it
+				for row in works.plan(works.orders[_focus].what):
+					for step: Dictionary in row.steps:
+						if step.kind == tool and int(step.state) == 0:
+							_tip = {"do": "build", "what": tool}
+			for k in 3:
+				var order := works.orders[(_focus + k) % 3]
+				if _tip.is_empty() and not order.is_empty():
 					_tip = works.advice(order.what)
-					if not _tip.is_empty():
-						break
 	_show_tip()
 
 
@@ -299,7 +396,8 @@ func _show_tip() -> void:
 			if chosen == lab:
 				marks.tap = Vector2.INF
 		"link":
-			if tool == "belt":
+			var from := works.thing_at(_tip.path[0])
+			if tool == "belt" or tool == "" and from and from.makes() and works.free_end(from) and from != chosen:
 				var way := PackedVector3Array()
 				for cell: Vector2i in _tip.path:
 					way.append(Vector3(cell.x + 0.5, 0.3, cell.y + 0.5))
@@ -346,7 +444,7 @@ func _cell(at: Vector2, high := 0.0) -> Vector2i:
 func _under(at: Vector2) -> FactoryThing:
 	for high: float in [1.3, 0.7, 0.35, 0.0]:
 		var thing := works.thing_at(_cell(at, high))
-		if thing and (high < 0.5 or thing.size > 1 and high > 1.0 or high < 1.0 and thing.role in ["arm", "chest", "maker", "lab"]):
+		if thing and (high < 0.5 or thing.size > 1 and high > 1.0 or high < 1.0 and thing.role in ["arm", "chest", "maker", "lab", "tunnel", "tunnel_out"]):
 			return thing
 	return null
 
@@ -378,17 +476,25 @@ func _press(at: Vector2) -> void:
 		return
 	_from = at
 	_moved = false
+	_pulling = false
 	if tool in ["", "trash"] or not works:
 		if chosen and tool == "":
 			var under := _under(at)
 			if under == chosen and chosen.role != "plate":
 				_dragging = true
 				_drag_off = chosen.at - _cell(at, 0.5)
+				return
+		if tool == "":
+			var from := _under(at)
+			if from and from.makes() and works.free_end(from):  # its things have nowhere to go: a belt can be pulled right out of it
+				_pulling = true
+				_path = [_cell_of(from, at)]
 		if tool == "trash":
 			_throw_away(_under(at))
 		return
-	if tool == "belt":
-		var cell := _cell(at, 0.2)
+	if tool in ["belt", "tunnel"]:
+		var under := _under(at)
+		var cell := _cell_of(under, at) if under and under.size > 1 and tool == "belt" else _cell(at, 0.2)
 		if works.inside(cell):
 			_path = [cell]
 			_show_path()
@@ -415,7 +521,7 @@ func _drag(index: int, before: Vector2, now: Vector2) -> void:
 		_show_move(now)
 	elif tool == "trash":
 		_throw_away(_under(now))
-	elif tool == "belt" and not _path.is_empty():
+	elif (tool in ["belt", "tunnel"] or _pulling) and not _path.is_empty():
 		_stretch(_cell(now, 0.2))
 	elif tool != "":
 		_show_ghost(now)
@@ -428,6 +534,11 @@ func _pan(by: Vector2) -> void:
 	_goal_center += Vector2(by.x, by.y / sin(PITCH)).rotated(-YAW) * scale_
 	_goal_center = _goal_center.clamp(Vector2(1, 0), Vector2(works.size) + Vector2(6, 1))
 	_center = _goal_center
+
+
+## The tile of this big thing that is nearest to the finger.
+func _cell_of(thing: FactoryThing, at: Vector2) -> Vector2i:
+	return _cell(at, 0.2).clamp(thing.at, thing.at + Vector2i.ONE * (thing.size - 1))
 
 
 ## The line grows tile by tile, and comes back the same way.
@@ -451,6 +562,20 @@ func _stretch(to: Vector2i) -> void:
 
 func _show_path() -> void:
 	var tiles: Dictionary[Vector2i, Color] = {}
+	if tool == "tunnel":
+		var dug := works.tunnel_line(_path)
+		if dug.is_empty():
+			for cell in _path:
+				tiles[cell] = BAD
+		else:
+			var here: Vector2i = dug[0]
+			while here != dug[1]:
+				tiles[here] = Color(1, 1, 1, 0.35)
+				here += FactoryBook.WAYS[dug[2]]
+			tiles[dug[0]] = PUT
+			tiles[dug[1]] = PUT
+		view.mark(tiles)
+		return
 	for cell in _path:
 		tiles[cell] = Color(1, 1, 1, 0.35)
 	for step: Array in works.line(_path):
@@ -474,8 +599,18 @@ func _release(at: Vector2) -> void:
 				Sounds.play(self, "quack_2", -10.0, 0.8)
 				_select(chosen)
 			return
-	if tool == "belt":
+	if _pulling:
+		_pulling = false
+		if _moved and _path.size() > 1:
+			_build_path()
+		else:
+			_path.clear()
+			view.mark({})
+			_select(_under(at))
+	elif tool == "belt":
 		_build_path()
+	elif tool == "tunnel":
+		_dig()
 	elif tool == "":
 		if not _moved:
 			_select(_under(at))
@@ -485,6 +620,7 @@ func _release(at: Vector2) -> void:
 
 func _stop_stroke() -> void:
 	_path.clear()
+	_pulling = false
 	_dragging = false
 	_hide_ghost()
 	if chosen:
@@ -518,6 +654,20 @@ func _build_path() -> void:
 		Sounds.play(self, "build", -7.0, 1.1)
 	_tip_at = 0.3
 	remember()
+
+
+func _dig() -> void:
+	var path := _path.duplicate()
+	_path.clear()
+	view.mark({})
+	if path.is_empty():
+		return
+	if works.tunnel_line(path).is_empty():
+		Sounds.play(self, "quack_2", -10.0, 0.8)
+	elif works.dig(path, _pay):
+		Sounds.play(self, "build", -5.0, 0.8)
+		_tip_at = 0.3
+		remember()
 
 
 ## Where a thing of this size stands when the finger is here.
@@ -588,7 +738,7 @@ func _build(kind: String, at: Vector2i) -> void:
 func _throw_away(thing: FactoryThing) -> void:
 	if thing == null or thing.role == "plate":
 		return
-	Save.add_coins(FactoryBook.KINDS[thing.kind].price)
+	Save.add_coins(FactoryBook.KINDS["tunnel" if thing.role == "tunnel_out" else thing.kind].price)
 	view_puff(FactoryView.spot(thing))
 	works.take(thing)
 	Sounds.play(self, "poof", -8.0, randf_range(0.9, 1.2))
@@ -644,6 +794,11 @@ func _select(thing: FactoryThing) -> void:
 		_choose_recipe()
 		return
 	chosen = thing
+	_look_again = 0.0
+	if thing.makes():  # the wing shows what this one needs
+		_about = thing
+		_asked = 14.0
+		_tip_at = 0.0
 	Sounds.play(self, "click", -10.0)
 	view.mark(_tiles_of(thing))
 	var buttons: Array[String] = []
@@ -659,6 +814,7 @@ func _select(thing: FactoryThing) -> void:
 
 func _unselect() -> void:
 	chosen = null
+	_look_again = 0.0
 	hud.hide_ring()
 	view.mark({})
 
@@ -684,7 +840,11 @@ func _choose_recipe() -> void:
 	for what in FactoryBook.INVENTIONS:
 		if works.stars >= FactoryBook.INVENTIONS[what]:
 			all.append(what)
-	hud.open_choice(all, chosen.gives)
+	var asked: Array[String] = []
+	for order in works.orders:
+		if not order.is_empty():
+			asked.append(order.what)
+	hud.open_choice(all, chosen.gives, asked)
 
 
 # --- the field ---

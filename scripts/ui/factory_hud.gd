@@ -12,6 +12,8 @@ signal help_pressed
 signal recipe_chosen(what: String)
 signal invention_chosen(what: String)
 signal grow_agreed
+## A machine on the list of what is needed: [what it makes, the kind, how far it is].
+signal step_pressed(step: Dictionary)
 
 const CARD := Vector2(106, 118)
 
@@ -41,6 +43,12 @@ var _grow_badge: TextureRect
 var _target_badge: TextureRect
 var _bulb: TextureButton
 var _shelf: HBoxContainer
+var _plan: PanelContainer
+var _plan_rows: VBoxContainer
+var _plan_now := ""
+## The picture on the list that calls: the next step.
+var _plan_next: Control
+var _info: PanelContainer
 var _pulse := ""
 var _time := 0.0
 
@@ -71,6 +79,7 @@ func _ready() -> void:
 	_make_orders()
 	_make_stars()
 	_make_row()
+	_make_plan()
 	_target = _medal("factory_target", Vector2(0, -92), range_pressed)
 	_target_badge = Ice.badge(_target)
 	_grow = _medal("factory_hall", Vector2(0, 14), grow_pressed)
@@ -110,6 +119,9 @@ func _process(delta: float) -> void:
 	for kind in _cards:
 		var card := _cards[kind]
 		card.scale = Vector2.ONE * (1.0 + 0.07 * absf(sin(_time * 4.0))) if kind == _pulse else Vector2.ONE
+	if is_instance_valid(_plan_next):
+		_plan_next.pivot_offset = _plan_next.size / 2.0
+		_plan_next.scale = Vector2.ONE * (1.0 + 0.10 * absf(sin(_time * 4.0)))
 
 
 # --- pictures ---
@@ -183,13 +195,14 @@ func _make_orders() -> void:
 		_order_cards.append(card)
 
 
-func show_order(i: int, order: Dictionary) -> void:
+## on = this is the one the list and the wing are about.
+func show_order(i: int, order: Dictionary, on := false) -> void:
 	var card := _order_cards[i]
 	_clear(card)
 	card.visible = not order.is_empty()
 	if order.is_empty():
 		return
-	Ice.card(card, Ice.PAPER, Ice.ORANGE)
+	Ice.card(card, Color("#ffe48a") if on else Ice.PAPER, Ice.ORANGE if on else Color.TRANSPARENT)
 	_on_card(card, picture(order.what), 84, Vector2(12, 8))
 	var label := Ice.label("%d/%d" % [order.have, order.need], 38)
 	label.add_theme_color_override("font_color", Ice.INK)
@@ -218,6 +231,82 @@ func _clear(what: Control) -> void:
 	for child in what.get_children():
 		what.remove_child(child)
 		child.queue_free()
+
+
+# --- what is needed ---
+
+func _make_plan() -> void:
+	_plan = PanelContainer.new()
+	_plan.name = "Plan"
+	var paper := StyleBoxFlat.new()
+	paper.bg_color = Color(1.0, 0.98, 0.93, 0.94)
+	paper.border_color = Color("#6fb7e0")
+	paper.set_border_width_all(4)
+	paper.set_corner_radius_all(26)
+	paper.set_content_margin_all(12)
+	_plan.add_theme_stylebox_override("panel", paper)
+	_build.add_child(_plan)
+	_plan.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_plan.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_plan.offset_top = 116
+	_plan.offset_bottom = 116
+	_plan_rows = VBoxContainer.new()
+	_plan_rows.add_theme_constant_override("separation", 6)
+	_plan.add_child(_plan_rows)
+
+
+## All the machines for one order, with a tick on those that work already (FactoryWorks.plan). next = the kind that comes now, "" = none.
+func show_plan(rows: Array[Dictionary], next: String) -> void:
+	var now := str(rows) + next
+	if now == _plan_now:
+		return
+	_plan_now = now
+	_plan_next = null
+	_clear(_plan_rows)
+	_plan.visible = not rows.is_empty()
+	for row in rows:
+		var line := HBoxContainer.new()
+		line.alignment = BoxContainer.ALIGNMENT_END
+		line.add_theme_constant_override("separation", 4)
+		_plan_rows.add_child(line)
+		for step: Dictionary in row.steps:
+			var button := Button.new()
+			button.name = step.kind
+			button.focus_mode = Control.FOCUS_NONE
+			button.custom_minimum_size = Vector2(76, 76)
+			var state: int = step.state
+			var look := StyleBoxFlat.new()
+			look.bg_color = [Color("#dfe6ec"), Color("#ffe9b0"), Color("#c9f2c4")][state]
+			look.border_color = [Color("#9fb2c2"), Ice.ORANGE, Color("#4fb54a")][state]
+			look.set_border_width_all(4)
+			look.set_corner_radius_all(18)
+			for style: String in ["normal", "hover", "pressed", "hover_pressed"]:
+				button.add_theme_stylebox_override(style, look)
+			_on_card(button, machine(step.kind), 62, Vector2(7, 7)).modulate = Color.WHITE if state > 0 else Color(0.75, 0.80, 0.88, 0.75)
+			var sign_ := FactorySign.new()
+			sign_.what = ["plus", "link", "tick"][state]
+			sign_.position = Vector2(60, 14)
+			button.add_child(sign_)
+			button.pressed.connect(step_pressed.emit.bind(step))
+			line.add_child(button)
+			if _plan_next == null and state < 2 and step.kind == next:
+				_plan_next = button
+			line.add_child(_small_arrow())
+		var last: Dictionary = (row.steps as Array)[-1]
+		var good := Hud.picture_of(picture(last.what), 58)
+		good.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		line.add_child(good)
+		if int(row.count) > 1:
+			var times := Ice.label("×%d" % row.count, 24)
+			times.add_theme_color_override("font_color", Ice.INK)
+			times.position = Vector2(26, 28)
+			good.add_child(times)
+
+
+func _small_arrow() -> Label:
+	var arrow := _arrow()
+	arrow.add_theme_font_size_override("font_size", 28)
+	return arrow
 
 
 # --- what can be built ---
@@ -275,7 +364,9 @@ func fill_row(stars: int) -> void:
 			card.pressed.connect(func() -> void: Ice.shake(card))
 			continue
 		_cards[kind] = card
-		_on_card(card, machine(kind), 78, Vector2(14, 6))
+		_on_card(card, machine(kind), 78, Vector2(6, 6))
+		if FactoryBook.KINDS[kind].has("gives"):  # what comes out of it
+			_on_card(card, picture(FactoryBook.KINDS[kind].gives), 40, Vector2(62, 4))
 		if int(FactoryBook.KINDS[kind].price) > 0:
 			var tag := Ice.price(FactoryBook.KINDS[kind].price, true, 22)
 			tag.position = Vector2(20, 80)
@@ -296,7 +387,63 @@ func choose_tool(what: String) -> void:
 	tool = what
 	Sounds.play(self, "click", -10.0, 1.2)
 	_paint_row()
+	_show_info()
 	tool_chosen.emit(tool)
+
+
+## Over the cards: what goes into the chosen machine and what comes out.
+func _show_info() -> void:
+	if is_instance_valid(_info):
+		_info.queue_free()
+	_info = null
+	if tool == "" or tool == "trash" or tool == "lab":
+		return
+	var line := HBoxContainer.new()
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.add_theme_constant_override("separation", 8)
+	if FactoryBook.KINDS[tool].has("gives"):
+		var gives: String = FactoryBook.KINDS[tool].gives
+		for part: String in FactoryBook.RECIPES[gives]:
+			line.add_child(Hud.picture_of(picture(part), 64))
+			line.add_child(_small_arrow())
+		line.add_child(Hud.picture_of(machine(tool), 84))
+		line.add_child(_small_arrow())
+		line.add_child(Hud.picture_of(picture(gives), 64))
+	elif tool in ["belt", "arm", "arm_long"]:
+		line.add_child(Hud.picture_of(machine("ore" if tool == "belt" else "press"), 74))
+		line.add_child(_small_arrow())
+		line.add_child(Hud.picture_of(machine(tool), 74))
+		line.add_child(_small_arrow())
+		line.add_child(Hud.picture_of(machine("press" if tool == "belt" else "belt"), 74))
+	elif tool == "fork":
+		line.add_child(Hud.picture_of(machine("belt"), 64))
+		line.add_child(_small_arrow())
+		line.add_child(Hud.picture_of(machine("fork"), 84))
+		var ways := VBoxContainer.new()
+		ways.add_theme_constant_override("separation", -8)
+		for text: String in ["↗", "→", "↘"]:
+			var arrow := _small_arrow()
+			arrow.text = text
+			ways.add_child(arrow)
+		line.add_child(ways)
+	elif tool == "tunnel":
+		line.add_child(Hud.picture_of(machine("tunnel"), 120))
+	else:
+		line.free()
+		return
+	_info = PanelContainer.new()
+	_info.name = "Info"
+	_info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_info.add_theme_stylebox_override("panel", _plan.get_theme_stylebox("panel"))
+	_info.add_child(line)
+	for child in line.get_children():
+		(child as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_build.add_child(_info)
+	_info.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_info.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_info.offset_bottom = -CARD.y - 16
+	_info.offset_top = _info.offset_bottom
 
 
 ## This card calls: build me! Returns its middle on the screen (INF = it is not there).
@@ -473,7 +620,8 @@ func _plate(art: Texture2D, side: float, color: Color) -> PanelContainer:
 
 
 ## Which invention this machine makes.
-func open_choice(all: Array[String], now: String) -> void:
+## asked = what customers are waiting for.
+func open_choice(all: Array[String], now: String, asked: Array[String] = []) -> void:
 	var box := _open("FACTORY_WHAT")
 	var grid := GridContainer.new()
 	grid.name = "Choice"
@@ -494,6 +642,11 @@ func open_choice(all: Array[String], now: String) -> void:
 				parts.append(part)
 		for i in parts.size():
 			_on_card(card, picture(parts[i]), 46, Vector2(105 + (i - parts.size() / 2.0) * 46, 146))
+		if what in asked:
+			var sign_ := FactorySign.new()
+			sign_.what = "wanted"
+			sign_.position = Vector2(182, 26)
+			card.add_child(sign_)
 		card.pressed.connect(func() -> void:
 			recipe_chosen.emit(what)
 			close_window())

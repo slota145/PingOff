@@ -15,6 +15,8 @@ signal unlocked(what: Array[String])
 const SPEED := 1.5
 const GAP := 0.5
 const SWING := 0.55
+## The longest tunnel, from end to end.
+const DIG := 6
 
 var hall := 0
 var size := Vector2i(12, 8)
@@ -129,16 +131,65 @@ func put(kind: String, at: Vector2i, way := 0, gives := "") -> FactoryThing:
 
 
 func take(thing: FactoryThing) -> void:
+	if not thing in things:
+		return
+	var other := partner(thing)
 	things.erase(thing)
 	for cell in thing.cells():
 		if cells.get(cell) == thing:
 			cells.erase(cell)
 	gone.emit(thing)
 	changed.emit()
+	if other:  # both ends of a tunnel go together
+		take(other)
+
+
+## The other end of a tunnel, or null.
+func partner(end: FactoryThing) -> FactoryThing:
+	if not end.role in ["tunnel", "tunnel_out"]:
+		return null
+	var way := FactoryBook.WAYS[end.way] * (1 if end.role == "tunnel" else -1)
+	for i in range(1, DIG + 1):
+		var there := thing_at(end.at + way * i)
+		if there and there.way == end.way and there.role in ["tunnel", "tunnel_out"]:
+			return there if there.role != end.role else null
+	return null
+
+
+## The tunnel a finger going from the first to the last of these cells wants: [its beginning, its end, the way], [] = it cannot be there.
+func tunnel_line(path: Array[Vector2i]) -> Array:
+	if path.is_empty():
+		return []
+	var by := path[-1] - path[0]
+	var way := (0 if by.x >= 0 else 2) if absi(by.x) >= absi(by.y) else (1 if by.y > 0 else 3)
+	var from := path[0]
+	var to := from + FactoryBook.WAYS[way] * clampi(maxi(absi(by.x), absi(by.y)), 2, DIG)
+	for end: Vector2i in [from, to]:
+		if not inside(end) or thing_at(end) and thing_at(end).role != "belt":
+			return []
+	for old in things:  # tunnels of the same way cannot lie in one another
+		if old.role == "tunnel" and old.way == way:
+			var end := partner(old)
+			var mine := Rect2i(from, Vector2i.ONE).merge(Rect2i(to, Vector2i.ONE))
+			if end and mine.intersects(Rect2i(old.at, Vector2i.ONE).merge(Rect2i(end.at, Vector2i.ONE))):
+				return []
+	return [from, to, way]
+
+
+## Digs it; pay(price) says whether it can be paid.
+func dig(path: Array[Vector2i], pay: Callable) -> bool:
+	var plan_ := tunnel_line(path)
+	if plan_.is_empty() or not pay.call(FactoryBook.KINDS.tunnel.price):
+		return false
+	for i in 2:
+		if thing_at(plan_[i]):
+			take(thing_at(plan_[i]))
+		put(["tunnel", "tunnel_out"][i], plan_[i], plan_[2])
+	return true
 
 
 func move(thing: FactoryThing, to: Vector2i) -> bool:
-	if not fits(thing.kind, to, thing):
+	if thing.role in ["tunnel", "tunnel_out"] or not fits(thing.kind, to, thing):
 		return false
 	for cell in thing.cells():
 		cells.erase(cell)
@@ -151,6 +202,8 @@ func move(thing: FactoryThing, to: Vector2i) -> bool:
 
 
 func turn(thing: FactoryThing) -> void:
+	if thing.role in ["tunnel", "tunnel_out"]:
+		return
 	thing.way = (thing.way + 1) % 4
 	thing.load.clear()
 	thing.swing = 0.0
@@ -176,6 +229,7 @@ func line(path: Array[Vector2i]) -> Array[Array]:
 		return out
 	var way := -1
 	var start := thing_at(path[0])
+	path = _tidy(path, start)
 	var leaving := start != null and (start.makes() or start.role == "chest" or start.role == "arm")
 	for i in path.size():
 		var cell := path[i]
@@ -198,7 +252,7 @@ func line(path: Array[Vector2i]) -> Array[Array]:
 				else:
 					out.append(["belt", cell, next])
 			leaving = false
-		elif here.role == "bridge" or here.role == "fork":
+		elif here.role == "bridge" or here.role == "fork" or here.role == "tunnel_out" and i == 0:
 			leaving = false
 		elif not leaving or here != start:
 			if out.is_empty() and here.role == "arm" and i > 0 and leaving:
@@ -210,6 +264,19 @@ func line(path: Array[Vector2i]) -> Array[Array]:
 		elif i + 1 < path.size():
 			return out  # a jump
 	return out
+
+
+## A finger seldom leaves a machine quite straight: the line begins where it last touched its side.
+func _tidy(path: Array[Vector2i], start: FactoryThing) -> Array[Vector2i]:
+	if start == null or start.size < 2:
+		return path
+	for i in range(path.size() - 1, 0, -1):
+		for way in FactoryBook.WAYS:
+			if thing_at(path[i] - way) == start and thing_at(path[i]) == null and (i + 1 == path.size() or path[i + 1] == path[i] + way):
+				var out: Array[Vector2i] = [path[i] - way]
+				out.append_array(path.slice(i))
+				return out
+	return path
 
 
 func _straight(belt: FactoryThing) -> bool:
@@ -262,15 +329,7 @@ func best_way(at: Vector2i, reach: int, now := 0) -> int:
 
 ## Does something bring this machine all it needs?
 func _fed(machine: FactoryThing) -> bool:
-	var got: Array[String] = []
-	for thing in things:
-		if thing.role == "arm" and target(thing) == machine:
-			var from := source(thing)
-			if from:
-				got.append_array([from.gives] if from.makes() else _stream(from.at))
-		elif thing.role == "belt" and thing_at(thing.at + FactoryBook.WAYS[thing.way]) == machine:
-			got.append_array(_stream(thing.at))
-	return machine.needs().keys().all(func(what: String) -> bool: return what in got)
+	return machine.needs().keys().all(func(what: String) -> bool: return brings(machine, what))
 
 
 ## What may come along the belt to this place.
@@ -287,9 +346,17 @@ func _stream(at: Vector2i) -> Array[String]:
 			for what in thing.store:
 				if not what in out:
 					out.append(what)
+		if thing.role == "tunnel_out":
+			var end := partner(thing)
+			if end and not seen.has(end.at):
+				seen[end.at] = true
+				open.append(end.at)
+			continue
 		for k in 4:
+			if thing.role == "tunnel" and k != thing.way:
+				continue  # only from behind
 			var near := thing_at(here - FactoryBook.WAYS[k])
-			if near and not seen.has(near.at) and (near.role == "belt" and near.way == k or near.role in ["fork", "bridge"]):
+			if near and not seen.has(near.at) and (near.role in ["belt", "tunnel_out"] and near.way == k or near.role in ["fork", "bridge"]):
 				seen[near.at] = true
 				open.append(near.at)
 		for arm in things:
@@ -310,7 +377,7 @@ func target(arm: FactoryThing) -> FactoryThing:
 func _leads(from: FactoryThing, way: int) -> bool:
 	if from == null:
 		return false
-	if from.role == "belt":
+	if from.role in ["belt", "tunnel_out"]:
 		return from.way == way
 	if from.role == "fork":
 		return true
@@ -349,6 +416,9 @@ func step(delta: float) -> void:
 			"bridge":
 				if not thing.load.is_empty():
 					_bridge(thing, delta)
+			"tunnel":
+				if not thing.load.is_empty():
+					_dive(thing, delta)
 			"arm":
 				_swing(thing, delta)
 			"maker", "lab":
@@ -392,7 +462,28 @@ func _hand_over(what: String, to: Vector2i, way: int, number: int) -> bool:
 					return false
 			next.load.append([what, 0.0, way, way, number])
 			return true
+		"tunnel":
+			if next.way != way or not next.load.is_empty() and float(next.load[-1][1]) < GAP:
+				return false
+			next.load.append([what, 0.0, way, way, number])
+			return true
 	return _give(next, what)
+
+
+## Things on their way under the floor: all of them belong to the beginning of the tunnel, 1 = one tile.
+func _dive(end: FactoryThing, delta: float) -> void:
+	var out := partner(end)
+	var limit := 1.0 if out == null else 1.0 + absi(out.at.x - end.at.x) + absi(out.at.y - end.at.y)
+	var i := 0
+	while i < end.load.size():
+		var piece := end.load[i]
+		piece[1] = minf(float(piece[1]) + SPEED * delta, maxf(limit, float(piece[1])))
+		if i == 0 and out and float(piece[1]) >= limit and _hand_over(piece[0], out.at + FactoryBook.WAYS[out.way], out.way, piece[4]):
+			end.load.pop_front()
+			limit = float(piece[1])
+			continue
+		limit = float(piece[1]) - GAP
+		i += 1
 
 
 ## Puts a thing into a machine, a chest or on the plate.
@@ -437,6 +528,8 @@ func _free(to: Vector2i, way: int, what: String) -> bool:
 		return false
 	if next.role == "belt":
 		return (next.way + 2) % 4 != way and (next.load.is_empty() or float(next.load[-1][1]) >= GAP * 0.5)
+	if next.role == "tunnel":
+		return next.way == way and (next.load.is_empty() or float(next.load[-1][1]) >= GAP * 0.5)
 	return next.role in ["fork", "bridge"] or next.wants(what)
 
 
@@ -650,11 +743,11 @@ func _fix(what: String, goal: FactoryThing, deep: int) -> Dictionary:
 	for thing in things:
 		if thing.role == "lab" and thing.gives == "":
 			idle_lab = thing
-		if thing.makes() and thing.gives == what and (from == null or there and not _free_end(thing) or not there and _free_end(thing)):
+		if thing.makes() and thing.gives == what and (from == null or there and not free_end(thing) or not there and free_end(thing)):
 			from = thing
 	if from == null and there:
 		return {}  # out of a chest
-	if from == null or not there and not _free_end(from) and FactoryBook.is_source(from.kind):
+	if from == null or not there and not free_end(from) and FactoryBook.is_source(from.kind):
 		if FactoryBook.INVENTIONS.has(what) and idle_lab:
 			return {"do": "choose", "thing": idle_lab, "what": what}
 		return {"do": "build", "what": FactoryBook.maker_of(what)}
@@ -672,8 +765,72 @@ func _fix(what: String, goal: FactoryThing, deep: int) -> Dictionary:
 	return {} if path.is_empty() else {"do": "link", "path": path}
 
 
+## The next step for one machine: what it still needs, then where its things should go.
+func advice_for(machine: FactoryThing) -> Dictionary:
+	if machine.role == "lab" and machine.gives == "":
+		return {"do": "choose", "thing": machine, "what": ""}
+	for part: String in machine.needs():
+		var first := _fix(part, machine, 1)
+		if not first.is_empty():
+			return first
+	if machine.makes() and free_end(machine):
+		var goal := plate
+		for thing in things:
+			if thing.needs().has(machine.gives) and not brings(thing, machine.gives):
+				goal = thing
+				break
+		if goal == plate and not orders.any(func(order: Dictionary) -> bool: return order.get("what", "") == machine.gives):
+			for what in FactoryBook.RECIPES:  # nobody wants it as it is: something else is made of it
+				var kind := FactoryBook.maker_of(what)
+				if (FactoryBook.RECIPES[what] as Dictionary).has(machine.gives) and maker(what) == null and FactoryBook.open(kind, stars) and stars >= int(FactoryBook.INVENTIONS.get(what, 0)):
+					if kind == "lab":
+						for thing in things:
+							if thing.role == "lab" and thing.gives == "":
+								return {"do": "choose", "thing": thing, "what": what}
+					return {"do": "build", "what": kind}
+			if not FactoryBook.WORTH.has(machine.gives):
+				return {}
+		var path := way_between(machine, goal)
+		if not path.is_empty():
+			return {"do": "link", "path": path}
+	return {}
+
+
+## Everything this thing takes, for the list on the screen: rows of {steps: [{what, kind, state}], count}. state: 0 = there is no such machine,
+## 1 = it stands, but nothing carries its things on, 2 = done. Each step brings its things to the next, the last row is what is wanted.
+func plan(what: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if FactoryBook.INVENTIONS.has(what):
+		for part: String in FactoryBook.RECIPES[what]:
+			out.append({"steps": _steps(part, what), "count": int(FactoryBook.RECIPES[what][part])})
+		out.append({"steps": [_step_of(what, "")], "count": 1})
+	else:
+		out.append({"steps": _steps(what, ""), "count": 1})
+	return out
+
+
+func _steps(what: String, goal: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = [_step_of(what, goal)]
+	var parts: Dictionary = FactoryBook.RECIPES[what]
+	while not parts.is_empty():
+		var part: String = parts.keys()[0]
+		out.push_front(_step_of(part, out[0].what))
+		parts = FactoryBook.RECIPES[part]
+	return out
+
+
+func _step_of(what: String, goal: String) -> Dictionary:
+	var state := 0
+	for thing in things:
+		if thing.makes() and thing.gives == what or thing.role == "lab" and thing.gives == "" and FactoryBook.INVENTIONS.has(what):
+			state = maxi(state, 1)
+		if (thing.gives == goal and thing.makes() if goal != "" else thing.role == "plate") and brings(thing, what):
+			state = 2
+	return {"what": what, "kind": FactoryBook.maker_of(what), "state": state}
+
+
 ## Nobody takes anything out of this machine yet.
-func _free_end(machine: FactoryThing) -> bool:
+func free_end(machine: FactoryThing) -> bool:
 	return not things.any(func(arm: FactoryThing) -> bool: return arm.role == "arm" and source(arm) == machine)
 
 
@@ -684,7 +841,9 @@ func brings(goal: FactoryThing, what: String) -> bool:
 			var from := source(thing)
 			if from and (from.gives == what if from.makes() else what in _stream(from.at)):
 				return true
-		elif thing.role == "belt" and thing_at(thing.at + FactoryBook.WAYS[thing.way]) == goal and what in _stream(thing.at):
+		elif thing.role in ["belt", "tunnel_out"] and thing_at(thing.at + FactoryBook.WAYS[thing.way]) == goal and what in _stream(thing.at):
+			return true
+		elif thing.role == "fork" and FactoryBook.WAYS.any(func(way: Vector2i) -> bool: return thing_at(thing.at + way) == goal) and what in _stream(thing.at):
 			return true
 	return false
 

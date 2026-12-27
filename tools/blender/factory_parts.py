@@ -495,6 +495,44 @@ def crossing():
     save("crossing", {"Body": h}, 0.55)
 
 
+def tunnel():
+    """The beginning of a tunnel: a slope down under a mint roof. Its end is the same, turned round."""
+    h = Heap()
+    path = [(0.40, 0.0), (0.40, 0.62)] + round_end(0.24, 0.16, 0.62, 0, math.pi / 2, 4)[1:]
+    path += [(-a, b) for a, b in path[::-1]]
+
+    def arch(x0, x1, thick, out, front, inner):
+        v, n, c, f = [], [], [], []
+        for i, (z, y) in enumerate(path):
+            p, q = A(path[max(i - 1, 0)]), A(path[min(i + 1, len(path) - 1)])
+            m = A((-(q - p)[1], (q - p)[0]))
+            m = -m / np.linalg.norm(m)
+            if i in (0, len(path) - 1):
+                m = A((np.sign(z), 0))
+            o = A((z, y)) + m * thick
+            for x, (pz, py), nn, col in ((x0, (z, y), (0, -m[1], -m[0]), inner), (x1, (z, y), (0, -m[1], -m[0]), inner), (x0, (z, y), (-1, 0, 0), front), (x0, o, (-1, 0, 0), front),
+                                         (x0, o, (0, m[1], m[0]), out), (x1, o, (0, m[1], m[0]), out), (x1, o, (1, 0, 0), front), (x1, (z, y), (1, 0, 0), front)):
+                v.append((x, py, pz))
+                n.append(nn)
+                c.append(lin(col))
+        for i in range(len(path) - 1):
+            for a in (0, 2, 4, 6):
+                f.append([8 * i + a, 8 * i + a + 1, 8 * i + 9 + a, 8 * i + 8 + a])
+        put(h, A(v), f, A(c), normals=A(n), shade=SHADE)
+    arch(0.02, 0.46, 0.07, TEAL_LIGHT, TEAL, "#1d3b42")
+    arch(-0.05, 0.07, 0.105, ORANGE_LIGHT, ORANGE, ORANGE_DARK)
+    arch(0.38, 0.49, 0.105, ORANGE_LIGHT, ORANGE, ORANGE_DARK)
+    for x, s, c in ((0.44, -1, "#14282e"), (0.47, 1, TEAL)):  # closed behind
+        put(h, [(x, 0.4, 0)] + [(x, y, z) for z, y in path], [(0, i, i + 1) for i in range(1, len(path))] + [(0, len(path), 1)], [lin(c)] * (len(path) + 1), normals=[(s, 0, 0)] * (len(path) + 1), shade=0)
+    v = [(-0.5, 0.445, z) for z in (-0.38, 0.38)] + [(0.3, 0.105, z) for z in (-0.38, 0.38)]
+    put(h, v, [(0, 1, 3, 2)], [lin(RUBBER)] * 4, normals=[(0.4, 0.9, 0)] * 4, shade=0)
+    for s in (-1, 1):
+        beam((-0.48, 0.40, s * 0.42), (0.24, 0.10, s * 0.42), 0.09, 0.20, ORANGE, 0.03, (0, 0, 1), h)
+        rivet(h, (-0.30, 0.33, s * 0.468), (0, 0, s))
+        rivet(h, (0.22, 0.40, s * 0.47), (0, 0, s), 0.045)
+    save("tunnel", {"Body": h}, 0.5)
+
+
 # --- arms ---
 
 def link(h, long, wide, deep, color, dark, bolt, end=0.8):
@@ -645,7 +683,7 @@ def plate():
     save("plate", {"Body": h}, 0.4)
 
 
-ALL = {"belt_straight": belt_straight, "belt_right": belt_right, "belt_left": belt_left, "belt_end": belt_end, "splitter": splitter, "crossing": crossing, "arm": arm, "arm_long": arm_long,
+ALL = {"belt_straight": belt_straight, "belt_right": belt_right, "belt_left": belt_left, "belt_end": belt_end, "splitter": splitter, "crossing": crossing, "tunnel": tunnel, "arm": arm, "arm_long": arm_long,
        "chest": chest, "plate": plate}
 
 if __name__ == "__main__":

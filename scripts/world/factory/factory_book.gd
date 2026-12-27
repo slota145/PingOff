@@ -5,7 +5,7 @@ extends RefCounted
 ## 0 = right, 1 = towards the player, 2 = left, 3 = away.
 const WAYS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(0, -1)]
 
-## What can be built. role: belt, fork, bridge, arm, chest, maker (sources have a recipe without anything in it), lab. size in tiles. stars = from when on.
+## What can be built, in the order it is unlocked. role: belt, fork, bridge, tunnel (its two ends are two things), arm, chest, maker (sources have a recipe without anything in it), lab. size in tiles. stars = from when on.
 const KINDS: Dictionary[String, Dictionary] = {
 	"belt": {"role": "belt", "size": 1, "price": 0, "stars": 0},
 	"arm": {"role": "arm", "size": 1, "price": 2, "stars": 0, "reach": 1},
@@ -16,15 +16,17 @@ const KINDS: Dictionary[String, Dictionary] = {
 	"ore": {"role": "maker", "size": 2, "price": 15, "stars": 2, "gives": "ore", "time": 1.8},
 	"press": {"role": "maker", "size": 2, "price": 20, "stars": 2, "gives": "pipe", "time": 2.2},
 	"spring": {"role": "maker", "size": 2, "price": 20, "stars": 3, "gives": "spring", "time": 2.2},
+	"fork": {"role": "fork", "size": 1, "price": 3, "stars": 3},
 	"lab": {"role": "lab", "size": 2, "price": 40, "stars": 4, "time": 4.0},
+	"tunnel": {"role": "tunnel", "size": 1, "price": 4, "stars": 4},
 	"wood": {"role": "maker", "size": 2, "price": 20, "stars": 6, "gives": "board", "time": 2.0},
-	"fork": {"role": "fork", "size": 1, "price": 3, "stars": 7},
-	"chest": {"role": "chest", "size": 1, "price": 5, "stars": 8},
-	"arm_long": {"role": "arm", "size": 1, "price": 5, "stars": 10, "reach": 2},
+	"chest": {"role": "chest", "size": 1, "price": 5, "stars": 7},
+	"arm_long": {"role": "arm", "size": 1, "price": 5, "stars": 9, "reach": 2},
 	"cream": {"role": "maker", "size": 2, "price": 25, "stars": 11, "gives": "cream", "time": 2.2},
 	"bubbles": {"role": "maker", "size": 2, "price": 25, "stars": 15, "gives": "bubbles", "time": 2.2},
 	"feathers": {"role": "maker", "size": 2, "price": 25, "stars": 23, "gives": "feathers", "time": 2.2},
 	"bridge": {"role": "bridge", "size": 1, "price": 0, "stars": 999},  # it comes by itself where belts cross
+	"tunnel_out": {"role": "tunnel_out", "size": 1, "price": 0, "stars": 999},  # the other end
 	"plate": {"role": "plate", "size": 2, "price": 0, "stars": 999},
 }
 ## What goes into one piece.

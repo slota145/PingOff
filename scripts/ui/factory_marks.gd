@@ -3,7 +3,7 @@ extends Control
 ## Drawn over the factory: what customers want, what machines lack, and the wing that shows what to do next.
 
 var camera: Camera3D
-## [{at: Vector3, art: Texture2D, text: "", big: bool}]
+## [{at: Vector3, arts: [[Texture2D, sign ("" = none, see FactorySign)]], big: bool, out: bool}]. out = an arrow behind the last one: these things want to go on.
 var bubbles: Array[Dictionary] = []
 ## The way of the wing on the floor; with only one point it taps there. On the screen: wing_at (Vector2.INF = nowhere).
 var way: PackedVector3Array = []
@@ -33,17 +33,26 @@ func _draw() -> void:
 		var there := camera.unproject_position(one.at) + Vector2(0, 3.0 * sin(_time * 3.0 + float(one.at.x)))
 		if there.x < -60 or there.x > size.x + 60 or there.y < -60 or there.y > size.y + 60:
 			continue
-		var edge := Color("#26486b")
-		for layer: Array in [[r + 4.0, edge], [r, Color.WHITE]]:
+		var arts: Array = one.arts
+		var step := r * 1.75
+		var out: bool = one.get("out", false)
+		var half := (arts.size() - 1) * step / 2.0 + (r * 0.55 if out else 0.0)
+		for layer: Array in [[r + 4.0, Color("#26486b")], [r, Color.WHITE]]:
 			var w: float = layer[0]
-			draw_circle(there, w, layer[1], true, -1.0, true)
+			draw_circle(there - Vector2(half, 0), w, layer[1], true, -1.0, true)
+			draw_circle(there + Vector2(half, 0), w, layer[1], true, -1.0, true)
+			draw_rect(Rect2(there - Vector2(half, w), Vector2(half, w) * 2.0), layer[1])
 			draw_colored_polygon(PackedVector2Array([there + Vector2(-w * 0.42, w * 0.80), there + Vector2(w * 0.42, w * 0.80), there + Vector2(0, w * 1.42)]), layer[1])
-		if one.art:
-			var side := r * 1.62
-			draw_texture_rect(one.art, Rect2(there - Vector2.ONE * side / 2.0, Vector2.ONE * side), false)
-		if one.get("no", false):
-			draw_circle(there + Vector2(r * 0.72, -r * 0.72), 13.0, Color("#ff5a4a"), true, -1.0, true)
-			draw_string(Ice.FONT, there + Vector2(r * 0.72 - 4.5, -r * 0.72 + 9.0), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Color.WHITE)
+		for i in arts.size():
+			var spot := there + Vector2(i * step - (arts.size() - 1) * step / 2.0 - (r * 0.55 if out else 0.0), 0)
+			var side := r * (1.62 if arts.size() == 1 else 1.45)
+			draw_texture_rect(arts[i][0], Rect2(spot - Vector2.ONE * side / 2.0, Vector2.ONE * side), false)
+			if arts[i][1] != "":
+				FactorySign.paint(self, spot + Vector2(r * 0.62, -r * 0.72), arts[i][1], 11.0)
+		if out:
+			var tip := there + Vector2(half + r * 0.55 + 4.0 * sin(_time * 6.0), 0)
+			draw_line(tip - Vector2(r * 0.75, 0), tip, Color("#ff8a1f"), 7.0, true)
+			draw_polyline(PackedVector2Array([tip + Vector2(-11, -11), tip, tip + Vector2(-11, 11)]), Color("#ff8a1f"), 7.0, true)
 	var at := Vector2.INF
 	var fade := 1.0
 	if way.size() > 1:

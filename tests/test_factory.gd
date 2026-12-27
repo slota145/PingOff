@@ -14,6 +14,8 @@ func run() -> void:
 	_orders()
 	_halls()
 	_saved()
+	_tunnels()
+	_plans()
 	_advice()
 	await _screen()
 
@@ -243,6 +245,54 @@ func _saved() -> void:
 	save.factory = save._known_factory(null)
 
 
+func _tunnels() -> void:
+	var works := _empty()
+	works.put("fish", Vector2i(0, 3))
+	works.put("arm", Vector2i(2, 3), 0)
+	works.put("belt", Vector2i(3, 3), 0)
+	var paid: Array[int] = [0]
+	var pay := func(price: int) -> bool:
+		paid[0] += price
+		return true
+	check(works.dig(_way(Vector2i(4, 3), Vector2i(8, 3)), pay) and paid[0] == 4, "a tunnel is dug")
+	works.put("can", Vector2i(5, 3))
+	works.put("chest", Vector2i(9, 3))
+	_go(works, 20.0)
+	check(works.thing_at(Vector2i(9, 3)).store.get("fish", 0) > 3, "fish go under a machine")
+	check(works.brings(works.thing_at(Vector2i(9, 3)), "fish"), "and it is known where they come from")
+	check(works.tunnel_line(_way(Vector2i(3, 3), Vector2i(7, 3))).is_empty() and works.tunnel_line(_way(Vector2i(4, 5), Vector2i(20, 5))) == [Vector2i(4, 5), Vector2i(4 + FactoryWorks.DIG, 5), 0], "tunnels do not mix and are not too long")
+	check(works.dig(_way(Vector2i(7, 1), Vector2i(7, 5)), pay), "but they may cross")
+	works.take(works.thing_at(Vector2i(8, 3)))
+	check(works.thing_at(Vector2i(4, 3)) == null, "both ends go together")
+	var end := works.thing_at(Vector2i(7, 5))
+	check(works.line([Vector2i(7, 5), Vector2i(7, 6), Vector2i(7, 7)] as Array[Vector2i]).size() == 2 and end.role == "tunnel_out", "a belt can be pulled out of a tunnel")
+	var data := works.written()
+	save.factory = save._known_factory(data)
+	var again := FactoryWorks.new(4)
+	again.read(save.factory)
+	check(again.partner(again.thing_at(Vector2i(7, 1))) == again.thing_at(Vector2i(7, 5)), "tunnels are saved")
+
+
+## The list of what is needed.
+func _plans() -> void:
+	var works := _empty(1)
+	var states := func(what: String) -> Array:
+		return works.plan(what).map(func(row: Dictionary) -> Array: return row.steps.map(func(step: Dictionary) -> int: return step.state))
+	check(states.call("blower") == [[0, 0], [0, 0], [0, 0], [0]], "nothing for a snow blower yet")
+	works.stars = 4
+	works.put("snow", Vector2i(0, 3))
+	check(states.call("blower")[0] == [1, 0], "the digger stands")
+	check(works.advice_for(works.thing_at(Vector2i(0, 3))) == {"do": "build", "what": "ball"}, "its snow wants a machine for snowballs")
+	works.put("ball", Vector2i(6, 3))
+	var tip := works.advice_for(works.thing_at(Vector2i(6, 3)))
+	check(tip.do == "link" and tip.path[0].x < 2 and tip.path[-1].x > 5, "that one asks for snow")
+	works.draw(tip.path, _free())
+	check(states.call("blower")[0] == [2, 1], "a tick for the snow")
+	works.put("lab", Vector2i(6, 6))
+	check(states.call("blower")[3] == [1] and works.advice_for(works.thing_at(Vector2i(6, 6))).do == "choose", "the inventor waits for a plan")
+	check(FactoryBook.KINDS.tunnel.stars <= 4 and FactoryBook.KINDS.fork.stars <= 4, "tunnels and splitters come with the first invention")
+
+
 ## A player who does only what the hand shows gets all the inventions.
 func _advice() -> void:
 	var works := FactoryWorks.new(8)
@@ -345,6 +395,15 @@ func _screen() -> void:
 	await _pull([Vector2(700, 300), Vector2(800, 300), Vector2(900, 300)] as Array[Vector2], 1)
 	await _touch(Vector2(500, 300), false, 0)
 	check(scene._goal_wide < wide * 0.8, "two fingers bring it closer")
+	(scene.hud._plan_rows.find_child("ball", true, false) as Button).pressed.emit()
+	check(scene.hud.tool == "ball", "a tap on the list takes the missing machine into the hand")
+	scene.hud.choose_tool("")
+	scene._whole()
+	await wait_frames(60)
+	works.put("snow", Vector2i(1, 5))
+	await wait_frames(2)
+	await _pull([spot.call(2.0, 6.0), spot.call(3.5, 6.4), spot.call(4.5, 6.4), spot.call(5.5, 6.4)] as Array[Vector2])
+	check(works.thing_at(Vector2i(3, 6)) != null and works.thing_at(Vector2i(3, 6)).role == "arm" and works.thing_at(Vector2i(5, 6)).role == "belt", "a belt can be pulled right out of a machine")
 	save.coins = 5000
 	works.stars = 20
 	scene.grow()

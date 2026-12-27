@@ -34,7 +34,7 @@ func _go() -> void:
 	view.add_child(camera)
 	var files: Dictionary[String, String] = {}
 	for kind: String in book.KINDS:
-		if not kind in ["belt", "arm", "bridge", "plate"]:
+		if not kind in ["belt", "arm", "bridge", "plate", "tunnel_out"]:
 			files[kind] = {"fork": "splitter"}.get(kind, kind)
 	for what: String in book.RECIPES:
 		files["good_" + what] = what if book.INVENTIONS.has(what) else "good_" + what
@@ -46,6 +46,12 @@ func _go() -> void:
 			continue
 		var model: Node3D = kit.model(files[name])
 		view.add_child(model)
+		if name == "tunnel":  # both ends
+			model.position.x = -1.0
+			var end: Node3D = kit.model("tunnel")
+			end.rotation.y = PI
+			end.position.x = 2.0
+			model.add_child(end)
 		if name.begins_with("arm"):
 			for part: String in ["ClawShut"]:
 				(model.find_child(part, true, false) as Node3D).hide()

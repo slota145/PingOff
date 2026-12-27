@@ -331,6 +331,10 @@ Reszta to propozycje, tak jak są w grze od 0.24.0:
 
 - Jedna zasada: **taśma zawozi, ramię wyciąga**. Pociągnięcie palcem od maszyny do maszyny samo stawia ramię i taśmę, w poprzek innej taśmy robi się mostek.
 - Bez prądu, paliwa, psucia i wrogów. Taśmy są za darmo, a zburzenie czegoś oddaje wszystkie monety, więc nie da się nic zepsuć.
+- **Podpowiedzi (uwaga autora: „brakowało mi, co do czego potrzebuje”), od 0.24.1:** po prawej stoi lista maszyn do wybranego zamówienia
+  (plus = brakuje, strzałka = stoi, ale nic nie wywozi towaru, ptaszek = działa). Stuknięcie w plus bierze maszynę do ręki. Nad maszyną dymek pokazuje, co przychodzi, a czego brak.
+  Na karcie maszyny widać, co z niej wychodzi. Stuknięta maszyna dostaje własną wskazówkę. Taśmę można ciągnąć prosto z maszyny, bez wybierania karty.
+- **Rozdzielacz (3 gwiazdki) i tunel (4 gwiazdki) przychodzą z pierwszym wynalazkiem** (decyzja autora). Tunel ma do sześciu pól, przechodzi też pod maszynami.
 - Surowiec → część → wynalazek (śnieg → śnieżka; śnieżka + rura + sprężyna → śnieżkomat). Wszystkie przepisy: `factory_book.gd`.
 - Do trzech klientów naraz (ciężarówka, sanie, łódka), bez limitu czasu. Za zamówienie monety i gwiazdka; gwiazdki odblokowują maszyny, wynalazki i hale.
   Pierwszych pięć zamówień jest zawsze takich samych i dobrze płatnych. Później zamówienie daje najwyżej 16 monet, bo fabryka pracuje sama,

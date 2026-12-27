@@ -4,6 +4,9 @@ extends Node3D
 ## Things of which there are many (belts, goods, arms) are drawn as crowds, machines are nodes of their own.
 
 const TOP := 0.47
+## The slope of a tunnel: how long it is, and how low it ends.
+const RAMP := 0.8
+const LOW := 0.13
 const ARMS: Array[String] = ["Base", "Post", "Upper", "Fore", "Claw", "ClawShut"]
 const LONG: Dictionary[String, float] = {"arm": 0.62, "arm_long": 1.08}
 const SHOULDER := 0.52
@@ -168,10 +171,10 @@ static func spot(thing: FactoryThing) -> Vector3:
 
 func _belts() -> void:
 	var lists: Dictionary[String, Array] = {}
-	for id: String in ["belt_straight", "belt_right", "belt_left", "belt_end", "splitter", "crossing"]:
+	for id: String in ["belt_straight", "belt_right", "belt_left", "belt_end", "splitter", "crossing", "tunnel"]:
 		var all: Array[Transform3D] = []
 		lists[id] = all
-	for id: String in ["rubber_0", "rubber_1", "rubber_-1"]:
+	for id: String in ["rubber_0", "rubber_1", "rubber_-1", "rubber_2", "rubber_3"]:
 		var all: Array[Transform3D] = []
 		lists[id] = all
 	_arms.clear()
@@ -193,6 +196,10 @@ func _belts() -> void:
 				lists["crossing"].append(Transform3D(Basis.IDENTITY, at))
 				for way in 2:
 					lists["rubber_0"].append(Transform3D(turned(_bridge_way(thing, way)), at + Vector3(0, TOP + 0.004 * way, 0)))
+			"tunnel", "tunnel_out":
+				var out := int(thing.role == "tunnel_out")
+				lists["tunnel"].append(Transform3D(turned(thing.way + 2 * out), at))
+				lists["rubber_%d" % (2 + out)].append(Transform3D(turned(thing.way), at))
 			"arm":
 				_arms.append(thing)
 	for id in lists:
@@ -219,17 +226,19 @@ func _bridge_way(bridge: FactoryThing, axis: int) -> int:
 	return axis if before and (before.role != "belt" or before.way == axis) else axis + 2
 
 
-## The moving rubber of a belt: straight, round the corner to the right (1) or to the left (-1).
+## The moving rubber of a belt: straight, round the corner to the right (1) or to the left (-1), down into a tunnel (2) or up again (3).
 func _strip(bend: int) -> Mesh:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	tool.set_normal(Vector3.UP)
-	var steps := 1 if bend == 0 else 8
+	var steps := 1 if bend == 0 or bend > 1 else 8
 	var point := func(i: int, side: float) -> void:
 		var t := float(i) / steps
 		tool.set_uv(Vector2(t, side))
 		if bend == 0:
 			tool.add_vertex(Vector3(t - 0.5, 0, side * 0.375))
+		elif bend > 1:
+			tool.add_vertex(Vector3((t * RAMP - 0.5) if bend == 2 else 0.5 - (1.0 - t) * RAMP, lerpf(TOP, LOW, t if bend == 2 else 1.0 - t), side * 0.375))
 		else:
 			var a := t * PI / 2.0
 			var r := 0.5 - side * 0.375 * bend
@@ -246,7 +255,7 @@ func _strip(bend: int) -> Mesh:
 
 func _on_built(thing: FactoryThing) -> void:
 	_dirty = true
-	if thing.role in ["belt", "fork", "bridge", "arm"]:
+	if thing.role in ["belt", "fork", "bridge", "arm", "tunnel", "tunnel_out"]:
 		return
 	var node := FactoryKit.model(thing.kind)
 	node.position = spot(thing)
@@ -347,6 +356,9 @@ func frame(delta: float) -> void:
 			continue
 		var at := spot(thing)
 		at.y = TOP
+		if thing.role == "tunnel":
+			_under_floor(lists, thing, at)
+			continue
 		var bend := works.shape(thing) if thing.role == "belt" else 0
 		for piece in thing.load:
 			_lay(lists, piece[0], _on_belt(thing, piece, bend, at))
@@ -357,6 +369,20 @@ func frame(delta: float) -> void:
 		var all: Array[Transform3D] = []
 		all.assign(lists[what])
 		_fill("+" + what, FactoryKit.mesh(good_file(what)), all)
+
+
+## Things in a tunnel are seen only on the slopes at its ends.
+func _under_floor(lists: Dictionary[String, Array], thing: FactoryThing, at: Vector3) -> void:
+	var out := works.partner(thing)
+	var way := Vector3(FactoryBook.WAYS[thing.way].x, 0, FactoryBook.WAYS[thing.way].y)
+	var far := Vector2(out.at - thing.at).length() if out else 0.0
+	for piece in thing.load:
+		var part: float = piece[1]
+		var end := maxf(part - far, 0.0) if out else 0.0
+		if part < RAMP:
+			_lay(lists, piece[0], Transform3D(Basis.IDENTITY, at + way * (part - 0.5) + Vector3(0, (LOW - TOP) * part / RAMP, 0)))
+		elif end > 1.0 - RAMP:
+			_lay(lists, piece[0], Transform3D(Basis.IDENTITY, at + way * (part - 0.5) + Vector3(0, (LOW - TOP) * (1.0 - end) / RAMP, 0)))
 
 
 static func good_file(what: String) -> String:
