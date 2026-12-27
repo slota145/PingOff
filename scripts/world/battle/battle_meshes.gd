@@ -2,7 +2,7 @@ class_name BattleMeshes
 extends RefCounted
 ## One mesh for every look of a flying thing: made from the models of the battle, or put together here from balls and boxes with painted points.
 
-## look: [model, radius of the model, how it turns (roll, fly = nose first, spin = like a plate, face = to the camera, flap = with wings, tumble), colours].
+## look: [model, radius of the model, how it turns (roll, fly = nose first, spin = like a plate, face = to the camera, flap = with wings, tumble, axle, front), colours].
 const LOOKS: Dictionary[String, Array] = {
 	"snow": ["snowball", 0.155, "roll", ["#e4f1ff"]],
 	"cannonball": ["bigball", 0.5, "roll", ["#d2e4fa"]],

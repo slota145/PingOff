@@ -128,7 +128,7 @@ func _process(delta: float) -> void:
 		var wide := shot.radius * (1.25 - 0.10 * minf(shot.height, 5.0))
 		_shadows.set_instance_transform(shadows, Transform3D(Basis.from_scale(Vector3(wide, 1, wide)), Vector3(at.x + 0.05, 0.045, at.z + 0.05)))
 		_shadows.set_instance_color(shadows, Color.WHITE)
-		shadows += 1
+		shadows += 0 if shot.spec.has("light") else 1  # sound and light have no shadow
 		if shot.fall:  # where it will land
 			_shadows.set_instance_transform(shadows, Transform3D(Basis.from_scale(Vector3(shot.splash, 1, shot.splash) * minf(1.0, shot.age * 4.0) * 0.8), Vector3(shot.to.x, 0.04, shot.to.y)))
 			_shadows.set_instance_color(shadows, Color(1, 1, 1, 0.55))
@@ -180,6 +180,10 @@ func _turned(how: String, shot: BattleShot, way: Vector3) -> Basis:
 			return Basis(Vector3.UP, shot.born * 1.3) * Basis(Vector3.RIGHT, PI / 2.0) if shot.fall else Basis.looking_at(-way.normalized() if way.length_squared() > 0.01 else Vector3.FORWARD) * Basis(Vector3.BACK, shot.age * 9.0)
 		"wheel":  # to the camera, turning like a wheel
 			return Basis(Vector3.RIGHT, -0.75) * Basis(Vector3.BACK, shot.age * 8.0 + shot.born)
+		"axle":  # rolls round its own x, across the way
+			return Basis(Vector3.UP, atan2(way.x, way.z)) * Basis(Vector3.RIGHT, shot.age * 26.0)
+		"front":  # only turned to where it goes: a wave
+			return Basis(Vector3.UP, atan2(way.x, way.z))
 		"gallop":
 			return Basis(Vector3.UP, atan2(way.x, way.z)) * Basis(Vector3.RIGHT, 0.20 * sin(shot.age * 17.0 + shot.born * 2.0))
 		"square":

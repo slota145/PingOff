@@ -114,6 +114,20 @@ func piece(what: Mesh, look: Material = null) -> MeshInstance3D:
 	return node
 
 
+## Is this penguin playing? Not as a snowman and not when the round is over: then no prop may be seen.
+func on() -> bool:
+	return battle != null and not battle.over and me.playing()
+
+
+## The picture of anybody in the round (for a hop: actor_of(who).hop(0.4)).
+func actor_of(who: BattleFighter) -> BattleActor:
+	for node in actor.get_parent().get_children():
+		var one := node as BattleActor
+		if one and one.fighter == who:
+			return one
+	return actor
+
+
 func enemies() -> Array[BattleFighter]:
 	return battle.fighters.filter(func(who: BattleFighter) -> bool: return who.team != me.team and who.playing())
 

@@ -568,6 +568,9 @@ func _sweep_back(who: BattleFighter) -> void:
 		shot.velocity = home * maxf(9.0, shot.velocity.length())
 		shot.owner = who
 		shot.team = who.team
+		if shot.spec.has("own"):  # the kit of the thrower does not move it any more
+			shot.spec = shot.spec.duplicate()
+			shot.spec.erase("own")
 		shot.marks = 0
 		shot.age = 0.0
 		shot.life = 0.8

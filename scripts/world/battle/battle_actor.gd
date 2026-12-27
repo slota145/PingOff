@@ -34,6 +34,10 @@ var _horse: Node3D
 var _guard: Node3D
 var _steam: CPUParticles3D
 var _high := 0.0
+## A hop because the ground shakes or the music plays: seconds left, of how many, how high.
+var _hop_left := 0.0
+var _hop_long := 1.0
+var _hop_high := 0.0
 
 
 func setup(who: BattleFighter, clothes: Array, stars: int, player: bool) -> void:
@@ -199,6 +203,9 @@ func move(delta: float, moving: bool) -> void:
 	_steam.emitting = fighter.hot > 0.0
 	if fighter.hot > 0.0:
 		penguin.position.y = 0.14 * absf(sin(_time * 19.0))
+	if _hop_left > 0.0:
+		_hop_left -= delta
+		penguin.position.y += _hop_high * sin(PI * clampf(_hop_left / _hop_long, 0.0, 1.0))
 	if _horse:
 		_ride(delta)
 	if _guard:
@@ -259,6 +266,13 @@ func thrown(strong := 1.0) -> void:
 	_aimed = 0.3
 	_squash_speed = -5.5 * strong
 	BattleMoves.throw(penguin, fighter.style)
+
+
+## Everybody hops: only a picture.
+func hop(high: float, seconds := 0.36) -> void:
+	_hop_left = seconds
+	_hop_long = seconds
+	_hop_high = high
 
 
 func hit(damage: float) -> void:
