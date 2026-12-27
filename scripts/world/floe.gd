@@ -18,6 +18,9 @@ static var favourite := ""
 ## choose, run, watch (one's own pair is out), card.
 var state := "choose"
 var game: FloeRound
+## The fight with the snowman king and its pictures (or null).
+var boss: FloeBoss
+var _king: FloeBossView
 var me: FloeFighter
 var actors: Array[FloeActor] = []
 var species := "kaniek"
@@ -142,7 +145,11 @@ func _make_round(seed_: int) -> void:
 	who.append_array(others.slice(0, (FloeRound.TEAMS * 2 if map.is_empty() else FloeMatch.SOLO) - 2))
 	if game:
 		game.close()
-	if map:
+	boss = null
+	if mode == "boss" and map:
+		boss = FloeBoss.new(who, Catalog.FLOE_HARD[Save.floe.hard], seed_, mode, map)
+		game = boss
+	elif map:
 		game = FloeMatch.new(who, Catalog.FLOE_HARD[Save.floe.hard], seed_, mode, map)
 	else:
 		game = FloeRound.new(who, Catalog.FLOE_HARD[Save.floe.hard], seed_)
@@ -169,7 +176,7 @@ func _on_mode(which: String) -> void:
 func _on_go() -> void:
 	if state != "choose":
 		return
-	if mode == "last":
+	if mode in ["last", "boss"]:
 		start()
 	else:
 		hud.open_maps()
@@ -247,6 +254,8 @@ func start(seed_ := -1) -> void:
 	_age = 0.0
 	if mode == "last":  # chosen while the window with the maps was open
 		map = ""
+	elif mode == "boss":
+		map = FloeArena.BOSS
 	actors[0].stop_show()
 	Save.floe.friend = friend
 	if seed_ >= 0 or map:
@@ -288,8 +297,13 @@ func start(seed_ := -1) -> void:
 		add_child(node)
 		_chests.append(node)
 	hud.set_running(game, camera)
+	if boss:
+		Game.music.play("boss_song" if Music.SONGS.has("boss_song") else SONG)
+		_king = FloeBossView.new()
+		add_child(_king)
+		_king.set_up(self, boss)
 	if map:
-		hud.shout("FLOE_START", Color("#ffe14d"), true)
+		hud.shout("FLOE_BOSS" if boss else "FLOE_START", Color("#ffe14d"), true)
 		Sounds.play(self, "whistle", -8.0)
 		Sounds.play(self, actors[0].glider_sound(), -7.0)
 		_camera(1.0)
@@ -435,6 +449,8 @@ func _show(delta: float) -> void:
 				chest.visible = chest.position.y > -1.5
 	for actor in actors:
 		actor.pose(delta, camera.global_position, game.land)
+	if _king:
+		_king.pose(delta)
 	_show_shots()
 	_show_loot()
 	if _whale:
@@ -473,7 +489,9 @@ func _show(delta: float) -> void:
 ## A hand for the first rounds: jump, walk, throw.
 func _hints() -> void:
 	var want := ""
-	if _offered and not Save.floe.swapped:
+	if boss and me.state == "play" and boss.wave_in(me) < 1.1 and me.floor:
+		want = "jump"
+	elif _offered and not Save.floe.swapped:
 		want = "swap"
 	elif me.state == "fly" and game.whale > 22.0:
 		want = "jump"
@@ -576,6 +594,11 @@ func _camera(delta: float) -> void:
 		high = 0.95
 		up = -0.12
 		spin = whom.yaw + PI
+		if boss and me.place == 1:  # both of them, from the side
+			spin = me.yaw + PI * 0.5
+			far = 5.5
+			high = 1.25
+			at = (me.at + boss.king.at) / 2.0
 	var way := Vector3(sin(spin) * cos(up), sin(up), cos(spin) * cos(up))
 	var side := Vector3(-cos(spin), 0, sin(spin)) * (1.1 if whom.state == "play" and state == "run" and me.place != 1 else 0.0)
 	var head := at + Vector3(0, high, 0) + side
@@ -651,7 +674,8 @@ func _on_splashed(who: FloeFighter) -> void:
 
 
 func _on_shot(who: FloeFighter, kind: String) -> void:
-	actors[who.index].kick()
+	if who.index < actors.size():
+		actors[who.index].kick()
 	_sound_at("throw" if kind == "hand" else "floe_" + kind, who.at, -9.0 if who == me else -12.0, randf_range(0.94, 1.07))
 	if _near(who.at) > 45.0:
 		return
@@ -677,7 +701,11 @@ func _on_burst(at: Vector3, blast: float, shot: Dictionary) -> void:
 
 
 func _on_hurt(who: FloeFighter, by: FloeFighter, _much: float) -> void:
-	actors[who.index].hit()
+	if who.index >= actors.size():  # a small helper of the king
+		if _king:
+			_king.hit_imp(who)
+	else:
+		actors[who.index].hit()
 	if who == me:
 		hud.status.hurt()
 		_shake = maxf(_shake, 0.5)
@@ -698,7 +726,7 @@ func _on_downed(who: FloeFighter, by: FloeFighter) -> void:
 		hud.shout("FLOE_HELP", Color("#ff8f9c"))
 	if who == me:
 		actors[0].penguin.quack()
-	if game is FloeMatch:
+	if game is FloeMatch and not boss:
 		hud.status.point(who, by)
 		var points := (game as FloeMatch).points
 		if by and not game.over and points[by.team] == (game as FloeMatch).goal() - 1:
@@ -801,7 +829,7 @@ func _on_finished() -> void:
 		return
 	bank()
 	if me.place == 1:
-		hud.shout("FLOE_WIN", Color("#ffe14d"), true)
+		hud.shout("FLOE_HUGGED" if boss else "FLOE_WIN", Color("#ffe14d"), true)
 		Sounds.play(self, "battle_won", -3.0)
 		Sounds.play(self, "cheer", -5.0)
 		for who: FloeFighter in game.fighters.filter(func(one: FloeFighter) -> bool: return one.team == me.team):
@@ -811,12 +839,40 @@ func _on_finished() -> void:
 			for color: Color in [Color("#ff5f6d"), Color("#ffd23c"), Color("#5fd0ff"), Color("#8be36b")]:
 				Puff.burst(self, who.at + Vector3(0, 1.5, 0), 22, 60.0, 8.0, color, 0.09, 1.7)
 			actors[who.index].penguin.trick("dance")
+		if boss:
+			_together()
+	elif boss:
+		look = atan2(boss.king.at.x - me.at.x, boss.king.at.z - me.at.z)
+		lift = -0.05
+		hud.shout("FLOE_SLEEPS", Color("#8fe8ff"), true)
+		Sounds.play(self, "success", -6.0)
 	elif mode == "team" and map:
 		hud.shout("FLOE_LOST", Color("#8fe8ff"), true)
 		Sounds.play(self, "battle_lost", -5.0)
 	else:
 		hud.shout(tr("FLOE_PLACE") % me.place, Color("#8fe8ff"), true)
-	get_tree().create_timer(3.0).timeout.connect(_card)
+	get_tree().create_timer(4.2 if boss else 3.0).timeout.connect(_card)
+
+
+## Everybody stands round the hug, on the side away from the camera.
+func _together() -> void:
+	hud.pad.hide()
+	hud.status.hide()
+	hud.hint("")
+	var middle := (me.ground_at() + boss.king.ground_at()) / 2.0
+	var n := 0
+	for who in game.fighters:
+		if who == me:
+			continue
+		var at := middle + Vector2.from_angle(-me.yaw + (n - 4.1) * 0.42) * (3.1 + 0.5 * (n % 2))
+		n += 1
+		if not game.walkable(at):
+			continue
+		who.at = Vector3(at.x, game.land.ground(at, FloeBoss.COURT_FEET), at.y)
+		who.yaw = atan2(middle.x - at.x, middle.y - at.y)
+		who.move = Vector3.ZERO
+		who.belly = false
+	_camera(1.0)
 
 
 func _card() -> void:
@@ -826,6 +882,7 @@ func _card() -> void:
 	var points: Array[int] = []
 	if map and mode == "team":
 		points.assign((game as FloeMatch).points)
+	hud.sleeps = boss != null
 	hud.show_card(me.place, result, points, camera.unproject_position(_watched().middle()) if not camera.is_position_behind(_watched().middle()) else get_viewport().get_visible_rect().size / 2.0)
 
 

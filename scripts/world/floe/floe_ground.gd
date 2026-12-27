@@ -70,6 +70,8 @@ func _arena_color(p: Vector2) -> Color:
 	var wave := sin(p.x * 0.33 + sin(p.y * 0.21) * 1.8) * sin(p.y * 0.29 + 0.6)
 	var c := Color("#eef5fc")
 	match _land.map:
+		"boss":  # a wide trodden way round the lake
+			return c.lerp(Color("#d3e6f5"), smoothstep(1.5, 0.4, absf(p.length() - 15.6 - 0.8 * sin(p.angle() * 5.0))))
 		"castle":  # paths of ice from the pond to the gates and the bases
 			c = c.lerp(Color("#b4ddf5"), smoothstep(2.2, 1.0, minf(absf(p.x + sin(p.y * 0.5)), absf(p.y + sin(p.x * 0.4)))))
 		"port":

@@ -59,6 +59,12 @@ var jump := false
 var aim := Vector3(0, 0, 1)
 var target: FloeFighter
 var brain: FloeBot
+## Big ones (the snowman king): how much wider than a penguin, how high, and where one aims at, from the feet.
+## Life when nothing has happened yet.
+var most := LIFE
+var broad := 0.0
+var tall := 1.45
+var core := Vector3(0, 0.62, 0)
 
 
 func active() -> bool:
@@ -70,7 +76,17 @@ func ground_at() -> Vector2:
 
 
 func middle() -> Vector3:
-	return at + Vector3(0, 0.62, 0)
+	return at + core
+
+
+## Where somebody over there aims at: a big one is hit in the middle when what glows is on the other side.
+func seen_from(eye: Vector3) -> Vector3:
+	if broad <= 0.0:
+		return middle()
+	var way := Vector3(eye.x - at.x, 0.0, eye.z - at.z).normalized()
+	if Vector3(core.x, 0.0, core.z).normalized().dot(way) > 0.35:
+		return middle()
+	return at + Vector3(0, core.y, 0) + way * broad * 0.6
 
 
 func launcher() -> String:

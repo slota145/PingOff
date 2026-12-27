@@ -44,7 +44,7 @@ const STAGES: Array[Vector2] = [Vector2(0, 110), Vector2(45, 66), Vector2(80, 45
 const TREMBLE := 4.0
 const SINKING := 2.2
 
-## last: the big island; team, solo: FloeMatch.
+## last: the big island; team, solo: FloeMatch; boss: FloeBoss.
 var mode := "last"
 var land: FloeLand
 var things: Array[Dictionary] = []
@@ -523,6 +523,11 @@ func grace() -> float:
 	return lerpf(22.0, 3.0, level)
 
 
+## Everybody a snowball can hit.
+func targets() -> Array[FloeFighter]:
+	return fighters
+
+
 func enemies(a: FloeFighter, b: FloeFighter) -> bool:
 	return a.team != b.team
 
@@ -533,18 +538,18 @@ func find_target(who: FloeFighter, way: Vector3, wide: float) -> FloeFighter:
 	var best: FloeFighter = null
 	var score := INF
 	var flat := Vector2(way.x, way.z).normalized()
-	for other in fighters:
+	for other in targets():
 		if other.state != "play" or not enemies(who, other):
 			continue
 		var to := other.ground_at() - who.ground_at()
 		var far := to.length()
-		if far > float(gun.range) * 1.1:
+		if far - other.broad > float(gun.range) * 1.1:
 			continue
 		var off := absf(flat.angle_to(to)) if far > 0.8 else 0.0
-		if off > wide + 0.6 / maxf(1.0, far):
+		if off > wide + (0.6 + other.broad) / maxf(1.0, far):
 			continue
-		var value := off * 14.0 + far * 0.5 - (3.0 if other == who.target else 0.0)
-		if value < score and land.sees(who.middle() + Vector3(0, 0.3, 0), other.middle() + Vector3(0, 0.2, 0)):
+		var value := off * 14.0 + far * 0.5 + other.broad - (3.0 if other == who.target else 0.0)
+		if value < score and land.sees(who.middle() + Vector3(0, 0.3, 0), other.seen_from(who.at) + Vector3(0, 0.2, 0)):
 			score = value
 			best = other
 	return best
@@ -554,7 +559,7 @@ func find_target(who: FloeFighter, way: Vector3, wide: float) -> FloeFighter:
 func lead(who: FloeFighter, other: FloeFighter) -> Vector3:
 	var gun: Dictionary = FloeGuns.KINDS[who.launcher()]
 	var from := muzzle(who)
-	var to := other.middle()
+	var to := other.seen_from(who.at)
 	var speed: float = gun.speed
 	if speed <= 0.0:
 		return (to - from).normalized()
@@ -610,15 +615,15 @@ func blows(who: FloeFighter) -> bool:
 
 
 func _blow(who: FloeFighter, gun: Dictionary, more: float, delta: float) -> void:
-	for other in fighters:
+	for other in targets():
 		if other.state != "play" or not enemies(who, other):
 			continue
-		var to := other.middle() - who.middle()
-		if to.length() > float(gun.range) or who.aim.angle_to(to) > float(gun.spread) + 0.12 or not land.sees(who.middle(), other.middle()):
+		var to := other.seen_from(who.at) - who.middle()
+		if to.length() - other.broad * 1.5 > float(gun.range) or who.aim.angle_to(to) > float(gun.spread) + 0.12 or not land.sees(who.middle(), other.seen_from(who.at)):
 			continue
 		other.cold = 0.5
 		var push := Vector2(to.x, to.z).normalized() * 9.0 * delta
-		if not other.human:
+		if not other.human and other.broad <= 0.0:
 			other.move.x += push.x
 			other.move.z += push.y
 		_lose(other, who, float(gun.hurt) * more * delta, fmod(time, 0.25) < delta)
@@ -677,17 +682,21 @@ func _fly_shots(delta: float) -> void:
 func _touched(one: Dictionary, at: Vector3) -> FloeFighter:
 	var by: FloeFighter = one.by
 	var room := wide if by.human else 0.55
-	for other in fighters:
+	for other in targets():
 		if other.state != "play" or other.team == by.team:
 			continue
-		if absf(at.x - other.at.x) < room and absf(at.z - other.at.z) < room and at.y > other.at.y - 0.25 and at.y < other.at.y + (0.9 if other.belly else 1.45):
+		if other.broad > 0.0:
+			if Vector2(at.x - other.at.x, at.z - other.at.z).length() < other.broad + 0.2 and at.y > other.at.y - 0.25 and at.y < other.at.y + other.tall:
+				return other
+			continue
+		if absf(at.x - other.at.x) < room and absf(at.z - other.at.z) < room and at.y > other.at.y - 0.25 and at.y < other.at.y + (0.9 if other.belly else other.tall):
 			return other
 	return null
 
 
 func _hook(by: FloeFighter, victim: FloeFighter) -> void:
 	hooked.emit(by, victim)
-	if victim.human:
+	if victim.human or victim.broad > 0.0:
 		return  # nobody drags the player about
 	var to := by.at - victim.at
 	victim.move = Vector3(to.x, 0, to.z) * 1.5 + Vector3(0, 5.0, 0)
@@ -697,10 +706,10 @@ func _hook(by: FloeFighter, victim: FloeFighter) -> void:
 
 func _blast(one: Dictionary, at: Vector3) -> void:
 	burst.emit(at, one.blast, one)
-	for other in fighters:
+	for other in targets():
 		if other.state != "play" or other.team == (one.by as FloeFighter).team:
 			continue
-		var far := other.middle().distance_to(at)
+		var far := maxf(0.0, other.middle().distance_to(at) - other.broad)
 		if far < float(one.blast):
 			_lose(other, one.by, float(one.hurt) * lerpf(1.0, 0.45, far / float(one.blast)))
 

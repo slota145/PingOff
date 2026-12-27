@@ -267,12 +267,13 @@ płynnie na telefonie. Wygląd: `docs/references/floe_*.jpg`. Reszta to propozyc
   „ta za tę”, a stara broń zostaje na ziemi. Komputer nadal bierze to, co rzadsze. Lepszy egzemplarz tej samej broni wskakuje sam.
 - Sklepik zaczyna się od lotni (zatwierdzone). **Gotowe (0.28.0):** trzy lotnie dla każdego, osiem za 80–350 monet (`Catalog.GLIDERS`). Nie dają żadnej przewagi, tylko cieszą oko: własny ruch, iskierki i dźwięk.
   Kupiona lotnia od razu się pokazuje. Rywale też na nich latają. Na małych mapach pingwiny szybują na start i po każdym bałwanku.
-- **Wielki boss (zatwierdzony, następny w kolejce).** Ustalone: wszyscy razem na jednego olbrzyma. Obrazki: `docs/PROMPTY.md`, część 31. Propozycje, do potwierdzenia:
+- **Wielki boss (zatwierdzony, wersja 0.29.0).** Ustalone: wszyscy razem na jednego olbrzyma. Wygląd: `docs/references/floe_boss*.jpg`. Jak to działa (propozycje, czekają na opinię szefa):
   - Król Bałwanów, wielki jak dom, i ośmiu pingwinów w jednej drużynie. Trafia się w świecące guziki i nos.
   - Trzy etapy: w lodowej zbroi, bez zbroi, coraz mniejszy. Na końcu jest malutki i chce się przytulić.
   - Psoty Króla zawsze widać wcześniej na śniegu: wielka śnieżka, fala do przeskoczenia, kichnięcie marchewką, mali pomocnicy z wiadrami.
   - Trafiony zamienia się w bałwanka i po 3 sekundach wraca, jak na małych mapach. Wielka armata na dwóch pingwinów robi największe bum.
-  - Walka trwa ok. 2–3 minuty. Gdy zabraknie czasu, Król zasypia i też są monety, tylko mniej.
+  - Rozbity mały pomocnik to dodatkowe monety. Pomocnicy gracza trafiają słabiej, żeby liczył się gracz, ale wygrywają nawet, gdy on tylko patrzy.
+  - Walka trwa ok. 1,5–3 minuty. Gdy zabraknie czasu, Król zasypia i też są monety, tylko mniej.
 - Większa wyspa: najpierw pomiar płynności z 20 pingwinami.
 - Dalsze rzeczy do kupienia (propozycje): kolory i ślady śnieżek, malowania wyrzutni, tańce po wygranej, sterowce. *Bez ulepszeń siły: gra znów byłaby za łatwa.*
 

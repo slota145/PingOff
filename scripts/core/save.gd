@@ -462,7 +462,7 @@ static func _known_floe(saved: Variant) -> Dictionary:
 	var played := int(_number(data.get("rounds"))) > 0  # who has played already found it too easy
 	return {"hard": clampi(int(_number(data.get("hard", 1 if played else 0))), 0, 2), "swapped": data.get("swapped") is bool and data.swapped, "rounds": maxi(0, int(_number(data.get("rounds")))), "wins": maxi(0, int(_number(data.get("wins")))),
 		"best": clampi(int(_number(data.get("best"))), 0, 6), "friend": data.friend if data.get("friend") is String and Catalog.RARITY.has(data.friend) else "",
-		"mode": data.mode if data.get("mode") in ["last", "team", "solo"] else "last"}.merged(_known_gliders(data))
+		"mode": data.mode if data.get("mode") in ["last", "team", "solo", "boss"] else "last"}.merged(_known_gliders(data))
 
 
 static func _known_gliders(data: Dictionary) -> Dictionary:

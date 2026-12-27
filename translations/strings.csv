@@ -108,6 +108,14 @@ FLOE_PLAY,Gramy!,Play!
 FLOE_MODE_LAST,Wyspa,Island
 FLOE_MODE_TEAM,Drużyny,Teams
 FLOE_MODE_SOLO,Każdy sam,Solo
+FLOE_MODE_BOSS,Król,King
+FLOE_BOSS,Król Bałwanów!,The Snow King!
+FLOE_DIZZY,Kręci mu się w głowie!,He is dizzy!
+FLOE_ARMOR,Zbroja pękła!,The armour broke!
+FLOE_BOOM,Bum!,Boom!
+FLOE_HUG,Przytul go!,Give him a hug!
+FLOE_HUGGED,Przyjaciele!,Friends!
+FLOE_SLEEPS,Król zasnął!,The king fell asleep!
 FLOE_MAP,Gdzie gramy?,Where do we play?
 FLOE_MAP_CASTLE,Lodowy zamek,Ice castle
 FLOE_MAP_PORT,Piracki port,Pirate port

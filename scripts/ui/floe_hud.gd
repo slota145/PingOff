@@ -9,14 +9,14 @@ signal chosen(friend: bool, species: String)
 signal again_pressed
 ## 0 easy, 1 middling, 2 hard.
 signal level_chosen(hard: int)
-## last, team or solo.
+## last, team, solo or boss.
 signal mode_chosen(mode: String)
 ## The arena for a short match.
 signal map_chosen(map: String)
 ## From the shop with gliders.
 signal glider_chosen(id: String)
 
-const MODES: Array[String] = ["last", "team", "solo"]
+const MODES: Array[String] = ["last", "team", "solo", "boss"]
 
 const FACES: Array[String] = ["penguin_chick", "penguin_kaniek", "flock_walrus"]
 
@@ -31,6 +31,8 @@ var _picks: Array[Control] = []
 var _levels: Array[Button] = []
 var _modes: Array[Button] = []
 var _alone := false
+## The king: no medal for a second place, he just fell asleep.
+var sleeps := false
 var _go: Button
 var _glider: TextureRect
 var _can_buy: Control
@@ -159,7 +161,7 @@ func _show_level(hard: int) -> void:
 		_levels[i].theme_type_variation = "OrangeButton" if i == hard else ""
 
 
-## Three round pictures on the right: the island, teams, everyone alone.
+## Four round pictures on the right: the island, teams, everyone alone, all against the snowman king.
 func _make_modes() -> void:
 	var row := VBoxContainer.new()
 	row.name = "Modes"
@@ -173,19 +175,19 @@ func _make_modes() -> void:
 	for id in MODES:
 		var one := Button.new()
 		one.name = "Mode" + id.capitalize()
-		one.custom_minimum_size = Vector2(178, 142)
+		one.custom_minimum_size = Vector2(184, 112)
 		one.focus_mode = Control.FOCUS_NONE
 		row.add_child(one)
 		var box := VBoxContainer.new()
 		box.set_anchors_preset(Control.PRESET_FULL_RECT)
 		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.alignment = BoxContainer.ALIGNMENT_CENTER
-		box.add_theme_constant_override("separation", -2)
+		box.add_theme_constant_override("separation", -4)
 		one.add_child(box)
-		var face := Hud.picture_of(load("res://assets/ui/floe_mode_%s.png" % id), 74)
+		var face := Hud.picture_of(load("res://assets/ui/floe_mode_%s.png" % id), 62)
 		face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		box.add_child(face)
-		var word := Ice.label("FLOE_MODE_" + id.to_upper(), 26)
+		var word := Ice.label("FLOE_MODE_" + id.to_upper(), 24)
 		word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(word)
 		one.pressed.connect(func() -> void:
@@ -373,6 +375,8 @@ func show_card(place: int, result: Dictionary, points: Array[int], from: Vector2
 	paper.add_child(line)
 	if place == 1:
 		line.add_child(Hud.picture_of(load("res://assets/ui/floe_crown.png"), 104))
+	elif sleeps:
+		line.add_child(Hud.picture_of(load("res://assets/ui/floe_mode_boss.png"), 104))
 	elif points.is_empty():
 		var medal := RaceMedal.new()
 		medal.place = place

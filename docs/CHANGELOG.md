@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.29.0 – Król Bałwanów!
+
+- **Wielki boss w „Ostatnim na krze”!** Stuknij obrazek „Król” i walczcie razem: osiem pingwinów na jednego wielkiego bałwana.
+- **Celuj w świecący guzik albo w nos!** Jak dużo razy trafisz, Królowi zakręci się w głowie.
+- **Uważaj na pomarańczowe znaki na śniegu:** tam spadnie wielka śnieżka! A przez śnieżną falę trzeba przeskoczyć.
+- **Stań przy armacie i zrób wielkie BUM!** Z przyjacielem ładuje się szybciej.
+- Na końcu Król robi się malutki i... chce się przytulić!
+
 ## 0.28.1 – Zamień broń!
 
 - **Ostatni na krze:** masz już dwie bronie, a na śniegu leży fajniejsza? Podejdź i stuknij duży przycisk z jej obrazkiem.

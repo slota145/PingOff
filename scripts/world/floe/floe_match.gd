@@ -27,12 +27,12 @@ func _set_up(species: Array[String]) -> void:
 	_crates_due = [40.0, 85.0, 130.0]
 	nav = FloeNav.new(land.data)
 	for i in SOLO:
-		_add(species[i], (0 if i < EACH else 1) if mode == "team" else i, FloeMatchBot)
-	points.resize(2 if mode == "team" else SOLO)
+		_add(species[i], _team(i), _brain())
+	points.resize(SOLO if mode == "solo" else 2)
 	points.fill(0)
 	var used: Array[Vector2] = []
 	for who in fighters:
-		var spots := FloeArena.homes(who.team) if mode == "team" else FloeArena.ALONE
+		var spots := _spots(who)
 		for spot in spots:
 			if not spot in used and not (who.human and absf(spot.y) > 4.0):
 				used.append(spot)
@@ -46,11 +46,24 @@ func _set_up(species: Array[String]) -> void:
 	_regrow(0.0)
 
 
+func _team(i: int) -> int:
+	return (0 if i < EACH else 1) if mode == "team" else i
+
+
+func _brain() -> GDScript:
+	return FloeMatchBot
+
+
+## Where one comes down.
+func _spots(who: FloeFighter) -> Array[Vector2]:
+	return FloeArena.homes(who.team) if mode == "team" else FloeArena.ALONE
+
+
 func _stand(who: FloeFighter, at: Vector2, high: float) -> void:
 	who.at = Vector3(at.x, land.ground(at, land.snow(at) + 0.5), at.y)
 	who.at.y += high
 	who.move = Vector3(0, -4.2, 0)
-	who.yaw = atan2(-at.x, 0.0) if absf(at.x) > 15.0 else atan2(-at.x, -at.y)
+	who.yaw = atan2(-at.x, 0.0) if absf(at.x) > 15.0 and mode != "boss" else atan2(-at.x, -at.y)
 	who.state = "fall"
 	who.glides = true
 	who.floor = false
@@ -119,12 +132,16 @@ func _bring_crates(delta: float) -> void:
 		_crates_due.remove_at(0)
 		for i in 40:
 			var at := Vector2(random.randf_range(-13, 13), random.randf_range(-13, 13))
-			if walkable(at) and land.snow(at) > 0.8 and FloeLayout._free(land, at, 1.2):
+			if walkable(at) and land.snow(at) > 0.8 and FloeLayout._free(land, at, 1.2) and _crate_fits(at):
 				crates.append({"at": at, "high": 24.0, "open": false, "ground": land.snow(at)})
 				crate_coming.emit(at)
 				break
 	for crate in crates:
 		crate.high = maxf(0.0, float(crate.high) - 3.2 * delta)
+
+
+func _crate_fits(_at: Vector2) -> bool:
+	return true
 
 
 # --- snowmen ---
@@ -144,7 +161,7 @@ func _frozen(who: FloeFighter, delta: float) -> void:
 	if who.melt < BACK:
 		return
 	# the place of the team (or anywhere) farthest from the others
-	var spots := FloeArena.homes(who.team) if mode == "team" else FloeArena.ALONE
+	var spots := _spots(who)
 	var best := spots[0]
 	var far := -1.0
 	for spot in spots:

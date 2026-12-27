@@ -18,15 +18,15 @@ static func under(game: FloeRound, who: FloeFighter, eye: Vector3, way: Vector3,
 	var reach := float(FloeGuns.KINDS[who.launcher()].range) * 1.1
 	var best: FloeFighter = null
 	var score := INF
-	for other in game.fighters:
-		if other.state != "play" or not game.enemies(who, other) or other.at.distance_to(who.at) > reach:
+	for other in game.targets():
+		if other.state != "play" or not game.enemies(who, other) or other.at.distance_to(who.at) - other.broad > reach:
 			continue
-		var t := (other.middle() - eye).dot(way)
-		if t < 0.5 or (other.middle() - who.middle()).dot(way) < 0.0:
+		var t := (other.seen_from(who.at) - eye).dot(way)
+		if t < 0.5 or (other.seen_from(who.at) - who.middle()).dot(way) < 0.0:
 			continue
 		var p := eye + way * t
-		var across := Vector2(p.x - other.at.x, p.z - other.at.z).length()
-		var above := maxf(0.0, maxf(other.at.y - p.y, p.y - other.at.y - 1.3))
+		var across := maxf(0.0, Vector2(p.x - other.at.x, p.z - other.at.z).length() - other.broad)
+		var above := maxf(0.0, maxf(other.at.y - p.y, p.y - other.at.y - other.tall + 0.15))
 		var room := 0.5
 		if how == "help":  # up and down matters less: the snow is bumpy and thumbs are thick
 			above *= 0.45
@@ -36,7 +36,8 @@ static func under(game: FloeRound, who: FloeFighter, eye: Vector3, way: Vector3,
 		var off := Vector2(across, above).length()
 		if other == who.target:
 			room *= 1.15
-		if off < room and off / room < score and game.land.sees(who.middle() + Vector3(0, 0.3, 0), other.middle() + Vector3(0, 0.2, 0)):
+		off += room * 0.5 * minf(1.0, other.broad)  # small ones in front of a big one first
+		if off < room and off / room < score and game.land.sees(who.middle() + Vector3(0, 0.3, 0), other.seen_from(who.at) + Vector3(0, 0.2, 0)):
 			score = off / room
 			best = other
 	return best
@@ -49,8 +50,8 @@ static func place(game: FloeRound, who: FloeFighter, eye: Vector3, way: Vector3)
 	var t := from
 	while t < from + reach:
 		var p := eye + way * t
-		for other in game.fighters:
-			if other.state == "play" and game.enemies(who, other) and Vector2(p.x - other.at.x, p.z - other.at.z).length() < 0.5 and p.y > other.at.y and p.y < other.at.y + 1.4:
+		for other in game.targets():
+			if other.state == "play" and game.enemies(who, other) and Vector2(p.x - other.at.x, p.z - other.at.z).length() < 0.5 + other.broad and p.y > other.at.y and p.y < other.at.y + other.tall:
 				return p
 		if p.y < FloeLand.SEA or game.land.blocked(p):
 			return p

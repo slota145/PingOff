@@ -102,6 +102,9 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   `floe_sweets.gd`, wybór mapy `scripts/ui/floe_maps.gd`. Modele `tools/blender/floe_{castle,port,candy}.py`. Zrzuty `tools/floe/match_shots.gd -- <folder> <team|solo> <castle|port|candy> [tour | co ile klatek] [ile]`,
   wyrównanie sił `tools/floe/match_balance.gd -- <team|solo> <mapa> [ile] [poziom]`, test `tests/test_floe_match.gd`.
 - Zamiana broni w ostatnim na krze: `FloeRound.offer()` i `swap()`, przycisk w `floe_pad.gd`, zrzuty `tools/floe/swap_shots.gd`.
+- Król Bałwanów w ostatnim na krze: zasady `scripts/world/floe/floe_boss.gd` (etapy, psoty, armaty; `targets()` = pingwiny, pomocnicy i Król), komputer `floe_boss_bot.gd` i `floe_imp_brain.gd`,
+  wygląd Króla `floe_king.gd` (składany z części), znaki na śniegu, fala i armaty `floe_boss_view.gd`, arena `boss` w `floe_arena.gd`. Król i pomocnicy mają numery od 99 i nie ma ich w `actors`.
+  Modele `tools/blender/floe_boss.py`, wyrównanie sił `tools/floe/boss_balance.gd -- [ile] [poziom] [lazy]`, zrzuty `tools/floe/boss_shots.gd -- <folder> choose tour acts ends sleep`, test `tests/test_floe_boss.gd`.
 - Lotnie w ostatnim na krze: ceny `Catalog.GLIDERS`, `Save.floe.glider` i `gliders`, ruch, iskry i dźwięk `scripts/world/floe/floe_glider.gd` (`KINDS`), sklepik `scripts/ui/floe_gliders.gd`, modele `tools/blender/floe_gliders.py`,
   obrazki na karty `tools/floe/pictures.gd`, zrzuty `tools/floe/glider_shots.gd -- <folder> <last|team|solo> <mapa|-> <lotnia> ...`.
 - Piłka nożna: `scenes/football.tscn`, `scripts/world/football.gd` (obraz), `scripts/world/football/` (zasady bez grafiki: `football_round.gd`, komputer `football_brain.gd`,

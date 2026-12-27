@@ -42,7 +42,7 @@ func _initialize() -> void:
 	image.resize(FloeLand.WIDE * 6, FloeLand.LONG * 6, Image.INTERPOLATE_NEAREST)
 	image.save_png("res://build/floe_map.png")
 	print("land ", data.heights.size(), " highest ", Array(data.heights).max())
-	for map in FloeArena.MAPS:
+	for map: String in FloeArena.MAPS + [FloeArena.BOSS]:
 		_arena(map)
 	quit()
 
@@ -67,19 +67,21 @@ func _arena(map: String) -> void:
 	var wide := Vector2i(FloeArena.EDGE) * 2
 	const ZOOM := 4
 	var image := Image.create(wide.x * ZOOM, wide.y * ZOOM, false, Image.FORMAT_RGBA8)
-	var snow: Color = {"castle": Color("#eaf4fc"), "port": Color("#f3dda2"), "candy": Color("#fbe3b4")}[map]
+	var snow: Color = {"castle": Color("#eaf4fc"), "port": Color("#f3dda2"), "candy": Color("#fbe3b4"), "boss": Color("#f2f8fd")}[map]
 	for y in image.get_height():
 		for x in image.get_width():
 			var p := Vector2(x + 0.5, y + 0.5) / ZOOM - FloeArena.EDGE
 			var high := land.snow(p)
 			var c := snow
-			if high > 1.9:
+			if map == "boss":
+				c = Color("#8ed6f1") if p.length() < 9.6 else snow
+			elif high > 1.9:
 				c = snow.lerp(FloeScenery.TEAMS[0 if p.x < 0.0 else 1], 0.45)
 			for i in land.near(p):
 				var solid := land.solids[i]
 				if FloeLand._within(solid, p, 0.0) and not solid.kind == "banner":
 					high = maxf(high, FloeLand.top_at(solid, p))
-					c = c.lerp({"castle": Color("#7fb9dd"), "port": Color("#a06a3c"), "candy": Color("#ff8fb4")}[map], 0.6 if not solid.has("push") else 0.35)
+					c = c.lerp({"castle": Color("#7fb9dd"), "port": Color("#a06a3c"), "candy": Color("#ff8fb4"), "boss": Color("#ff8fc0") if (solid.kind as String).begins_with("jelly") else Color("#f0b040") if solid.kind == "throne" else Color("#7fb9dd")}[map], 0.6 if not solid.has("push") else 0.35)
 			var water := 0.0 if high < 0.0 else 1.0
 			if map == "candy" and high < 0.0 and FloeArena.inside(p) > 1.0:
 				c = Color("#8a5232")

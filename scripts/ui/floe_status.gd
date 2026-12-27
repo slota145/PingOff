@@ -28,6 +28,8 @@ var _left := 0
 var _font: Font
 ## A short match (or null on the island), the pictures of all its penguins, and which number has just grown.
 var match_: FloeMatch
+var boss: FloeBoss
+var _king_face: Texture2D
 var _all: Array[Texture2D] = []
 var _grown := -1
 
@@ -46,6 +48,9 @@ func set_up(round_: FloeRound, view: Camera3D) -> void:
 	_faces = [load("res://assets/ui/penguin_%s.png" % game.me.species), load("res://assets/ui/penguin_%s.png" % game.friend(game.me).species)]
 	_left = FloeRound.TEAMS
 	match_ = round_ as FloeMatch
+	boss = round_ as FloeBoss
+	if boss:
+		_king_face = load("res://assets/ui/floe_mode_boss.png")
 	if match_:
 		for who in game.fighters:
 			_all.append(load("res://assets/ui/penguin_%s.png" % who.species))
@@ -117,7 +122,10 @@ func _draw() -> void:
 			draw_rect(Rect2(Vector2.ONE * (i * 14.0 - 40.0), size - Vector2.ONE * (i * 28.0 - 80.0)), Color(0.75, 0.93, 1.0, 0.16 * _hurt), false, 16.0)
 	var me := game.me
 	_person(Vector2(0, 0), me, _faces[0], 1.0)
-	if match_:
+	if boss:
+		_king_bar()
+		_king_marks(me)
+	elif match_:
 		_score()
 	else:
 		_person(Vector2(4, 112), game.friend(me), _faces[1], 0.72)
@@ -215,6 +223,69 @@ func _score() -> void:
 		_pill(Rect2(clock - Vector2(87, 4), Vector2(maxf(8.0, 174.0 * match_.left() / FloeMatch.LONG), 8)), Color.WHITE)
 
 
+## How much of the king is left: his face and two halves, the armour and the snow. Below it the time.
+func _king_bar() -> void:
+	var middle := Vector2(size.x / 2.0 + 24.0, 34)
+	var wide := 380.0
+	var bar := Rect2(middle - Vector2(wide / 2.0, 17), Vector2(wide, 34))
+	_pill(bar.grow(6), Color(0.10, 0.25, 0.44, 0.75))
+	var part := boss.power()
+	if part > 0.03:
+		_pill(Rect2(bar.position, Vector2(maxf(34.0, wide * part), 34)), Color("#ff8a2a") if boss.act != "dizzy" else Color("#ffd23c").lerp(Color.WHITE, 0.4 + 0.4 * sin(_time * 14.0)))
+	if part > 0.53:  # what the armour is worth
+		_pill(Rect2(bar.position + Vector2(wide * 0.5, 0), Vector2(maxf(34.0, wide * (part - 0.5)), 34)), Color("#6fd0f5"))
+	draw_line(bar.position + Vector2(wide * 0.5, -3), bar.position + Vector2(wide * 0.5, 37), Color.WHITE, 6.0)
+	var box := Rect2(bar.position + Vector2(-66, -28), Vector2(92, 92))
+	draw_texture_rect(_king_face, box.grow(4.0 * _hit), false)
+	var clock := middle + Vector2(0, 40)
+	var left := ceili(boss.left())
+	if left <= 30 and left > 0 and boss.phase < 2:
+		_number(clock + Vector2(0, 14), str(left), 44, Color("#ff8a2a"))
+	elif boss.phase < 2:
+		_pill(Rect2(clock - Vector2(90, 7), Vector2(180, 14)), Color(0.10, 0.25, 0.44, 0.65))
+		_pill(Rect2(clock - Vector2(87, 4), Vector2(maxf(8.0, 174.0 * boss.left() / FloeBoss.FIGHT), 8)), Color.WHITE)
+
+
+## Where to throw, which cannon is ready, and where he is when one looks away.
+func _king_marks(me: FloeFighter) -> void:
+	if me.state != "play" or game.over:
+		return
+	var hug := boss.phase == 2
+	var spot := boss.king.at + Vector3(0, 2.9, 0) if hug else boss.king.middle()
+	var color := Color("#ff7fb0") if hug else Color("#ffd21f")
+	var frame := Rect2(Vector2(90, 150), size - Vector2(180, 310))
+	var behind := camera.is_position_behind(spot)
+	var at := _screen(spot)
+	if behind or not Rect2(Vector2.ZERO, size).has_point(at):
+		var middle := size / 2.0
+		var way := (at - middle) * (-1.0 if behind else 1.0)
+		if behind:
+			way.y = absf(way.y)
+		way = way.normalized()
+		at = (middle + way * 2000.0).clamp(frame.position, frame.end)
+		draw_colored_polygon(PackedVector2Array([at + way * 58.0, at + way.orthogonal() * 30.0 + way * 22.0, at - way.orthogonal() * 30.0 + way * 22.0]), color)
+		draw_texture_rect(_king_face, Rect2(at - Vector2.ONE * 38.0, Vector2.ONE * 76.0), false)
+	elif hug:
+		_arrow(at, color, 30.0)
+	elif not boss.act in ["wake", "change", "dizzy", "wave"]:
+		var eye := camera.global_position - boss.king.at
+		if Vector3(boss.king.core.x, 0, boss.king.core.z).dot(Vector3(eye.x, 0, eye.z)) > 0.0:  # on this side of him
+			_arrow(at - Vector2(0, clampf(560.0 / maxf(1.0, eye.length()), 26.0, 90.0)), color, 24.0)
+	for cannon in boss.cannons:
+		var top: Vector3 = cannon.at + Vector3(0, 3.0, 0)
+		if hug or cannon.wait > 0.0 or camera.is_position_behind(top):
+			continue
+		var there := _screen(top)
+		if Rect2(Vector2.ZERO, size).has_point(there):
+			_arrow(there, Color("#3fe06a"), 22.0)
+
+
+func _arrow(at: Vector2, color: Color, big: float) -> void:
+	at.y -= 8.0 * absf(sin(_time * 5.0))
+	draw_colored_polygon(PackedVector2Array([at + Vector2(0, big * 1.35), at + Vector2(-big * 1.2, -big * 0.8), at + Vector2(big * 1.2, -big * 0.8)]), Color.WHITE)
+	draw_colored_polygon(PackedVector2Array([at + Vector2(0, big), at + Vector2(-big * 0.85, -big * 0.6), at + Vector2(big * 0.85, -big * 0.6)]), color)
+
+
 func _number(at: Vector2, text: String, tall: int, color: Color) -> void:
 	var wide := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, tall).x
 	var from := at + Vector2(-wide / 2.0, tall * 0.35)
@@ -247,6 +318,14 @@ func _small_map() -> void:
 		shown.append(game.me)
 		for one: Dictionary in game.loot.values():
 			draw_circle(_on_map(box, Vector2(one.at.x, one.at.z)), 4.0, Catalog.COLORS[one.rarity] if one.what == "gun" else Color("#8ff0c0"))
+	if boss:
+		for one in boss.dangers:
+			if one.kind in ["ball", "hop"]:
+				draw_circle(_on_map(box, one.at), float(one.r) * box.size.x / FloeArena.EDGE.x / 2.0, Color("#ff7a14", 0.65))
+		for cannon in boss.cannons:
+			draw_circle(_on_map(box, Vector2(cannon.at.x, cannon.at.z)), 8.0, Color("#3fe06a") if cannon.wait <= 0.0 else Color("#8a97a6"))
+		var there := _on_map(box, boss.king.ground_at())
+		draw_texture_rect(_king_face, Rect2(there - Vector2.ONE * 20.0, Vector2.ONE * 40.0), false)
 	for who: FloeFighter in shown:
 		if who.state == "out" or match_ and who.state == "down":
 			continue
@@ -290,14 +369,14 @@ func picture_of(kind: String) -> Texture2D:
 ## The ring round the one who will be hit, and an arrow to a frozen friend.
 func _marks(me: FloeFighter) -> void:
 	var middle := size / 2.0
-	if me.target and me.target.state == "play" and not camera.is_position_behind(me.target.middle()):
+	if me.target and me.target.state == "play" and me.target.broad <= 0.0 and not camera.is_position_behind(me.target.middle()):
 		var at := _screen(me.target.middle())
 		var far := camera.global_position.distance_to(me.target.at)
 		var r := clampf(300.0 / maxf(far, 1.0), 24.0, 80.0) * (1.0 - 0.25 * _hit)
 		if aiming == "auto":  # otherwise the cross shows it
 			draw_arc(at, r, 0, TAU, 40, Color(0.1, 0.25, 0.44, 0.5), 9.0, true)
 			draw_arc(at, r, 0, TAU, 40, Color("#ffffff") if _hit > 0.0 else Color("#ff8a2a"), 5.0, true)
-		var part := me.target.life / FloeFighter.LIFE
+		var part := me.target.life / me.target.most
 		var bar := Rect2(at + Vector2(-34, -r - 22), Vector2(68, 11))
 		_pill(bar.grow(3), Color(0.10, 0.25, 0.44, 0.75))
 		_pill(Rect2(bar.position, Vector2(maxf(11.0, 68.0 * part), 11)), Color("#ff6b5e"))

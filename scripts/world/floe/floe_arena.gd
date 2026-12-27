@@ -5,6 +5,9 @@ extends RefCounted
 ## godot --headless --path . -s res://tools/floe/bake.gd
 
 const MAPS: Array[String] = ["castle", "port", "candy"]
+## The island of the snowman king (FloeBoss, docs/references/floe_boss_arena.jpg): not to be chosen, not the same on both sides.
+const BOSS := "boss"
+const BOSS_WIDE := Vector2(33, 24.5)
 ## The ground of the court and of the two bases.
 const COURT := 1.2
 const BASE := 2.4
@@ -55,6 +58,17 @@ const KINDS: Dictionary[String, Dictionary] = {
 	"jelly_cube": {"parts": [[0.0, 0.0, 1.05, 1.05, 0.0, 1.2]]},
 	"choc_wall": {"parts": [[0.0, 0.0, 1.7, 0.45, 0.0, 1.5]]},
 	"candy_ball": {"parts": [[0.0, 0.0, 0.9, 0.0, 1.7]]},
+	# the island of the king
+	"boss_lake": {"parts": []},
+	"boss_wall": {"parts": [[0.0, 0.05, 2.1, 0.5, 0.0, 1.3]]},
+	"boss_cube": {"parts": [[0.0, 0.0, 0.76, 0.76, 0.0, 1.45]]},
+	"boss_rock": {"parts": [[0.0, 0.0, 1.2, 0.0, 1.3], [1.15, 0.55, 0.55, 0.0, 0.7]]},
+	"jelly_stand": {"parts": [[0.0, 0.0, 1.6, 0.0, 1.1]]},
+	"perch": {"parts": [[0.0, 0.0, 4.4, -1.0, 2.0]], "rail": [[0.0, 0.42]]},
+	"perch_south": {"parts": [[0.0, 0.0, 4.4, -1.0, 2.0]], "rail": [[0.0, 0.42], [PI, 0.42], [PI / 2.0, 0.55]]},
+	"perch_ramp": {"parts": [[0.0, 0.0, 2.8, 1.6, 0.0, 1.0, 0.357]]},
+	"throne": {"parts": [[0.0, 0.0, 4.0, -0.4, 0.42], [0.0, 0.0, 3.4, 0.4, 0.86], [0.0, 0.0, 2.8, 0.8, 1.3], [0.0, 0.3, 2.1, 1.6, 1.3, 2.7], [0.0, -1.3, 1.9, 0.5, 2.7, 8.8]]},
+	"icefall": {"parts": [[0.0, -0.5, 3.4, 1.4, 0.0, 5.0], [-3.3, 0.2, 0.9, 0.0, 2.3], [3.3, 0.1, 0.9, 0.0, 1.9]]},
 }
 
 ## [kind, x, z, turn in degrees, height above the ground or NAN]: only one half, the other one is the same turned round.
@@ -90,16 +104,37 @@ const CANDY: Array[Array] = [
 	["banner", -34, -7.5, 60], ["banner", -37.6, -3, 80], ["banner", -37.6, 3, 100], ["banner", -34, 7.5, 120], ["banner", -20.4, -2.2, 90], ["banner", -20.4, 2.2, 90],
 	["choc_wall", -25, 0, 90], ["candy_ball", -33, -5.5, 0], ["jelly_cube", -32, 6.2, 0],
 ]
-const THINGS: Dictionary[String, Array] = {"castle": CASTLE, "port": PORT, "candy": CANDY}
+## Everything, not only a half.
+const THRONE: Array[Array] = [
+	["boss_lake", 0, 0, 0], ["throne", 0, -19.2, 0], ["icefall", -10.8, -17.6, 14], ["icefall", 10.8, -17.6, -14],
+	["boss_wall", -5.05, -12.2, 22.5], ["boss_wall", 5.05, -12.2, -22.5], ["boss_wall", -5.05, 12.2, 157.5], ["boss_wall", 5.05, 12.2, 202.5],
+	["boss_wall", -12.2, -5.05, 67.5], ["boss_wall", 12.2, -5.05, -67.5], ["boss_wall", -12.2, 5.05, 112.5], ["boss_wall", 12.2, 5.05, 247.5],
+	["perch", -26.2, 0, 0], ["perch_ramp", -19.3, 0, 180], ["perch", 26.2, 0, 180], ["perch_ramp", 19.3, 0, 0],
+	["perch_south", 0, 19.4, 0], ["perch_ramp", -6.9, 19.4, 0], ["perch_ramp", 6.9, 19.4, 180],
+	["jelly_stand", -18.8, -9.8, 0], ["jelly_stand", 18.8, -9.8, 0], ["jelly_stand", -17.6, 11.2, 0], ["jelly_stand", 17.6, 11.2, 0],
+	["boss_cube", -17.8, -5.2, 20], ["boss_cube", 17.8, -5.2, -20], ["boss_cube", -18.6, 5.6, 50], ["boss_cube", 18.6, 5.6, 40], ["boss_cube", -11.8, 14.6, 10], ["boss_cube", 11.8, 14.6, 30],
+	["boss_rock", -27.2, 6.8, 0], ["boss_rock", 27.2, 6.8, 60], ["boss_rock", -23.6, 10.2, 200], ["boss_rock", 23.6, 10.2, 120],
+	["banner", -29.8, -1.6, 60, 3.2], ["banner", -29.2, 2.3, 100, 3.2], ["banner", 29.8, -1.6, -60, 3.2], ["banner", 29.2, 2.3, -100, 3.2], ["banner", -2.9, 22.0, 20, 3.2], ["banner", 2.9, 22.0, -20, 3.2],
+]
+const THINGS: Dictionary[String, Array] = {"castle": CASTLE, "port": PORT, "candy": CANDY, "boss": THRONE}
 ## Where launchers and drinks grow back: [x, z, height over the sea], half of them; the first of every map is a chest in the middle or up high.
 const TREATS: Dictionary[String, Array] = {
 	"castle": [[0, -17, 4.2], [0, 0, 2.6], [-12, 0, 1.2], [-6, -7.5, 1.2], [-17, 7, 1.2], [6, -14, 1.2], [-13.8, -14, 4.2]],
 	"port": [[0, -16.2, 3.0], [2.6, 0.9, 2.8], [-15, 0, 1.2], [-10, -8, 1.2], [-16, 8, 1.2], [6.5, -12, 1.2], [-3.4, 1.6, 2.8]],
+	"boss": [[0, 17.0, 3.2], [-15.2, -1.5, 1.2], [15.2, -1.5, 1.2], [-7.6, 14.8, 1.2], [7.6, 14.8, 1.2], [-15.6, -11.8, 1.2], [15.6, -11.8, 1.2], [-15, 8.4, 1.2], [15, 8.4, 1.2], [0, -13.4, 1.2]],
 	"candy": [[0, -16.2, 3.0], [0, -4.6, 0.8], [-13, 0.8, 1.2], [-11, -8.5, 1.2], [-16, 4.5, 1.2], [7, -12.5, 1.2], [-4.4, 1.6, 0.8]],
 }
 
 
-static func inside(p: Vector2) -> float:
+## Where everybody comes down against the king: south of the lake first.
+const AROUND: Array[Vector2] = [Vector2(-3.2, 15.2), Vector2(3.2, 15.2), Vector2(-9.4, 12.2), Vector2(9.4, 12.2), Vector2(-14.6, 6.2), Vector2(14.6, 6.2), Vector2(-15.5, 0.8), Vector2(15.5, 0.8), Vector2(-14, -8), Vector2(14, -8)]
+## The two cannons: on the lookouts in the west and in the east.
+const CANNONS: Array[Vector3] = [Vector3(-26.4, 3.2, 0), Vector3(26.4, 3.2, 0)]
+
+
+static func inside(p: Vector2, map := "") -> float:
+	if map == BOSS:
+		return (1.0 - (p / BOSS_WIDE).length() * (1.0 + 0.022 * sin(p.angle() * 9.0) + 0.014 * sin(p.angle() * 17.0 + 1.0))) * 26.0
 	var warp := p * (1.0 + 0.012 * sin(p.angle() * 14.0))
 	var court := (1.0 - (warp / (COURT_WIDE + Vector2(0, 2.6))).length()) * 20.0
 	var home := HOME_WIDE + 1.6 - minf(warp.distance_to(HOME), warp.distance_to(-HOME))
@@ -108,7 +143,10 @@ static func inside(p: Vector2) -> float:
 
 ## [height, ground], as FloeShape.at()
 static func at(map: String, p: Vector2) -> Array:
-	var land := inside(p)
+	var land := inside(p, map)
+	if map == BOSS:
+		var round_ := COURT + (0.10 * sin(p.x * 0.5) * sin(p.y * 0.45) if p.length() > 16.0 and p.length() < 21.0 else 0.0)
+		return [lerpf(-2.6, round_, smoothstep(-0.8, 0.8, land)) if land < 1.2 else round_, FloeLand.Ground.ICE if p.length() < 9.6 else FloeLand.Ground.SNOW]
 	var sand := map != "castle"
 	var ground := FloeLand.Ground.SAND if sand else FloeLand.Ground.SNOW
 	var home := minf(p.distance_to(HOME), p.distance_to(-HOME))
@@ -137,12 +175,24 @@ static func build(land: FloeLand) -> Array[Dictionary]:
 		var kind: String = thing[0]
 		var at_ := Vector2(thing[1], thing[2])
 		var lift: float = thing[4] if thing.size() > 4 else NAN
-		for half in 1 if thing.size() > 5 else 2:
+		for half in 1 if thing.size() > 5 or land.map == BOSS else 2:
 			var where := at_ if half == 0 else -at_
-			var base := _floor(kind, where) if is_nan(lift) else lift
+			var base := (COURT if land.map == BOSS else _floor(kind, where)) if is_nan(lift) else lift
 			FloeLayout.put(land, out_, kind, where, deg_to_rad(float(thing[3])) + (PI if half else 0.0), base)
 			out_[-1].team = 0 if where.x < 0.0 else 1
+			for gap: Array in [KINDS.get(kind, {}).get("rail", [])]:
+				if not gap.is_empty():
+					_rail(land, out_[-1], gap)
 	return out_
+
+
+## The railing of a lookout: posts all round, except where one comes up.
+static func _rail(land: FloeLand, thing: Dictionary, gaps: Array) -> void:
+	for i in 30:
+		var a := i * TAU / 30.0
+		if gaps.all(func(gap: Array) -> bool: return absf(angle_difference(a, -float(gap[0]))) > float(gap[1])):
+			(thing.solids as PackedInt32Array).append(land.solids.size())
+			land.add_solid({"at": (thing.at as Vector2) + Vector2.from_angle(a).rotated(-float(thing.turn)) * 4.15, "r": 0.34, "low": float(thing.base) + 1.9, "top": float(thing.base) + 2.85, "kind": "rail"})
 
 
 ## The height of the ground a thing stands on; not of the slope next to it.
@@ -158,7 +208,7 @@ static func treats(map: String) -> Array[Vector3]:
 	var out_: Array[Vector3] = []
 	for one: Array in TREATS[map]:
 		out_.append(Vector3(one[0], one[2], one[1]))
-		if absf(one[0]) + absf(one[1]) > 0.1:
+		if absf(one[0]) + absf(one[1]) > 0.1 and map != BOSS:
 			out_.append(Vector3(-one[0], one[2], -one[1]))
 	return out_
 

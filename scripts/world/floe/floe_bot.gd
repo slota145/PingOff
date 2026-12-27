@@ -230,6 +230,11 @@ func _hunters(game: FloeRound, whom: FloeFighter) -> int:
 	return count
 
 
+## How far away it likes to be.
+func _keeps(gun: Dictionary) -> float:
+	return gun.near
+
+
 func _act(game: FloeRound, delta: float) -> void:
 	var here := who.ground_at()
 	var want := Vector2.ZERO
@@ -246,7 +251,7 @@ func _act(game: FloeRound, delta: float) -> void:
 		var to := _enemy.ground_at() - here
 		var far := to.length()
 		if _hides < game.time and (_way.is_empty() or game.safe(here) and not who.bag.is_empty() and game.friend(who).state != "down"):
-			var near: float = gun.near
+			var near := _keeps(gun)
 			var way := to.normalized()
 			want = way.orthogonal() * _side * 0.75 + way * clampf((far - near) * 0.35, -0.8, 1.0)
 			if fmod(game.time + who.index * 1.7, 3.1) < delta:
