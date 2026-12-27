@@ -43,6 +43,8 @@ var powers: Dictionary[String, int] = {}
 var finds: Array[String] = []
 ## The snowball battle, see _known_battle().
 var battle: Dictionary = _known_battle(null)
+## The belly race, see _known_race().
+var race: Dictionary = _known_race(null)
 ## Today: {day, tasks: [{kind, goal, done, taken}], bonus (taken), treasure (dug out)}.
 var daily: Dictionary = {}
 ## The ice house: rooms, furniture ({room, x, z, turn}; room "" = in the box), patterns ("wall_ice"), what each room looks like ({wall, floor}).
@@ -84,6 +86,9 @@ func open_everything() -> void:
 	for find: String in Catalog.FINDS:
 		if not find in finds:
 			finds.append(find)
+	for id: String in Catalog.RACE_TRACKS:
+		if not race_open(id):
+			race.tracks.append(id)
 	save_game()
 
 
@@ -283,7 +288,7 @@ func save_game() -> void:
 	if file == null:
 		push_warning("Cannot write the save")
 		return
-	file.store_string(JSON.stringify({"version": VERSION, "battle": battle, "coins": coins, "love": love,
+	file.store_string(JSON.stringify({"version": VERSION, "battle": battle, "race": race, "coins": coins, "love": love,
 		"penguins": penguins, "out": out, "again": again, "things": things, "away_things": away_things, "dress": dress, "plain": plain, "eggs": eggs, "dry": dry, "records": records, "bay": bay, "toys": toys, "powers": powers, "finds": finds, "daily": daily, "ride": ride, "sorry": sorry, "seen": seen,
 		"house": {"rooms": rooms, "furniture": furniture, "patterns": patterns, "looks": looks, "now": room_now}}))
 	file.close()
@@ -364,7 +369,58 @@ func load_game() -> void:
 	for i in dry.size():
 		dry[i] = int(counts[i]) if counts is Array and i < (counts as Array).size() else 0
 	battle = _known_battle(data.get("battle"))
+	race = _known_race(data.get("race"))
 	coins_changed.emit(coins)
+
+
+# --- the belly race ---
+
+## race = {level: how good the opponents are, 0..1; races; wins; tracks: bought ones; best: {track: best place}; seen: the hand has shown the button}.
+static func _known_race(saved: Variant) -> Dictionary:
+	var data: Dictionary = saved if saved is Dictionary else {}
+	var out_ := {"level": clampf(_number(data.get("level", Catalog.RACE_START)), 0.0, 1.0), "races": maxi(0, int(_number(data.get("races")))),
+		"wins": maxi(0, int(_number(data.get("wins")))), "tracks": [], "best": {}, "seen": data.get("seen") is bool and data.seen}
+	var some: Variant = data.get("tracks")
+	if some is Array:
+		for id: Variant in some:
+			if id is String and Catalog.RACE_TRACKS.has(id) and not id in out_.tracks:
+				out_.tracks.append(id)
+	var best: Variant = data.get("best")
+	if best is Dictionary:
+		for id: Variant in best:
+			if id is String and Catalog.RACE_TRACKS.has(id) and int(_number(best[id])) in range(1, 7):
+				out_.best[id] = int(_number(best[id]))
+	return out_
+
+
+func race_open(id: String) -> bool:
+	return Catalog.RACE_TRACKS[id] == 0 or id in race.tracks
+
+
+func buy_race_track(id: String) -> bool:
+	if race_open(id) or coins < Catalog.RACE_TRACKS[id]:
+		return false
+	race.tracks.append(id)
+	add_coins(-Catalog.RACE_TRACKS[id])
+	save_game()
+	return true
+
+
+## A finished race: coins and the best place, saved at once. Returns {coins: all together, prize: for the place, best: a better place than ever}.
+func race_over(id: String, place: int, found: int) -> Dictionary:
+	var prize := Catalog.RACE_COINS[clampi(place, 1, 6) - 1]
+	var better: bool = place < int(race.best.get(id, 7))
+	if better:
+		race.best[id] = place
+	race.races += 1
+	race.wins += int(place == 1)
+	race.level = clampf(float(race.level) + Catalog.RACE_LEVEL[clampi(place, 1, 6) - 1], 0.0, 1.0)
+	race.seen = true
+	ride = 0
+	add_coins(prize + found)
+	progress("coins", found)
+	save_game()
+	return {"coins": prize + found, "prize": prize, "best": better}
 
 
 # --- the snowball battle ---
@@ -654,6 +710,8 @@ func game_score(id: String) -> int:
 	if id == "battle":
 		var battle: Variant = get("battle")
 		return int((battle as Dictionary).get("cups", 0)) if battle is Dictionary else 0
+	if id == "race":
+		return int(race.wins)
 	return int(records.get(id, 0))
 
 

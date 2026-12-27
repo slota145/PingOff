@@ -343,6 +343,7 @@ static func battle_fish(count: int) -> int:
 const GAMES: Dictionary[String, Dictionary] = {
 	"slide": {"scene": "res://scenes/slide.tscn", "mark": "task_slide", "unit": " m", "frozen": false},
 	"battle": {"scene": "res://scenes/battle.tscn", "mark": "battle_cup", "unit": "", "frozen": false},
+	"race": {"scene": "res://scenes/race.tscn", "mark": "battle_crown", "unit": "", "frozen": false},
 	"hockey": {"scene": "", "mark": "", "unit": "", "frozen": true},
 	"fishing": {"scene": "", "mark": "", "unit": "", "frozen": true},
 }
@@ -350,6 +351,17 @@ const GAMES: Dictionary[String, Dictionary] = {
 
 static func game_open(id: String) -> bool:
 	return GAMES[id].scene != "" and ResourceLoader.exists(GAMES[id].scene)
+
+
+# --- the belly race (race.gd) ---
+
+## Its tracks are the climates of the slide: price of each.
+const RACE_TRACKS: Dictionary[String, int] = {"mountain": 0, "cave": 0, "aurora": 0, "pirate": 150, "candy": 200}
+## Coins for every place, on top of those from the ice.
+const RACE_COINS: Array[int] = [45, 35, 30, 20, 15, 15]
+## How the opponents (0 = easy, 1 = hard) change after every place.
+const RACE_LEVEL: Array[float] = [0.07, 0.02, 0.0, -0.05, -0.08, -0.10]
+const RACE_START := 0.05
 
 
 # --- the ice house (house.gd) ---
