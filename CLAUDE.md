@@ -137,6 +137,8 @@ Numer wersji to najnowszy nagłówek w `docs/CHANGELOG.md`. Wersji w `project.go
 wydaniu, bo wymusi to pełne APK.
 
 `scripts/core/updater.gd` (z Fun of War): po wypchnięciu na `main` CI publikuje wydanie `nightly`, a gra pobiera samą paczkę
-`game.pck`. Przy zmianie `project.godot`, `export_presets.cfg`, ikony, samego updatera albo wersji Godota **podbij `BASE_LEVEL`**
+`game.pck`. Samo pobieranie robi `scripts/core/update_fetch.gd` (`Game.fetch`): tylko zmienione pliki, po kawałku, wznawia po zerwaniu; ten plik można
+zmieniać zwykłym wydaniem. `updater.gd` tylko wczytuje paczkę przy starcie. `tools/ci/steady_imports.py` (w `tools/build.sh`) dba, by te same modele
+miały w każdym wydaniu te same bajty: bez tego każda aktualizacja waży tyle co cała gra. Przy zmianie `project.godot`, `export_presets.cfg`, ikony, samego updatera albo wersji Godota **podbij `BASE_LEVEL`**
 (gra poprosi o pełne APK). Podpis `tools/android/debug.keystore` jest jawny i testowy: **nie zmieniaj go**, bo nowe APK
 nie zainstaluje się na starym i przepadnie zapis gry.

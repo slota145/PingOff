@@ -44,12 +44,12 @@ func run() -> void:
 	var bar: Control = menu.get_node("%UpdateBar")
 	updater.enabled = true
 	for state: String in ["checking", "up_to_date"]:
-		updater._set_state(state)
+		game.fetch._set_state(state)
 		check(not bar.visible, "no update bar: %s" % state)
 	for state: String in ["available", "downloading", "ready", "need_full", "error"]:
-		updater._set_state(state)
+		game.fetch._set_state(state)
 		check(bar.visible and menu.get_node("%UpdateButton").visible == (state != "downloading"), "update bar: %s" % state)
-	updater.state = "idle"
+	game.fetch.state = "idle"
 
 	game.set_volume(0.35)
 	game.save_settings()

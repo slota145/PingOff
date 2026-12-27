@@ -1,5 +1,10 @@
 # Co nowego
 
+## 0.22.1 – Pingwini listonosz
+
+- **Aktualizacje są teraz malutkie i szybkie!** Pingwiny niosą tylko to, co nowe.
+- **Internet zniknął?** Nic nie szkodzi! Pobieranie poczeka i pójdzie dalej od tego samego miejsca, nawet gdy wyłączysz grę.
+
 ## 0.22.0 – Hej, ląd!
 
 - **Schodzimy na wyspy!** Podpłyń do pomostu i stuknij w obrazek z pomostem. Kapitan idzie zwiedzać z dwójką przyjaciół.
