@@ -550,7 +550,7 @@ func keep(node: Node3D, to: float) -> void:
 	_built.insert(at, {"to": to, "node": node})
 
 
-## A big mesh that follows the bends, counted on another thread: work(box) puts the arrays of a mesh (triangles) into the box.
+## A big mesh that follows the bends, counted on another thread: work(box, ...) puts the arrays of a mesh (triangles) into the box.
 ## It may only read the shape of the track (place, heading, snow_level...), never random, nodes or items.
 func grow(work: Callable, from: float, to: float, look: Material) -> MeshInstance3D:
 	var node := MeshInstance3D.new()
