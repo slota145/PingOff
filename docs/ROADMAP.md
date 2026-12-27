@@ -76,11 +76,14 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
 - [x] **0.17.0 Klimaty zjazdu** (pomysł autora): za każdą lodową bramą inna kraina, po piątej od początku; te same krainy są trasami wyścigu
 - [ ] Próba na telefonie: płynność wyścigu i nowych krain, czy rywale nie są za łatwi albo za trudni
 - [ ] **Ostatni na krze** (wybór szefa, decyzja autora: następna duża gra, przed piłką nożną): widok zza pleców, zrzut na wyspę, kilka rodzajów
-  broni zbieranych na miejscu. **Ustalone:** gra się w parze z przyjacielem, bez budowania, płynność na telefonie jest ważna od początku.
-  Prompty 24a–e. Propozycje: 12 pingwinów (6 par) sterowanych przez komputer, przyjaciel z albumu pomaga wstać, kra pęka od brzegów, śmieszne śniegowe
-  wyrzutnie, mecz na 3–4 minuty, najpierw mała wersja do sprawdzenia sterowania
-- [ ] **Płynność** (prośba autora): pingwin ma średnio 20 tysięcy trójkątów i 37 osobnych części, więc 12 naraz to za dużo dla telefonu. Propozycje: lekkie
-  wersje pingwinów do patrzenia z daleka, ostrość obrazu 3D dopasowana sama do telefonu, licznik klatek w opcjach autora
+  broni zbieranych na miejscu, gra w parze z przyjacielem, bez budowania. Opis: `docs/GDD.md`, obrazki: `docs/references/floe_*.jpg`
+  - [x] wyspa z mapy autora, zasady, komputerowi przeciwnicy, sterowanie, dźwięki i muzyka (`scenes/floe.tscn`, jeszcze niewidoczna w minigrach)
+  - [ ] modele: wyrzutnie, rzeczy, wieloryb, siedem miejsc
+  - [ ] pierwsze wydanie i próba szefa: czy sterowanie jest wygodne, czy nie za trudno
+  - [ ] potem: sanki ze śmigłem, supermoce z bitwy, beczki do chowania
+- [ ] **Płynność** (prośba autora): pingwin ma średnio 20 tysięcy trójkątów i 37 osobnych części, więc 12 naraz to za dużo dla telefonu
+  - [x] ostrość obrazu 3D sama dopasowuje się do telefonu, licznik klatek dla autora (`scripts/core/smooth.gd`)
+  - [ ] lekkie wersje pingwinów do patrzenia z daleka
 - [ ] **Album zdjęć:** aparat i śmieszne scenki do złapania
 
 Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, które rośnie dzięki opiece.
