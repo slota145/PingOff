@@ -547,6 +547,22 @@ def floe():
     tall = 1080
     wide = tall * w // h
     picture = cv2.resize(art[330:330 + tall, 395:395 + wide], (w, h), interpolation=cv2.INTER_AREA)
+    # modes of the small arenas and the medals of the maps, and a card for every map
+    art = reference("floe_modes")
+    h, w = art.shape[:2]
+    k = w / 2000.0
+    ys, xs = np.mgrid[0:192, 0:192] - 95.5
+    alpha = np.clip(94.5 - np.hypot(xs, ys), 0, 1)
+    for name, x, y in (("mode_last", 292, 495), ("mode_team", 764, 495), ("mode_solo", 1235, 495), ("mode_boss", 1707, 495)):
+        x, y, r = int(x * k), int(y * k), int(203 * k)
+        part = cv2.resize(art[y - r:y + r, x - r:x + r], (192, 192), interpolation=cv2.INTER_AREA)
+        save("floe_" + name, np.dstack([part, alpha * 255]).astype(np.uint8))
+    for name in ("castle", "port", "candy"):
+        art = reference("floe_" + name)
+        h, w = art.shape[:2]
+        side = int(h * 0.80)
+        x, y = (w - side) // 2, int(h * 0.05)
+        cv2.imwrite(os.path.join(OUT, "floe_card_%s.jpg" % name), cv2.resize(art[y:y + side, x:x + side], (440, 440), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 90])
     cv2.imwrite(os.path.join(OUT, "game_floe.jpg"), (frame * (1 - a) + picture * a).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 93])
 
 

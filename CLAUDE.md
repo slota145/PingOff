@@ -97,6 +97,10 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
 - Ostatni na krze: `scenes/floe.tscn`, `scripts/world/floe.gd` (obraz), `scripts/world/floe/` (zasady bez grafiki: `floe_round.gd`, komputer `floe_bot.gd`, wyrzutnie `floe_guns.gd`, celownik gracza `floe_aim.gd` (`Game.floe_aim()`, wybór w opcjach), poziomy `Catalog.FLOE_HARD`; smugi, błyski i kolory strzałów: `floe_sparks.gd`),
   kształt wyspy `floe_shape.gd` (po zmianie `godot --headless --path . -s res://tools/floe/bake.gd`), co gdzie stoi i jakie jest duże `floe_layout.gd`, `scripts/ui/floe_*.gd`, liczby `Catalog.FLOE_*`,
   ikonki `tools/ui/make_ui.py floe`. Modele `tools/blender/floe_*.py` (wspólne: `floe_kit.py`), podgląd `tools/floe/sheet.gd`, wyrównanie sił `tools/floe/balance.gd`, zrzuty meczu `tools/floe/shots.gd`.
+- Małe mapy ostatniego na krze (drużyny i każdy sam): zasady `scripts/world/floe/floe_match.gd` (komputer `floe_match_bot.gd`), co gdzie stoi i jak jest duże `floe_arena.gd` (połowa mapy, druga
+  jest obrócona), drogi na kilku piętrach `floe_nav.gd`; po zmianie `tools/floe/bake.gd` (piecze też `floe_map_<mapa>.png`; `land.res` wyspy się nie zmienia). Opaski, kółka i bałwanek `floe_team.gd`, taśmy i para
+  `floe_sweets.gd`, wybór mapy `scripts/ui/floe_maps.gd`. Modele `tools/blender/floe_{castle,port,candy}.py`. Zrzuty `tools/floe/match_shots.gd -- <folder> <team|solo> <castle|port|candy> [tour | co ile klatek] [ile]`,
+  wyrównanie sił `tools/floe/match_balance.gd -- <team|solo> <mapa> [ile] [poziom]`, test `tests/test_floe_match.gd`.
 - Piłka nożna: `scenes/football.tscn`, `scripts/world/football.gd` (obraz), `scripts/world/football/` (zasady bez grafiki: `football_round.gd`, komputer `football_brain.gd`,
   boisko `football_pitch.gd`; superstrzały `football_shots.gd`: nowy pingwin musi mieć swój w `OF`), `scripts/ui/football_*.gd`, liczby `Catalog.FOOTBALL_*`, ikonki `tools/ui/make_ui.py football`.
   Modele `tools/blender/football_*.py` i `stadium_<id>.py` (wspólne części: `stadium_snow.py`, `stadium_candy.py`), małe modele przez `FootballStadium.painted()`. Podgląd `tools/football/*_sheet.gd`,

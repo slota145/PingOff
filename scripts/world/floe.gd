@@ -24,6 +24,9 @@ var species := "kaniek"
 ## help, auto or hand (FloeAim).
 var aiming := "help"
 var friend := ""
+## last = the big island; team, solo = a small arena (FloeMatch) on this map.
+var mode := "last"
+var map := ""
 var result: Dictionary = {}
 ## Where the camera looks: 0 = towards +z.
 var look := PI
@@ -60,7 +63,7 @@ func _ready() -> void:
 	_blow.play()
 	hud.back_pressed.connect(go_back)
 	hud.chosen.connect(choose)
-	hud.go_pressed.connect(start)
+	hud.go_pressed.connect(_on_go)
 	hud.again_pressed.connect(func() -> void: get_tree().reload_current_scene())
 	hud.pad.turned.connect(turn)
 	hud.pad.jump_pressed.connect(func() -> void: _jumped = true)
@@ -68,6 +71,11 @@ func _ready() -> void:
 	aiming = Game.floe_aim()
 	hud.status.aiming = aiming
 	hud.level_chosen.connect(_on_level)
+	mode = Save.floe.mode
+	hud.mode_chosen.connect(_on_mode)
+	hud.map_chosen.connect(func(id: String) -> void:
+		map = id
+		start())
 	if not favourite in Save.penguins:
 		favourite = Save.penguins[0]
 	species = favourite
@@ -75,16 +83,26 @@ func _ready() -> void:
 	if not friend in Save.penguins or friend == species:
 		friend = _next(species, 1, species)
 	_make_round(randi())
+	_build_world()
+	_sparks = FloeSparks.new()
+	add_child(_sparks)
+	_pose_choice()
+
+
+## The ground and what stands on it, for the round there is now.
+func _build_world() -> void:
+	for old: Node in [_ground, _scenery]:
+		if old:
+			old.queue_free()
 	_ground = FloeGround.new()
 	add_child(_ground)
 	_ground.build(game.land)
 	_scenery = FloeScenery.new()
 	add_child(_scenery)
 	_scenery.build(game.things)
-	_scenery.build_far()
-	_sparks = FloeSparks.new()
-	add_child(_sparks)
-	_pose_choice()
+	_scenery.build_far(map != "")
+	if map == "candy":
+		_scenery.add_child(FloeSweets.new())
 
 
 func _on_quality_changed() -> void:
@@ -116,10 +134,13 @@ func _make_round(seed_: int) -> void:
 			others.append(one)
 	others.shuffle()
 	var who: Array[String] = [species, friend]
-	who.append_array(others.slice(0, FloeRound.TEAMS * 2 - 2))
+	who.append_array(others.slice(0, (FloeRound.TEAMS * 2 if map.is_empty() else FloeMatch.SOLO) - 2))
 	if game:
 		game.close()
-	game = FloeRound.new(who, Catalog.FLOE_HARD[Save.floe.hard], seed_)
+	if map:
+		game = FloeMatch.new(who, Catalog.FLOE_HARD[Save.floe.hard], seed_, mode, map)
+	else:
+		game = FloeRound.new(who, Catalog.FLOE_HARD[Save.floe.hard], seed_)
 	game.wide = FloeAim.WIDE[aiming]
 	me = game.me
 
@@ -129,6 +150,24 @@ func _on_level(hard: int) -> void:
 	Save.floe.hard = hard
 	game.level = Catalog.FLOE_HARD[hard]
 	Save.save_game()
+
+
+func _on_mode(which: String) -> void:
+	mode = which
+	actors[1].visible = mode != "solo"
+	actors[1]._shadow.visible = mode != "solo"
+	Save.floe.mode = which
+	Save.save_game()
+
+
+## The island starts at once, the small arenas ask where to play.
+func _on_go() -> void:
+	if state != "choose":
+		return
+	if mode == "last":
+		start()
+	else:
+		hud.open_maps()
 
 
 ## Another penguin for the player or as the friend. Who takes the other one of the pair, changes places with it.
@@ -159,8 +198,13 @@ func choose(friend_: bool, one: String) -> void:
 func _actor(i: int) -> FloeActor:
 	var actor := FloeActor.new()
 	add_child(actor)
-	actor.set_up(game.fighters[i])
+	actor.set_up(game.fighters[i], team_color(game.fighters[i]) if game is FloeMatch else Color.TRANSPARENT)
 	return actor
+
+
+## Blue: oneself and one's own team, orange: the others.
+func team_color(who: FloeFighter) -> Color:
+	return FloeScenery.TEAMS[0 if who.team == me.team else 1]
 
 
 func _pose_choice() -> void:
@@ -171,6 +215,8 @@ func _pose_choice() -> void:
 		actor.position = Vector3(at.x, game.land.snow(at), at.y)
 		actor._shadow.global_position = actor.position + Vector3(0, 0.05, 0)
 	hud.show_choice(species, friend)
+	actors[1].visible = mode != "solo"
+	actors[1]._shadow.visible = mode != "solo"
 	_eye = Vector3(STAGE.x, game.land.snow(STAGE) + 1.35, STAGE.y + 5.4)
 	camera.global_position = _eye
 	camera.look_at(Vector3(STAGE.x, game.land.snow(STAGE) + 0.75, STAGE.y))
@@ -184,8 +230,12 @@ func start(seed_ := -1) -> void:
 	state = "run"
 	_age = 0.0
 	Save.floe.friend = friend
-	if seed_ >= 0:
-		_make_round(seed_)
+	if seed_ >= 0 or map:
+		_make_round(seed_ if seed_ >= 0 else randi())
+		if map:
+			_build_world()
+			lift = -0.12
+			look = me.yaw
 	else:
 		for actor in actors:
 			actor.queue_free()
@@ -209,6 +259,7 @@ func start(seed_ := -1) -> void:
 	game.warned.connect(_on_warned)
 	game.crate_coming.connect(_on_crate)
 	game.finished.connect(_on_finished)
+	game.returned.connect(_on_returned)
 	for chest in game.chests:
 		var node := MeshInstance3D.new()
 		node.mesh = FloeKit.mesh("chest")
@@ -217,6 +268,12 @@ func start(seed_ := -1) -> void:
 		node.visibility_range_end = 46.0
 		add_child(node)
 		_chests.append(node)
+	hud.set_running(game, camera)
+	if map:
+		hud.shout("FLOE_START", Color("#ffe14d"), true)
+		Sounds.play(self, "whistle", -8.0)
+		_camera(1.0)
+		return
 	_whale = Node3D.new()
 	add_child(_whale)
 	var body := MeshInstance3D.new()
@@ -224,7 +281,6 @@ func start(seed_ := -1) -> void:
 	_whale.add_child(body)
 	_whale.rotation.y = atan2(game.whale_way.x, game.whale_way.y)
 	look = _whale.rotation.y
-	hud.set_running(game, camera)
 	hud.hint("jump")
 	Sounds.play(self, "whale_call", -6.0)
 	_camera(1.0)
@@ -353,7 +409,7 @@ func _show(delta: float) -> void:
 	if me.belly and me.floor and fmod(_age, 0.09) < delta:
 		Puff.burst(self, me.at + Vector3(0, 0.1, 0), 4, 60.0, 2.6, Color("#f4fbff"), 0.08, 0.45)
 	var place := game.land.place(me.ground_at())
-	if me.state == "play" and place != _place:
+	if map.is_empty() and me.state == "play" and place != _place:
 		_place = place
 		if _age > 6.0:
 			hud.shout("FLOE_" + place.to_upper(), Color("#bfeaff"))
@@ -581,6 +637,19 @@ func _on_downed(who: FloeFighter, by: FloeFighter) -> void:
 		hud.shout("FLOE_HELP", Color("#ff8f9c"))
 	if who == me:
 		actors[0].penguin.quack()
+	if game is FloeMatch:
+		hud.status.point(who, by)
+		var points := (game as FloeMatch).points
+		if by and not game.over and points[by.team] == (game as FloeMatch).goal() - 1:
+			hud.shout("FLOE_LAST_ONE", team_color(by).lightened(0.35))
+
+
+func _on_returned(who: FloeFighter) -> void:
+	_sound_at("rise", who.at, -10.0)
+	Puff.burst(self, who.at + Vector3(0, 0.6, 0), 24, 80.0, 4.0, Color("#bdf0ff"), 0.10, 0.7)
+	if who == me:
+		look = me.yaw
+		lift = -0.12
 
 
 func _on_helped(who: FloeFighter, _by: FloeFighter) -> void:
@@ -674,13 +743,16 @@ func _on_finished() -> void:
 		hud.shout("FLOE_WIN", Color("#ffe14d"), true)
 		Sounds.play(self, "battle_won", -3.0)
 		Sounds.play(self, "cheer", -5.0)
-		for who: FloeFighter in [me, game.friend(me)]:
+		for who: FloeFighter in game.fighters.filter(func(one: FloeFighter) -> bool: return one.team == me.team):
 			if who.state == "down":
 				who.state = "play"
 				actors[who.index].penguin.trick("hop")
 			for color: Color in [Color("#ff5f6d"), Color("#ffd23c"), Color("#5fd0ff"), Color("#8be36b")]:
 				Puff.burst(self, who.at + Vector3(0, 1.5, 0), 22, 60.0, 8.0, color, 0.09, 1.7)
 			actors[who.index].penguin.trick("dance")
+	elif mode == "team" and map:
+		hud.shout("FLOE_LOST", Color("#8fe8ff"), true)
+		Sounds.play(self, "battle_lost", -5.0)
 	else:
 		hud.shout(tr("FLOE_PLACE") % me.place, Color("#8fe8ff"), true)
 	get_tree().create_timer(3.0).timeout.connect(_card)
@@ -690,14 +762,17 @@ func _card() -> void:
 	if state == "card":
 		return
 	state = "card"
-	hud.show_card(me.place, result, camera.unproject_position(_watched().middle()) if not camera.is_position_behind(_watched().middle()) else get_viewport().get_visible_rect().size / 2.0)
+	var points: Array[int] = []
+	if map and mode == "team":
+		points.assign((game as FloeMatch).points)
+	hud.show_card(me.place, result, points, camera.unproject_position(_watched().middle()) if not camera.is_position_behind(_watched().middle()) else get_viewport().get_visible_rect().size / 2.0)
 
 
 func bank() -> void:
 	if _banked:
 		return
 	_banked = true
-	result = Save.floe_over(maxi(1, me.place), me.knocked)
+	result = Save.floe_over(maxi(1, me.place), me.knocked, mode if map else "last")
 
 
 func go_back() -> void:

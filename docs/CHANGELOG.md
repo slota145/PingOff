@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.27.0 – Bitwa drużyn!
+
+- **Ostatni na krze ma dwie nowe zabawy!** Wybierz obrazek po prawej stronie.
+- **Drużyny:** niebiescy na pomarańczowych, czterech na czterech. Kto pierwszy ulepi 20 bałwanków?
+- **Każdy sam:** ośmiu pingwinów i każdy gra dla siebie. Wygrywa 10 bałwanków!
+- **Trafiony?** Zamieniasz się w bałwanka i za trzy sekundy grasz dalej!
+- **Trzy nowe miejsca:** lodowy zamek ze zjeżdżalniami, piracki port ze statkiem i fabryka cukierków z wielkim garem!
+
 ## 0.26.0 – Celuj sam!
 
 - **Ostatni na krze ma celownik!** Naprowadź krzyżyk na przeciwnika i rzucaj. Pomarańczowy? Trafisz!

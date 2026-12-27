@@ -371,8 +371,9 @@ const RACE_START := 0.05
 
 ## The last one on the floe: coins for the place of the pair, and for every penguin made an ice cube.
 ## Three levels to choose from (easy, middling, hard): how good the others are, 0..1, and how many times the coins.
-const FLOE_COINS: Array[int] = [90, 65, 50, 40, 32, 25]
-const FLOE_CUBE := 5
+## last: the big island; team, solo: the small arenas, where a match is shorter and snowmen come quicker.
+const FLOE_PRIZES: Dictionary[String, Array] = {"last": [90, 65, 50, 40, 32, 25], "team": [60, 40], "solo": [60, 50, 42, 36, 32, 28, 25, 25]}
+const FLOE_CUBE: Dictionary[String, int] = {"last": 5, "team": 3, "solo": 3}
 const FLOE_HARD: Array[float] = [0.08, 0.62, 1.0]
 const FLOE_MORE: Array[float] = [1.0, 1.5, 2.0]
 

@@ -7,6 +7,9 @@ const SIDE := 3.2
 const SNOW := {"mountain": Color("#eef5fc"), "town": Color("#f3f7fb"), "forest": Color("#eaf4f3"), "candy": Color("#ffd3e4"), "pirate": Color("#f1f5f6"), "crystal": Color("#e6eefd"),
 	"harbor": Color("#e6ebf0")}
 
+## The floor of the blue and of the orange base.
+const BASES: Dictionary[String, Array] = {"castle": [Color("#a9ccff"), Color("#ffcba0")], "port": [Color("#dcb888"), Color("#e8b880")], "candy": [Color("#f4bdf0"), Color("#ffbcc0")]}
+
 var material := ShaderMaterial.new()
 var _land: FloeLand
 var _cells := Image.create(FloeLand.CELLS.x, FloeLand.CELLS.y, false, Image.FORMAT_RG8)
@@ -31,6 +34,54 @@ func build(land: FloeLand) -> void:
 			quads[key].append(Vector2i(x, y))
 	for key in quads:
 		_chunk(quads[key])
+	if land.map == "candy":
+		_chocolate()
+
+
+## The river of the candy factory: a smooth brown surface a little over the sea.
+func _chocolate() -> void:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var wide := Vector2i(FloeArena.EDGE)
+	for x in range(-wide.x, wide.x):
+		for y in range(-wide.y, wide.y):
+			var p := Vector2(x, y)
+			if FloeArena.inside(p + Vector2(0.5, 0.5)) < 0.4 or minf(minf(_land.snow(p), _land.snow(p + Vector2.ONE)), minf(_land.snow(p + Vector2.RIGHT), _land.snow(p + Vector2.DOWN))) > 0.1:
+				continue
+			for step: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+				var at := p + step
+				tool.set_normal(Vector3(0.10 * sin(at.y * 1.1 + at.x * 0.4), 1.0, 0.10 * sin(at.x * 0.9)).normalized())
+				tool.set_color(Color("#7a4424").lerp(Color("#9a5c34"), 0.5 + 0.5 * sin(at.x * 0.7 + sin(at.y * 0.6) * 2.0)))
+				tool.add_vertex(Vector3(at.x, 0.05, at.y))
+	var look := StandardMaterial3D.new()
+	look.vertex_color_use_as_albedo = true
+	look.vertex_color_is_srgb = true
+	look.roughness = 0.3
+	tool.set_material(look)
+	var node := MeshInstance3D.new()
+	node.name = "Chocolate"
+	node.mesh = tool.commit()
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+
+
+## Snow, sand or vanilla; the bases a little in the colour of their team.
+func _arena_color(p: Vector2) -> Color:
+	var wave := sin(p.x * 0.33 + sin(p.y * 0.21) * 1.8) * sin(p.y * 0.29 + 0.6)
+	var c := Color("#eef5fc")
+	match _land.map:
+		"castle":  # paths of ice from the pond to the gates and the bases
+			c = c.lerp(Color("#b4ddf5"), smoothstep(2.2, 1.0, minf(absf(p.x + sin(p.y * 0.5)), absf(p.y + sin(p.x * 0.4)))))
+		"port":
+			c = Color("#f7dd9c").lerp(Color("#ecc67e"), smoothstep(0.1, 0.7, wave))
+		"candy":
+			c = Color("#ffe5a8").lerp(Color("#ffd0dc"), smoothstep(0.1, 0.7, wave))
+	c = c.lerp(BASES[_land.map][0 if p.x < 0.0 else 1], smoothstep(20.5, 22.0, absf(p.x)))
+	if _land.map != "castle":  # full colours; snow stays as bright as on the island
+		c = c.srgb_to_linear()
+	if FloeArena.inside(p) < 3.0 and _land.map != "castle":  # snow lies along the edge
+		c = c.lerp(Color("#f4f9fd"), smoothstep(3.0, 1.8, FloeArena.inside(p) + 0.5 * sin(p.x * 1.3 + p.y)))
+	return c
 
 
 func _cell(x: int, y: int) -> Vector2i:
@@ -122,11 +173,13 @@ func _color(at: Vector2i) -> Color:
 			c = Color("#8fdcf5").lerp(Color("#c4f1fc"), 0.5 + 0.5 * sin(p.x * 0.8 + p.y * 0.5))
 		FloeLand.Ground.SAND:
 			c = Color("#f3dda2")
-	if zone == "harbor" and p.distance_to(Vector2(55, 5)) < 11.0:
+	if _land.map:
+		c = _arena_color(p)
+	if not _land.map and zone == "harbor" and p.distance_to(Vector2(55, 5)) < 11.0:
 		c = Color("#b9c2cc")
 	var up := _normal(at).y
 	var rock := smoothstep(0.80, 0.66, up)
-	c = c.lerp((Color("#d99a63") if zone == "candy" else Color("#7d8794")).lerp(Color("#a9b2bd"), 0.5 + 0.5 * sin(high * 2.3 + p.x)), rock)
+	c = c.lerp((Color("#d99a63") if zone == "candy" or _land.map == "candy" else Color("#c9a266") if _land.map == "port" else Color("#7d8794")).lerp(Color("#a9b2bd"), 0.5 + 0.5 * sin(high * 2.3 + p.x)), rock)
 	if high < 0.5 and rock > 0.2:
 		c = c.lerp(Color("#9adcf4"), smoothstep(0.6, -0.2, high))
 	# soft shade in hollows

@@ -9,6 +9,12 @@ signal chosen(friend: bool, species: String)
 signal again_pressed
 ## 0 easy, 1 middling, 2 hard.
 signal level_chosen(hard: int)
+## last, team or solo.
+signal mode_chosen(mode: String)
+## The arena for a short match.
+signal map_chosen(map: String)
+
+const MODES: Array[String] = ["last", "team", "solo"]
 
 const FACES: Array[String] = ["penguin_chick", "penguin_kaniek", "flock_walrus"]
 
@@ -21,6 +27,9 @@ var _choose: Control
 var _names: Array[Label] = []
 var _picks: Array[Control] = []
 var _levels: Array[Button] = []
+var _modes: Array[Button] = []
+var _alone := false
+var _go: Button
 var _now: Array[String] = ["", ""]
 var _window: Screen
 var _hint: TextureRect
@@ -81,9 +90,11 @@ func _make_choice() -> void:
 		pick.name = "Friend" if i == 1 else "Me"
 		_picks.append(pick)
 	_make_levels()
+	_make_modes()
 	var go := Button.new()
+	_go = go
 	go.name = "Go"
-	go.text = "FLOE_GO"
+	go.text = "FLOE_GO" if Save.floe.mode == "last" else "FLOE_PLAY"
 	go.icon = load("res://assets/icons/play.svg")
 	go.theme_type_variation = "BigButton"
 	go.add_theme_font_size_override("font_size", 46)
@@ -143,6 +154,68 @@ func _show_level(hard: int) -> void:
 		_levels[i].theme_type_variation = "OrangeButton" if i == hard else ""
 
 
+## Three round pictures on the right: the island, teams, everyone alone.
+func _make_modes() -> void:
+	var row := VBoxContainer.new()
+	row.name = "Modes"
+	row.add_theme_constant_override("separation", 4)
+	row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	row.grow_vertical = Control.GROW_DIRECTION_BOTH
+	row.offset_top = 2
+	row.offset_bottom = 2
+	_choose.add_child(row)
+	for id in MODES:
+		var one := Button.new()
+		one.name = "Mode" + id.capitalize()
+		one.custom_minimum_size = Vector2(178, 142)
+		one.focus_mode = Control.FOCUS_NONE
+		row.add_child(one)
+		var box := VBoxContainer.new()
+		box.set_anchors_preset(Control.PRESET_FULL_RECT)
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.alignment = BoxContainer.ALIGNMENT_CENTER
+		box.add_theme_constant_override("separation", -2)
+		one.add_child(box)
+		var face := Hud.picture_of(load("res://assets/ui/floe_mode_%s.png" % id), 74)
+		face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		box.add_child(face)
+		var word := Ice.label("FLOE_MODE_" + id.to_upper(), 26)
+		word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(word)
+		one.pressed.connect(func() -> void:
+			Sounds.play(self, "click", -8.0)
+			mode_chosen.emit(id)
+			_show_mode(id))
+		_modes.append(one)
+	_show_mode(Save.floe.mode)
+
+
+func _show_mode(mode: String) -> void:
+	for i in MODES.size():
+		_modes[i].theme_type_variation = "OrangeButton" if MODES[i] == mode else ""
+	_alone = mode == "solo"
+	if _go:
+		_go.text = "FLOE_GO" if mode == "last" else "FLOE_PLAY"
+	_fit_friend()
+
+
+## Alone there is no friend to choose.
+func _fit_friend() -> void:
+	_names[1].visible = not _alone
+	_picks[1].visible = not _alone and Save.penguins.size() > 1
+
+
+## Big pictures of the three small arenas; one touch and off it goes.
+func open_maps() -> void:
+	if is_instance_valid(_window) and not _window.is_queued_for_deletion():
+		return
+	var window := FloeMaps.new()
+	window.chosen.connect(map_chosen.emit)
+	_window = window
+	_root.add_child(window)
+
+
 func open_list(friend: bool) -> void:
 	if is_instance_valid(_window):
 		return
@@ -167,6 +240,7 @@ func show_choice(me: String, friend: String) -> void:
 		pick.visible = Save.penguins.size() > 1
 	_names[0].text = "NAME_" + me.to_upper()
 	_names[1].text = "NAME_" + friend.to_upper()
+	_fit_friend()
 
 
 func set_running(game: FloeRound, camera: Camera3D) -> void:
@@ -174,7 +248,7 @@ func set_running(game: FloeRound, camera: Camera3D) -> void:
 	_bar.hide()
 	status.set_up(game, camera)
 	status.show()
-	pad.plain = true
+	pad.plain = not game is FloeMatch
 	pad.show()
 
 
@@ -217,7 +291,8 @@ func shout(text: String, color: Color, big := false) -> void:
 	pop.tween_callback(word.queue_free)
 
 
-func show_card(place: int, result: Dictionary, from: Vector2) -> void:
+## points: of both teams, one's own first (or nothing).
+func show_card(place: int, result: Dictionary, points: Array[int], from: Vector2) -> void:
 	pad.hide()
 	status.hide()
 	hint("")
@@ -240,12 +315,19 @@ func show_card(place: int, result: Dictionary, from: Vector2) -> void:
 	paper.add_child(line)
 	if place == 1:
 		line.add_child(Hud.picture_of(load("res://assets/ui/floe_crown.png"), 104))
-	else:
+	elif points.is_empty():
 		var medal := RaceMedal.new()
 		medal.place = place
 		medal.custom_minimum_size = Vector2(104, 104)
 		medal.size = medal.custom_minimum_size
 		line.add_child(medal)
+	for i in points.size():
+		var number := Ice.label(str(points[i]), 82)
+		number.name = "Points%d" % i
+		number.add_theme_color_override("font_color", FloeScenery.TEAMS[i].darkened(0.12))
+		line.add_child(number)
+		if i == 0:
+			line.add_child(Ice.label(":", 66))
 	line.add_child(Hud.picture_of(CoinBar.COIN, 72))
 	line.add_child(Ice.label("+%d" % int(result.get("coins", 0)), 66))
 	paper.scale = Vector2.ONE * 0.4

@@ -218,7 +218,7 @@ func _look_for(game: FloeRound) -> void:
 		_enemy = best
 		_seen = 0.0
 	_angry = null
-	var bad := lerpf(0.17, 0.03, game.level) if who.team != game.me.team else 0.08
+	var bad := lerpf(0.17, 0.03, game.level) if who.team != game.me.team else clampf(lerpf(0.17, 0.03, game.level) + 0.025, 0.05, 0.08)
 	_error = Vector3(game.random.randf_range(-1, 1), game.random.randf_range(-0.4, 0.6), game.random.randf_range(-1, 1)) * bad
 
 

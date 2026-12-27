@@ -72,7 +72,7 @@ const CASTLE: Array[Array] = [
 ]
 const PORT: Array[Array] = [
 	["galleon", 0, 0, 22, 1.3, true], ["plank", -8.55, 3.45, 22],
-	["dock", 0, -16.4, 0], ["dock_ramp", -8.6, -16.4, 0], ["dock_ramp", 8.6, -16.4, 180],
+	["dock", 0, -16.4, 0], ["dock_ramp", -8.5, -16.4, 0], ["dock_ramp", 8.5, -16.4, 180],
 	["lookout", -14.5, -14.5, 30], ["lookout", 14.5, -14.5, -30], ["palm", -19.5, -11, 0], ["palm", 19.5, -10.5, 90], ["palm", 4.5, 12.8, 40],
 	["crates", -14, -4, 25], ["barrels", -12.5, 7.5, 0], ["crates", 9.5, -9.8, 70], ["net", -17, 3.2, 80], ["barrels", 15, -4.5, 60], ["rope", -7.5, -10.5, 0], ["net", -5, 14, 10],
 	["base_wall_port", -20.2, -4.6, 90], ["base_wall_port", -20.2, 4.6, 90],
@@ -82,7 +82,7 @@ const PORT: Array[Array] = [
 const CANDY: Array[Array] = [
 	["pot", 0, 0, 0, 0.8, true], ["ring", 0, 0, 0, 0.0, true],
 	["cookie", -8.6, 0, 0, 1.0], ["cookie", -5.0, -7.4, -56, 1.0], ["cookie", 5.0, -7.4, 236, 1.0],
-	["belt", 0, -16.4, 0], ["belt_ramp", -8.6, -16.4, 0], ["belt_ramp", 8.6, -16.4, 180],
+	["belt", 0, -16.4, 0], ["belt_ramp", -8.5, -16.4, 0], ["belt_ramp", 8.5, -16.4, 180],
 	["candy_tower", -14.5, -14.5, 30], ["candy_tower", 14.5, -14.5, -30],
 	["jelly_cube", -14, -5, 25], ["jelly_cube", -13, 6.5, 60], ["jelly_cube", 11.5, -10, 10], ["choc_wall", -16.5, 1.5, 85], ["choc_wall", 16, -5, 110], ["choc_wall", -7, 13, 15],
 	["candy_ball", -9.5, -12.5, 0], ["candy_ball", 5.4, -13.0, 0], ["candy_ball", -17.5, 8.5, 0],
@@ -91,11 +91,11 @@ const CANDY: Array[Array] = [
 	["choc_wall", -25, 0, 90], ["candy_ball", -33, -5.5, 0], ["jelly_cube", -32, 6.2, 0],
 ]
 const THINGS: Dictionary[String, Array] = {"castle": CASTLE, "port": PORT, "candy": CANDY}
-## Where launchers and drinks grow back: [x, z, height], half of them; the first of every map is a chest in the middle or up high.
+## Where launchers and drinks grow back: [x, z, height over the sea], half of them; the first of every map is a chest in the middle or up high.
 const TREATS: Dictionary[String, Array] = {
 	"castle": [[0, -17, 4.2], [0, 0, 2.6], [-12, 0, 1.2], [-6, -7.5, 1.2], [-17, 7, 1.2], [6, -14, 1.2], [-13.8, -14, 4.2]],
-	"port": [[0, -16.2, 1.8], [2.6, 0.9, 1.5], [-15, 0, 1.2], [-10, -8, 1.2], [-16, 8, 1.2], [6.5, -12, 1.2], [-3.4, -1.2, 1.5]],
-	"candy": [[0, -16.2, 1.8], [0, -4.6, 0.8], [-13, 0.8, 1.2], [-11, -8.5, 1.2], [-16, 4.5, 1.2], [7, -12.5, 1.2], [-4.4, 1.6, 0.8]],
+	"port": [[0, -16.2, 3.0], [2.6, 0.9, 2.8], [-15, 0, 1.2], [-10, -8, 1.2], [-16, 8, 1.2], [6.5, -12, 1.2], [-3.4, 1.6, 2.8]],
+	"candy": [[0, -16.2, 3.0], [0, -4.6, 0.8], [-13, 0.8, 1.2], [-11, -8.5, 1.2], [-16, 4.5, 1.2], [7, -12.5, 1.2], [-4.4, 1.6, 0.8]],
 }
 
 
@@ -164,6 +164,10 @@ static func treats(map: String) -> Array[Vector3]:
 
 
 ## Where penguins of a team come back.
+## Where everybody starts and comes back when each plays alone: all round the arena, nobody next to anybody.
+const ALONE: Array[Vector2] = [Vector2(-29, 1), Vector2(29, -1), Vector2(-15, 9), Vector2(15, -9), Vector2(-15, -7), Vector2(15, 7), Vector2(-8, 13), Vector2(8, -13)]
+
+
 static func homes(team: int) -> Array[Vector2]:
 	var out_: Array[Vector2] = []
 	for one: Vector2 in [Vector2(-30, -3), Vector2(-30, 3), Vector2(-27.5, -5.5), Vector2(-27.5, 5.5), Vector2(-34, 0), Vector2(-28.5, 0)]:

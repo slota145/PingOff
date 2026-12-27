@@ -105,8 +105,8 @@ func build(things: Array[Dictionary]) -> void:
 
 
 ## What nobody touches: the ropes of the cable car and ice in the sea all round. Only what has its model.
-func build_far() -> void:
-	if ResourceLoader.exists(FILE % "cable"):
+func build_far(arena := false) -> void:
+	if not arena and ResourceLoader.exists(FILE % "cable"):
 		_cable = MeshInstance3D.new()
 		_cable.mesh = mesh("cable")
 		_cable.name = "Cable"
@@ -126,7 +126,7 @@ func build_far() -> void:
 		for i in many.instance_count:
 			var way := Vector2.from_angle((i + random.randf_range(0.1, 0.9)) * TAU / many.instance_count)
 			# outside of the ground one can swim in
-			var at := way * (minf(94.0 / maxf(absf(way.x), 0.01), 70.0 / maxf(absf(way.y), 0.01)) + (random.randf_range(0, 25) if small else random.randf_range(12, 70)))
+			var at := way * (0.72 if arena else 1.0) * (minf(94.0 / maxf(absf(way.x), 0.01), 70.0 / maxf(absf(way.y), 0.01)) + (random.randf_range(0, 25) if small else random.randf_range(12, 70)))
 			many.set_instance_transform(i, Transform3D(Basis(Vector3.UP, random.randf() * TAU) * Basis.from_scale(Vector3.ONE * random.randf_range(0.8, 1.5)), Vector3(at.x, 0, at.y)))
 			many.set_instance_color(i, Color.WHITE)
 			many.set_instance_custom_data(i, Color.WHITE)
@@ -138,7 +138,7 @@ func build_far() -> void:
 
 ## Blue for the half of the first team, orange for the other one.
 static func tint(thing: Dictionary, i: int) -> Color:
-	return TEAMS[int(thing.team)] if thing.has("team") else TINTS[i % TINTS.size()]
+	return TEAMS[int(thing.team)] if thing.has("team") and thing.kind != "jelly_cube" else TINTS[i % TINTS.size()]
 
 
 static func _place(thing: Dictionary, sunk: float) -> Transform3D:

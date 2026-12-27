@@ -270,7 +270,7 @@ func _saved() -> void:
 	var coins: int = save.coins
 	save.floe = save._known_floe(null)
 	var got: Dictionary = save.floe_over(2, 3)
-	check(got.coins == Catalog.FLOE_COINS[1] + 3 * Catalog.FLOE_CUBE and save.coins == coins + got.coins and save.floe.best == 2, "coins for the place and the ice cubes")
+	check(got.coins == Catalog.FLOE_PRIZES.last[1] + 3 * Catalog.FLOE_CUBE.last and save.coins == coins + got.coins and save.floe.best == 2, "coins for the place and the ice cubes")
 	save.floe_over(1, 0)
 	check(save.floe.wins == 1 and save.floe.best == 1, "wins are counted")
 	save.floe = before
@@ -354,7 +354,7 @@ func _on_screen() -> void:
 	while floe.state != "card" and count < 9000:
 		await wait_frames(1)
 		count += 1
-	check(floe.state == "card" and floe.result.coins >= Catalog.FLOE_COINS[-1], "the round ends with a card and coins")
+	check(floe.state == "card" and floe.result.coins >= Catalog.FLOE_PRIZES.last[-1], "the round ends with a card and coins")
 	await wait_frames(30)
 	floe.hud.again_pressed.emit()
 	await wait_frames(5)

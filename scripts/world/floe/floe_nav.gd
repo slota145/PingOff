@@ -77,7 +77,7 @@ static func bake(land: FloeLand, data: FloeData) -> void:
 				floors.append(land.snow(at))
 			for i in land.near(at):
 				var solid := land.solids[i]
-				if FloeLand._within(solid, at, -0.25) and FloeLand.top_at(solid, at) > maxf(land.snow(at), 0.0) + 0.02:
+				if FloeLand._within(solid, at, -0.05) and FloeLand.top_at(solid, at) > maxf(land.snow(at), 0.0) + 0.02:
 					floors.append(FloeLand.top_at(solid, at))
 			for high in floors:
 				if land.keep_out(at, high, 0.35).distance_to(at) > 0.01 or absf(land.ground(at, high) - high) > 0.1:

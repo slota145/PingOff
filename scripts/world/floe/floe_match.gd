@@ -29,7 +29,7 @@ func _set_up(species: Array[String]) -> void:
 	points.fill(0)
 	var used: Array[Vector2] = []
 	for who in fighters:
-		var spots := FloeArena.homes(who.team) if mode == "team" else FloeArena.homes(who.index % 2)
+		var spots := FloeArena.homes(who.team) if mode == "team" else FloeArena.ALONE
 		for spot in spots:
 			if not spot in used and not (who.human and absf(spot.y) > 4.0):
 				used.append(spot)
@@ -138,7 +138,7 @@ func _frozen(who: FloeFighter, delta: float) -> void:
 	if who.melt < BACK:
 		return
 	# the place of the team (or anywhere) farthest from the others
-	var spots := FloeArena.homes(who.team) if mode == "team" else FloeArena.homes(0) + FloeArena.homes(1) + ([Vector2(-15, -7), Vector2(15, 7), Vector2(-15, 9), Vector2(15, -9)] as Array[Vector2])
+	var spots := FloeArena.homes(who.team) if mode == "team" else FloeArena.ALONE
 	var best := spots[0]
 	var far := -1.0
 	for spot in spots:

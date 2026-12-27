@@ -23,9 +23,12 @@ var _time := 0.0
 var _size := 1.0
 var _state := ""
 var _tilt := 0.0
+## In the small arenas: the colour of the team.
+var _ring: MeshInstance3D
 
 
-func set_up(fighter: FloeFighter) -> void:
+## team: blue or orange (headband, ring, a snowman in place of the ice cube); transparent on the big island.
+func set_up(fighter: FloeFighter, team := Color.TRANSPARENT) -> void:
 	who = fighter
 	penguin = Slide._penguin(who.species)
 	penguin.adaptive = true  # a light twin farther from the camera
@@ -39,9 +42,14 @@ func set_up(fighter: FloeFighter) -> void:
 	_shadow = _part(SlideTrack._shadow_mesh(0.62))
 	_shadow.top_level = true
 	_shadow.show()
+	if team.a > 0.0:
+		_ring = _part(FloeTeam.ring(team))
+		_ring.top_level = true
+		_cube.mesh = FloeTeam.snowman()
+		FloeTeam.band(penguin, team)
 	_glider.position.y = 0.9 * _size
 	_bubble.position.y = 0.6
-	_cube.position.y = 0.70
+	_cube.position.y = 0.70 if not _ring else 0.0
 
 
 func _part(mesh: Mesh) -> MeshInstance3D:
@@ -73,6 +81,8 @@ func pose(delta: float, eye: Vector3, land: FloeLand) -> void:
 	near = who.at.distance_to(eye)
 	visible = who.state != "fly" and who.state != "out" and near < FAR
 	_shadow.visible = visible and near < 40.0
+	if _ring:
+		_ring.visible = visible and near < 60.0 and who.state == "play"
 	penguin.unseen = not visible
 	if not visible:
 		penguin.process_mode = Node.PROCESS_MODE_DISABLED if who.state == "out" or who.state == "fly" else Node.PROCESS_MODE_INHERIT
@@ -120,17 +130,19 @@ func pose(delta: float, eye: Vector3, land: FloeLand) -> void:
 			_pop(_gun)
 		_gun.position = Vector3(-0.46, 0.80, 0.30) * _size - Vector3(0, 0, 0.16 * _kick)  # beside the body: seen from behind
 		_gun.rotation.x = (-asin(clampf(who.aim.y, -0.7, 0.7)) if who.fire else 0.0) - 0.25 * _kick
-	_bubble.visible = who.shield > 1.0 and who.state == "play"
+	_bubble.visible = (who.shield > 1.0 or who.safe > 0.0) and who.state == "play"
 	if _bubble.visible:
-		_bubble.scale = Vector3.ONE * (0.93 + 0.07 * who.shield / 100.0 + 0.02 * sin(_time * 3.0))
+		_bubble.scale = Vector3.ONE * (0.93 + 0.07 * maxf(who.shield / 100.0, minf(who.safe, 1.0)) + 0.02 * sin(_time * 3.0))
 	if _shadow.visible:
 		var high := land.ground(who.ground_at(), who.at.y)
 		_shadow.global_transform = Transform3D(Basis(Vector3(1, slope.x, 0).normalized(), Vector3.UP, Vector3(0, slope.y, 1).normalized()), Vector3(who.at.x, maxf(high, 0.0) + 0.05, who.at.z))
+		if _ring:
+			_ring.global_transform = _shadow.global_transform.translated(Vector3(0, 0.03, 0))
 
 
 func _pop(what: Node3D) -> void:
 	what.scale = Vector3.ONE * 0.2
-	what.create_tween().tween_property(what, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	what.create_tween().tween_property(what, "scale", Vector3.ONE * (_size if what == _cube and _ring else 1.0), 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 ## The ice cube flies away on balloons.

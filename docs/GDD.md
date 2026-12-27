@@ -255,7 +255,14 @@ płynnie na telefonie. Wygląd: `docs/references/floe_*.jpg`. Reszta to propozyc
 **Dopieszczanie, plan ustalony z autorem** (najpierw ta gra, potem pozostałe):
 
 - Kolejność zatwierdzona przez autora: 1) drużyna na drużynę i każdy na każdego, 2) sklepik, 3) wielki boss, 4) większa wyspa i więcej par (życzenie młodego).
-- Drużyny: *4 na 4 do 20 bałwanków, trafiony wraca po 3 sekundach.* Trzy mniejsze mapy: *lodowy zamek, piracki port, fabryka cukierków* (prompty: część 30).
+- **Punkt 1 gotowy (0.27.0).** Zabawę wybiera się po prawej: Wyspa, Drużyny, Każdy sam. Mapę na wielkich obrazkach.
+  - Drużyny: 4 na 4 do 20 bałwanków, niebiescy to zawsze nasi (opaski na głowach i kółka pod nogami). Każdy sam: ośmiu do 10 bałwanków, start dookoła mapy.
+  - Trafiony zamienia się w bałwanka, po 3 sekundach wraca cały i zdrowy i przez chwilę chroni go bańka. Nikt nie odpada i nie czeka.
+  - Mecz trwa najwyżej 3 minuty, zwykle półtorej do dwóch. Przy remisie decyduje następny bałwanek.
+  - Mapy z obrazków autora, obie połowy takie same: lodowy zamek (chodzenie po murach, zjeżdżalnie, most), piracki port (wejście na statek po trapie, pomosty),
+    fabryka cukierków (gar, mostki z herbatników, taśmy niosące pingwina, sprężyste galaretki). Wyrzutnie i kakao odrastają, najlepsza zawsze w środku albo wysoko.
+  - Monety: wygrana drużyna 60, przegrana 40, każdy sam 60 do 25, i 3 za bałwanka, razy poziom.
+  - Próby komputera: łatwy wygrywa się prawie zawsze, średni ok. 3 na 4, trudny ok. 1 na 5.
 - Sklepik zaczyna się od lotni (zatwierdzone).
 - Większa wyspa: najpierw pomiar płynności z 20 pingwinami.
 - Dalsze rzeczy do kupienia (propozycje): kolory i ślady śnieżek, malowania wyrzutni, tańce po wygranej, sterowce. *Bez ulepszeń siły: gra znów byłaby za łatwa.*

@@ -92,6 +92,17 @@ FLOE_GO,Skaczemy!,Jump!
 FLOE_HARD_0,Łatwo,Easy
 FLOE_HARD_1,Średnio,Medium
 FLOE_HARD_2,Trudno,Hard
+FLOE_PLAY,Gramy!,Play!
+FLOE_MODE_LAST,Wyspa,Island
+FLOE_MODE_TEAM,Drużyny,Teams
+FLOE_MODE_SOLO,Każdy sam,Solo
+FLOE_MAP,Gdzie gramy?,Where do we play?
+FLOE_MAP_CASTLE,Lodowy zamek,Ice castle
+FLOE_MAP_PORT,Piracki port,Pirate port
+FLOE_MAP_CANDY,Fabryka cukierków,Candy factory
+FLOE_START,Start!,Go!
+FLOE_LAST_ONE,Ostatni bałwanek!,Last snowman!
+FLOE_LOST,Prawie!,Almost!
 FLOE_CRACK,Lód pęka!,The ice is cracking!
 FLOE_CRATE,Leci skarb!,Treasure is coming!
 FLOE_HELP,Ratuj przyjaciela!,Help your friend!

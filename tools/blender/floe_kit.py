@@ -9,7 +9,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from shapes import OUT, blob, export, reset  # noqa: E402
-from slide_kit import M, SNOW, WOOD, finish, put  # noqa: E402,F401
+from slide_kit import M, SNOW, WOOD, finish, put, turned  # noqa: E402,F401
 
 TINT = 0.65
 
