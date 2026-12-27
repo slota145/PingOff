@@ -79,13 +79,16 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
   broni zbieranych na miejscu, gra w parze z przyjacielem, bez budowania. Opis: `docs/GDD.md`, obrazki: `docs/references/floe_*.jpg`
   - [x] wyspa z mapy autora, zasady, komputerowi przeciwnicy, sterowanie, dźwięki i muzyka (`scenes/floe.tscn`)
   - [x] modele: wyrzutnie, rzeczy, wieloryb, siedem miejsc
-  - [ ] pierwsze wydanie (0.18.0) i próba szefa: czy sterowanie jest wygodne, czy nie za trudno
+  - [x] pierwsze wydanie (0.18.0): szefowi się podoba
   - [ ] potem: sanki ze śmigłem, supermoce z bitwy, beczki do chowania
 - [ ] **Płynność** (prośba autora): pingwin ma średnio 20 tysięcy trójkątów i 37 osobnych części, więc 12 naraz to za dużo dla telefonu
   - [x] ostrość obrazu 3D sama dopasowuje się do telefonu, licznik klatek dla autora (`scripts/core/smooth.gd`)
   - [x] lekkie wersje pingwinów do patrzenia z daleka (`assets/models/light/`), na razie tylko w „Ostatnim na krze”
   - [ ] lekkie pingwiny też w zatoce, wyścigu i bitwie
 - [x] **Wybór pingwina z listy** we wszystkich grach zamiast strzałek (pomysł autora)
+- [ ] **Piłka nożna** (następna duża gra, decyzja autora): zwariowany mecz z superstrzałami, a nie symulacja. Prompty 25a–f. Propozycje, jeszcze bez
+  decyzji autora: 3 na 3, bez fauli i autów (piłka odbija się od śnieżnych band), śmieszny bramkarz sterowany przez komputer, mecz na 2 minuty,
+  gracz zawsze steruje pingwinem przy piłce, każdy pingwin ma swój superstrzał, prezenty z mocami na boisku, cztery stadiony, puchar do zdobycia
 - [ ] **Album zdjęć:** aparat i śmieszne scenki do złapania
 
 Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, które rośnie dzięki opiece.

@@ -511,3 +511,49 @@ Map of one large snowy island for a cute penguin adventure game for small childr
 ```text
 Mobile game screenshot concept for a cute penguin game for small children, landscape 16:9. A huge friendly flying whale airship with a wooden gondola, colorful garlands and small propellers floats high above a snowy island. Chubby cartoon penguins of clearly different kinds happily jump out of it in pairs of friends: in front two friends holding wings, others behind them: one glides under a striped umbrella, one hangs from a bunch of balloons, one wears a paper wing glider, one falls belly first with wings stretched out and a huge smile. Far below: the snowy island with a mountain, a candy land, a pirate bay and a small town, blue sea and white clouds around. Glossy soft 3D toy style, simple big shapes, bright cheerful colors, joyful mood, clean composition. Original design, no text, no letters, no numbers, no logos, no user interface, no watermark.
 ```
+
+## 25. Piłka nożna
+
+Zapisz jako `docs/references/football_*.jpg`: `scene`, `stadiums`, `things`, `shots`, `keepers`, `icons`.
+
+### 25a. Mecz
+
+Dołącz `docs/references/battle_scene.jpg` albo inny obrazek z pingwinami z gry.
+
+```text
+Mobile game screenshot concept for a crazy cute penguin football (soccer) game for small children, landscape 16:9, camera high above the side line, looking down at a three-quarter angle, almost the whole small pitch visible. Three chubby cartoon penguins of clearly different kinds with blue scarves play against three others with red scarves. In the middle one blue penguin does a spectacular overhead kick and the ball flies as a blazing comet with a rainbow trail towards the goal, two red penguins slide on their bellies to stop it. A big funny walrus goalkeeper with gloves guards an ice goal with a net. The pitch is smooth striped snow and ice with clear lines and rounded corners, surrounded by low soft snow walls, so the ball never leaves. Behind them stands full of tiny cheering penguins with flags and confetti. Every penguin and the ball are big and easy to see. Glossy soft 3D toy style, simple big shapes, bright cheerful colors, clean readable composition. Original design, no text, no letters, no numbers, no logos, no user interface, no watermark.
+```
+
+### 25b. Cztery stadiony
+
+Dołącz obrazek z meczem (25a).
+
+```text
+Four landscape panels in a clean 2x2 grid, separated by thin white lines, each showing a different small football (soccer) stadium for a cute penguin game for small children, all seen from exactly the same high three-quarter angle from the side line, no characters on the pitch. Every pitch has the same size and shape, rounded corners, low walls all around, one goal on the left and one on the right, clear lines. Same style as the attached picture. Panel 1: a sunny snow stadium with fir trees, wooden stands and colorful flags. Panel 2: a candy stadium with a pink and mint striped pitch, walls of wafers, goals made of candy canes and giant lollipops around. Panel 3: a pitch on the deck of a huge pirate ship, goals made of masts and fishing nets, barrels and palms around, blue sea behind. Panel 4: a night stadium under a green and pink aurora with glowing crystals, a shining ice pitch and warm lanterns. Glossy soft 3D toy style, simple big shapes, bright cheerful colors. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 25c. Rzeczy na boisko
+
+```text
+3D model reference sheet for a cute penguin football (soccer) game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 separate objects, nothing overlapping, all seen from the same three-quarter view. Row 1: a shiny football made of white and light blue ice panels with small orange fish shapes; a goal made of thick ice with snow on top and a net; a corner flag with a fish symbol; a low piece of soft snow wall with colorful stripes. Row 2: a wooden stand with rows of tiny cheering penguins; a floating gift box made of clear ice with a golden star inside; a big golden winner cup with fish shaped handles; a tall stadium lamp made of ice. Row 3: a round bouncy bumper with a smiling face; a glowing blue speed strip with arrows; a confetti cannon; a big round drum with drumsticks. Glossy soft 3D toy style, simple big shapes, bright cheerful colors. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 25d. Superstrzały
+
+```text
+Visual effects reference sheet of silly super shots for a cute penguin football (soccer) game for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 separate pictures, nothing overlapping. Each picture shows one football flying to the right with a big clear trail behind it, seen from the side. Row 1: a ball burning as a friendly orange comet; a ball inside a frosty ice crystal leaving a road of ice; a ball with a wide rainbow and stars; a ball turned into a giant heavy snowball. Row 2: a ball turned into a laughing orange fish with fins; a ball with yellow lightning bolts; a half transparent ghost ball with a cute face and wavy smoke; a ball splitting into three identical balls. Glossy soft 3D toy style, simple big shapes, bright cheerful colors, clearly different colors and silhouettes. Plain flat medium blue-grey background so that white effects are visible. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 25e. Bramkarze
+
+```text
+Character turnaround sheet for 3D modeling, square 1:1, a clean 3x3 grid. Three different funny goalkeepers for a cute penguin football (soccer) game for small children, one per row; every row shows the same character in front view, side view and back view. Row 1: a huge round friendly walrus with short tusks, a big moustache and giant orange goalkeeper gloves. Row 2: a chubby white polar bear cub with a green cap and giant blue goalkeeper gloves. Row 3: a wide happy purple octopus with a striped headband and small red gloves on its front arms. All of them are clearly wider and bigger than a penguin, with big heads, large expressive eyes, simple smooth rounded toy-like shapes, flat clean colors, no fur detail. Neutral standing pose, arms held slightly away from the body. Orthographic views without perspective distortion, all on the same ground line in each row, no overlapping, even neutral lighting, plain light grey background. Original designs. No text, no labels, no numbers, no watermark.
+```
+
+### 25f. Ikony na przyciski
+
+Strzał, podanie, wślizg, superstrzał / przyspieszenie, śliska rybka, wielka piłka, zamrożenie. Dołącz `docs/references/battle_attacks_2.jpg`.
+
+```text
+Game icon sheet for a cute penguin football (soccer) game for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 round icons, all the same size, clearly separated, nothing overlapping. Exactly the same style, medallions and colors as the attached picture: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. Every icon is a round icy light blue medallion with a white rim and one object in the middle. Row 1: an orange penguin foot kicking a football; a football with a curved arrow between two small penguin heads; a penguin sliding on its belly with speed lines; a blazing golden football with a star. Row 2: a red winged boot; a slippery fish lying on a shiny puddle; a giant football next to a tiny one; a snowflake inside an ice cube. Objects stay fully inside their medallion. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
