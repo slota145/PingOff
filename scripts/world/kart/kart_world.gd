@@ -2,7 +2,7 @@ class_name KartWorld
 extends Node3D
 ## The world of a kart track with everything that lives in it: model and numbers from assets/models/kart/world_<id>.glb and .json, sky, sun, fog, fans and moving
 ## things. Models are built with tools/blender/kart_road.py. Names of nodes, in any world:
-## Part0.. (cast shadows), Ground0.. , Far, Glow (no shadows), Spin* (turns round y), Bob* (floats up and down), Sway* (nods gently), Cloth* (flutters),
+## Part0.. (cast shadows) and Low0.. (the same pieces, simpler, from SIMPLE metres on), Ground0.. , Far, Glow (no shadows), Spin* (turns round y), Bob* (floats up and down), Sway* (nods gently), Cloth* (flutters),
 ## Drive<Path><number> (follows a closed path, several one behind the other), Sea, Lava. Materials glow* shine by themselves.
 ## json: sky {top, horizon, ground}, sun {color, energy, yaw, pitch}, ambient {color, energy}, fog {color, density, begin, end} (at will), seats [x, y, z, yaw],
 ## paths {Path: {points: [[x, y, z], ...], speed: metres per second, gap: metres between two of them}}, sea or lava {deep, shallow, foam} (lava without colours: the shader
@@ -13,7 +13,9 @@ const FAN := "res://assets/models/football/fan.glb"
 const SHADERS := "res://assets/shaders/"
 const HOME := "town"
 ## Things without shadows of their own.
-const FLAT: Array[String] = ["Ground", "Far", "Glow", "Sea", "Lava", "Cloth"]
+const FLAT: Array[String] = ["Ground", "Far", "Glow", "Sea", "Lava", "Cloth", "Low"]
+## From this distance to its middle a piece is drawn in its simple version.
+const SIMPLE := 92.0
 ## How long the wave runs once through all the stands and how fast the joy goes by (per second).
 const WAVE := 3.0
 const CALM := 0.22
@@ -88,6 +90,10 @@ func build(which: String) -> void:
 		for flat in FLAT:
 			if part.name.begins_with(flat):
 				part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if part.name.begins_with("Part") and model.has_node("Low" + str(part.name).trim_prefix("Part")):
+			part.visibility_range_end = SIMPLE
+		elif part.name.begins_with("Low"):
+			part.visibility_range_begin = SIMPLE
 	_fill_sea(model)
 	_find_movers(model)
 	_find_convoys(model)

@@ -3,9 +3,9 @@
 "fans": 0.14,
 "fan_size": 1.35,
 "sky": {"top": "#6f82de", "horizon": "#ffc3a1", "ground": "#d9c3ea"},
-"sun": {"color": "#ffc79a", "energy": 0.95, "yaw": 1.95, "pitch": -0.62},
-"ambient": {"color": "#c3c2f5", "energy": 0.68},
-"fog": {"color": "#efbfdd", "density": 0.42, "begin": 45, "end": 260},
+"sun": {"color": "#ffd9b4", "energy": 0.74, "yaw": 1.95, "pitch": -0.62},
+"ambient": {"color": "#d8d2ff", "energy": 0.84},
+"fog": {"color": "#edc6e6", "density": 0.4, "begin": 60, "end": 260},
 "dust": "#f4f6ff",
 "road": "snow"
 }
