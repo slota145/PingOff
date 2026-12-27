@@ -9,7 +9,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from shapes import OUT, blob, export, reset  # noqa: E402
-from slide_kit import M, SNOW, WOOD, finish, put, turned  # noqa: E402,F401
+from slide_kit import M, SNOW, WOOD, finish, put  # noqa: E402,F401
 
 TINT = 0.65
 
@@ -34,20 +34,6 @@ def tint_where(obj, test):
     return obj
 
 
-def fir(tall, wide, floors):
-    def make():
-        green, light = ("fir", "#2f8a63"), ("firlight", "#58b184")
-        parts = [turned([(0.26, 0.0), (0.20, 0.9)], ("trunk", "#8a5a3a"), 7)]
-        for i in range(floors):
-            t = i / floors
-            low, r = 0.65 + t * (tall - 1.0), wide * (1 - 0.72 * t)
-            high = low + (tall - 0.65) / floors * 1.35
-            parts.append(turned([(r * 0.55, low + 0.10), (r, low), (0.02, high)], light if i % 2 else green, 11, 0.16, 5, phase=i))
-            parts.append(turned([(r * 0.88, low + 0.10), (r * 0.52, low + (high - low) * 0.42), (0.0, high + 0.05)], SNOW, 11, 0.24, 5, phase=i))
-        return finish("fir", parts, lambda p: 0.5 * max(0.0, p.z / tall - 0.3), dirt=0.15)
-    return make
-
-
 def heap():
     parts = [blob("a", (1.5, 1.35, 1.25), (0, 0, 0.12), M(SNOW), around=14, rings=8), blob("b", (0.95, 0.85, 0.8), (0.85, -0.45, 0.1), M(SNOW), around=12, rings=7),
              blob("c", (0.8, 0.75, 0.62), (-0.95, -0.5, 0.05), M(SNOW), around=12, rings=7)]
@@ -58,4 +44,4 @@ def heap():
 
 
 if __name__ == "__main__":
-    build({"fir": fir(4.8, 1.55, 4), "fir_small": fir(2.8, 1.05, 3), "heap": heap})
+    build({"heap": heap})

@@ -210,7 +210,7 @@ func start(seed_ := -1) -> void:
 		node.mesh = FloeKit.mesh("chest")
 		node.position = chest.at
 		node.rotation.y = randf() * TAU
-		node.visibility_range_end = 60.0
+		node.visibility_range_end = 46.0
 		add_child(node)
 		_chests.append(node)
 	_whale = Node3D.new()
@@ -398,7 +398,7 @@ func _show_loot() -> void:
 			thing.mesh = FloeKit.mesh(one.kind if one.what == "gun" else one.what)
 			for part: MeshInstance3D in [plate, thing]:
 				part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				part.visibility_range_end = 42.0
+				part.visibility_range_end = 34.0
 				node.add_child(part)
 			add_child(node)
 			_loot[id] = node
@@ -440,11 +440,13 @@ func _camera(delta: float) -> void:
 				far = 5.8
 		"down":
 			far = 5.5
-	if state == "card":
-		far = 4.6
-		up = -0.10
+	if state == "card" or me.place == 1:  # the winner from the front
+		far = 4.4
+		high = 0.95
+		up = -0.12
+		spin = whom.yaw + PI
 	var way := Vector3(sin(spin) * cos(up), sin(up), cos(spin) * cos(up))
-	var side := Vector3(-cos(spin), 0, sin(spin)) * (0.55 if whom.state == "play" and state == "run" else 0.0)
+	var side := Vector3(-cos(spin), 0, sin(spin)) * (0.55 if whom.state == "play" and state == "run" and me.place != 1 else 0.0)
 	var head := at + Vector3(0, high, 0) + side
 	var free := far
 	if whom.state != "fly":
@@ -619,6 +621,8 @@ func _on_crate(at: Vector2) -> void:
 		var part := MeshInstance3D.new()
 		part.mesh = FloeKit.mesh(what)
 		node.add_child(part)
+		if what == "balloon_big":
+			part.position.y = 1.15
 	node.position = Vector3(at.x, 40.0, at.y)
 	add_child(node)
 	_crates.append(node)

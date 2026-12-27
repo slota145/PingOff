@@ -258,9 +258,9 @@ func _on_screen() -> void:
 	await wait_frames(3)
 	var floe: Node = current_scene
 	check(floe.state == "choose" and floe.species != floe.friend, "two different friends are chosen")
-	await _pick(floe.hud, floe.hud._picks[0], "king")
+	await pick_penguin(floe.hud, floe.hud._picks[0], "king")
 	check(floe.species == "king" and floe.actors[0].penguin.species == "king", "another penguin from the list")
-	await _pick(floe.hud, floe.hud._picks[1], "king")
+	await pick_penguin(floe.hud, floe.hud._picks[1], "king")
 	check(floe.friend == "king" and floe.species != "king", "the friends change places")
 	floe.hud.open_list(true)
 	await wait_frames(3)

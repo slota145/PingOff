@@ -45,7 +45,7 @@ func check(ok: bool, what: String) -> void:
 
 
 ## Chooses a penguin from the list (PenguinPicker) of a game: the penguin itself opens it, a tap on the card closes it.
-func _pick(hud: Node, opener: Node, species: String) -> void:
+func pick_penguin(hud: Node, opener: Node, species: String) -> void:
 	(opener.get_node("Body") as Button).pressed.emit()
 	await wait_frames(4)
 	var list: Control = hud._window

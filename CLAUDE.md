@@ -77,6 +77,7 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
 - Lodowy domek: `scenes/house.tscn`, `scripts/world/house.gd` (pokoje, pingwiny), `house_furnish.gd` (urządzanie), meble `Catalog.FURNITURE`
   i `scripts/world/house/<id>.gd` (zabawa; wspólne: `furniture.gd`, `house_bits.gd`), `scripts/ui/house_*.gd`. Modele: `tools/blender/house.py`,
   `furniture_0.py`–`furniture_3.py`, porównanie z arkuszem: `tools/furniture_sheet.gd`, obrazki: `tools/shop_pictures.gd -- house`.
+- Wybór pingwina w każdej grze: lista `scripts/ui/penguin_picker.gd` (`PenguinPicker.opener()` + okno; bitwa dokłada medale w `battle_album.gd`), zrzuty: `tools/lists.gd`.
 - Wygląd okienek: `scripts/ui/ice.gd`, `ice_box.gd`, `screen.gd` (`make_window`), obrazki z arkuszy: `tools/ui/make_ui.py ice`, zrzuty wszystkich: `tools/windows.gd`.
   Lista minigier: `Catalog.GAMES`, `scripts/ui/games_window.gd`.
 - Zmiana ekranu zawsze przez `Game.go(scena)`, nie `change_scene_to_file()` (przycisk „wstecz” w telefonie przychodzi w złym momencie).

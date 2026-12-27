@@ -10,7 +10,7 @@ const CARD := Vector2(132, 164)
 ## The one chosen now: it is marked and the list begins there.
 var now := ""
 ## Height of the list: three rows, a part of the last one shows that there is more.
-var high := 500.0
+var high := 456.0
 var _grid: GridContainer
 
 

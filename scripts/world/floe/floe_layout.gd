@@ -44,11 +44,11 @@ const KINDS: Dictionary[String, Dictionary] = {
 const THINGS: Array[Array] = [
 	# town
 	["fountain", -19, -36, 0], ["house", -31, -39, 40], ["house", -25, -46, 15], ["house", -12, -47, -10], ["house", -5, -42, -35],
-	["igloo", -27, -28, 70], ["igloo", -13, -26, 150], ["igloo", -18, -49, 0], ["flags", -21, -30, 10], ["flags", -10, -34, 60], ["flags", -27, -36, 80],
+	["igloo", -27, -28, 70], ["igloo", -13, -26, 150], ["igloo", -18, -49, 0], ["flags", -19, -33.4, 0], ["flags", -10, -34, 60], ["flags", -27, -36, 80],
 	["lamp", -15, -40, 0], ["lamp", -23, -40, 0], ["lamp", -15, -32, 0], ["fence", -34, -32, 70], ["fence", -7, -29, 20], ["fence", -21, -44, 0],
 	["barrel", -28.4, -42, 0], ["barrel", -9.5, -43.5, 0], ["heap", -22, -32.5, 20], ["heap", -13, -36, 90], ["jelly", -31, -33.5, 0], ["crate", -7.5, -38, 20], ["sign", -14, -21, 0],
 	# mountain
-	["observatory", 6, -14, 0], ["station", -7, 6, 25], ["rock", 1, 4, 0], ["rock", 15, 3, 40], ["rock", -9, -8, 90], ["heap", -2, 7, 0], ["heap", 10, 6, 0], ["heap", -12, 1, 30], ["jelly", -9, 11, 0], ["rock", 21, -8, 10], ["rock", 9, -31, 0],
+	["observatory", 6, -14, 0], ["station", -7, 6, -33], ["rock", 1, 4, 0], ["rock", 15, 3, 40], ["rock", -13, -6, 90], ["heap", -2, 7, 0], ["heap", 10, 6, 0], ["heap", -12, 1, 30], ["jelly", -9, 11, 0], ["rock", 21, -8, 10], ["rock", 9, -31, 0],
 	# forest
 	["house", 51, -39, -40], ["fence", 46, -43, -10], ["fence", 55, -33, 60], ["sign", 25, -18, 20], ["heap", 30, -38, 0], ["heap", 47, -21, 0], ["heap", 25, -27, 0], ["barrel", 48, -37, 0], ["big_barrel", 36, -41, 160], ["crate", 54, -25, 20], ["jelly", 24, -35, 0],
 	# sweets
@@ -74,7 +74,7 @@ const CHESTS: Array[Vector2] = [
 	Vector2(1, -14), Vector2(6, -8.5), Vector2(-7, 6.2), Vector2(17, -1), Vector2(12, -30),
 	Vector2(38, -29), Vector2(48, -35), Vector2(30, -42), Vector2(56, -22), Vector2(36, -16), Vector2(43, -44),
 	Vector2(-53, -5.5), Vector2(-60, -18), Vector2(-46, -2), Vector2(-57, 4), Vector2(-49, 6), Vector2(-42, -12),
-	Vector2(-32, 31.5), Vector2(-28, 22), Vector2(-47, 38), Vector2(-49, 29), Vector2(-24.2, 31), Vector2(-20, 34),
+	Vector2(-32, 31.5), Vector2(-28, 22), Vector2(-47, 38), Vector2(-49, 29), Vector2(-22.5, 28.3), Vector2(-20, 34),
 	Vector2(27, 24), Vector2(19, 23), Vector2(34, 32), Vector2(24, 38), Vector2(10, 27), Vector2(38, 14),
 	Vector2(63, 6), Vector2(49, 11), Vector2(57, 1), Vector2(66, 14), Vector2(50, -3), Vector2(37, 3), Vector2(-4, 22),
 ]
@@ -83,12 +83,18 @@ const BRIDGE: Array[Vector2] = [Vector2(-33, -4), Vector2(-16, -2)]
 
 
 ## Puts everything on the land: the list of things {kind, at, turn, size, base, solids: [numbers]} and what is in the way.
+## The masts of the cable car and its gate up at the observatory: [where, how thick].
+const CABLE: Dictionary[Vector2, float] = {Vector2(-4.0, 1.4): 0.6, Vector2(2.5, -8.6): 0.6, Vector2(2.7, -11.9): 0.2, Vector2(5.4, -10.1): 0.2}
+
+
 static func build(land: FloeLand) -> Array[Dictionary]:
 	var out_: Array[Dictionary] = []
 	for thing in THINGS:
 		_put(land, out_, thing[0], Vector2(thing[1], thing[2]), deg_to_rad(thing[3]), thing[4] if thing.size() > 4 else 1.0, thing[5] if thing.size() > 5 else NAN)
 	var way := BRIDGE[1] - BRIDGE[0]
 	_put(land, out_, "bridge", (BRIDGE[0] + BRIDGE[1]) / 2.0, -way.angle(), way.length() / 18.0, maxf(land.snow(BRIDGE[0]), land.snow(BRIDGE[1])), true)
+	for foot in CABLE:
+		land.add_solid({"at": foot, "r": CABLE[foot], "low": land.snow(foot), "top": land.snow(foot) + 4.0, "kind": "cable"})
 	var random := RandomNumberGenerator.new()
 	random.seed = 7
 	for wood in WOODS:
@@ -113,6 +119,9 @@ static func _free(land: FloeLand, at: Vector2, more: float) -> bool:
 
 static func _put(land: FloeLand, out_: Array[Dictionary], kind: String, at: Vector2, turn: float, size := 1.0, high := NAN, fixed := false) -> void:
 	var base := land.snow(at) if is_nan(high) else (high if fixed else (0.0 if high == 0.0 else land.snow(at) + high))
+	if kind in ["rock", "heap", "barrel"]:  # on a slope they sit in the snow
+		for way: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+			base = minf(base, land.snow(at + way * 0.9 * size))
 	var numbers := PackedInt32Array()
 	for part: Array in KINDS[kind].parts:
 		numbers.append(land.solids.size())

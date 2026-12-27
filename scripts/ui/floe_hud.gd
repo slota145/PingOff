@@ -72,7 +72,7 @@ func _make_choice() -> void:
 		name_.position = Vector2(side * 230 - 210, -262)
 		_choose.add_child(name_)
 		_names.append(name_)
-		var pick := PenguinPicker.opener(_choose, Vector2(side * 230, -20), Vector2(side * 230, 180), open_list.bind(i == 1), Vector2(340, 300))
+		var pick := PenguinPicker.opener(_choose, Vector2(side * 230, -20), Vector2(side * 230 - 12, 160), open_list.bind(i == 1), Vector2(340, 300))
 		pick.name = "Friend" if i == 1 else "Me"
 		_picks.append(pick)
 	var go := Button.new()

@@ -12,6 +12,7 @@ static var _meshes: Dictionary[String, Mesh] = {}
 var _where: Array[Array] = []
 var _things: Array[Dictionary] = []
 var _gone: Dictionary[int, bool] = {}
+var _cable: MeshInstance3D
 
 
 static func mesh(kind: String) -> Mesh:
@@ -78,6 +79,7 @@ func build(things: Array[Dictionary]) -> void:
 		var kind := key.get_slice(" ", 0)
 		var many := MultiMesh.new()
 		many.transform_format = MultiMesh.TRANSFORM_3D
+		many.use_colors = true  # without it everything is black on phones without Vulkan
 		many.use_custom_data = true
 		many.mesh = mesh(kind)
 		many.instance_count = groups[key].size()
@@ -85,7 +87,8 @@ func build(things: Array[Dictionary]) -> void:
 			var i := groups[key][k]
 			_where[i] = [many, k]
 			many.set_instance_transform(k, _place(things[i], 0.0))
-			many.set_instance_custom_data(k, TINTS[i % TINTS.size()] if kind in ["container", "gumdrop", "lollipop"] else Color.WHITE)
+			many.set_instance_color(k, Color.WHITE)
+			many.set_instance_custom_data(k, TINTS[i % TINTS.size()].srgb_to_linear() if kind in ["container", "gumdrop", "lollipop"] else Color.WHITE)
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = many
 		if FloeLayout.KINDS[kind].get("thin", false):
@@ -97,10 +100,10 @@ func build(things: Array[Dictionary]) -> void:
 ## What nobody touches: the ropes of the cable car and ice in the sea all round. Only what has its model.
 func build_far() -> void:
 	if ResourceLoader.exists(FILE % "cable"):
-		var cable := MeshInstance3D.new()
-		cable.mesh = mesh("cable")
-		cable.name = "Cable"
-		add_child(cable)
+		_cable = MeshInstance3D.new()
+		_cable.mesh = mesh("cable")
+		_cable.name = "Cable"
+		add_child(_cable)
 	var random := RandomNumberGenerator.new()
 	random.seed = 11
 	for kind: String in ["iceberg_0", "iceberg_1", "iceberg_2", "floe_0", "floe_1"]:
@@ -109,6 +112,7 @@ func build_far() -> void:
 		var small := kind.begins_with("floe")
 		var many := MultiMesh.new()
 		many.transform_format = MultiMesh.TRANSFORM_3D
+		many.use_colors = true  # without it everything is black on phones without Vulkan
 		many.use_custom_data = true
 		many.mesh = mesh(kind)
 		many.instance_count = 16 if small else 7
@@ -117,6 +121,7 @@ func build_far() -> void:
 			# outside of the ground one can swim in
 			var at := way * (minf(94.0 / maxf(absf(way.x), 0.01), 70.0 / maxf(absf(way.y), 0.01)) + (random.randf_range(0, 25) if small else random.randf_range(12, 70)))
 			many.set_instance_transform(i, Transform3D(Basis(Vector3.UP, random.randf() * TAU) * Basis.from_scale(Vector3.ONE * random.randf_range(0.8, 1.5)), Vector3(at.x, 0, at.y)))
+			many.set_instance_color(i, Color.WHITE)
 			many.set_instance_custom_data(i, Color.WHITE)
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = many
@@ -132,6 +137,10 @@ static func _place(thing: Dictionary, sunk: float) -> Transform3D:
 
 ## Goes down with the ice under it.
 func sink(land: FloeLand) -> void:
+	if _cable:
+		for foot: Vector2 in FloeLayout.CABLE:
+			_cable.position.y = minf(_cable.position.y, -30.0 * land.sunk[FloeLand.cell_index(foot)])
+		_cable.visible = _cable.position.y > -29.0
 	for i in _things.size():
 		if _gone.has(i):
 			continue

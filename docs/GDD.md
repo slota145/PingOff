@@ -232,11 +232,12 @@ Reszta to propozycje. Kolejność i ceny są w `scripts/core/catalog.gd` (`PLACE
 - Przycisk z mapą: stuknięcie w obrazek przenosi w wybrane miejsce, a ramka pokazuje, co będzie następne i za ile.
 - Miejsca poza ekranem nie są rysowane, a dalekie pingwiny odpoczywają, żeby telefon dał radę.
 
-### Ostatni na krze (w budowie)
+### Ostatni na krze (wersja 0.18.0)
 
 Ustalone z autorem: widok zza pleców pingwina, zrzut na wyspę, kilka rodzajów broni do zbierania, gra w parze z przyjacielem, bez budowania,
 płynnie na telefonie. Wygląd: `docs/references/floe_*.jpg`. Reszta to propozycje:
 
+- Pingwina wybiera się z listy, tej samej we wszystkich grach (decyzja autora): stuknięcie w pingwina albo w album obok.
 - Sześć par (12 pingwinów). Drugi w parze to pingwin z albumu gracza. Wszystkimi oprócz gracza steruje komputer.
 - Wielorybi sterowiec leci nad wyspą, wielki przycisk wyskakuje. Nad ziemią otwiera się parasol, balony albo papierowe skrzydła.
 - Osiem śmiesznych wyrzutni śniegu: proca, śnieżkomat na korbkę, trąbka, słomka z lunetą, rybia bazuka, arbuzowy moździerz, suszarka, wędka

@@ -77,13 +77,15 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
 - [ ] Próba na telefonie: płynność wyścigu i nowych krain, czy rywale nie są za łatwi albo za trudni
 - [ ] **Ostatni na krze** (wybór szefa, decyzja autora: następna duża gra, przed piłką nożną): widok zza pleców, zrzut na wyspę, kilka rodzajów
   broni zbieranych na miejscu, gra w parze z przyjacielem, bez budowania. Opis: `docs/GDD.md`, obrazki: `docs/references/floe_*.jpg`
-  - [x] wyspa z mapy autora, zasady, komputerowi przeciwnicy, sterowanie, dźwięki i muzyka (`scenes/floe.tscn`, jeszcze niewidoczna w minigrach)
-  - [ ] modele: wyrzutnie, rzeczy, wieloryb, siedem miejsc
-  - [ ] pierwsze wydanie i próba szefa: czy sterowanie jest wygodne, czy nie za trudno
+  - [x] wyspa z mapy autora, zasady, komputerowi przeciwnicy, sterowanie, dźwięki i muzyka (`scenes/floe.tscn`)
+  - [x] modele: wyrzutnie, rzeczy, wieloryb, siedem miejsc
+  - [ ] pierwsze wydanie (0.18.0) i próba szefa: czy sterowanie jest wygodne, czy nie za trudno
   - [ ] potem: sanki ze śmigłem, supermoce z bitwy, beczki do chowania
 - [ ] **Płynność** (prośba autora): pingwin ma średnio 20 tysięcy trójkątów i 37 osobnych części, więc 12 naraz to za dużo dla telefonu
   - [x] ostrość obrazu 3D sama dopasowuje się do telefonu, licznik klatek dla autora (`scripts/core/smooth.gd`)
-  - [ ] lekkie wersje pingwinów do patrzenia z daleka
+  - [x] lekkie wersje pingwinów do patrzenia z daleka (`assets/models/light/`), na razie tylko w „Ostatnim na krze”
+  - [ ] lekkie pingwiny też w zatoce, wyścigu i bitwie
+- [x] **Wybór pingwina z listy** we wszystkich grach zamiast strzałek (pomysł autora)
 - [ ] **Album zdjęć:** aparat i śmieszne scenki do złapania
 
 Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, które rośnie dzięki opiece.

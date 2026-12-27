@@ -110,7 +110,7 @@ func pose(delta: float, eye: Vector3, land: FloeLand) -> void:
 			_gun_kind = who.launcher()
 			_gun.mesh = FloeKit.mesh(_gun_kind)
 			_pop(_gun)
-		_gun.position = Vector3(-0.16, 0.58 * _size, 0.52 * _size - 0.16 * _kick)
+		_gun.position = Vector3(-0.46, 0.80, 0.30) * _size - Vector3(0, 0, 0.16 * _kick)  # beside the body: seen from behind
 		_gun.rotation.x = (-asin(clampf(who.aim.y, -0.7, 0.7)) if who.fire else 0.0) - 0.25 * _kick
 	_bubble.visible = who.shield > 1.0 and who.state == "play"
 	if _bubble.visible:

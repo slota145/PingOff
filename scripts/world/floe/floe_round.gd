@@ -220,7 +220,7 @@ func leave_whale(who: FloeFighter) -> void:
 	if who.state != "fly":
 		return
 	who.state = "fall"
-	who.at = whale_at() + Vector3(random.randf_range(-1, 1), -2.5, random.randf_range(-1, 1))
+	who.at = whale_at() + Vector3(random.randf_range(-1, 1), -7.0, random.randf_range(-1, 1))
 	who.move = Vector3(whale_way.x, -0.3, whale_way.y) * WHALE_SPEED * 0.7
 	who.yaw = atan2(whale_way.x, whale_way.y)
 	jumped_out.emit(who)

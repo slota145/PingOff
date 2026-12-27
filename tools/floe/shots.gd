@@ -24,6 +24,9 @@ func _go() -> void:
 	await process_frame
 	await process_frame
 	var floe: Node = current_scene
+	if args.size() > 3:  # "low": as on a phone
+		root.get_node("Game").set_quality(args[3])
+		floe._sun.shadow_enabled = root.get_node("Game").shadows()
 	await _shot("0_choose", 20)
 	floe.start(seed_)
 	await _shot("1_whale", 60)

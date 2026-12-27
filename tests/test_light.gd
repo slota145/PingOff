@@ -176,8 +176,8 @@ func _rhythm() -> void:
 			var before: float = who._time
 			who._process(0.01)
 			poses += int(who._time != before)
-		check(who.every == far[1] and poses == 60 / int(far[1]) and absf(who._time - time - 0.6) < 0.04,
-			"%d m away: a pose in every %d. frame (%d of 60)" % [far[0], far[1], poses])
+		check(who.every == far[1] and poses == 60 / int(far[1]) and absf(who._time - time - 0.6) < 0.075,  # (up to two frames of 1/30 s were saved before)
+			"%d m away: a pose in every %d. frame (%d of 60, %.3f s)" % [far[0], far[1], poses, who._time - time])
 	_camera.position = Vector3(0, 0.7, -9.0)  # looks away
 	who._look_at_camera = 0
 	_run_time(who, 0.2)

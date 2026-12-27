@@ -7,6 +7,7 @@
 - **Szukaj skrzyń.** Jest w nich osiem śmiesznych wyrzutni: proca, trąbka, rybia bazuka, arbuzowy moździerz...
 - **Uważaj, lód pęka!** Biegnij do środka wyspy.
 - **Skacz na meduzach i zjeżdżaj na brzuchu** z wielkiej góry.
+- **Pingwina wybierasz teraz z listy!** We wszystkich grach: stuknij w pingwina i wskaż tego, którego chcesz.
 - **Gra dba o płynność:** gdy telefon się męczy, sama mu pomaga.
 
 ## 0.17.1 – Koniec z przepychaniem!
