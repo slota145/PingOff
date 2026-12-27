@@ -633,6 +633,46 @@ def factory():
     cv2.imwrite(os.path.join(OUT, "game_factory.jpg"), (frame * (1 - a) + picture * a).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 93])
 
 
+def flock():
+    """The penguin crowd: medals from flock_icons.jpg, the card of the game."""
+    size, r = 192, 238
+    ys, xs = np.mgrid[0:size, 0:size] - (size - 1) / 2
+    alpha = np.clip(size / 2 - 1.5 - np.hypot(xs, ys), 0, 1)
+    art = reference("flock_icons")
+    for i, name in enumerate("three one magnet shield gate flag walrus tower".split()):
+        x, y = 336 + i % 4 * 544, 570 + i // 4 * 584
+        part = cv2.resize(art[y - r:y + r, x - r:x + r], (size, size), interpolation=cv2.INTER_AREA)
+        save("flock_" + name, np.dstack([part, (alpha * 255).astype(np.uint8)]))
+    art = reference("flock_gates")  # the glass of the gates, made wide without stretching its corners
+    for name, x in {"plus": 158, "minus": 713, "gold": 1271, "rainbow": 1829}.items():
+        part = art[419:716, x:x + 321]
+        if name != "rainbow":
+            part = np.hstack([part[:, :110], cv2.resize(part[:, 110:211], (380, part.shape[0]), interpolation=cv2.INTER_CUBIC), part[:, 211:]])
+        part = cv2.resize(part, (384, 192), interpolation=cv2.INTER_AREA)
+        for tag, glass in [(name, part)] + ([("more", part)] if name == "plus" else []):
+            if tag == "more":  # the second good gate is blue
+                hsv = cv2.cvtColor(part, cv2.COLOR_BGR2HSV)
+                hsv[..., 0] = (hsv[..., 0].astype(int) + 40) % 180
+                glass = cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
+            rim = np.minimum(np.mgrid[0:192, 0:384][0], 191 - np.mgrid[0:192, 0:384][0])
+            side = np.minimum(np.mgrid[0:192, 0:384][1], 383 - np.mgrid[0:192, 0:384][1])
+            solid = np.clip(1.0 - np.minimum(rim, side) / 60, 0, 1) ** 1.5
+            save("gate_" + tag, np.dstack([glass, (255 * (0.80 + 0.20 * solid)).astype(np.uint8)]))
+    cards = [cv2.imread(os.path.join(OUT, "game_%s.jpg" % name)) for name in ("slide", "battle", "fishing")]
+    frame = np.median(cards, axis=0)
+    h, w = frame.shape[:2]
+    ys, xs = np.mgrid[0:h, 0:w]
+    dx, dy = (np.maximum(np.abs(v - (n - 1) / 2) - (n / 2 - 62.5), 0) for v, n in ((xs, w), (ys, h)))
+    a = np.clip(60 - np.hypot(dx, dy) + 0.5, 0, 1)[..., None]
+    art = reference("flock_run")
+    tall = art.shape[0] - 40
+    wide = min(tall * w // h, art.shape[1] - 20)
+    tall = wide * h // w
+    left = (art.shape[1] - wide) // 2
+    picture = cv2.resize(art[-tall - 10:-10, left:left + wide], (w, h), interpolation=cv2.INTER_AREA)
+    cv2.imwrite(os.path.join(OUT, "game_flock.jpg"), (frame * (1 - a) + picture * a).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 93])
+
+
 def sea():
     """The open sea: medals from sea_icons.jpg and sea_marks.jpg, the treasure map, the card of the game."""
     size, r = 192, 229
@@ -669,8 +709,8 @@ def sea():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"], ["race"], ["floe"], ["football"], ["kart"], ["sea"], ["factory"]):
-        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory}[sys.argv[1]]()
+    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"], ["race"], ["floe"], ["football"], ["kart"], ["sea"], ["factory"], ["flock"]):
+        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "flock": flock}[sys.argv[1]]()
         sys.exit()
     battle_pictures()
     medals()

@@ -56,6 +56,8 @@ var kart: Dictionary = _known_kart(null)
 var sea: Dictionary = _known_sea(null)
 ## The factory of inventions: {hall, stars, things: [[kind, x, y, way, gives]], orders, store, made, rate: deliveries per minute, left: when the player left, seen}.
 var factory: Dictionary = _known_factory(null)
+## The penguin crowd: {best: the biggest crowd at the finish, runs, seen}.
+var flock: Dictionary = _known_flock(null)
 ## Today: {day, tasks: [{kind, goal, done, taken}], bonus (taken), treasure (dug out)}.
 var daily: Dictionary = {}
 ## The ice house: rooms, furniture ({room, x, z, turn}; room "" = in the box), patterns ("wall_ice"), what each room looks like ({wall, floor}).
@@ -308,7 +310,7 @@ func save_game() -> void:
 	if file == null:
 		push_warning("Cannot write the save")
 		return
-	file.store_string(JSON.stringify({"version": VERSION, "battle": battle, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "coins": coins, "love": love,
+	file.store_string(JSON.stringify({"version": VERSION, "battle": battle, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "flock": flock, "coins": coins, "love": love,
 		"penguins": penguins, "out": out, "again": again, "things": things, "away_things": away_things, "dress": dress, "plain": plain, "eggs": eggs, "dry": dry, "records": records, "bay": bay, "toys": toys, "powers": powers, "finds": finds, "daily": daily, "ride": ride, "sorry": sorry, "seen": seen,
 		"house": {"rooms": rooms, "furniture": furniture, "patterns": patterns, "looks": looks, "now": room_now}}))
 	file.close()
@@ -395,6 +397,7 @@ func load_game() -> void:
 	kart = _known_kart(data.get("kart"))
 	sea = _known_sea(data.get("sea"))
 	factory = _known_factory(data.get("factory"))
+	flock = _known_flock(data.get("flock"))
 	coins_changed.emit(coins)
 
 
@@ -492,6 +495,13 @@ static func _known_kart(saved: Variant) -> Dictionary:
 			if id is String and Catalog.KART_TRACKS.has(id) and int(_number(best[id])) in range(1, 6):
 				out_.best[id] = int(_number(best[id]))
 	return out_
+
+
+# --- the penguin crowd ---
+
+static func _known_flock(saved: Variant) -> Dictionary:
+	var data: Dictionary = saved if saved is Dictionary else {}
+	return {"best": clampi(int(_number(data.get("best"))), 0, 9999), "runs": maxi(0, int(_number(data.get("runs")))), "seen": data.get("seen") is bool and data.seen}
 
 
 # --- the factory of inventions ---
@@ -987,6 +997,8 @@ func game_score(id: String) -> int:
 		return int(sea.voyage.get("found", 0))
 	if id == "factory":
 		return int(factory.stars)
+	if id == "flock":
+		return int(flock.best)
 	return int(records.get(id, 0))
 
 
