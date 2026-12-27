@@ -70,7 +70,7 @@ func _make_choice() -> void:
 	_choose.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_area.add_child(_choose)
 	for i in 3:
-		var x: float = [0.0, -300.0, 300.0][i]
+		var x: float = [0.0, -384.0, 384.0][i]
 		var name_ := Label.new()
 		Hud.outlined(name_, 44)
 		name_.add_theme_constant_override("outline_size", 16)
@@ -80,7 +80,7 @@ func _make_choice() -> void:
 		name_.position = Vector2(x - 150, -218)
 		_choose.add_child(name_)
 		_names.append(name_)
-		var pick := PenguinPicker.opener(_choose, Vector2(x, -40), Vector2(x + 96, 72), open_list.bind(i), Vector2(250, 290))
+		var pick := PenguinPicker.opener(_choose, Vector2(x, -40), Vector2(x + 128, 86), open_list.bind(i), Vector2(250, 290))
 		pick.name = "Pick%d" % i
 		(pick.get_node("List") as Control).scale = Vector2.ONE * 0.8
 		_picks.append(pick)

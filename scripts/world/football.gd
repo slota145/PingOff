@@ -40,6 +40,7 @@ var _passes := 0
 
 
 func _ready() -> void:
+	ShaderWarm.run()
 	Game.music.play("football_song")
 	Game.quality_changed.connect(_on_quality_changed)
 	hud.back_pressed.connect(go_back)
@@ -133,10 +134,12 @@ func _line_up() -> void:
 		actor.set_up(who)
 		actors.append(actor)
 		if who.team == 0:
-			actor.position = Vector3([0.0, -2.15, 2.15][who.index], 0, 1.6)
+			actor.position = Vector3([0.0, -2.75, 2.75][who.index], 0, 1.6)
 		else:
 			actor.hide()
-	ball.show_at(Vector3(0.95, FootballPitch.BALL, 2.6), Vector3.ZERO, 0.0)
+	ball.show_at(Vector3(-1.2, FootballPitch.BALL, 2.5), Vector3.ZERO, 0.0)
+	for bumper in _bumpers:
+		bumper.hide()
 	_eye = Vector3(0, 1.75, 10.6)
 	_look = Vector3(0, 0.98, 0)
 	_fov = 30.0
@@ -188,6 +191,8 @@ func start(seed_ := randi()) -> void:
 	for actor in actors:
 		actor.free = false
 		actor.show()
+	for bumper in _bumpers:
+		bumper.show()
 	game.kicked.connect(_on_kicked)
 	game.scored.connect(_on_scored)
 	game.saved.connect(_on_saved)
@@ -341,6 +346,7 @@ func _camera(delta: float) -> void:
 	var look := _look
 	var fov := _fov
 	var quick := 3.0
+	var close: FootballActor = null
 	if state == "run":
 		var x := game.ball.x * 0.62
 		eye = Vector3(x, 11.2, 13.6)
@@ -350,11 +356,13 @@ func _camera(delta: float) -> void:
 		match game.phase:
 			"windup":
 				var star := game.star_player()
-				eye = Vector3(star.at.x + star.forward() * 2.2, 1.5, star.at.y + 4.4)
+				eye = Vector3(star.at.x + star.forward() * 2.4, 1.6, star.at.y + 5.2)
 				look = Vector3(star.at.x, 1.15, star.at.y)
+				close = actors[star.index]
 				quick = 7.0
 			"goal":
-				if game.age > 0.9 and is_instance_valid(_hero):
+				if game.age > 0.9 and is_instance_valid(_hero) and _hero.who.team == 0:
+					close = _hero
 					var at := _hero.position
 					eye = at + Vector3(-signf(_goal_x) * 1.2, 1.7, 5.4)
 					look = at + Vector3(0, 0.95, 0)
@@ -370,12 +378,21 @@ func _camera(delta: float) -> void:
 		eye = Vector3(0, 1.9, 9.8)
 		look = Vector3(0, 1.0, 0)
 		fov = 34.0
+	_clear_view(close)
 	var t := 1.0 - exp(-quick * delta)
 	camera.global_position = camera.global_position.lerp(eye, t) if _age > 0.2 else eye
 	_seen = _seen.lerp(look, t) if _age > 0.2 else look
 	_shake = maxf(0.0, _shake - delta * 2.4)
 	camera.look_at(_seen + Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * _shake * 0.14)
 	camera.fov = lerpf(camera.fov, fov, t)
+
+
+## In a close picture of one penguin nobody stands in front of it.
+func _clear_view(one: FootballActor) -> void:
+	if state != "run" or game.phase == "over":
+		return
+	for actor in actors:
+		actor.visible = one == null or actor == one or actor.position.z < one.position.z - 0.5 or absf(actor.position.x - one.position.x) > 3.2
 
 
 # --- what happens ---
@@ -555,6 +572,7 @@ func _over() -> void:
 		bumper.hide()
 	for actor in actors:
 		var who := actor.who
+		actor.show()
 		actor.free = true
 		who.frozen = 0.0
 		who.down = 0.0

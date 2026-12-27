@@ -117,7 +117,7 @@ func pose(delta: float, game: FootballRound) -> void:
 	_ring.visible = not free
 	_ring.global_position = Vector3(global_position.x, 0.035, global_position.z)
 	_ring.scale = Vector3.ONE * (1.25 + 0.07 * sin(_time * 6.0) if mine else 0.95)
-	_arrow.visible = mine
+	_arrow.visible = mine and game.phase in ["kickoff", "play"]
 	_arrow.position.y = 2.2 + 0.12 * sin(_time * 5.0)
 	_arrow.rotation = Vector3(0, -rotation.y, PI)
 	_shadow.global_position = Vector3(global_position.x, 0.03, global_position.z)
