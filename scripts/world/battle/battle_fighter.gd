@@ -43,6 +43,8 @@ var slow := 0.0
 var fast := 0.0
 var hidden := 0.0
 var frozen := 0.0
+## Frozen, but only because it sleeps: closed eyes instead of a block of ice.
+var asleep := 0.0
 ## On shining dust of the others: its feet slide.
 var slip := 0.0
 ## The bow: is it being drawn, how far (0..1), and how far it was for the arrow that has just left.

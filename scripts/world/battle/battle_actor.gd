@@ -230,7 +230,7 @@ func move(delta: float, moving: bool) -> void:
 		penguin.visible = fmod(_time, 0.16) < 0.10  # flickers: only its own team sees it
 	elif not penguin.visible:
 		penguin.show()
-	_ice.visible = fighter.frozen > 0.0
+	_ice.visible = fighter.frozen > 0.0 and fighter.asleep <= 0.0
 	if _ice.visible:
 		_ice.position.x = 0.03 * sin(_time * 40.0) if fighter.frozen < 0.5 else 0.0
 	var safe := fighter.safe > 0.0 and fighter.leap <= 0.0 and not fighter.flying() and _high < 0.5 and (fighter.safe > 0.6 or fmod(_time, 0.2) < 0.12)
@@ -240,7 +240,7 @@ func move(delta: float, moving: bool) -> void:
 	if is_player:
 		_ring.scale = Vector3.ONE * (0.80 + 0.04 * sin(_time * 5.0))
 		_arrow.rotation.y = to
-	penguin.eyes = "happy" if fighter.show >= 0.0 and fighter.show_star or riding or fighter.dizzy > 0.0 else "open"
+	penguin.eyes = "sleep" if fighter.asleep > 0.0 else "happy" if fighter.show >= 0.0 and fighter.show_star or riding or fighter.dizzy > 0.0 else "open"
 
 
 ## The bow while it is drawn, the leap over the rainbow, feet that slide on shining dust.

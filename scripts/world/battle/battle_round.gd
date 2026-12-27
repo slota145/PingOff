@@ -186,6 +186,7 @@ func _live(who: BattleFighter, delta: float) -> void:
 	who.seen = maxf(0.0, who.seen - delta)
 	who.fast = maxf(0.0, who.fast - delta)
 	who.dizzy = maxf(0.0, who.dizzy - delta)
+	who.asleep = maxf(0.0, who.asleep - delta)
 	who.hidden = maxf(0.0, who.hidden - delta)
 	who.sweep = maxf(0.0, who.sweep - delta)
 	who.slip = maxf(0.0, who.slip - delta)
@@ -806,12 +807,15 @@ func _leap(shot: BattleShot, from: BattleFighter) -> void:
 	shot.life = 0.7
 
 
-## Slow or frozen.
+## Slow, frozen or asleep.
 func _touch_with(who: BattleFighter, what: Dictionary) -> void:
 	if who.safe > 0.0:
 		return
 	who.slow = maxf(who.slow, what.get("slow", 0.0))
 	who.frozen = maxf(who.frozen, what.get("freeze", 0.0))
+	if what.has("sleep"):
+		who.frozen = maxf(who.frozen, what.sleep)
+		who.asleep = who.frozen
 	if what.has("hot") and who.cool <= 0.0:
 		who.hot = what.hot
 		who.cool = who.hot + COOL
@@ -924,6 +928,7 @@ func _cover(who: BattleFighter, by: BattleFighter) -> void:
 	who.show = -1.0
 	who.dash = 0.0
 	who.frozen = 0.0
+	who.asleep = 0.0
 	who.fast = 0.0
 	who.slip = 0.0
 	who.leap = 0.0
