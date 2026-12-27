@@ -72,6 +72,7 @@ def band(g, center, tilt, thick, color, q=1.0, around=3):
 def scarf_cloth(f, center, tilt, color, box, heap, q=1.0, up=0.02, dotted=None, target=170):
     """A bandana round a head: the part of the skin above a plane through center, a little thicker. tilt > 0: the back hangs lower."""
     n = A((0, math.sin(tilt), math.cos(tilt)))
+    up = up if q > 0.6 else up * 2.2
     g = grow(f, up)
     clip = lambda p: -((p - A(center)) @ n)  # noqa: E731
     heap.pieces(body(g, box[0], box[1], 0.045, target, color, [], q, clip), field=None)
@@ -125,9 +126,9 @@ def hat(size=1.0, color="#34343f", edge=GOLD, q=1.0, sign="skull"):
             h.pieces(rope([(x, y - 0.02, 0.30 - r), (x, y - 0.02, 0.30 + r)], 0.028, GOLD, 3, 4, (1, 0, 0)))
         h.faces([(0.20, y - 0.02, 0.30), (0.37, y - 0.02, 0.44), (0.33, y - 0.02, 0.30), (0.37, y - 0.02, 0.16)], [(0, 2, 1), (0, 3, 2)], [GOLD] * 4, "paint_both")
     elif sign == "buckle":
-        h.pieces(rope([(x, -1.13 - 0.10 * (1 - x * x) + 0.0, 0.10) for x in np.linspace(-0.85, 0.85, 7)], 0.10, "#5a3620", 7, 5, (0, 0, 1)))
-        w, t, y = 0.24, 0.05, -1.34
-        h.pieces(rope([(-w, y, -0.12), (w, y, -0.12), (w, y, 0.32), (-w, y, 0.32), (-w, y, -0.12), (w, y, -0.12)], t, edge, 21, 5, (0, 1, 0.01)))
+        w, y = 0.26, -1.36
+        h.pieces(rope([(-w * 0.4, y, -0.02), (w, y, -0.02), (w, y - 0.03, 0.44), (-w, y - 0.03, 0.44), (-w, y, -0.02), (w * 0.4, y, -0.02)], 0.06, edge, 6, 4, (0, 1, 0.01)))
+        h.faces([(-w, y + 0.03, 0.0), (w, y + 0.03, 0.0), (w, y, 0.42), (-w, y, 0.42)], [(0, 1, 2, 3)], ["#5a3620"] * 4, "paint_both")
     out = Heap()
     return out.set(h, size=size)
 
@@ -189,7 +190,7 @@ def gull(q=1.0, cloth=RED, dotted=False, patch=False, laugh=True):
     one = Heap()
     back = lambda p: 0.10 - p[:, 1] + 0.25 * np.abs(p[:, 2] - 0.45) + 0.9 * np.maximum(p[:, 2] - 0.72, 0)  # noqa: E731
     one.pieces(body(f, (-0.4, -0.45, 0.1), (0.4, 0.7, 1.05), 0.05, 270, white, [(back, grey), (lambda p: 0.44 - p[:, 1], tip)], q), field=f)
-    for s in (-1, 1):
+    for s in (-1, 1) if q > 0.4 else ():
         one.pieces(rope([(s * 0.13, 0.0, 0.24), (s * 0.13, -0.01, 0.03)], 0.028, beak, 2, 4, (1, 0, 0)))
         x = s * 0.14
         v = [(x, 0.07, 0.015), (x - 0.10, -0.16, 0.012), (x - 0.04, -0.13, 0.012), (x, -0.21, 0.012), (x + 0.04, -0.13, 0.012), (x + 0.10, -0.16, 0.012), (x, -0.02, 0.065)]
