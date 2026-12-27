@@ -68,16 +68,16 @@ func show(delta: float) -> void:
 	if me.drawing:
 		_snap = 0.0
 		_pull = me.draw
-	_sling.visible = me.playing() and (me.drawing or _snap < 0.28)
+	_sling.visible = on() and (me.drawing or _snap < 0.28)
 	if _sling.visible:
 		var to := me.facing
 		var kick := 0.0 if me.drawing else sin(minf(1.0, _snap / 0.28) * PI)
 		_sling.position = Vector3(me.at.x + to.x * 0.62, 0.72, me.at.y + to.y * 0.62)
 		_sling.rotation = Vector3(-0.15 + 0.5 * kick, atan2(to.x, to.y), 0.02 * sin(_time * 50.0) * _pull)
 		_band.scale.z = lerpf(0.12, 0.55, me.draw) if me.drawing else -0.2 * kick
-	_scarf.visible = _left > 0.0
-	_heart.visible = _left > 0.0
-	if _left > 0.0:
+	_scarf.visible = _left > 0.0 and on()
+	_heart.visible = _scarf.visible
+	if _scarf.visible:
 		var at := Vector3(me.at.x, 0, me.at.y)
 		var size := maxf(0.05, wide()) * minf(1.0, _left * 5.0)
 		_scarf.position = at + Vector3(0, 0.15, 0)
