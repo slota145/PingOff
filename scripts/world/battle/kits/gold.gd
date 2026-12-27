@@ -79,7 +79,7 @@ func show(delta: float) -> void:
 	_age += delta
 	if _flash_at != Vector2.INF:
 		_age = 0.0
-		_light.position = on(_flash_at, 0.09)
+		_light.position = spot3(_flash_at, 0.09)
 		_glow.set_meta("at", _flash_at)
 		_flash_at = Vector2.INF
 	var sun := _sun != null and _sun.alive and _sun.heavy and not battle.over
@@ -97,19 +97,19 @@ func show(delta: float) -> void:
 		(_light.material_override as StandardMaterial3D).albedo_color.a = 0.9 * (1.0 - t)
 		for i in 5:
 			var out := Vector2.from_angle(i * TAU / 5.0 + 0.3) * FLASH * 0.75 * (1.0 - (1.0 - t) * (1.0 - t))
-			_stars[i].position = on(at + out, 0.5 + 0.5 * sin(t * PI))
+			_stars[i].position = spot3(at + out, 0.5 + 0.5 * sin(t * PI))
 			_stars[i].basis = Basis(Vector3.RIGHT, -0.6) * Basis(Vector3.BACK, t * 3.0) * Basis.from_scale(Vector3.ONE * maxf(0.05, 1.3 * (1.0 - t)))
 		if not sun:
-			_rays.position = on(at, 0.6)
+			_rays.position = spot3(at, 0.6)
 			_rays.basis = Basis(Vector3.RIGHT, -0.75) * Basis(Vector3.BACK, t * 0.8) * Basis.from_scale(Vector3.ONE * (0.6 + 1.6 * t))
 			(_rays.material_override as StandardMaterial3D).albedo_color.a = 1.0 - t * t
 	if sun:
 		var size := _sun.radius
-		var at := on(_sun.at, size)
+		var at := spot3(_sun.at, size)
 		_rays.position = at + Vector3(0, -0.2, -size * 0.7)
 		_rays.basis = Basis(Vector3.RIGHT, -0.75) * Basis(Vector3.BACK, _time * 0.9) * Basis.from_scale(Vector3.ONE * size * (2.5 + 0.15 * sin(_time * 12.0)))
 		(_rays.material_override as StandardMaterial3D).albedo_color.a = 0.95
-		_glow.position = on(_sun.at, 0.08)
+		_glow.position = spot3(_sun.at, 0.08)
 		_glow.scale = Vector3(3.0, 1, 3.0)
 		_glitter.position = at
 

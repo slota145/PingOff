@@ -91,7 +91,7 @@ func ready() -> void:
 func show(delta: float) -> void:
 	_time += delta
 	if _burst_at != Vector2.INF:
-		_feathers.position = on(_burst_at, 0.5)
+		_feathers.position = spot3(_burst_at, 0.5)
 		_feathers.restart()
 		_burst_at = Vector2.INF
 	var on_ := _left > 0.0 and going()
@@ -100,12 +100,12 @@ func show(delta: float) -> void:
 	_dust.emitting = on_ and _left > 0.5
 	if on_:
 		var size := grown(LONG - _left, LONG, 0.35, 0.35)
-		_cloud.position = on(_at, 2.35 + 0.10 * sin(_time * 3.0))
+		_cloud.position = spot3(_at, 2.35 + 0.10 * sin(_time * 3.0))
 		_cloud.scale = Vector3.ONE * size * 0.95
 		_cloud.rotation = Vector3(-0.18, 0.12 * sin(_time * 2.0), 0.05 * sin(_time * 2.6))
-		_shade.position = on(_at, 0.06)
+		_shade.position = spot3(_at, 0.06)
 		_shade.scale = Vector3(WIDE, 1, WIDE) * size
-		_dust.position = on(_at, 2.0)
+		_dust.position = spot3(_at, 2.0)
 	for i in 6:
 		var who := battle.fighters[i]
 		var tired := (_yawns[i] > 0.0 or who.asleep > 0.0 and who.team != me.team and _slept & (1 << i)) and who.playing() and who.visible
@@ -114,7 +114,7 @@ func show(delta: float) -> void:
 			letter.visible = tired
 			if tired:
 				var t := fposmod(_time * 0.9 + k * 0.5 + i * 0.3, 1.0)
-				letter.position = on(who.at + Vector2(0.25 + 0.35 * t, 0.0), 1.45 + 0.95 * t)
+				letter.position = spot3(who.at + Vector2(0.25 + 0.35 * t, 0.0), 1.45 + 0.95 * t)
 				letter.scale = Vector3.ONE * (0.45 + 0.85 * t) * minf(1.0, (1.0 - t) * 5.0)
 				letter.rotation = Vector3(-0.5, 0, 0.25 * sin(_time * 4.0 + k))
 

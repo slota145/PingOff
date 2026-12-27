@@ -84,14 +84,14 @@ func show(delta: float) -> void:
 	if _bottle.visible:
 		var way := me.facing
 		var squeeze := 1.0 - 0.22 * absf(sin(minf(_since, 0.25) / 0.083 * PI))
-		_bottle.position = on(me.at + way * 1.02, 1.15)
+		_bottle.position = spot3(me.at + way * 1.02, 1.15)
 		_bottle.basis = Basis(Vector3.UP, atan2(way.x, way.y)) * Basis(Vector3.RIGHT, -0.45) * Basis.from_scale(Vector3(squeeze, squeeze, 1.0) * 1.15 * minf(1.0, minf(_since * 14.0 + 0.3, (0.6 - _since) * 8.0 + 0.05)))
 	var used := 0
 	for zone in battle.zones:
 		if zone.alive and zone.owner == me and zone.look == "bottle_ice" and used < _shine.size():
 			var t := fposmod(_time * 0.9 + used * 0.37, 1.0)
 			_shine[used].show()
-			_shine[used].position = on(zone.at + Vector2.from_angle(floorf(_time * 0.9 + used * 0.37) * 2.4 + used) * 0.55 * zone.radius, 0.12)
+			_shine[used].position = spot3(zone.at + Vector2.from_angle(floorf(_time * 0.9 + used * 0.37) * 2.4 + used) * 0.55 * zone.radius, 0.12)
 			_shine[used].basis = Basis(Vector3.RIGHT, -0.9) * Basis(Vector3.BACK, t) * Basis.from_scale(Vector3.ONE * (0.05 + 1.1 * sin(t * PI)))
 			used += 1
 	for i in range(used, _shine.size()):
@@ -106,13 +106,13 @@ func show(delta: float) -> void:
 			up = maxf(0.05, pop((age - from) / 0.2) * clampf((from + 1.05 - age) * 3.5, 0.0, 1.0))
 	_drops.emitting = on_ and up > 0.5
 	if on_:
-		_geyser.position = on(_spot)
+		_geyser.position = spot3(_spot)
 		_geyser.scale = Vector3.ONE * grown(age, LONG, 0.2, 0.3) * 1.15
 		_geyser.rotation.z = 0.03 * sin(_time * 45.0) if up < 0.1 else 0.0
 		_water.scale = Vector3(0.6 + 0.4 * minf(up, 1.0), up * (1.0 + 0.04 * sin(_time * 30.0)), 0.6 + 0.4 * minf(up, 1.0))
 		_water.rotation.y = _time * 3.0
-		_bubbles.position = on(_spot, 0.5 + 1.8 * minf(1.0, up))
-		_drops.position = on(_spot, 2.3)
+		_bubbles.position = spot3(_spot, 0.5 + 1.8 * minf(1.0, up))
+		_drops.position = spot3(_spot, 2.3)
 
 
 func block(what: Dictionary, _at: Vector2) -> void:
@@ -123,7 +123,7 @@ func block(what: Dictionary, _at: Vector2) -> void:
 			_since = 0.0
 	else:
 		effects.ring(_spot, WIDE, Color("#8fd6ff"), 0.5)
-		effects.puff(on(_spot, 0.1), Color("#dff5ff"), 0.08, 3.0, 0.5, true, 80.0)
+		effects.puff(spot3(_spot, 0.1), Color("#dff5ff"), 0.08, 3.0, 0.5, true, 80.0)
 
 
 static func move(what: String) -> PenguinMove:

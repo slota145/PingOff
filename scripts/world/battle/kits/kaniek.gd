@@ -2,8 +2,8 @@ extends BattleKit
 ## Kaniek: a slingshot with a scarf as its band (held longer = farther and harder), and his long scarf that flies round and round:
 ## enemies are whirled away, friends get a big warm hug.
 
-const THROW := {"snow": 8.0, "speed": 4.2, "load": 1.15, "pause": 0.30, "range": 8.2, "aim": "line", "draw": {"seconds": 0.65, "far": 1.4, "fly": 1.45, "damage": 1.5, "shake": 0.05},
-	"throw": [{"do": "shots", "shot": {"look": "snow", "fly": 13.5, "size": 0.28, "damage": 2.0, "push": 3.0}}]}
+const THROW := {"snow": 8.0, "speed": 4.2, "load": 1.0, "pause": 0.30, "range": 8.2, "aim": "line", "draw": {"seconds": 0.65, "far": 1.4, "fly": 1.45, "damage": 1.5, "shake": 0.05},
+	"throw": [{"do": "shots", "shot": {"look": "snow", "fly": 13.5, "size": 0.29, "damage": 2.2, "push": 3.0}}]}
 const STAR := {"need": 9.0, "aim": "around", "reach": 2.6, "long": 1.5, "blocks": [{"do": "own"}, {"do": "heal", "at": 0.45, "radius": 3.4, "snow": 3.0}, {"do": "shield", "at": 0.45, "radius": 3.4, "seconds": 1.6}]}
 const CLIPS: Array[String] = ["bow_draw", "boing", "wing_heart", "glide"]
 const THROW_SOUND: Array = ["boing", -11.0, 1.5]

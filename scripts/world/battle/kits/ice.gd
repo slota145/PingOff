@@ -120,17 +120,17 @@ func show(_delta: float) -> void:
 		var on_ := _age[i] < STAND and not battle.over
 		if on_ and not _shown[i]:
 			_nodes[i].rotation.y = i * 2.4
-			effects.puff(on(_at[i], 0.1), Color.WHITE, 0.06, 2.6, 0.35)
+			effects.puff(spot3(_at[i], 0.1), Color.WHITE, 0.06, 2.6, 0.35)
 		_shown[i] = int(on_)
 		_nodes[i].visible = on_
 		if on_:
 			var up := grown(_age[i], STAND, 0.14, 0.22)
-			_nodes[i].position = on(_at[i])
+			_nodes[i].position = spot3(_at[i])
 			_nodes[i].scale = Vector3(lerpf(0.7, 1.0, up), up, lerpf(0.7, 1.0, up)) * _size[i]
 	_crystal.visible = _left > 0.0 and going()
 	if _crystal.visible:
 		var up := grown(LONG - _left, LONG, 0.28, 0.3)
-		_crystal.position = on(_spot + Vector2(0, -0.85))  # behind the penguin, seen from the player
+		_crystal.position = spot3(_spot + Vector2(0, -0.85))  # behind the penguin, seen from the player
 		_crystal.scale = Vector3(lerpf(0.6, 1.0, up), up, lerpf(0.6, 1.0, up)) * 1.05
 
 
@@ -140,7 +140,7 @@ func block(what: Dictionary, _at_: Vector2) -> void:
 			effects.ring(me.at, 1.7 + 1.2 * (me.show_done[1] - 1), Color("#8fdcff"), 0.4)
 		else:
 			sound("crystal", -7.0, 0.8)
-			effects.puff(on(me.at, 0.4), Color("#d5f3ff"), 0.10, 6.0, 0.6, true, 85.0)
+			effects.puff(spot3(me.at, 0.4), Color("#d5f3ff"), 0.10, 6.0, 0.6, true, 85.0)
 
 
 static func move(what: String) -> PenguinMove:

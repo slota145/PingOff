@@ -74,14 +74,14 @@ func show(delta: float) -> void:
 	var size := grown(age, LONG, 0.3, 0.2)
 	var way := Vector2.from_angle(_turn)
 	var yaw := atan2(way.x, way.y)
-	_dragon.position = on(me.at, 1.45 * minf(1.0, age * 4.0) + 0.07 * sin(_time * 9.0))
+	_dragon.position = spot3(me.at, 1.45 * minf(1.0, age * 4.0) + 0.07 * sin(_time * 9.0))
 	_dragon.rotation = Vector3(0.15, yaw, 0)
 	_dragon.scale = Vector3.ONE * size * 1.05
 	var beat := 0.55 * sin(_time * 26.0)
 	_wings[0].rotation.y = beat
 	_wings[1].rotation.y = -beat
 	if blows:
-		var mouth := on(me.at + way * 0.45, 2.25)
+		var mouth := spot3(me.at + way * 0.45, 2.25)
 		var long := (FAR - 0.3) * me.star_more * minf(1.0, (age - WAIT) * 6.0) * minf(1.0, _left * 5.0) * (1.0 + 0.04 * sin(_time * 50.0))
 		_breath.position = mouth
 		_breath.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, 0.36) * Basis(Vector3.BACK, _time * 7.0) * Basis.from_scale(Vector3(2.5, 2.5, long))

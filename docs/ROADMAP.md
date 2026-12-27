@@ -68,8 +68,8 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
 - [x] **0.15.0 Dziewięć nowych pingwinów** (`penguins_12–14.jpg`): z własnym stylem rzucania, supermocą, numerem i dźwiękami
 - [x] **0.15.0 Muzyka** (prośba autora): menu, wyspa, zjazd, wybór pingwina przed bitwą; osobny suwak w opcjach (domek i bitwa miały już swoją)
 - [ ] Próba na telefonie: czy muzyka się podoba, nie nudzi i nie jest za głośna
-- [ ] **Pełne udźwiękowienie bitwy** (prośba autora): każdy atak i supermoc ze swoim dźwiękiem, robione razem z nimi
-- [ ] **Własny atak i supermoc każdego pingwina** (decyzja autora), po nowych pingwinach; lista w `docs/GDD.md`.
+- [x] **0.16.0 Pełne udźwiękowienie bitwy** (prośba autora): każdy atak i supermoc ze swoim dźwiękiem, robione razem z nimi
+- [x] **0.16.0 Własny atak i supermoc każdego pingwina** (decyzja autora), po nowych pingwinach; lista w `docs/GDD.md`.
   Ikony gotowe: `assets/ui/attack_<gatunek>.png` i `power_<gatunek>.png` (po jednej dla każdego z 45 pingwinów). Supermoce mają na arenie wyglądać jak na swoich ikonach
 - [ ] **Wyścig na brzuszkach** (pomysł szefa, decyzja autora: zaraz po atakach): drugi tryb zjazdu, ściganie się z innymi pingwinami.
   Propozycja: wspólna trasa z metą i podium, 5 rywali, moce zbierane po drodze

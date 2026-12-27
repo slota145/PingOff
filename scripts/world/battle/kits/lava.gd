@@ -78,13 +78,13 @@ func show(delta: float) -> void:
 			var pool := _pools[used]
 			used += 1
 			pool.show()
-			pool.position = on(zone.at, 0.02)
+			pool.position = spot3(zone.at, 0.02)
 			var size := zone.radius * grown(zone.long - zone.left, zone.long, 0.25, 0.4)
 			pool.scale = Vector3(size, size * (1.0 + 0.25 * sin(_time * 9.0 + used)), size)
 			pool.rotation.y = zone.at.x * 3.0
 			if _smoke <= 0.0:  # it steams
 				_smoke = 0.3
-				effects.puff(on(zone.at + Vector2.from_angle(_time * 5.0) * 0.5 * zone.radius, 0.2), Color(1, 0.93, 0.86), 0.05, 1.6, 0.6, false, 25.0, Vector3.UP, 1.0)
+				effects.puff(spot3(zone.at + Vector2.from_angle(_time * 5.0) * 0.5 * zone.radius, 0.2), Color(1, 0.93, 0.86), 0.05, 1.6, 0.6, false, 25.0, Vector3.UP, 1.0)
 	for i in range(used, POOL):
 		_pools[i].hide()
 	var on_ := _left > 0.0 and going()
@@ -93,17 +93,17 @@ func show(delta: float) -> void:
 	_sparks.emitting = on_ and age > RISE and _left > 0.5
 	if on_:
 		var spit := maxf(0.0, _next / 0.17) if age > RISE else 0.0
-		_hill.position = on(_spot, 0.0)
+		_hill.position = spot3(_spot, 0.0)
 		var size := grown(age, LONG, 0.4, 0.35)
 		_hill.scale = Vector3(lerpf(0.5, 1.0, size) * (1.0 - 0.03 * spit), size * (1.0 + 0.07 * spit), lerpf(0.5, 1.0, size) * (1.0 - 0.03 * spit)) * 1.05
 		_hill.rotation.z = 0.02 * sin(_time * 40.0)
-		_sparks.position = on(_spot, 1.75)
+		_sparks.position = spot3(_spot, 1.75)
 
 
 func block(what: Dictionary, _at: Vector2) -> void:
 	if what.do == "own":
 		effects.ring(_spot, 1.8, Color("#ff8a3a"), 0.5)
-		effects.puff(on(_spot, 0.2), Color.WHITE, 0.14, 6.0, 0.7, true, 80.0)
+		effects.puff(spot3(_spot, 0.2), Color.WHITE, 0.14, 6.0, 0.7, true, 80.0)
 
 
 static func move(what: String) -> PenguinMove:

@@ -75,24 +75,24 @@ func show(delta: float) -> void:
 	_mist.emitting = _since < 0.5 and going()
 	if _nozzle.visible:
 		var way := me.facing
-		_nozzle.position = on(me.at + way * 0.98, 0.72 + 0.015 * sin(_time * 70.0))
+		_nozzle.position = spot3(me.at + way * 0.98, 0.72 + 0.015 * sin(_time * 70.0))
 		_nozzle.rotation = Vector3(-0.08, atan2(way.x, way.y), 0)
 		_nozzle.scale = Vector3.ONE * minf(1.0, minf(_since * 14.0 + 0.3, (0.72 - _since) * 8.0 + 0.05))
-		_mist.position = _nozzle.position + on(way * 0.1)
-		_mist.direction = on(way)
+		_mist.position = _nozzle.position + spot3(way * 0.1)
+		_mist.direction = spot3(way)
 	var on_ := _left > 0.0 and going()
 	_hydrant.visible = on_
 	_drops.emitting = on_ and _left < LONG - 0.3 and _left > 0.4
 	if on_:
 		var age := LONG - _left
-		_hydrant.position = on(_spot)
+		_hydrant.position = spot3(_spot)
 		_hydrant.scale = Vector3.ONE * grown(age, LONG, 0.28, 0.25) * 1.3
 		_hydrant.rotation.z = 0.04 * sin(_time * 34.0)
 		var up := clampf((age - 0.22) * 5.0, 0.01, 1.0) * clampf((_left - 0.25) * 4.0, 0.01, 1.0)
 		var gush := 0.22 * maxf(0.0, 1.0 - _gush * 3.0)
 		_water.scale = Vector3(up * (1.05 + gush * 1.6), up * (0.95 + gush + 0.05 * sin(_time * 23.0)), up * (1.05 + gush * 1.6))
 		_water.rotation.y = 0.12 * sin(_time * 5.0)
-		_drops.position = on(_spot, 2.5)
+		_drops.position = spot3(_spot, 2.5)
 
 
 func block(what: Dictionary, _at: Vector2) -> void:
@@ -102,7 +102,7 @@ func block(what: Dictionary, _at: Vector2) -> void:
 	else:
 		_gush = 9.0
 		effects.ring(_spot, WIDE, Color("#7fd0ff"), 0.6)
-		effects.puff(on(_spot, 0.2), Color.WHITE, 0.12, 5.0, 0.6, true, 80.0)
+		effects.puff(spot3(_spot, 0.2), Color.WHITE, 0.12, 5.0, 0.6, true, 80.0)
 
 
 static func move(what: String) -> PenguinMove:

@@ -88,8 +88,8 @@ func show(delta: float) -> void:
 	_age += delta
 	_band.visible = _flying and going()
 	if _band.visible:
-		var from := on(me.at + me.facing * 0.35, 0.85)
-		var to := on(_end, 0.62)
+		var from := spot3(me.at + me.facing * 0.35, 0.85)
+		var to := spot3(_end, 0.62)
 		var way := to - from
 		if way.length() > 0.1:
 			_band.position = (from + to) * 0.5
@@ -104,11 +104,11 @@ func show(delta: float) -> void:
 		var age := float(STAR.long) - _wind
 		var way := me.show_way
 		var size := grown(age, STAR.long, 0.3, 0.25)
-		_hat.position = on(me.at - way * 0.15, 2.05 + 0.06 * sin(_age * 30.0))
+		_hat.position = spot3(me.at - way * 0.15, 2.05 + 0.06 * sin(_age * 30.0))
 		_hat.rotation = Vector3(0.22, atan2(way.x, way.y), 0.04 * sin(_age * 25.0))
 		_hat.scale = Vector3.ONE * size * (1.0 + 0.05 * sin(_age * 22.0))
 		for drops: CPUParticles3D in [_flakes, _air]:
-			drops.position = on(me.at + way * 0.5, 1.75)
+			drops.position = spot3(me.at + way * 0.5, 1.75)
 			drops.direction = Vector3(way.x, -0.2, way.y)
 
 

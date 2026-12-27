@@ -82,6 +82,9 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
 - Śnieżna bitwa: `scenes/battle.tscn`, `scripts/world/battle.gd` (obraz), `scripts/world/battle/` (zasady bez grafiki: `battle_round.gd`; style, supermoce,
   komputer), `scripts/ui/battle_*.gd`, liczby w `Catalog.BATTLE_*`, sposób rzucania każdego gatunku w `Catalog.THROWS` (nowy pingwin musi mieć swój
   i własną supermoc). Areny: `tools/blender/arena*.py`. Wyrównanie sił: `tools/battle_balance.gd`. Zrzuty: `battle`, `battle_<gatunek>`.
+- Atak i supermoc jednego pingwina: `scripts/world/battle/kits/<gatunek>.gd` (wzór `kaniek.gd`, opis `battle_kit.gd`; połowa z zasadami bez węzłów i grafiki),
+  modele `tools/blender/battle_{kaniek,kitchen,magic,sport,treasure}.py`, klatki: `tools/attack_sheet.gd`, medale na przyciskach: `attack_*.png` i `power_*.png`
+  (`tools/ui/make_ui.py medals`). Nowy pingwin musi mieć oba medale.
 - Moce na zjeździe: `Catalog.POWERS`, `slide.gd` (część „powers”), podwodny świat `slide_deep.gd`, kupowanie w `shop.gd` (strona `slide`).
 - Muzyka: `scripts/core/music.gd` (`Game.music.play("menu_song")` w `_ready()` sceny; cichnie przy radiu i jajku; głośność w `SONGS`), pliki
   `assets/sounds/*_song.ogg` z PixelLaba (`create_music`, `make_music_loop`, część „loop” w mono).

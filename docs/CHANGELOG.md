@@ -1,5 +1,12 @@
 # Co nowego
 
+## 0.16.0 – Każdy pingwin walczy po swojemu!
+
+- **45 ataków!** Kaniek strzela z procy, Kropek rzuca jojo, a kucharz naleśnikami prosto w dziób.
+- **45 supermocy!** Nurek woła wieloryba, pirat statek, a czarodziej zmienia w śnieżną kurę!
+- **Patrz na przyciski w bitwie.** Medal pokaże, co umie Twój pingwin.
+- **Więcej dźwięków:** kroki na śniegu, wiatr i kibice, którzy krzyczą „hurra!”
+
 ## 0.15.0 – Dziewięć nowych pingwinów!
 
 - **Szukaj ich w jajkach:** Anioł, Diablik, Rycerz, Wampirek, Wiking, Pszczółka, Jednorożec, Daniel i Krzychu!

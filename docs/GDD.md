@@ -109,8 +109,9 @@ Liczby są w `scripts/core/catalog.gd` i łatwo je zmienić.
 
 ### Każdy pingwin walczy po swojemu (decyzja autora)
 
-Ustalone: **każdy pingwin ma dostać własny atak i własną supermoc**, po skończeniu dziewięciu nowych pingwinów. W 0.14.0 supermoce są już różne,
-ale ataki dzielą się na 17 stylów. Poniższe ataki to propozycje. Style, które pingwin ma już tylko dla siebie, zostają (Olek, Ola, Pirat, Tęczuś, Arbuzik).
+Ustalone: **każdy pingwin ma własny atak i własną supermoc**, takie jak na jego medalach (obrazki autora). Gotowe od 0.16.0; szczegóły są
+w `scripts/world/battle/kits/<gatunek>.gd`. Tabela to pierwotne pomysły, w grze niektóre wyszły trochę inaczej. Siły są wyrównane: w próbach
+komputera z komputerem każdy pingwin wygrywa mniej więcej 40–60% rund.
 
 | Pingwin | Atak | Pingwin | Atak |
 |---|---|---|---|

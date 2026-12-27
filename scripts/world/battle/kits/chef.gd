@@ -95,7 +95,7 @@ func show(delta: float) -> void:
 		_faces[i].visible = _stuck[i] > 0.0 and who.visible
 		if _faces[i].visible:
 			var slip := smoothstep(0.35, 0.0, _stuck[i])  # slides down at the end
-			_faces[i].position = on(who.at + who.facing * (0.44 + 0.1 * slip), 1.04 - 0.75 * slip)
+			_faces[i].position = spot3(who.at + who.facing * (0.44 + 0.1 * slip), 1.04 - 0.75 * slip)
 			_faces[i].basis = Basis(Vector3.UP, atan2(who.facing.x, who.facing.y)) * Basis(Vector3.RIGHT, PI / 2.0 - 0.3 - 0.5 * slip) * Basis.from_scale(Vector3.ONE * 0.92)
 	_tower.visible = _left > 0.0 and going()
 	if _tower.visible:
@@ -116,7 +116,7 @@ func block(what: Dictionary, _at: Vector2) -> void:
 		sound("throw", -16.0, 1.2)
 	else:
 		_age = 0.0
-		_tower.position = on(_spot)
+		_tower.position = spot3(_spot)
 
 
 static func move(what: String) -> PenguinMove:

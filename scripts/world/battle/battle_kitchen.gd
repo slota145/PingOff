@@ -42,7 +42,7 @@ func near(at: Vector2, reach: float) -> BattleFighter:
 
 # --- the pictures ---
 
-static func on(at: Vector2, high := 0.0) -> Vector3:
+static func spot3(at: Vector2, high := 0.0) -> Vector3:
 	return Vector3(at.x, high, at.y)
 
 
