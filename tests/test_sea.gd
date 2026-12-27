@@ -15,6 +15,7 @@ func run() -> void:
 	_jobs()
 	_crew()
 	_ashore()
+	_below()
 	_saved()
 	await _on_screen()
 
@@ -360,6 +361,69 @@ func _ashore() -> void:
 	check(trip.buried.size() == 2 and not trip.help.is_empty() and SeaChart.islands().all(func(one: String) -> bool: return trip.stars.get(one, 0) & 3 == 3), "there is always something new, and every island gets its turn")
 
 
+func _below() -> void:
+	for ship: String in SeaRooms.ROOMS:
+		var deck := SeaDeck.new(SeaKit.written("ships", ship).walk)
+		var hatch: Vector3 = SeaRooms.HATCH[ship]
+		check(deck.height(Vector2(hatch.x, hatch.y)) > 0.0, ship + ": the hatch lies on the deck")
+		deck.block(Vector2(hatch.x, hatch.y), 0.75)
+		var foot := deck.nearest(Vector2(hatch.x, hatch.y) + Vector2(sin(hatch.z), cos(hatch.z)) * 0.95)
+		var helm: Array = SeaKit.written("ships", ship).spots.helm
+		var fine := foot.distance_to(Vector2(hatch.x, hatch.y)) < 1.6
+		for what: String in ["nest_foot", "bow", "stand", "guns_l", "guns_r"]:
+			var all: Array = SeaKit.written("ships", ship).spots[what]
+			for spot: Array in ([all] if not all.is_empty() and not all[0] is Array else all) + [[foot.x, 0, foot.y]]:
+				var goal := deck.nearest(Vector2(spot[0], spot[2]))
+				var way := deck.way(Vector2(helm[0], helm[2]), goal)
+				if way.is_empty() or way[-1].distance_to(goal) > 0.3:
+					fine = false
+					print(ship, " ", what, " ", spot)
+		check(fine, ship + ": from the wheel to the hatch and past it")
+		var rooms := SeaRooms.new(ship, {}, 5)
+		var there := true
+		for stop in rooms.stops:
+			rooms.at = rooms.stops.up.at
+			rooms.go_to(rooms.stops[stop].at)
+			for i in 900:
+				if not rooms.step(STEP, Vector2.ZERO):
+					break
+			there = there and rooms.at.distance_to(rooms.stops[stop].at) < 0.3 and rooms.near() == stop
+			if rooms.near() != stop:
+				print(ship, " ", stop, " ", rooms.near(), " ", rooms.at)
+		check(there and rooms.stops.has("up") and rooms.stops.has("gold"), "%s: %d rooms, every place can be reached" % [ship, rooms.rooms.size()])
+	var one := SeaRooms.new("galleon", {}, 7)
+	var before := one.at
+	for i in 60:
+		one.step(STEP, Vector2(-1, 0))
+	check(one.at.x < before.x - 3.0, "the thumb leads through the rooms")
+	check([one.throw_in(), one.throw_in(), one.throw_in(), one.throw_in()] == [false, false, false, true], "four things make a soup")
+	var hidden := one.hides
+	check(hidden > 0 and not one.search(hidden % 3 + 1) and one.search(hidden) and one.hides == 0, "somebody hides in one barrel only")
+	for i in 400:
+		one.step(STEP, Vector2.ZERO)
+	check(one.hides > 0, "and hides again after a while")
+	var wins := 0
+	for game_ in 200:
+		one.new_game()
+		while one.winner() < 0:
+			one.roll(0)
+			if one.winner() < 0:
+				one.roll(1)
+		wins += int(one.winner() == 0)
+	check(wins > 110 and wins < 190, "dice: the player wins more often, not always (%d of 200)" % wins)
+	check(one.treat("soup") > 0 and one.treat("soup") == 0, "coins for something nice only once on a voyage")
+	check(SeaRooms.heap(0) == 0 and SeaRooms.heap(4) == 1 and SeaRooms.heap(500) == 4, "the heap grows with treasures")
+	var trip := _trip("galleon")
+	_alone(trip)
+	var top := trip.me.top
+	trip.me.snow = 4.0
+	trip.feast()
+	check(trip.me.top > top * 1.2 and trip.me.snow == 0.0, "soup makes strong")
+	_go(trip, SeaVoyage.STRONG + 1.0)
+	check(is_equal_approx(trip.me.top, top), "for some time")
+	check(trip.surprise() != Vector2.INF, "the globe finds a place")
+
+
 func _crew() -> void:
 	var plain := SeaShip.new("boat", true)
 	var ship := SeaShip.new("boat", true)
@@ -559,6 +623,22 @@ func _on_screen() -> void:
 			if scene.state != "land":
 				break
 		check(scene.state == "sail" and int(save.sea.stars.get(id, 0)) == 7, "%s: all three stars (%s, %d)" % [id, scene.state, int(save.sea.stars.get(id, 0))])
+	scene.state = "deck"  # down through the hatch: everything there is, then up again
+	scene.voyage.foe = null
+	scene.voyage.shots.clear()
+	scene.mine.captain().at = scene._hatch_foot()
+	check(scene._near_what() == "below", "the hatch has a button")
+	coins = save.coins
+	scene.press("below")
+	check(scene.state == "below" and scene._below.team.size() == scene.crew.size() and not scene.world.visible, "the whole crew lives below the deck")
+	scene._below.robot = true
+	for i in 9000:
+		await process_frame
+		if scene.state != "below":
+			break
+	check(scene.state == "deck" and scene.world.visible and scene.voyage.treats.size() >= 6 and save.coins > coins, "everything below is played with (%s), then up the ladder" % ", ".join(scene.voyage.treats.keys()))
+	check(scene.voyage.strong > 0.0 and scene.camera.environment == null, "strong from the soup, the sky is back")
+	scene.state = "sail"
 	pier = SeaChart.pier(SeaChart.HOME)
 	scene.voyage.me.at = Vector2(pier.x, pier.y)
 	scene._go_ashore()

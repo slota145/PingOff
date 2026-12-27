@@ -1,5 +1,14 @@
 # Co nowego
 
+## 0.23.0 – Pod pokładem!
+
+- **Wejdź do środka statku!** Znajdź klapę na pokładzie i zejdź po drabinie.
+- **Kajuta kapitana:** zakręć globusem, a pokaże Ci, dokąd płynąć. Zdrzemnij się w wielkim łóżku!
+- **Kuchnia:** wrzucaj warzywa do garnka. Po zupie mocy statek pływa szybciej!
+- **Pokój załogi:** pobujaj się w hamaku, nakręć pozytywkę do tańca i zagraj w kostkę.
+- **Ładownia:** skacz w górę złota! Im więcej skarbów znajdziesz, tym jest większa. A kto chichocze w beczce?
+- Statek płynie dalej, gdy jesteś pod pokładem. Popatrz przez okrągłe okna!
+
 ## 0.22.1 – Pingwini listonosz
 
 - **Aktualizacje są teraz malutkie i szybkie!** Pingwiny niosą tylko to, co nowe.

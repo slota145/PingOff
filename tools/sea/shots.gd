@@ -56,6 +56,42 @@ func _go() -> void:
 		await _shot("05_deck", 40)
 		game._look.x = 2.6
 		await _shot("06_deck", 40)
+	if "below" in what:  # the rooms under the deck; "do" = everything there is to do too
+		game.state = "deck"
+		game.course = Vector2.INF
+		var hatch: Vector3 = load("res://scripts/world/sea/sea_rooms.gd").HATCH[ship]
+		game.mine.captain().at = game.mine.deck.nearest(Vector2(hatch.x, hatch.y - 2.6))
+		await _shot("50_hatch", 40)
+		game.mine.captain().at = game._hatch_foot()
+		await _shot("50_hatch_near", 30)
+		game._go_below()
+		var below: Node3D = game._below
+		var rooms: RefCounted = below.rooms
+		await _shot("51_down", 40)
+		for i: int in rooms.rooms.size():
+			rooms.at = rooms.deck.nearest(Vector2(rooms.middle(i) - 0.4, 1.4))
+			await _shot("52_%s" % rooms.rooms[i], 50)
+		if "do" in what:
+			for stop: String in rooms.stops:
+				if stop in ["up", "map"]:
+					continue
+				rooms.at = rooms.stops[stop].at
+				for i in 8:
+					await process_frame
+				if stop.begins_with("barrel"):
+					rooms.hides = int(stop.right(1)) if stop == "barrel2" else 1
+				if stop == "soup":
+					rooms.soup = 3
+				game.press(below.buttons()[0])
+				await _shot("53_%s" % stop, 28 if stop in ["soup", "game", "barrel2", "barrel1", "barrel3"] else 75)
+				await _shot("53_%s_2" % stop, 40)
+				for i in 260:
+					if below._play.is_empty() and below._busy <= 0.0:
+						break
+					await process_frame
+				game.go_back() if game.hud.window_open() else null
+		game._come_up()
+		await _shot("54_up", 30)
 	if "nest" in what:
 		game.state = "deck"
 		game.press("ladder")

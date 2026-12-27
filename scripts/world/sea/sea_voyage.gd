@@ -36,6 +36,8 @@ const BURIED := 2
 const GROWS := 120.0
 const LAND_COINS := 50
 const PICK := 4.5
+## After hot soup from the galley everybody is strong for so many seconds.
+const STRONG := 150.0
 ## Where the others live: kind and place.
 const HOMES: Array[Array] = [["gull", Vector2(-292, -192)], ["gull", Vector2(-40, 96)], ["crab", Vector2(-98, -152)], ["crab", Vector2(-420, 20)], ["walrus", Vector2(200, -290)],
 	["bear", Vector2(330, -110)], ["fox", Vector2(-400, 220)], ["octopus", Vector2(250, 262)], ["gull_boat", Vector2(-240, 178)], ["gull_boat", Vector2(-300, -10)],
@@ -78,6 +80,10 @@ var mate := false
 var course := Vector2.INF
 ## While shaking hands nobody moves.
 var paused := false
+## Seconds of the soup's strength left.
+var strong := 0.0
+## What was nice below the deck already (SeaRooms.treat).
+var treats: Dictionary = {}
 var _barrels := 0.0
 var _probe := 0.0
 var _way := 0.0
@@ -397,6 +403,10 @@ func step(delta: float) -> void:
 		whale_waits -= delta
 		me.speed = move_toward(me.speed, 0.0, delta * 8.0)
 		return
+	if strong > 0.0:
+		strong -= delta
+		if strong <= 0.0:
+			SeaCrew.man(me, crew)
 	if mate:
 		_mate_steers(delta)
 	me.move(delta)
@@ -551,6 +561,21 @@ func target() -> SeaShip:
 				least = far
 				best = one
 	return best
+
+
+## Hot soup for everybody: quicker sails, quicker hands, no snow left.
+func feast() -> void:
+	SeaCrew.man(me, crew)
+	me.top *= 1.25
+	me.load_time *= 0.75
+	me.snow = 0.0
+	strong = STRONG
+
+
+## The globe stops: somewhere nice to sail to, or INF.
+func surprise() -> Vector2:
+	var all := marks().filter(func(mark: Dictionary) -> bool: return mark.kind != "ship" and me.at.distance_to(mark.at) > 30.0)
+	return all[random.randi() % all.size()].at if not all.is_empty() else Vector2.INF
 
 
 ## The player's button. Always does something nice.

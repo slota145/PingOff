@@ -310,6 +310,18 @@ i wychodzić na ląd (ląd w etapie 2). Wygląd: `docs/references/sea_*.jpg`. Re
 - Monety leżą na ścieżkach i wracają po dwóch minutach. Przycisk ze statkiem sam prowadzi z powrotem na pokład.
 - Statek i załogę zmienia się w porcie, w stoczni.
 
+### Piracki galeon pod pokładem (wersja 0.23.0, etap 3)
+
+**Ustalone z autorem:** można zwiedzać wnętrze statku (`docs/references/sea_rooms.jpg`). Reszta to propozycje:
+
+- Klapa z drabiną na pokładzie każdego statku. Wnętrze widać z boku, jak domek dla lalek. Statek płynie wtedy sam, a świat za oknami się rusza.
+- Pokoje zależą od statku: łódka ma ładownię, żaglówka także kuchnię i pokój załogi, galeon i złoty okręt jeszcze kajutę kapitana.
+- **Kajuta:** globus wybiera cel podróży, stół otwiera mapę, w łóżku kapitan drzemie.
+- **Kuchnia:** cztery warzywa do garnka i zupa mocy: przez 2,5 minuty statek jest szybszy i szybciej strzela.
+- **Pokój załogi:** hamak, pozytywka (wszyscy tańczą), gra w kostkę z kolegą (gracz wygrywa częściej).
+- **Ładownia:** góra złota rośnie z każdym skarbem, a w jednej z trzech beczek chowa się pisklę.
+- Każda zabawa daje 5 monet raz na rejs. Pod pokład nie da się zejść w czasie bitwy.
+
 ## Wygląd
 
 Krągłe, zabawkowe 3D, duże głowy, miękkie światło, śnieg z niebieskim cieniem. Ekran w poziomie.

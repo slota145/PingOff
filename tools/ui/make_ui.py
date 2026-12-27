@@ -623,6 +623,15 @@ def sea():
             x, y = 356 + i % 4 * 530, 349 + i // 4 * 516
             part = cv2.resize(art[y - r:y + r, x - r:x + r], (size, size), interpolation=cv2.INTER_AREA)
             save("sea_" + name, np.dstack([part, (alpha * 255).astype(np.uint8)]))
+    # below the deck: round pictures cut out of sea_rooms.jpg, in the ring of another medal
+    rooms, ring = reference("sea_rooms"), cv2.imread(os.path.join(OUT, "sea_steps.png"), cv2.IMREAD_UNCHANGED)
+    inside = np.clip(size / 2 * 0.80 - np.hypot(xs, ys) + 0.5, 0, 1)[..., None]
+    for name, (x, y, r2) in {"globe": (262, 470, 135), "bed": (975, 420, 175), "hammock": (300, 1180, 190), "music": (1068, 1095, 105), "dice": (900, 1185, 120), "barrel": (1995, 1115, 110),
+                             "below": (2165, 960, 200)}.items():
+        part = cv2.resize(rooms[y - r2:y + r2, x - r2:x + r2], (size, size), interpolation=cv2.INTER_AREA)
+        medal = ring.copy()
+        medal[..., :3] = (ring[..., :3] * (1 - inside) + np.clip(part * 1.12, 0, 255) * inside).astype(np.uint8)
+        save("sea_" + name, medal)
     art = cv2.resize(reference("sea_map"), (1600, 900), interpolation=cv2.INTER_AREA)
     cv2.imwrite(os.path.join(OUT, "sea_chart.jpg"), art, [cv2.IMWRITE_JPEG_QUALITY, 88])
     cards = [cv2.imread(os.path.join(OUT, "game_%s.jpg" % name)) for name in ("slide", "battle", "fishing")]

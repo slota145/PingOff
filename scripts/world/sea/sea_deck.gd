@@ -21,6 +21,15 @@ func _init(walk: Dictionary) -> void:
 		heights.append(0.8)
 
 
+## Something new stands here.
+func block(at: Vector2, wide: float) -> void:
+	for y in size.y:
+		for x in size.x:
+			if place(Vector2i(x, y)).distance_to(at) < wide:
+				heights[y * size.x + x] = -99.0
+	_ways = null
+
+
 func cell(at: Vector2) -> Vector2i:
 	return Vector2i(((at - from) / step).round())
 

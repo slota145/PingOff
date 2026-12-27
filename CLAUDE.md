@@ -114,6 +114,8 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   ikonki `tools/ui/make_ui.py sea`, wyrównanie sił `tools/sea/balance.gd`, materiały `tools/sea/keys.gd`.
 - Galeon na lądzie: zasady `scripts/world/sea/sea_land.gd` (`PLAYS`: co jest do zabawy na której wyspie), obraz i zabawy `sea_land_view.gd` (współrzędne modelu wyspy), gwiazdki `Save.sea.stars`,
   zrzuty `tools/sea/shots.gd -- <folder> galleon "land treasure help plays" 4 "palm_a"`.
+- Galeon pod pokładem: zasady `scripts/world/sea/sea_rooms.gd` (`ROOMS`: pokoje statku, `HATCH`: gdzie jest klapa), obraz i zabawy `sea_below.gd`,
+  modele `tools/blender/sea_rooms.py`, zrzuty `tools/sea/shots.gd -- <folder> galleon "below do" 4` (bez `do` same pokoje).
 - Zimny start: silnik potrafi stanąć na zawsze, gdy nowy rodzaj materiału pojawia się zaraz po wczytaniu modeli. `ShaderWarm.run()` (`scripts/core/shader_warm.gd`)
   szykuje shadery przed modelami; nowy rodzaj materiału w piłce dopisz w `KINDS` (`tools/football/keys.gd` je wypisze).
 - Płynność: `scripts/core/smooth.gd` (`Game.smooth`) sam zmniejsza ostrość 3D, gdy telefon nie nadąża. Licznik klatek: hasło „klatki” w tym samym polu co tajne hasło autora.
@@ -139,6 +141,7 @@ wydaniu, bo wymusi to pełne APK.
 `scripts/core/updater.gd` (z Fun of War): po wypchnięciu na `main` CI publikuje wydanie `nightly`, a gra pobiera samą paczkę
 `game.pck`. Samo pobieranie robi `scripts/core/update_fetch.gd` (`Game.fetch`): tylko zmienione pliki, po kawałku, wznawia po zerwaniu; ten plik można
 zmieniać zwykłym wydaniem. `updater.gd` tylko wczytuje paczkę przy starcie. `tools/ci/steady_imports.py` (w `tools/build.sh`) dba, by te same modele
-miały w każdym wydaniu te same bajty: bez tego każda aktualizacja waży tyle co cała gra. Przy zmianie `project.godot`, `export_presets.cfg`, ikony, samego updatera albo wersji Godota **podbij `BASE_LEVEL`**
+miały w każdym wydaniu te same bajty: bez tego każda aktualizacja waży tyle co cała gra.
+`tools/ci/keep_old.py` zostawia modele z poprzedniego wydania, gdy różnią się tylko zaokrągleniem (każdy serwer CI liczy odrobinę inaczej). Przy zmianie `project.godot`, `export_presets.cfg`, ikony, samego updatera albo wersji Godota **podbij `BASE_LEVEL`**
 (gra poprosi o pełne APK). Podpis `tools/android/debug.keystore` jest jawny i testowy: **nie zmieniaj go**, bo nowe APK
 nie zainstaluje się na starym i przepadnie zapis gry.
