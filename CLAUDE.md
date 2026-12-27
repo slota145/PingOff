@@ -120,6 +120,10 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   maszyny, przepisy, ceny, gwiazdki i hale: `factory_book.gd`; obraz hali `factory_view.gd`: taśmy, towary i ramiona jako MultiMesh; klienci i robotnicy `factory_yard.gd`; poligon `factory_range.gd`),
   `scripts/ui/factory_*.gd`, `Save.factory`, ikonki `tools/ui/make_ui.py factory`. Modele `tools/blender/factory_*.py` (towary to `good_<id>`, maszyny `<id>`, wynalazki `<id>` i `mini_<id>`), obrazki na karty
   `tools/factory/pictures.gd`, podgląd `tools/factory/sheet.gd`, zrzuty `tools/factory/shots.gd -- <folder> "start built busy plan big range windows"`, materiały `tools/factory/keys.gd`.
+- Pingwinie stado: `scenes/flock.tscn`, `scripts/world/flock.gd` (palec, kamera, dźwięki), `scripts/world/flock/` (zasady bez grafiki: `flock_run.gd`, droga `flock_road.gd`, rzeczy na drodze `flock_item.gd`,
+  komputer `flock_brain.gd`; obraz: `flock_view.gd`, tłum jako MultiMesh `flock_crowd.gd`, krainy `flock_world.gd`, finały `flock_finale.gd`), `scripts/ui/flock_hud.gd`, liczby `Catalog.FLOCK_*`, `Save.flock`, ikonki `tools/ui/make_ui.py flock`.
+  Modele `tools/blender/flock_*.py`, malutkie pingwiny `tools/blender/tiny.py` (nowy pingwin musi mieć swojego: `tools/blender/build.sh "tiny.py <id>"`; rusza nimi `assets/shaders/flock.gdshader`),
+  podgląd `tools/flock/sheet.gd` i `crowd_sheet.gd`, zrzuty biegu `tools/flock/shots.gd`, wyrównanie sił `tools/flock/balance.gd`, czas klatki `tools/flock/speed.gd`.
 - Zimny start: silnik potrafi stanąć na zawsze, gdy nowy rodzaj materiału pojawia się zaraz po wczytaniu modeli. `ShaderWarm.run()` (`scripts/core/shader_warm.gd`)
   szykuje shadery przed modelami; nowy rodzaj materiału w piłce dopisz w `KINDS` (`tools/football/keys.gd` je wypisze).
 - Płynność: `scripts/core/smooth.gd` (`Game.smooth`) sam zmniejsza ostrość 3D, gdy telefon nie nadąża. Licznik klatek: hasło „klatki” w tym samym polu co tajne hasło autora.

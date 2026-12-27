@@ -127,7 +127,7 @@ func _process(delta: float) -> void:
 	_see(1.0 - exp(-5.0 * delta))
 	finale.visible = run.s > run.road.length - FlockWorld.AHEAD
 	if state == "run":
-		hud.set_count(run.count(), _screen(view.leader_at() + Vector3(0, 2.0, 0)))
+		hud.set_count(run.count(), _screen(view.leader_at() + Vector3(0, 2.0, 0)), view.gate_near())
 		hud.set_way(run.s / run.road.length)
 		for what in run.powers:
 			hud.show_power(what, run.powers[what] / FlockRun.POWER)
@@ -145,7 +145,7 @@ func _see(part: float) -> void:
 	var at: Vector3
 	if state in ["finale", "card"]:
 		eye = finale.eye
-		at = finale.look
+		at = finale.look + Vector3(0, 3.4 if state == "card" else 0.0, 0)  # the card above must not cover the walrus
 		part *= 0.55
 	elif state == "choose":
 		eye = Vector3(0, 2.5, -run.s + 5.6)
@@ -240,6 +240,8 @@ func _on_arrived() -> void:
 	bank()
 	view.clear_road()
 	finale.begin()
+	finale.frame(0.0)  # it knows at once where to look from: the camera flies there
+	world.party()
 	hud.set_finale(finale.kind)
 	Sounds.play(self, "race_finish", -8.0)
 

@@ -1,5 +1,14 @@
 # Co nowego
 
+## 0.25.0 – Pingwinie stado!
+
+- **Nowa gra: Pingwinie stado!** Biegniesz sam, a na mecie jest Was nawet sto dwadzieścia! Przesuwaj stado palcem.
+- **Wybieraj bramki:** zielone i niebieskie dodają pingwiny, czerwone zabierają, a złote dają monety.
+- **Tęczowa bramka** zmienia całe stado w inne pingwiny!
+- **Uwaga!** Miotły, wielkie śnieżki, rękawica na sprężynie i chrapiący mors. Omijaj albo weź tarczę!
+- **Cztery krainy** w jednym biegu: lód, cukierki, plaża i noc.
+- **Dwa finały:** pingwinia piramida po złotą rybę i łaskotanie wielkiego morsa!
+
 ## 0.24.1 – Fabryka podpowiada!
 
 - **Lista „co potrzebne”:** po prawej widać wszystkie maszyny do zamówienia. Zielony ptaszek? Działa! Plus? Stuknij i postaw!

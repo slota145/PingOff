@@ -101,7 +101,7 @@ Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, k
 
 - [ ] **Nowe gry (pomysły szefa i autora, na przyszłość).** Kolejność zatwierdzona przez autora:
   piracki galeon, fabryka, stado. Kursywą propozycje, jeszcze bez decyzji autora:
-  - **Pingwinie stado** (autor, **następna**): bieg po prostej, bramki +10, x2 i -10 zmieniają wielkość stada. Opis: `docs/GDD.md`, prompty: `docs/PROMPTY.md`, część 29.
+  - **Pingwinie stado** (autor, gotowe w 0.25.0): bieg po prostej, bramki +10, x2 i -10 zmieniają wielkość stada. Opis: `docs/GDD.md`, prompty: `docs/PROMPTY.md`, część 29.
     Etapami: 1) próba bardzo lekkiego tłumu na telefon, 2) bieg, bramki, przeszkody i finał, 3) kolejne krainy
   - **Samolot przez kółka** i **obrona wieżami** (autor). *Proponowana kolejność: po stadzie samolot, potem obrona jajek wynalazkami z fabryki.*
     Biegacz z widokiem od boku odpadł (decyzja autora): za bardzo przypomina zjazd

@@ -53,7 +53,7 @@ func _go() -> void:
 		scene.call("start")
 		var run: RefCounted = scene.get("run")
 		if wish != "end":
-			_skip(scene, float(wish) - 1.0)
+			_skip(scene, float(wish) - float(OS.get_environment("LEAD") if OS.has_environment("LEAD") else "1"))
 			while float(run.get("time")) < float(wish):
 				await process_frame
 			print(wish, " s: ", run.call("count"), " penguins, ", run.get("coins"), " coins, ", int(run.get("s")), " m, draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), ", triangles ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))

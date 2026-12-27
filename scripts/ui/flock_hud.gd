@@ -199,7 +199,9 @@ func show_tickle(part: float, asking: bool) -> void:
 	_hint.visible = asking
 
 
-func set_count(count: int, at: Vector2) -> void:
+## At a gate it fades: two numbers one on another would read as a third one.
+func set_count(count: int, at: Vector2, at_gate := false) -> void:
+	_count.modulate.a = move_toward(_count.modulate.a, 0.0 if at_gate else 1.0, get_process_delta_time() * 8.0)
 	_count.position = at - Vector2(_count.size.x / 2.0, _count.size.y)
 	if count == _shown:
 		return

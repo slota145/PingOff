@@ -12,6 +12,10 @@ const MOODS: Dictionary[String, Array] = {
 	"night": ["#11164a", "#4a4a9c", "#b9b4ff", 0.46, "#8a90ee", 0.72, "#1a2468", "#2c3f8e", "#8fa8f0"],
 }
 
+## How often the whale jumps and how long it flies.
+const WHALE := 11.0
+const LEAP := 2.8
+
 var road: FlockRoad
 var sun: DirectionalLight3D
 var env: Environment
@@ -25,7 +29,8 @@ var _far: Dictionary[String, Node3D] = {}
 var _arches: Array[Node3D] = []
 var _whale: Node3D
 var _fountain: CPUParticles3D
-var _whale_time := 0.0
+var _whale_time := WHALE - 2.0
+var _whale_turn := -1
 var _now := ""
 var _from: Array = []
 var _to: Array = []
@@ -144,6 +149,16 @@ func go(land: String, at_once := false) -> void:
 	_paint()
 
 
+## Lights on for the final: at night it would be too dark to see the penguins.
+func party() -> void:
+	_from = _to
+	_to = _to.duplicate()
+	_to[2] = "#fff0dc"
+	_to[3] = maxf(_to[3], 0.8)
+	_to[4] = Color(_to[4] as String).lerp(Color("#d6d8ff"), 0.6).to_html(false)
+	_part = 0.0
+
+
 func _horizon(land: String) -> void:
 	if not _far.has(land):
 		_far[land] = FlockKit.model("far_" + land, false)
@@ -231,22 +246,27 @@ func _piece(land: String) -> Node3D:
 	return piece
 
 
-## The whale comes up beside the road, blows its fountain and dives.
+## The whale jumps out of the water beside the road, higher than the trees, and splashes back.
 func _swim(s: float, delta: float) -> void:
 	if _whale == null:
 		return
-	var here := _now in ["ice", "beach"]
 	_whale_time += delta
-	var t := fmod(_whale_time, 13.0)
-	if t < delta:
-		var side := -1.0 if int(_whale_time / 13.0) % 2 else 1.0
-		_whale.position = Vector3(side * (21.0 if _now == "ice" else 27.0), -6.0, -s - 78.0)
-		_whale.rotation.y = side * 0.6
-	_whale.visible = here and t < 9.0
-	_whale.position.y = SEA - 0.4 - 4.6 * (1.0 - smoothstep(0.0, 1.6, t)) - 4.6 * smoothstep(6.6, 8.6, t)
-	_whale.rotation.x = 0.10 * sin(t * 1.4)
-	_fountain.emitting = here and t > 1.8 and t < 5.6
-	_fountain.position = _whale.position + Vector3(0, 2.6, 0)
+	var turn := int(_whale_time / WHALE)
+	var t := fmod(_whale_time, WHALE) - 1.0
+	if turn != _whale_turn:
+		_whale_turn = turn
+		_whale.position = Vector3(19.0 if turn % 2 else -19.0, SEA - 6.0, -s - 56.0)
+		_whale.visible = _now in ["ice", "beach"] and s < road.length - 110.0
+	if not _whale.visible:
+		_fountain.emitting = false
+		return
+	var part := t / LEAP  # 0 = out of the water, 1 = back in it
+	_whale.position.y = SEA - 3.5 + 8.6 * (1.0 - pow(2.0 * part - 1.0, 2.0))
+	_whale.position.z += 2.0 * delta  # towards us, so that we see its face
+	_whale.position.x += signf(_whale.position.x) * 1.2 * delta
+	_whale.rotation = Vector3(lerpf(-0.9, 0.9, clampf(part, 0.0, 1.0)), -signf(_whale.position.x) * 0.4, 0.0)
+	_fountain.emitting = absf(part - 0.10) < 0.14 or absf(part - 0.92) < 0.14
+	_fountain.position = Vector3(_whale.position.x, SEA + 0.2, _whale.position.z)
 	var tail := _whale.find_child("Tail", true, false) as Node3D
 	if tail:
-		tail.rotation.x = 0.35 * sin(_time * 2.6)
+		tail.rotation.x = 0.35 * sin(_time * 5.0)

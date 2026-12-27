@@ -343,17 +343,18 @@ Reszta to propozycje, tak jak są w grze od 0.24.0:
 - Fabryka pracuje, gdy gracz strzela na poligonie. Po powrocie do gry część towarów czeka w składzie, z limitem.
 - Kamera patrzy prawie na wprost, a nie z rogu jak na obrazku: kratki są wtedy proste i łatwiej trafić palcem.
 
-### Pingwinie stado (plan)
+### Pingwinie stado
 
-**Ustalone z autorem:** bieg po prostej drodze, a wejście w bramkę (+10, x2, -10 i podobne) zmienia liczbę pingwinów.
-Reszta to propozycje:
+**Ustalone z autorem:** bieg po prostej drodze, a wejście w bramkę (+10, x2, -10 i podobne) zmienia liczbę pingwinów. Jeden bieg trwa dłużej niż minutę.
+Reszta to propozycje, tak jak są w grze od 0.25.0:
 
-- Jeden palec przesuwa stado w lewo i w prawo, pingwiny biegną same. Runda trwa około minuty.
-- Zaczyna wybrany pingwin. Zielona bramka jest dobra, czerwona zła, więc da się grać bez liczenia. Liczby na początku małe, później ciekawszy wybór (+10 czy x2).
-- Tęczowa bramka zmienia gatunek całego stada. Po drodze samotne pingwiny do zabrania i monety.
-- Przeszkody są miękkie i śmieszne: pingwin robi „fik” w śnieg i macha. Prowadzący zostaje zawsze, więc nie ma „koniec gry” w połowie drogi.
-- Finał na zmianę: pingwinia wieża (im więcej pingwinów, tym wyższa nagroda) i łaskotanie wielkiego morsa.
-- Ryzyko: tłum. Lekkie pingwiny mają po ok. 4 tysiące trójkątów, a setka naraz to za dużo dla telefonu. Potrzebna jest jeszcze lżejsza wersja rysowana jako MultiMesh; od niej zaczynamy.
+- Jeden palec przesuwa stado w lewo i w prawo, pingwiny biegną same. Bieg trwa ok. 3 minut i prowadzi przez cztery krainy (lód, cukierki, plaża, noc), za każdym razem zaczyna się w następnej.
+- Zaczyna wybrany pingwin. Zielona bramka jest dobra, czerwona zła, więc da się grać bez liczenia. Liczby rosną razem ze stadem. Stado ma najwyżej 120 pingwinów, nadmiar zamienia się w monety.
+- Tęczowa bramka zmienia gatunek całego stada, złota daje monety. Po drodze są samotne pingwiny, jajka, monety, magnes i tarcza.
+- Przeszkody są miękkie i śmieszne: pingwin robi „fik” i znika w śniegu. Jedna zabiera najwyżej 12 pingwinów, a prowadzący zostaje zawsze, więc nie ma „koniec gry” w połowie drogi.
+- Finał na zmianę: pingwinia piramida (im więcej pingwinów, tym wyższy schodek i nagroda) i łaskotanie wielkiego morsa stukaniem.
+- Monety z drogi zostają, nawet gdy gracz wyjdzie wcześniej.
+- Płynność: w tłumie biegną malutkie pingwiny (ok. 620 trójkątów) rysowane jako MultiMesh, tylko prowadzący jest pełnym modelem w ubranku.
 
 ## Wygląd
 

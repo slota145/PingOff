@@ -155,6 +155,14 @@ func _exit_tree() -> void:
 	_ready_made.clear()
 
 
+## Is a row of gates right before the leader, where its numbers would be behind the number of the crowd?
+func gate_near() -> bool:
+	for item in run.road.items:
+		if item.kind == "gates" and item.s > run.s - 1.0:
+			return item.s < run.s + 12.5
+	return false
+
+
 func leader_at() -> Vector3:
 	return Vector3(run.birds[0].at.x, 0.0, -run.birds[0].at.y)
 
