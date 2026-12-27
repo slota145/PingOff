@@ -62,6 +62,8 @@ var _fence_at := 16.0
 var _fence_side := 1.0
 ## Pieces of land being counted on other threads: {task, from, box}.
 var _coming: Array[Dictionary] = []
+## Meshes of a climate being counted on other threads (grow): {task, node, box}.
+var _growing: Array[Dictionary] = []
 ## Everything built, to throw away behind the penguin: {to, node}.
 var _built: Array[Dictionary] = []
 
@@ -104,6 +106,9 @@ func _exit_tree() -> void:
 	for piece in _coming:
 		WorkerThreadPool.wait_for_task_completion(piece.task)
 	_coming.clear()
+	for piece in _growing:
+		WorkerThreadPool.wait_for_task_completion(piece.task)
+	_growing.clear()
 
 
 ## Makes the track ahead of the penguin and throws away what it has passed.
@@ -132,6 +137,13 @@ func follow(s: float) -> void:
 		WorkerThreadPool.wait_for_task_completion(piece.task)
 		_lay(piece.from, piece.box[0])
 		_coming.pop_front()
+	for piece: Dictionary in _growing.duplicate():
+		if WorkerThreadPool.is_task_completed(piece.task) or float(piece.from) < s + 110.0:
+			WorkerThreadPool.wait_for_task_completion(piece.task)
+			_growing.erase(piece)
+			if is_instance_valid(piece.node) and not (piece.box as Array).is_empty():
+				((piece.node as MeshInstance3D).mesh as ArrayMesh).add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, piece.box[0])
+				((piece.node as MeshInstance3D).mesh as ArrayMesh).surface_set_material(0, piece.look)
 	while not items.is_empty() and float(items[0].s) < s - BEHIND:
 		var old: Dictionary = items.pop_front()
 		if is_instance_valid(old.node):
@@ -435,7 +447,19 @@ static func _shadow_mesh(radius: float) -> PlaneMesh:
 
 ## Width of the land on one side: the coast winds too.
 func shore(s: float, side: float) -> float:
-	return 13.5 + half_at(s) - HALF + 2.2 * sin(s / 13.0 + side * 2.0 + _phase.y) + 1.2 * sin(s / 5.3 + side)
+	return _land_at(s) + half_at(s) - HALF + 2.2 * sin(s / 13.0 + side * 2.0 + _phase.y) + 1.2 * sin(s / 5.3 + side)
+
+
+## Width of the land of the climates, which run into each other near a gate.
+func _land_at(s: float) -> float:
+	var here := theme_at(s).land
+	var end := border(s)
+	if s > end - 4.0:
+		return lerpf(here, theme_at(end + 0.1).land, (s - end + 4.0) / 8.0)
+	var begin := end - LEVEL
+	if s < begin + 4.0 and level(s) > 0:
+		return lerpf(theme_at(begin - 0.1).land, here, (s - begin + 4.0) / 8.0)
+	return here
 
 
 ## The cross-section: [u, height above the middle of the ice, colour, is it ice].
@@ -524,6 +548,17 @@ func keep(node: Node3D, to: float) -> void:
 	while at > 0 and float(_built[at - 1].to) > to:
 		at -= 1
 	_built.insert(at, {"to": to, "node": node})
+
+
+## A big mesh that follows the bends, counted on another thread: work(box, ...) puts the arrays of a mesh (triangles) into the box.
+## It may only read the shape of the track (place, heading, snow_level...), never random, nodes or items.
+func grow(work: Callable, from: float, to: float, look: Material) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = ArrayMesh.new()
+	var box: Array = []
+	_growing.append({"task": WorkerThreadPool.add_task(work.bind(box)), "from": from, "node": node, "box": box, "look": look})
+	keep(node, to)
+	return node
 
 
 # --- trees, fences, icebergs, audience ---
