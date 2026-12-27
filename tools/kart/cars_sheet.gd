@@ -94,6 +94,13 @@ func _go() -> void:
 			camera.look_at(Vector3(0, 0.9, 1.0))
 			for car in cars:
 				car.speed = 19.0
+			for pair: Array in [[-0.8, "left"], [0.8, "right"]]:  # a check: which way the wheels and the body turn
+				cars[0].steer = pair[0]
+				cars[0].lean = pair[0]
+				for k in 12:
+					await process_frame
+				var way: Vector3 = (cars[0].get("_body") as Node3D).rotation
+				print("%s: body %.3f, front wheels %s" % [pair[1], way.z, ((cars[0].get("_wheels") as Array[Node3D]).map(func(w: Node3D) -> Vector3: return w.basis.x.normalized().snappedf(0.01)))])
 		elif mode in ["front", "empty"]:
 			camera.fov = 25
 			camera.position = Vector3(0, 7.9, 14.2)

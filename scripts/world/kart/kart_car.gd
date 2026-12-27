@@ -27,7 +27,7 @@ var lean := 0.0
 var drift := 0
 ## 0 .. 1: flames from the exhaust.
 var boost := 0.0
-## Colour of the dust behind the wheels, alpha 0 = none.
+## Colour of the soft dust behind the back wheels, alpha = how thick, 0 = none.
 var snow := Color(1, 1, 1, 0)
 ## False for karts far away: no dust, no flying sparks.
 var rich := true
@@ -35,6 +35,7 @@ var rich := true
 var _body: Node3D
 var _seat: Node3D
 var _wheels: Array[Node3D] = []
+var _front: Array[bool] = []
 var _rests: Array[Basis] = []
 var _radii: Array[float] = []
 var _turned := 0.0
@@ -103,7 +104,8 @@ func _build(which: String) -> void:
 			add_child(node)
 			_wheels.append(node)
 			_rests.append(node.basis)
-			_radii.append(numbers.wheels[0] if title[5] == "F" else numbers.wheels[1])
+			_front.append(title[5] == "F")
+			_radii.append(numbers.wheels[0] if _front[-1] else numbers.wheels[1])
 			continue
 		_body.add_child(node)
 		if title == "Steer":
@@ -138,12 +140,28 @@ func _build(which: String) -> void:
 	_sparks.initial_velocity_max = 6.5
 	_sparks.gravity = Vector3(0, -11, 0)
 	_sparks.particle_flag_align_y = true
-	_dust = _drops(_ball_mesh(), 18, 0.55, points)
-	_dust.direction = Vector3(0, 0.8, -1)
-	_dust.spread = 30.0
-	_dust.initial_velocity_min = 1.2
-	_dust.initial_velocity_max = 3.2
-	_dust.gravity = Vector3(0, -4, 0)
+	var cloud := PackedVector3Array()
+	for i in 12:  # a little heap round each back wheel
+		cloud.append(points[i % points.size()] + Vector3(0.17 * sin(i * 2.4), 0.05 + 0.10 * (0.5 + 0.5 * sin(i * 1.7)), 0.12 * cos(i * 2.4)))
+	_dust = _drops(_ball_mesh(), 36, 0.5, cloud)
+	_dust.material_override = _look("dust")
+	_dust.direction = Vector3(0, 0.22, -1)
+	_dust.spread = 16.0
+	_dust.gravity = Vector3(0, 0.5, 0)
+	_dust.damping_min = 3.0
+	_dust.damping_max = 5.0
+	_dust.scale_amount_min = 0.9
+	_dust.scale_amount_max = 1.7
+	var grow := Curve.new()
+	grow.max_value = 2.0
+	grow.add_point(Vector2(0, 0.5))
+	grow.add_point(Vector2(0.4, 1.15))
+	grow.add_point(Vector2(1, 1.35))
+	_dust.scale_amount_curve = grow
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, 0.5))
+	fade.set_color(1, Color(1, 1, 1, 0.0))
+	_dust.color_ramp = fade
 
 
 static func _dress(mesh: Mesh) -> void:
@@ -159,7 +177,7 @@ func _process(delta: float) -> void:
 	_steer = lerpf(_steer, steer, 1.0 - exp(-14.0 * delta))
 	_turned = fposmod(_turned + speed * delta, TAU * 100.0)
 	for i in _wheels.size():
-		var turn := Basis(Vector3.UP, -_steer * TURN) if i < 2 else Basis.IDENTITY
+		var turn := Basis(Vector3.UP, -_steer * TURN) if _front[i] else Basis.IDENTITY
 		_wheels[i].basis = turn * Basis(Vector3.RIGHT, _turned / _radii[i]) * _rests[i]
 	if _wheel:
 		_wheel.basis = _wheel_rest * Basis(Vector3.UP, -_steer * 1.3)
@@ -206,7 +224,9 @@ func _burn(delta: float, fast: float) -> void:
 		_sparks.color = BLUE[0].lerp(BLUE[1], 0.35) if drift == 1 else GOLDEN[0].lerp(GOLDEN[1], 0.35)
 	_dust.emitting = rich and snow.a > 0.0 and fast > 0.15
 	if _dust.emitting:
-		_dust.color = Color(snow, 1.0)
+		_dust.color = snow
+		_dust.initial_velocity_min = 2.0 * fast
+		_dust.initial_velocity_max = 4.5 * fast
 
 
 # --- small meshes, made once for all karts ---
@@ -228,7 +248,7 @@ func _drops(mesh: Mesh, amount: int, time: float, points: PackedVector3Array) ->
 	drops.lifetime = time
 	drops.emission_shape = CPUParticles3D.EMISSION_SHAPE_POINTS
 	drops.emission_points = points
-	drops.local_coords = false
+	drops.local_coords = true  # they fly backwards from the kart: left behind in the world they would be single dots at this speed
 	drops.scale_amount_min = 0.5
 	drops.scale_amount_max = 1.3
 	var shrink := Curve.new()
@@ -242,7 +262,7 @@ func _drops(mesh: Mesh, amount: int, time: float, points: PackedVector3Array) ->
 	return drops
 
 
-## Kinds of materials as in ShaderWarm: flame and spark are "2uc", blue and golden are "2uc" with a colour.
+## Kinds of materials as in ShaderWarm: flame and spark are "2uc", blue and golden are "2uc" with a colour, dust is "2ucsan".
 static func _look(what: String) -> Material:
 	if not _looks.has(what):
 		var look := StandardMaterial3D.new()
@@ -250,6 +270,10 @@ static func _look(what: String) -> Material:
 		look.vertex_color_use_as_albedo = true
 		look.cull_mode = BaseMaterial3D.CULL_DISABLED
 		look.albedo_color = BLUE[0].lerp(BLUE[1], 0.25) if what == "blue" else GOLDEN[0].lerp(GOLDEN[1], 0.2) if what == "golden" else Color.WHITE
+		if what == "dust":
+			look.vertex_color_is_srgb = true
+			look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			look.disable_receive_shadows = true
 		_looks[what] = look
 	return _looks[what]
 

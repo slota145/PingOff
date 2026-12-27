@@ -299,6 +299,7 @@ def steer(at, r=0.20, color=LEATHER, metal=METAL, tilt=0.95, body=None):
 
 def backrest(y, z, color=LEATHER, wide=0.62, high=0.26, lean=0.18):
     """A low cushion behind the penguin."""
+    wide, z = wide * 1.18, z - 0.055
     o = box((0, 0, 0), (wide, 0.13, high), color, bevel=0.05, segments=1)
     parts = [place(o, (0, y, z), (-lean, 0, 0))]
     for k in (-1, 0, 1):
@@ -415,7 +416,6 @@ def red():
     on = tree(o)
     parts = [tint(cut(o, 0.26, LEATHER), body_shade(0.26, LEATHER)), lip(on, 0.042, trim)]
     parts.append(stripe(on, [(0, y, 2) for y in np.linspace(-1.28, -0.52, 8)], 0.26, (0, 0, -1), WHITE, (1, 0, 0)))
-    parts.append(stripe(on, [(0, y, 2) for y in np.linspace(0.82, 1.27, 6)], 0.26, (0, 0, -1), WHITE, (1, 0, 0)))
     for y, z in ((-0.92, 2), (1.02, 2)):
         way, up = ((0, 0, -1), (0, 1, 0)) if y < 0 else ((0, -0.45, -1), (0, -1, 0.45))
         at = (0, y, z) if y < 0 else (0, y + 0.55, z)
@@ -474,9 +474,9 @@ def sledge():
         i, j = math.floor((p.x + 5) / 0.105), math.floor((a + 9) / 0.7)
         c = np.array(shapes.linear(plaid[0]))
         if i % 3 == 0:
-            c = mix(c, plaid[1], 0.75)
+            c = mix(c, plaid[1], 0.95)
         elif i % 3 == 1:
-            c = mix(c, plaid[2], 0.45)
+            c = mix(c, plaid[2], 0.70)
         if j % 3 == 0:
             c = mix(c, plaid[1], 0.55)
         elif j % 3 == 1:
@@ -621,16 +621,16 @@ def bath():
 
     def side(u, v):
         x, y, z = rim_at(TAU * u)
-        k = 0.42 + 0.58 * math.sin(v * math.pi / 2) ** 0.75
-        return (x * k, y * (0.55 + 0.45 * math.sin(v * math.pi / 2) ** 0.75), 0.17 + (z - 0.17) * (1 - math.cos(v * math.pi / 2)) ** 0.85)
+        k = 0.54 + 0.46 * math.sin(v * math.pi / 2) ** 0.75
+        return (x * k, y * (0.70 + 0.30 * math.sin(v * math.pi / 2) ** 0.75), 0.17 + (z - 0.17) * (1 - math.cos(v * math.pi / 2)) ** 0.85)
     o = sheet("tub", side, 26, 6, look(white), closed=True, caps=True)
     parts = [tint(o, lambda p, n, c: mix(c, shade_blue, 0.65 * smooth(0.70, 0.15, p.z)))]
     parts.append(rope([rim_at(TAU * k / 26) for k in range(24)], 0.066, white, around=6, steps=1, closed=True))
     on = tree(o)
     foam = "#e9f6ff"
     rnd = random.Random(4)
-    for k in range(24):  # foam: a wreath round the penguin, more of it in front and behind
-        a = TAU * k / 24 + rnd.uniform(-0.05, 0.05)
+    for k in range(21):  # foam: a wreath round the penguin, more of it in front and behind
+        a = TAU * k / 21 + rnd.uniform(-0.05, 0.05)
         x, y, z = rim_at(a)
         r = rnd.uniform(0.11, 0.155)
         q = 0.86
@@ -735,7 +735,7 @@ def egg():
     # axles on springs
     for y in (-0.72, 0.94):
         parts += [stick((-0.8, y, 0.35), (0.8, y, 0.35), 0.055, "#6a7280", around=8), stick((-0.18, y, 0.35), (0.18, y, 0.35), 0.075, "#7d8796", around=8)]
-        parts += both(lambda s: spring((s * 0.50, y, 0.37), (s * 0.42, cy + (y - cy) * 0.60, 0.66), 0.062, "#ffb81f", 4))
+        parts += both(lambda s: spring((s * 0.50, y, 0.37), (s * 0.47, cy + (y - cy) * 0.68, 0.56), 0.062, "#ffb81f", 4))
     parts += both(lambda s: stick((s * 0.22, -0.72, 0.35), (s * 0.22, 0.94, 0.35), 0.04, "#6a7280", around=6))
     parts += both(lambda s: [stick((s * 0.22, 0.94, 0.35), (s * 0.22, 1.24, 0.38), 0.05, METAL, around=8), stick((s * 0.22, 1.23, 0.38), (s * 0.22, 1.245, 0.38), 0.036, DARK, around=8)])
     steer((0, -0.47, 1.06), body=parts)

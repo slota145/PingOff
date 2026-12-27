@@ -42,7 +42,7 @@ def pirate():
 
     def planks(p, n, c):
         k = math.floor(p.z / 0.115)
-        c = mix(c, (WOOD_LIGHT, WOOD_DARK, WOOD)[k % 3], 0.30)
+        c = mix(c, (WOOD_LIGHT, WOOD_DARK, WOOD)[k % 3], 0.50)
         return mix(c, WOOD_DARK, 0.25 * (0.5 + 0.5 * math.sin(p.y * 9 + k * 2.3)))
     parts = [tint(cut(o, 0.26, inside), body_shade(0.26, inside, more=planks)), lip(on, 0.040, "#c9864a")]
     # dark joints between the planks and the thick golden brown rails, following the ship
@@ -162,7 +162,7 @@ def donut():
 
     def icing(u, v):
         a = TAU * u
-        low = 0.10 - 0.62 * max(0.0, drip(a))
+        low = 0.30 - 0.80 * max(0.0, drip(a))
         b = low + (math.pi * 1.06 - low) * v
         return ring_at(a, b, 1.075 - 0.05 * (v == 0.0) - 0.05 * (v == 1.0))
     ice = sheet("icing", icing, 42, 7, look(pink), closed=True)
@@ -343,7 +343,7 @@ def monster():
     on = tree(o)
     parts = [tint(cut(o, 0.60, inside, hole=hole, around=24), body_shade(0.60, inside)), lip(on, 0.038, deep, hole=hole)]
     # fenders bulging over the wheels
-    parts += both(lambda s: [ball((s * 0.56, y, 0.86), (0.20, 0.34, 0.20), main, around=9, rings=5) for y in (-0.80, 0.84)])
+    parts += both(lambda s: [ball((s * 0.56, y, 0.86), (0.20, 0.34, 0.20), main, around=8, rings=5) for y in (-0.80, 0.84)])
     # the face
     parts += both(lambda s: eye((s * 0.36, -1.15, 0.99), 0.165, (s * 0.22, -1, 0.16), look_in=-s * 0.12, flat=0.6))
     parts += [box((0, -1.215, 0.80), (0.34, 0.06, 0.13), CHROME, bevel=0.04)] + [box((0, -1.245, 0.765 + 0.035 * k), (0.27, 0.02, 0.014), "#59616e", bevel=0.0) for k in range(3)]
@@ -361,14 +361,14 @@ def monster():
     # what is under it: a frame, thick axles, long springs
     parts += both(lambda s: box((s * 0.26, 0, 0.47), (0.09, 1.9, 0.08), "#4a505c", bevel=0.0))
     for y in (-0.88, 0.88):
-        parts += [stick((-0.86, y, 0.50), (0.86, y, 0.50), 0.06, "#59616e", around=8), ball((0, y, 0.50), (0.17, 0.13, 0.13), "#6d7684", around=8, rings=4)]
+        parts += [stick((-0.86, y, 0.50), (0.86, y, 0.50), 0.06, "#59616e", around=8), ball((0, y, 0.50), (0.17, 0.13, 0.13), "#6d7684", around=6, rings=3)]
         parts += both(lambda s: spring((s * 0.50, y, 0.50), (s * 0.44, y * 0.90, 0.80), 0.07, "#ffc21f", 3, 0.022))
     parts += backrest(0.76, 1.18, wide=0.62, high=0.24)
     steer((0, -0.40, 1.30), body=parts)
     return finish(parts, wheels=wheel("tractor", 0.52, 0.42, rim=main, hub="#cfe6ff"), front=(0.88, -0.88, 0.50), back=(0.90, 0.88, 0.52), seat=(0, 0.17, 0.62), exhaust=((0.24, 1.37, 0.48), (-0.24, 1.37, 0.48)), springy=1.8, axles=None)
 
 
-GOLD_MID, GOLD_LIGHT, GOLD_DEEP = "#f5b01c", "#fff0a2", "#b86c10"
+GOLD_MID, GOLD_LIGHT, GOLD_DEEP = "#f8aa16", "#ffe88c", "#b05e0c"
 
 
 def gilded(p, n, c):
@@ -419,9 +419,9 @@ def royal():
     for s in (-1, 1):
         parts.append(metal(rope(curl((s * 0.40, 0.87, 1.15), 0.085, 1.2, -math.pi / 2, plane="xz", way=s, n=11), 0.022, GOLD_MID, around=5, steps=1, up=(0, 1, 0))))
         # the great scrolls beside the back wheels and in front
-        line = [(s * 0.60, -0.50, 0.20), (s * 0.62, 0.1, 0.14), (s * 0.60, 0.62, 0.22), (s * 0.54, 1.02, 0.42), (s * 0.52, 1.24, 0.62), (s * 0.52, 1.42, 0.72)] + curl((s * 0.52, 1.40, 0.88), 0.16, 1.25, -math.pi / 2 + 0.5, way=1, n=13)
+        line = [(s * 0.60, -0.50, 0.20), (s * 0.62, 0.1, 0.14), (s * 0.60, 0.62, 0.22), (s * 0.54, 1.02, 0.42), (s * 0.52, 1.24, 0.62), (s * 0.52, 1.42, 0.72)] + curl((s * 0.52, 1.40, 0.88), 0.16, 1.25, -math.pi / 2 + 0.5, way=1, n=10)
         parts.append(metal(rope(line, 0.040, GOLD_MID, around=5, steps=1, up=(1, 0, 0))))
-        line = [(s * 0.50, -0.60, 0.26), (s * 0.48, -0.95, 0.22), (s * 0.46, -1.20, 0.30)] + curl((s * 0.46, -1.14, 0.44), 0.14, 1.2, -math.pi / 2 - 0.6, way=-1, n=11)
+        line = [(s * 0.50, -0.60, 0.26), (s * 0.48, -0.95, 0.22), (s * 0.46, -1.20, 0.30)] + curl((s * 0.46, -1.14, 0.44), 0.14, 1.2, -math.pi / 2 - 0.6, way=-1, n=9)
         parts.append(metal(rope(line, 0.040, GOLD_MID, around=5, steps=1, up=(1, 0, 0))))
         parts += [metal(stick((s * 0.24, 1.0, 0.26), (s * 0.24, 1.32, 0.28), 0.05, GOLD_MID, around=8, end=0.075)), stick((s * 0.24, 1.31, 0.28), (s * 0.24, 1.33, 0.28), 0.052, DARK, around=8)]
     # the roll in front
