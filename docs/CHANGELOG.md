@@ -1,5 +1,16 @@
 # Co nowego
 
+## 0.21.0 – Piracki galeon!
+
+- **Wielka przygoda na morzu!** Wybierz załogę z pingwinów, złap ster i płyń, dokąd chcesz. Ile tylko chcesz!
+- **Skarby:** szukaj czerwonych X. Mewa pokaże Ci drogę.
+- **Mapa:** stuknij w znaczek, a mewa tam poleci.
+- **Bitwy na śnieżki:** mewy, kraby, morsy, misie, lisy i wielka ośmiornica! Za wygraną dostajesz złoto. Potem wszyscy podają sobie ręce.
+- **Zadania:** ratuj rozbitków i woź paczki.
+- **Puść ster!** Pochodź po statku, wejdź na maszt albo złów rybę.
+- **Cztery statki:** łódka, żaglówka, galeon i złoty okręt.
+- Na morzu czekają też wieloryb, delfiny, żółwie i zorza. A na wyspy wejdziesz już niedługo!
+
 ## 0.20.0 – Wyścigi samochodzików!
 
 - **Nowa wielka gra!** Wsiadaj do samochodzika, wciśnij zielony pedał i jedź!

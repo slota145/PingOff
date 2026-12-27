@@ -72,10 +72,21 @@ func _go() -> void:
 		if sea[0] in what:
 			_put(game, sea[1], sea[2], 60)
 			await _shot("10_" + sea[0], 70)
+	if "finds" in what:  # the whale, somebody in the water, a treasure
+		_put(game, game.voyage.whale + Vector2(-16, -16), PI / 4.0, 30)
+		await _shot("11_whale", 45)
+		await _shot("11_whale_2", 25)
+		for quest: Dictionary in game.voyage.quests.duplicate():
+			_put(game, game.voyage.quest_at(quest) + Vector2(-20, -20), PI / 4.0, 30)
+			await _shot("12_" + quest.kind, 12)
+			await _shot("12_" + quest.kind + "_2", 45)
+		_put(game, game.voyage.treasure_at(game.voyage.crosses[0]) + Vector2(-20, -20), PI / 4.0, 30)
+		await _shot("13_chest", 12)
+		await _shot("13_chest_2", 50)
 	if "fight" in what:
 		var i := 0
 		for rival: RefCounted in game.voyage.rivals:
-			if rival.small() or i > 0 and not "everybody" in what:
+			if rival.small() or i > (1 if "two" in what else 0) and not "everybody" in what:
 				continue
 			i += 1
 			_put(game, rival.at + Vector2(-26, 10), 0.0, 30)

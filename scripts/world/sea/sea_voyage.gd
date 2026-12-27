@@ -124,6 +124,8 @@ func _settle(kind: String, home: Vector2) -> void:
 	var one := SeaShip.new(kind)
 	one.id = _next
 	_next += 1
+	if not one.small():  # with more guns against it a ship stands more
+		one.holds = roundf(one.holds * (1.0 + 0.35 * (me.guns - 1)))
 	one.home = _open_water(home, 14.0)
 	one.at = one.home
 	one.yaw = random.randf_range(-PI, PI)

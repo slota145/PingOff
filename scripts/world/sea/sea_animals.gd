@@ -9,6 +9,7 @@ var world: SeaWorld
 var gull: Node3D
 var whale: Node3D
 var whale_at := Vector2.ZERO
+var _aside := Vector2.ZERO
 var _guests: Array[Dictionary] = []
 var _next := 9.0
 var _time := 0.0
@@ -123,7 +124,16 @@ func _whale(delta: float, me: SeaShip) -> void:
 	var up := 0.25 * sin(_time * 0.9)
 	if _show > 0.0:
 		up += sin(minf(1.0, (6.0 - _show) / 1.2) * PI) * 0.8
-	whale.position = Vector3(whale_at.x, SeaWaves.height(whale_at, world.clock) * 0.7 + up, whale_at.y)
+	var off := whale_at - me.at
+	var room := float(me.numbers.wide) * 0.5 + 6.5
+	var wished := Vector2.ZERO
+	if off.length() < room + 8.0:  # it makes room: beside the ship, never under it
+		var side := Vector2(cos(me.yaw), -sin(me.yaw))
+		var by := off.dot(side)
+		wished = side * ((room if by >= 0.0 else -room) - by) * clampf((room + 8.0 - off.length()) / 6.0, 0.0, 1.0)
+	_aside = _aside.lerp(wished, 1.0 - exp(-3.0 * delta))
+	var here := whale_at + _aside
+	whale.position = Vector3(here.x, SeaWaves.height(here, world.clock) * 0.7 + up, here.y)
 	whale.rotation = Vector3(0.05 * sin(_time * 0.9), 0.8, 0.03 * sin(_time * 0.7))
 	var tail := whale.find_child("Tail", true, false) as Node3D
 	if tail:

@@ -88,6 +88,7 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
   - [ ] lekkie pingwiny też w zatoce, wyścigu i bitwie
 - [x] **Wybór pingwina z listy** we wszystkich grach zamiast strzałek (pomysł autora)
 - [x] **0.19.0 Piłka nożna** (decyzja autora): mecz 3 na 3 z superstrzałami, cztery stadiony, puchar. Opis: `docs/GDD.md`. Autorowi super się gra
+- [x] **0.21.0 Piracki galeon, etap 1: morze** (pomysł autora): fale, cztery statki, załoga, bitwy z uściskiem dłoni, mapa, skarby, zadania, pokład. Opis: `docs/GDD.md`.
 - [x] **0.20.0 Wyścigi samochodzików** (pomysł szefa): dwanaście pojazdów, cztery szerokie trasy, moce, drift, gaz z przełącznikiem „Gaz sam”. Opis: `docs/GDD.md`.
   Do sprawdzenia na telefonie: czy pedał gazu się podoba, płynność, trudność.
 - [ ] Próba na telefonie: płynność meczu, czy rywale nie są za łatwi albo za trudni. Potem może: turniej, mecz we dwoje na jednym telefonie, stroje
@@ -104,6 +105,6 @@ Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, k
     Otwarta przygoda (pomysł autora): mapa ze znacznikami skarbów i zadaniami pobocznymi, pływanie bez końca, puszczenie steru i zwiedzanie statku,
     wychodzenie na ląd, inne okręty do bitew: za wygraną złoto, a po przegranej podanie dłoni z gratulacjami.
     *Gracz tylko steruje i strzela śnieżkami, załoga pracuje sama, a każdy pingwin jest dobry w czymś innym; statku nie da się stracić; zapis na bieżąco;
-    ulepszanie statku za monety. Etapami: 1) morze, statek, załoga, bitwy, mapa i skarby, pokład; 2) wyspy do zwiedzania i zadania;
+    ulepszanie statku za monety. Etapami: 1) morze, statek, załoga, bitwy, mapa i skarby, pokład (gotowe w 0.21.0); 2) wyspy do zwiedzania i zadania;
     3) wnętrze statku i kolejne morza.* Prompty: `docs/PROMPTY.md`, część 27, obrazki: `docs/references/sea_*.jpg`
 - [ ] Kolejne minigierki, zagrody, czapki, dorastanie piskląt

@@ -281,6 +281,22 @@ różniła się od jazdy na brzuszku (na próbę). Wygląd: `docs/references/kar
 - Trasy: miasteczko i pokój za darmo, dinozaury 150, kosmos 200. Pojazdy: dwa za darmo, reszta po 60–300 monet.
 - Monety za miejsca: 60/48/38/30/25 i te zebrane z drogi. Rywale trzymają się blisko i dopasowują poziom.
 
+### Piracki galeon (wersja 0.21.0, etap 1: morze)
+
+Ustalenia autora: gracz prowadzi statek z wybraną wcześniej załogą z naszych pingwinów; woda ma ładnie falować; inne okręty można zaatakować, za wygraną
+jest złoto, a po bitwie podaje się dłoń; otwarta przygoda z mapą, znacznikami skarbów i zadaniami pobocznymi, bez końca; można puścić ster, zwiedzać statek
+i wychodzić na ląd (ląd w etapie 2). Wygląd: `docs/references/sea_*.jpg`. Reszta to propozycje:
+
+- Gracz tylko steruje i strzela śnieżkami. Załoga pracuje sama, a każdy gatunek jest w czymś dobry (szybciej ładuje, szybciej płynie, więcej wytrzyma).
+- Nikt nie atakuje pierwszy. Bitwę zaczyna strzał gracza, a kończy ją odpłynięcie. Przegrana nic nie kosztuje: jest uścisk dłoni i statek znów jest czysty.
+- Sześć dużych okrętów: mewy 30 monet, kraby 40, morsy 55, misie 65, lisy 80, ośmiornica 180, oraz trzy rodzaje małych łódek (6–10 monet) na jeden czy dwa strzały. Większy statek gracza spotyka
+  wytrzymalszych rywali, a po wygranych starają się bardziej.
+- Zawsze czekają trzy skarby i dwa zadania (rozbitek albo paczka), po każdym pojawia się nowy. Butelka z listem pokazuje bogaty skarb.
+- Mewa leci przodem do wybranego znaku. Kiedy gracz jest na pokładzie, statek prowadzi pomocnik i sam omija wyspy.
+- Cztery krainy: słoneczna, lodowa, zachód słońca i noc. Na pokładzie: bocianie gniazdo i wędka (3 monety za rybę).
+- Statki: łódka za darmo, żaglówka 200, galeon 500, złoty okręt 1200. Większy ma więcej załogi i armat.
+- Podróż zapisuje się na bieżąco: miejsce, skarby i zadania.
+
 ## Wygląd
 
 Krągłe, zabawkowe 3D, duże głowy, miękkie światło, śnieg z niebieskim cieniem. Ekran w poziomie.

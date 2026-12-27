@@ -9,6 +9,7 @@ signal sailor_chosen(slot: int, species: String)
 signal map_opened
 signal course_chosen(mark: Dictionary)
 
+var _word: Label
 var pad: SeaPad
 var marks: SeaMarks
 var _root: Control
@@ -237,7 +238,10 @@ func flash() -> void:
 
 
 func shout(text: String, color: Color, big := false, stay := 0.7) -> void:
+	if is_instance_valid(_word):  # one word at a time
+		_word.hide()
 	var word := Label.new()
+	_word = word
 	word.text = text
 	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

@@ -69,6 +69,13 @@ func _things_there() -> void:
 
 
 func _chart() -> void:
+	var text := FileAccess.get_file_as_string("res://assets/shaders/sea_waves.gdshaderinc")
+	var numbers := RegEx.create_from_string("-?\\d+\\.\\d+").search_all(text.get_slice("// height", 0)).map(func(one: RegExMatch) -> float: return float(one.get_string()))
+	var same := numbers.size() == 15
+	for i in 3:
+		var w := SeaWaves.WAVES[i]
+		same = same and is_equal_approx(numbers[i * 4], w.x) and is_equal_approx(numbers[i * 4 + 2], w.y) and is_equal_approx(numbers[i * 4 + 3], w.z) and is_equal_approx(numbers[12 + i], w.w)
+	check(same, "ships float on the same waves that are drawn")
 	var trip := _trip()
 	var all := true
 	for i in SeaVoyage.TREASURES.size():

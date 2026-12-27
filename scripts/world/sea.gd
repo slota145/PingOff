@@ -41,6 +41,7 @@ var _waves: AudioStreamPlayer
 var _bite := 0.0
 var _hooked := false
 var _friend: Node3D
+var _step: Node3D
 var _met: SeaShip
 var _met_won := false
 var _wide := 1.0
@@ -633,13 +634,16 @@ func _camera(delta: float) -> void:
 			var to := 0.0
 			if voyage.foe:
 				var off := voyage.foe.at - me.at
-				to = clampf(wrapf(atan2(off.x, off.y) - me.yaw, -PI, PI), -2.0, 2.0) * 0.75
+				to = wrapf(atan2(off.x, off.y) - me.yaw, -PI, PI)
+				to = signf(to) * maxf(absf(to) * 0.75, absf(to) - 0.55)  # both ships in the picture, even with one behind
 			_view = lerp_angle(_view, me.yaw + to, 1.0 - exp(-2.2 * delta)) if not _jump else me.yaw
 			var turn := _view + _look.x
 			_wide = lerpf(_wide, 1.28 if voyage.foe else 1.0, 1.0 - exp(-1.5 * delta))
 			var back := (long * 1.05 + 8.0) * _wide
 			eye = at + Vector3(-sin(turn), 0, -cos(turn)) * back + Vector3(0, (long * 0.42 + 5.0) * _wide * (1.0 + _look.y), 0)
 			aim = at + Vector3(sin(turn), 0, cos(turn)) * 9.0 + Vector3(0, tall * 0.18, 0)
+			var land := float(voyage.shore.off(Vector2(eye.x, eye.z), 9.0).far)
+			eye.y += clampf(9.0 - land, 0.0, 12.0) * 0.9  # over the trees of an island
 			camera.fov = 58.0
 		"deck", "rod":
 			var captain := mine.captain()
@@ -664,7 +668,7 @@ func _camera(delta: float) -> void:
 		"shake":
 			if _friend == null:  # first a look at the other ship
 				var off := (_met.at - me.at).normalized()
-				var near := _met.at - off.rotated(0.5) * (float(_met.numbers.long) * 0.8 + 8.0)
+				var near := _met.at - off.rotated(1.25) * (float(_met.numbers.long) * 0.8 + 8.0)
 				eye = Vector3(near.x, 6.0, near.y)
 				_jump = _age < 0.1
 				aim = Vector3(_met.at.x, 3.0, _met.at.y)
@@ -673,9 +677,9 @@ func _camera(delta: float) -> void:
 				return
 			var pair := _pair()
 			var turn := 0.25 * sin(_age * 0.5) + 0.2
-			eye = mine.global_transform * (pair + Vector3(cos(turn) * 4.4, 2.0, sin(turn) * 4.4))
+			eye = mine.global_transform * (pair + Vector3(cos(turn) * 3.5, 1.7, sin(turn) * 3.5))
 			aim = mine.global_transform * (pair + Vector3(0, 0.95, 0))
-			camera.fov = 48.0
+			camera.fov = 57.0
 	# the ship itself moves on: only what changes besides is softened
 	_set_eye(eye, aim, 1.0 if delta == 0.0 else quick, 0.0 if hud.window_open() or voyage.paused else me.speed * delta)
 
@@ -952,11 +956,11 @@ func _on_quest_step(quest: Dictionary, what: String) -> void:
 	course = Vector2.INF
 
 
-func _on_whale_met(at: Vector2) -> void:
+func _on_whale_met(_at: Vector2) -> void:
 	animals.spout()
 	Sounds.play(self, "whale_call", -5.0)
 	get_tree().create_timer(0.8).timeout.connect(func() -> void:
-		var hole := Vector3(at.x, 4.5, at.y)
+		var hole := Vector3(animals.whale.position.x, 4.5, animals.whale.position.z)
 		Sounds.play(self, "whale_splash", -5.0)
 		Puff.burst(self, hole, 60, 14.0, 13.0, Color("#eaffff"), 0.26, 1.6)
 		Puff.burst(self, hole, 26, 20.0, 12.0, Color("#ffd23c"), 0.26, 1.7)
@@ -965,7 +969,7 @@ func _on_whale_met(at: Vector2) -> void:
 
 func _confetti(at: Vector3) -> void:
 	for color: Color in [Color("#ff5f6d"), Color("#ffd23c"), Color("#5fd0ff"), Color("#8be36b")]:
-		Puff.burst(self, at, 20, 70.0, 7.0, color, 0.09, 1.8)
+		Puff.burst(self, at, 20, 38.0 if state == "shake" else 70.0, 6.5, color, 0.05 if state == "shake" else 0.09, 1.8)
 
 
 ## Gold belongs to the player at once.
@@ -986,18 +990,24 @@ func _pair() -> Vector3:
 		return mine.get_meta("pair")
 	var best := Vector3(0, float(mine.written.get("eye", 1.0)), 0)
 	var deck := mine.deck
-	var least := INF
-	for y in deck.size.y:
-		var z := deck.from.y + y * deck.step
-		var a := deck.height(Vector2(0, z))
-		var free := a > SeaDeck.NO
-		for by: float in [-1.0, -0.75, -0.5, -0.25, 0.25, 0.5, 0.75, 1.0]:  # no mast between them
-			free = free and absf(deck.height(Vector2(0, z + by)) - a) < 0.1
-		if free:
+	# first a place with much room, on a small ship at least no mast between them
+	for room: Array in [[1.25, [-0.5, 0.0, 0.5, 1.0]], [1.25, [0.0, 0.5]], [1.0, [0.0]]]:
+		var least := INF
+		for y in deck.size.y:
+			var z := deck.from.y + y * deck.step
+			var a := deck.height(Vector2(0, z))
+			var free := a > SeaDeck.NO
+			var by := -float(room[0])
+			while free and by <= float(room[0]):
+				for side: float in room[1]:
+					free = free and absf(deck.height(Vector2(side, z + by)) - a) < 0.1
+				by += 0.25
 			var far := absf(z - float(voyage.me.numbers.long) * 0.1)
-			if far < least:
+			if free and far < least:
 				least = far
 				best = Vector3(0, a, z)
+		if least < INF:
+			break
 	mine.set_meta("pair", best)
 	return best
 
@@ -1038,6 +1048,14 @@ func _shake_hands(delta: float) -> void:
 			mate.act("shake")
 			mate.set_meta("floor", pair.y)
 			_friend = mate
+			if _met.kind in ["gull", "crab"]:  # the small ones stand on a crate to reach the hand
+				var crate := SeaKit.light("crate")
+				crate.name = "Step"
+				mine.model.add_child(crate)
+				crate.position = pair + Vector3(0, 0, 0.95)
+				crate.scale = Vector3(0.9, 0.42, 0.9)
+				mate.set_meta("floor", pair.y + 0.42)
+				_step = crate
 		mine.model.add_child(_friend)
 		_friend.position = pair + Vector3(0, 0, 0.9)
 		_friend.rotation.y = PI - 0.4
@@ -1050,9 +1068,17 @@ func _shake_hands(delta: float) -> void:
 		who.calm()
 		who.waddle = 0.0
 		who.eyes = "happy"
-		for one in mine.crew:  # the others make room
-			if one.index > 0 and (one.at as Vector2).distance_to(Vector2(pair.x, pair.z)) < 1.8:
-				one.at = mine.deck.nearest(Vector2(pair.x - 1.3, pair.z + (1.0 if one.index % 2 else -1.0) * (1.2 + 0.5 * one.index)))
+		var middle := Vector2(pair.x, pair.z)
+		for one in mine.crew:  # the others make room, above all on the side of the camera
+			var from: Vector2 = one.at - middle
+			if one.index > 0 and (from.length() < 2.0 or from.x > 0.0 and from.length() < 4.0):
+				for spot: Array in mine.written.spots.stand:
+					var place := Vector2(spot[0], spot[2])
+					if place.distance_to(middle) > 2.0 and (place.x - middle.x < 0.5 or place.distance_to(middle) > 4.0) and not mine.crew.any(func(other: Dictionary) -> bool: return (other.at as Vector2).distance_to(place) < 0.7):
+						one.at = place
+						one.up = NAN
+						one.way = PackedVector2Array()
+						break
 		_jump = true
 		hud.flash()
 		who.quack()
@@ -1076,6 +1102,9 @@ func _farewell() -> void:
 		_earn(int(_met.numbers.gold), mine.position)
 	if is_instance_valid(_friend):
 		_friend.queue_free()
+	if is_instance_valid(_step):
+		_step.queue_free()
+	_step = null
 	_friend = null
 	var captain := mine.captain()
 	var helm := _helm()
