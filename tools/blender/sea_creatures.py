@@ -275,8 +275,15 @@ def gull_fly():
     one.set(moved(parts["Head"][0], (0, 0.06, -0.90)), (0, 0.17, 0.55), 0, 1.12)
     for s in (-1, 1):
         one.pieces(rope([(s * 0.10, 0.25, -0.16), (s * 0.11, 0.55, -0.14), (s * 0.12, 0.72, -0.12)], [0.03, 0.026, 0.045], "#ffb021", 3, 4))
-    w = melt(0.05, ell((0.60, -0.06, 0.09), (0.50, 0.24, 0.055), turn(ry=-0.10, rz=-0.12)), ell((1.05, 0.02, 0.13), (0.42, 0.18, 0.045), turn(rz=0.28)), *[ell((1.34, 0.05 + 0.10 * k, 0.13), (0.24, 0.055, 0.035), turn(rz=0.28 + 0.22 * k)) for k in (-1, 0, 1)])
-    left = Heap().pieces(body(w, (0.0, -0.5, -0.2), (1.8, 0.6, 0.4), 0.05, 280, grey, [(lambda p: 1.17 - p[:, 0] - 0.3 * p[:, 1], tip)]), field=w)
+    left = Heap()
+    z = lambda x: 0.05 + 0.10 * math.sin(min(x, 1.3) * 1.5)  # noqa: E731
+    flat = lambda *q: [(x, y, z(x)) for x, y in q]  # noqa: E731
+    fin(flat((0.05, -0.20), (0.35, -0.31), (0.75, -0.32), (1.10, -0.20), (1.16, 0.02), (1.02, 0.20), (0.78, 0.20), (0.55, 0.27), (0.30, 0.25), (0.05, 0.26)), 0.06, grey, left, low=white)
+    for a, b, long in ((-0.12, -0.02, 0.52), (-0.02, 0.10, 0.50), (0.08, 0.24, 0.42)):     # dark feathers at the tip
+        o, d = A((1.02, a, z(1.02))), A((1.0, b * 1.6, 0.05))
+        d /= np.linalg.norm(d)
+        w = A((-d[1], d[0], 0)) * 0.085
+        fin([o - w, o + d * long * 0.6 - w, o + d * long - w * 0.3, o + d * long + w * 0.5, o + d * long * 0.6 + w, o + w], 0.03, tip, left)
     at = (0.17, 0.0, 0.08)
     return {"Body": (one, (0, 0, 0)), "WingL": (left, at), "WingR": (mirrored(left), (-at[0], *at[1:]))}, 1.0, {"water": "it flies: the origin is the middle of the body"}
 
@@ -307,7 +314,7 @@ def shell_boat(sections, rows, colors, inside, heap, thick=0.09):
                     f = [q[::-1] for q in f]
                 heap.faces(v, f, A(c), shade=0.35)
         rail = [(s * (w - thick * 0.4 * (w > 0.05)), y, top + 0.02) for y, w, top, _ in sections]
-        heap.pieces(rope(rail, thick * 0.85, WOOD, 2 * m - 1, 5, (1, 0, 0.1)))
+        heap.pieces(rope(rail, thick * 0.85, WOOD, m + 3, 4, (1, 0, 0.1)))
 
 
 def pennant(at, long, tall, colors, heap, waves=0.06):
@@ -331,7 +338,7 @@ def gull_boat():
     """A rowing boat 4.4 m long with four gulls."""
     one = Heap()
     out = [(-2.15, 0.02, 0.98, -0.10), (-1.75, 0.52, 0.86, -0.42), (-1.1, 0.96, 0.74, -0.60), (-0.2, 1.16, 0.68, -0.66), (0.7, 1.12, 0.70, -0.64), (1.4, 0.92, 0.78, -0.54), (1.95, 0.62, 0.88, -0.36)]
-    shell_boat(out, 5, ["#a9683a", "#b97843"], "#8a5530", one)
+    shell_boat(out, 4, ["#a9683a", "#b97843"], "#8a5530", one)
     y, w, top, keel = out[-1]     # the flat back
     fan = [(w * math.sin(a) ** 0.75 * s, y, keel + (top - keel) * (1 - math.cos(a)) ** 0.8) for s in (-1, 1) for a in (np.linspace(1, 0, 5) if s < 0 else np.linspace(0.25, 1, 4)) * math.pi / 2]
     one.faces(fan, [tuple(range(9))[::-1]], ["#a9683a"] * 9, "paint_both", flat=True, shade=0.3)
@@ -405,7 +412,7 @@ def walrus_raft():
     one = Heap()
     for k in range(5):
         x = (k - 2) * 0.62
-        ringed_log((x, -2.2 - 0.10 * (k % 2), 0.08), (x, 2.2 + 0.12 * ((k + 1) % 2), 0.08), 0.31, one, 9)
+        ringed_log((x, -2.2 - 0.10 * (k % 2), 0.08), (x, 2.2 + 0.12 * ((k + 1) % 2), 0.08), 0.31, one, 8)
     for y in (-1.6, 1.6):
         for k in (-1, 1):
             path = [(-1.62, y + 0.06 * k, 0.05)] + [(x, y + 0.06 * k, 0.08 + (0.36 if i % 2 else 0.31)) for i, x in enumerate(np.linspace(-1.35, 1.35, 9))] + [(1.62, y + 0.06 * k, 0.05)]

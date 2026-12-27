@@ -72,6 +72,7 @@ def band(g, center, tilt, thick, color, q=1.0, around=3):
 def scarf_cloth(f, center, tilt, color, box, heap, q=1.0, up=0.02, dotted=None, target=170):
     """A bandana round a head: the part of the skin above a plane through center, a little thicker. tilt > 0: the back hangs lower."""
     n = A((0, math.sin(tilt), math.cos(tilt)))
+    up = up if q > 0.6 else up * 2.2
     g = grow(f, up)
     clip = lambda p: -((p - A(center)) @ n)  # noqa: E731
     heap.pieces(body(g, box[0], box[1], 0.045, target, color, [], q, clip), field=None)

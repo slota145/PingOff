@@ -49,18 +49,19 @@ class Rival(Ship):
         self.more = {}      # node -> Heap in Blender axes, in the place where it is on the ship
         self.wide = hull.beam
 
-    def shell(self, *args, **more):
-        """Also closes the hair's breadth between the rows of planks."""
-        super().shell(*args, **more)
-        many = [len(self.hull.columns(q)) for q in (args[:1] or (22,))][0] * 3
-        ss = self.hull.columns(args[0] if args else 22)
-        for _, m in self.nodes["Hull"]:
-            if len(m.v) == many and len(m.f) > 6 and len(m.f[0]) == 4:
-                side = np.sign(m.v[:, 0].sum())
-                for j, q in enumerate(ss):
-                    m.v[j * 3] += (side * 0.006 * (q < 1), 0, 0.006 * (q > 0.9))
-            elif len(m.v) == 6 and len(m.f) == 2:
-                m.v[:2, 2] -= 0.006
+    def corners(self, color="trim", r=0.13):
+        """Posts where the sides meet the stern."""
+        h = self.hull
+        top = h.top(h.back)
+        path = [(h.at(0, y) - 0.02, y, h.z(0, y) + 0.02) for y in top - (top - h.keel) * A((0, 0.2, 0.4, 0.6, 0.78, 0.92, 1))]
+        self.add("Hull", tube(path, r, self.color(color), 5, False), both_sides=True)
+
+    def back_windows(self, xs, y, wide=0.5, high=0.7):
+        """Lit windows in the stern."""
+        h = self.hull
+        lean = math.atan2(h.z(0, y) - h.z(0, y + high), high)
+        for x in xs:
+            self._pane(wide, high, A((x, y, h.z(0, y) - 0.04)), math.pi, lean)
 
     # cheaper parts
 
@@ -127,7 +128,7 @@ class Rival(Ship):
         h, c, t = long / 2, lin(self.color("mast")), lin(self.color("rope"))
         self.add("Hull", tube([(x - h, y, z), (x, y, z), (x + h, y, z)], [r * 0.75, r, r * 0.75], c, 6))
         for q, w in ((-0.86 * h, 0.07), (0.86 * h, 0.07), (0, 0.2)):
-            self.add("Hull", tube([(x + q - w, y, z), (x + q + w, y, z)], r * 1.3, t, 6))
+            self.add("Hull", tube([(x + q - w, y, z), (x + q + w, y, z)], [r * 1.3, r * 1.3], t, 6, abs(q) > 9))
         self.add("Hull", box((0.2, 0.16, 0.34), (x, y, z - 0.18), t))
         self.spars.append((A((x - h, y + r * 0.7, z)), A((x + h, y + r * 0.7, z)), r))
 
@@ -217,7 +218,7 @@ class Rival(Ship):
     def edge(self, name, shape, o, color="emblem", wide=0.022):
         """A golden line along the border of a square sail."""
         for a, b in (((-0.9, 0.06), (0.9, 0.06)), ((0.9, 0.06), (0.9, 0.93)), ((0.9, 0.93), (-0.9, 0.93)), ((-0.9, 0.93), (-0.9, 0.06))):
-            self.decal(name, shape, o, [[A(a) + (A(b) - a) * t for t in np.linspace(0, 1, 6)]], self.color(color), wide)
+            self.decal(name, shape, o, [[A(a) + (A(b) - a) * t for t in np.linspace(0, 1, 7)]], self.color(color), wide)
 
     def heap(self, path, wide, high, seed=0, rag=0.25):
         """Soft snow along a line, with fewer sides than the kit's."""
@@ -294,17 +295,25 @@ class Rival(Ship):
             self.add(node, Mesh(v, f, col), kind="both")
         return lambda s, t: v[int(round(t * n)) * (m + 1) + int(round(s * m))]
 
+    def sheet(self, name, shape, o, grid, color, lift=0.045):
+        """Something painted on a billowing sail that follows its bend: rows of (u, v)."""
+        n = [self.away(shape, *q) for row in grid for q in row]
+        v = [o + shape(*q) + a * lift for q, a in zip([q for row in grid for q in row], n)]
+        m = len(grid[0])
+        self._twice(name, v, [(i * m + k, (i + 1) * m + k, (i + 1) * m + k + 1, i * m + k + 1) for i in range(len(grid) - 1) for k in range(m - 1)], n, self.color(color))
+
     def sew(self, name, shape, o, u, q, wide, high, color, tilt=0.0, thread="#6d5a44"):
         """A patch with its stitches on a square sail."""
         def at(x, y):
             c, s = math.cos(tilt), math.sin(tilt)
             return (u + wide * (x * c - y * s), q + high * (x * s + y * c))
-        self.patch(name, shape, o, [at(x, y) for x, y in ((-1, -1), (0, -1.05), (1, -1), (1.03, 0), (1, 1), (0, 0.97), (-1, 1), (-1.02, 0))][::-1], self.color(color))
+        k = 4 if wide > 0.13 else 2
+        self.sheet(name, shape, o, [[at(x * (1 + 0.05 * y * y), y * (1 - 0.06 * x)) for x in np.linspace(-1, 1, k)] for y in np.linspace(-1, 1, k)], color)
         lines = []
         for k in (-0.6, 0.0, 0.6):
             lines += [[at(k, -1.28), at(k, -0.74)], [at(k, 0.74), at(k, 1.28)], [at(-1.28, k), at(-0.74, k)], [at(0.74, k), at(1.28, k)]]
         for a in lines:
-            v = [o + shape(*p) + self.away(shape, *p) * 0.03 for p in a]
+            v = [o + shape(*p) + self.away(shape, *p) * 0.06 for p in a]
             d = unit(np.cross(v[1] - v[0], self.away(shape, *a[0]))) * 0.022
             self.add(name, Mesh([v[0] - d, v[0] + d, v[1] + d, v[1] - d], [(0, 1, 2, 3)], thread), kind="both")
 
@@ -340,7 +349,7 @@ class Rival(Ship):
             out.setdefault(name, K.Heap()).set(heap, tuple(-o))
         return out
 
-    def _tree(self, names):
+    def _tree(self, names, walls=False):
         v, f = [], []
         for name in names:
             for _, m in self.nodes.get(name, []):
@@ -398,6 +407,7 @@ def begin(name, hull, colors, main, back, wall, front, back_rail=0.55, stairs=(1
     if back_rail:
         s.round_the_stern(hull.top(hull.back), wall + 0.15, back_rail, gap=gap)
     s.rudder(1.2, 0.85)
+    s.corners(stem)
     return s
 
 
@@ -410,6 +420,7 @@ def gull():
     s = begin("gull", hull, {"hull": "#b5793f", "hull_low": "#93592f", "trim": "#c98f45", "trim_dark": "#8f5f2c", "deck": "#cfa066", "sail": "#f3e6c8", "blue": "#7f97a8", "blue_sail": "#6d9cc0",
                              "ochre": "#e0ac4c", "red": "#d5706a", "green": "#7db46c", "lilac": "#9c86a6"}, main, back, wall, 5.9, stairs=(1.45,))
     s.wale(0.5)
+    s.back_windows((-0.8, 0.8), 1.75, 0.46, 0.64)
     helm = s.wheel(-3.7, back, 0.46)
     z = 0.8
     s.mast(0, z, main, 11.2, 0.25, 0.11, knob=None)
@@ -474,6 +485,8 @@ def walrus():
     ice, light, deep = "#a9d8ee", "#e4f5fd", "#74b6d8"
     s = begin("walrus", hull, {"hull": "#9a6440", "hull_low": "#7b4c30", "trim": ice, "trim_dark": deep, "deck": "#b98a60", "wood": "#a06a42", "mast": "#a06a40", "sail": "#f1e4c8", "stone": "#8f99a6"}, main, back, wall, 6.9,
               0, stairs=(1.6,), stem="wood_dark")
+    for x in (-1.2, 1.2):
+        s.add("Hull", box((1.5, 0.8, 0.2), (x, 2.4, hull.z(0, 2.4) - 0.02), deep), box((1.0, 0.42, 0.26), (x, 2.45, hull.z(0, 2.4) - 0.02), light))
     helm = s.wheel(-4.6, back, 0.5)
     # a rim of ice with icicles
     path = s.loop(up=0.08)
@@ -504,10 +517,10 @@ def walrus():
             for q in (0, 0.16):
                 w = hull.half(z, 0.7)
                 s.add("Hull", tube([(side * (w - 0.1), 1.62, z + q), (side * (w + 0.45), 1.58, z + q), (side * (w + 0.68), 1.15, z + q), (side * (w + 0.70), 0.0, z + q), (side * (w + 0.3), -0.4, z + q)], 0.06, s.color("rope"), 4))
-        for z in (-2.6, -0.9, 1.0):   # bands of stone
+        for z in (-2.6, -0.95, 1.05):   # bands of stone
             w = hull.half(z, 0.7)
             s.add("Hull", tube([(side * (hull.half(z, 2.6) + 0.04), 2.75, z), (side * (hull.half(z, 1.6) + 0.10), 1.62, z), (side * (w + 0.66), 1.28, z), (side * (w + 0.70), -0.3, z)], 0.19, s.color("stone"), 4))
-        s.gun(side, 0, 0.6, main, 1.05)
+        s.gun(side, 0, 0.05, main, 1.05)
         for z in (-5.9, -4.5):         # panes of ice in the back
             p, n = hull.skin(z, 2.65, side)
             s.add("Hull", block((1.15, 0.72, 0.16), (0, 0, 0), deep, 0.05).move(p, math.atan2(n[0], n[2])), block((0.7, 0.36, 0.20), (0, 0.05, 0), light, 0.05).move(p, math.atan2(n[0], n[2])))
@@ -541,7 +554,7 @@ def walrus():
     s.flag("Flag0", (0, 11.4, -1.25), 1.5, 0.7, "#c9553f")
     s.lantern((0, 4.4, -7.9), 0.9, (0, 3.6, -7.4))
     s.snow()
-    s.done([(0.95, 5.2, 0.4), (-1.0, 4.4, -0.5), (1.65, 1.9, 1.0), (-1.6, -0.4, -1.1), (0.9, -5.6, 0.4)], helm)
+    s.done([(0.95, 5.2, 0.4), (-1.0, 4.4, -0.5), (1.65, 1.9, 1.0), (-1.6, 1.4, -1.1), (0.9, -5.6, 0.4)], helm)
 
 
 def fox():
@@ -553,6 +566,7 @@ def fox():
     s.wale(0.35, "lilac", 0.2)
     s.wale(1.75, "lilac", 0.2, stern=False)
     s.wale(2.15, z1=-3.0, rise=0, high=0.15)
+    s.back_windows((-1.0, 0, 1.0), 2.45, 0.46, 0.72)
     helm = s.wheel(-4.6, back, 0.48)
     main_z, fore = -0.2, 4.3
     s.mast(0, main_z, main, 13.2, 0.24, 0.10)
@@ -602,12 +616,15 @@ def whole_fish(s, name, shape, o, size, ku, kv, middle=0.5):
     """A golden fish on a sail."""
     at = lambda x, y: (x * size * ku, middle - y * size * kv)  # noqa: E731
     c = s.color("emblem")
-    body = [(-0.5 + 0.78 * (1 - math.cos(math.pi * t)) / 2, 0.19 * math.sin(math.pi * t) ** 0.75 * (1 - 0.25 * t)) for t in np.linspace(0, 1, 9)]
-    s.patch(name, shape, o, [at(x, y) for x, y in body] + [at(x, -y) for x, y in body[-2:0:-1]], c)
-    s.patch(name, shape, o, [at(*p) for p in ((0.20, 0.0), (0.33, 0.12), (0.54, 0.26), (0.44, 0.0), (0.54, -0.26), (0.33, -0.12))], c)
-    s.patch(name, shape, o, [at(*p) for p in ((-0.22, 0.17), (-0.08, 0.27), (0.08, 0.23), (0.06, 0.15))], c)
+    xs = [-0.5, -0.46, -0.36, -0.22, -0.06, 0.10, 0.22, 0.32, 0.42, 0.54]
+    up = [0.0, 0.07, 0.15, 0.20, 0.27, 0.17, 0.06, 0.09, 0.16, 0.25]        # with the fin on its back and the tail
+    low = [0.0, 0.07, 0.15, 0.195, 0.19, 0.13, 0.06, 0.09, 0.16, 0.25]
+    s.sheet(name, shape, o, [[at(x - (0.10 * (1 - abs(q)) if x > 0.5 else 0), (a if q > 0 else b) * q) for x, a, b in zip(xs, up, low)] for q in (1, 0.5, 0, -0.5, -1)], c)
     dark = s.color("sail_fold")
-    s.decal(name, shape, o, [[at(-0.27 + 0.06 * math.sin(t), 0.16 * math.cos(t)) for t in np.linspace(0.3, 2.8, 5)]], dark, 0.012)
+    s.decal(name, lambda u, q: shape(u, q) + A((0, 0, 0.03)), o, [[at(-0.27 + 0.06 * math.sin(t), 0.16 * math.cos(t)) for t in np.linspace(0.3, 2.8, 5)]], dark, 0.012)
+    p = [at(-0.37 + 0.03 * math.cos(a), 0.05 + 0.03 * math.sin(a)) for a in np.linspace(0, TAU, 7)[:-1]]
+    n = [s.away(shape, *q) for q in p]
+    s._twice(name, [o + shape(*q) + a * 0.07 for q, a in zip(p, n)], [tuple(range(6))], n, dark)
 
 
 def curl(s, at, size, color="trim"):
@@ -647,6 +664,7 @@ def bear():
             c = A(pts[len(pts) // 2])
             m.v = m.v - np.outer((m.v - c) @ n, n) * 0.55
             s.add("Hull", m, ball((0.24, 0.24, 0.14), (0, 0, 0), light, 8, 5).move(pts[-1], math.atan2(n[0], n[2])))
+    s.back_windows((-1.1, 1.1), 1.9, 0.6, 0.8)
     helm = s.wheel(-4.1, back, 0.5)
     z = 0.9
     s.mast(0, z, main, 12.0, 0.29, 0.13, knob=None)
@@ -692,6 +710,8 @@ def crab():
     s.keep_free = [(wall, wall + 1.6, main)]
     s.round_the_stern(3.72, wall + 0.15, 0.55, "trim")
     s.wale(0.6, stern=True)
+    s.corners()
+    s.back_windows((-0.8, 0.8), 2.2)
     helm = s.wheel(-2.7, back, 0.46)
     # the crab itself, modelled three times smaller
     k = 3.0
@@ -762,8 +782,8 @@ def crab():
     s.yard(6.7 + 0.5, z + 0.34, 4.6, 0.11)
     s.yard(10.0, z + 0.34, 3.3, 0.09)
     stripe = lambda p, u, q: "red" if p % 2 == 0 else None  # noqa: E731
-    s.sail("Sail0", z + 0.34, 7.15, 4.35, 4.0, 4.3, 0.8, stripe, panels=7, rows=6)
-    s.sail("Sail0", z + 0.34, 9.95, 7.6, 2.8, 3.5, 0.55, stripe, panels=7, rows=5)
+    s.sail("Sail0", z + 0.34, 7.15, 4.35, 4.0, 4.3, 0.8, stripe, panels=7, rows=5)
+    s.sail("Sail0", z + 0.34, 9.95, 7.6, 2.8, 3.5, 0.55, stripe, panels=7, rows=4)
     s.flag("Flag0", (0, 11.35, z - 0.1), 1.7, 0.8)
     s.mast(0, -2.2, back, 8.2, 0.17, 0.09, knob=None)
     s.gaff("Sail1", -2.2, 6.3, 7.7, 2.5, 5.0, True, 0.35, ("red", "sail", "red"))
@@ -807,42 +827,41 @@ def octopus():
     s = begin("octopus", hull, {"hull": "#a9683c", "hull_low": "#85502f", "trim": "#dcaa45", "trim_dark": "#a4752a", "deck": "#c4915c", "sail": "#fbf0d8", "sail_fold": "#dfcba4", "emblem": "#e2834f", "flag": "#e2553f", "roof": "#6fa0a8"},
               main, back, wall, 9.0, stairs=(2.05,), gap=1.25)
     s.wale(0.45, "wood_dark", 0.24)
-    s.wale(2.0, high=0.18, stern=False)
+    s.back_windows((-0.95, 0.95), 2.55, 0.6, 0.85)
     helm = s.wheel(-6.5, back, 0.52)
     main_z, fore = -3.1, 5.6
     s.mast(0, main_z, main, 15.0, 0.28, 0.12)
-    s.mast(0, fore, main, 12.4, 0.24, 0.10)
-    for y, z, long in ((10.6, main_z + 0.4, 6.0), (13.2, main_z + 0.4, 4.3), (7.9, fore + 0.33, 5.0), (10.6, fore + 0.33, 3.8)):
+    s.mast(0, fore, main, 13.3, 0.24, 0.10)
+    for y, z, long in ((10.6, main_z + 0.4, 6.0), (13.2, main_z + 0.4, 4.3), (8.9, fore + 0.33, 5.0), (11.5, fore + 0.33, 3.8)):
         s.yard(y, z, long, 0.11)
-    s.sail("Sail0", main_z + 0.4, 10.5, 7.2, 5.2, 5.5, 0.85, emblem=2.4, panels=5, rows=6)
-    s.sail("Sail0", main_z + 0.4, 13.15, 10.95, 3.7, 4.6, 0.6, panels=4, rows=5)
-    s.sail("Sail1", fore + 0.33, 7.85, 4.75, 4.3, 4.6, 0.8, emblem=2.1, panels=5, rows=6)
-    s.sail("Sail1", fore + 0.33, 10.55, 8.25, 3.2, 4.0, 0.55, panels=4, rows=5)
+    s.sail("Sail0", main_z + 0.4, 10.5, 7.2, 5.2, 5.5, 0.85, emblem=2.4, panels=4, rows=5)
+    s.sail("Sail0", main_z + 0.4, 13.15, 10.95, 3.7, 4.6, 0.6, panels=3, rows=4)
+    s.sail("Sail1", fore + 0.33, 8.85, 6.0, 4.3, 4.6, 0.8, emblem=2.1, panels=4, rows=5)
+    s.sail("Sail1", fore + 0.33, 11.45, 9.25, 3.2, 4.0, 0.55, panels=3, rows=4)
     s.nest(0, main_z, 13.4, 0.76, 0.62, 0.0)
     s.flag("Flag0", (0, 14.9, main_z - 0.12), 2.0, 0.9)
     s.mast(0, -6.2, back, 10.4, 0.19, 0.10)
     s.gaff("Sail3", -6.2, 7.6, 9.3, 3.1, 5.8, True, 0.4, ("sail", "#efc79a", "sail"))
     s.bowsprit((0, 3.5, 8.8), (0, 5.0, 12.6), 0.2)
-    s.jib("Sail2", (0, 8.9, 6.6), (0, 5.0, 12.2), (0, 4.4, 8.2), 0.32)
-    s.rope((0, 12.2, fore), (0, 5.1, 12.4))
-    s.bunting((0, 12.1, fore), (0, 14.4, main_z), 0.9, 7, 0.55)
+    s.jib("Sail2", (0, 9.4, 6.6), (0, 5.0, 12.2), (0, 4.4, 8.2), 0.32)
+    s.rope((0, 13.0, fore), (0, 5.1, 12.4))
+    s.bunting((0, 13.0, fore), (0, 14.4, main_z), 0.9, 6, 0.6)
     curl(s, (0, 2.75, 10.3), 0.66)
     for q in (-1, 1):
-        for g in (-8.4, -7.0):
+        for g in (-7.7,):
             s.window(g, 2.75, 0.55, 0.78, (q,))
             p, n = hull.skin(g, 3.72, q)
-            s.add("Hull", block((1.15, 0.12, 0.42), (0, 0, 0.14), s.color("roof"), 0.04).move(p, math.atan2(n[0], n[2]), pitch=0.45))
+            s.add("Hull", box((1.15, 0.12, 0.42), (0, 0, 0.14), s.color("roof")).move(p, math.atan2(n[0], n[2]), pitch=0.45))
         s.lantern((q * 2.9, 5.2, -10.0), 1.05, (q * 2.4, 4.3, -9.7))
         s.gun(q, 0, 4.0, main, 1.05)
-        for k in range(3):
+        for k in range(2):
             pts = []
-            for t in np.linspace(0, 1, 6):
+            for t in np.linspace(0, 1, 5):
                 zz = 5.0 + 1.5 * (k + t)
                 p, n = hull.skin(zz, hull.top(zz) - 0.12 - 0.45 * math.sin(math.pi * t), q)
                 pts.append(p + n * 0.06)
             s.add("Hull", tube(pts, 0.05, s.color("trim"), 4, False))
-    s.lantern((0, 4.35, 12.2), 0.9)
-    for g in (3.6, -0.6, -2.4):
+    for g in (3.3, -2.6):
         s.port_gun(g, 1.3, 1.0)
     # the captain
     import sea_creatures as C
@@ -858,14 +877,14 @@ def octopus():
         far = zz + (1.4 if front else -0.9)
         w = hull.half(far, 3.1)
         ways = [a, (side * (w * 0.62), main + 1.05, zz + (0.5 if front else -0.3)), (side * (w - 0.05), 4.0, far), (side * (w + 0.70), 2.7, far + (0.35 if front else -0.1)), (side * (hull.half(far, 1.4) + 0.42), 1.5, far + (0.9 if front else -0.35)),
-                (side * (hull.half(far, 0.7) + 0.55), 0.85, far + (1.7 if front else -0.9)), (side * (hull.half(far, 0.9) + 0.75), 1.15, far + (2.4 if front else -1.4))]
+                (side * (hull.half(far, 0.7) + 0.60), 0.85, far + (1.9 if front else -1.2)), (side * (hull.half(far + 2.6 * (1 if front else -0.7), 1.4) + 0.75), 1.55, far + (2.6 if front else -1.9))]
         name = "Arm%d" % i
         s.origin(name, a)
-        pts = K.curve(ways, 15)
-        r = np.interp(np.linspace(0, 1, 15), np.linspace(0, 1, 7), [0.85, 0.72, 0.60, 0.48, 0.36, 0.25, 0.07])
-        arm = K.Heap().pieces(K.rope(flip(pts), r, C.PINK, 15, 7, (0, 1, 0.01)))
+        pts = K.curve(ways, 13)
+        r = np.interp(np.linspace(0, 1, 13), np.linspace(0, 1, 7), [0.85, 0.72, 0.60, 0.48, 0.36, 0.25, 0.07])
+        arm = K.Heap().pieces(K.rope(flip(pts), r, C.PINK, 13, 7, (0, 1, 0.01)))
         d = np.gradient(pts, axis=0)
-        for j in range(7, 14, 1):
+        for j in range(6, 12):
             t = unit(d[j])
             u = A((side * 0.3, 0.2, 1.0 if front else -1.0))
             u = unit(u - t * np.dot(u, t))
@@ -875,7 +894,7 @@ def octopus():
                 arm.pieces(K.ball(flip(p), (r[j] * 0.36,) * 3, C.PINK_LIGHT, None, 5, 3))
         s.soft(name, arm)
     s.spars = s.spars[:5]
-    s.snow(3)
+    s.snow(0)
     s.done([(1.2, 7.4, 0.4), (-1.3, 7.0, -0.4), (2.0, 4.9, 0.9), (-2.0, 4.6, -0.9), (1.3, -7.6, 0.4)], helm)
 
 
