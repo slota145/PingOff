@@ -1,13 +1,11 @@
 class_name BattleShows
 extends Node3D
-## What only one penguin has in its star show: the big phone of the gamer, the foam of the waltz with the mop, a cannon, a wall of ice.
+## What only one penguin has in its star show: the big phone of the gamer, the foam of the waltz with the mop, a wall of ice.
 
 ## species: [model, seconds, size, behind the penguin (metres)].
 const PROPS: Dictionary[String, Array] = {
 	"olek": ["phonescreen", 2.4, 1.75, 1.5],
-	"pirate": ["cannon", 1.6, 1.0, -0.7],
 	"king": ["iglooshield", 2.6, 0.9, 1.0],
-	"robot": ["iglooshield", 0.0, 1.0, 1.0],
 	"gold": ["iglooshield", 1.6, 0.9, 1.0],
 	"angel": ["bigwings", 2.6, 0.95, 0.45],
 	"devil": ["kettle", 2.8, 1.0, -1.05],
