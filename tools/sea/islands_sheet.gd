@@ -42,6 +42,7 @@ func _go() -> void:
 		root.add_child(_stage)
 		_light(parts.has("night"))
 		var what := parts[1] if parts.size() > 1 and parts[1] != "night" else ""
+		_sea.position.y = -4.0 if parts[0] == "coral" else 0.0  # what lies under water is shown without it
 		if parts[0] == "things":
 			_things()
 		else:
@@ -196,9 +197,9 @@ func _island(id: String, what: String, more: String) -> void:
 		_camera.look_at(Vector3(p[3], p[4], p[5]))
 	else:
 		_camera.fov = 23
-		var out := maxf(radius, 14.0) * 1.05 + 4.0
+		var out := maxf(maxf(radius, 14.0) * 1.05 + 4.0, float(data.get("height", 5.0)) * 1.25)
 		_camera.position = Vector3(out * 0.35, out * 1.75, out * 2.9)
-		_camera.look_at(Vector3(0, out * 0.10, 3))
+		_camera.look_at(Vector3(0, maxf(out * 0.10, float(data.get("height", 5.0)) * (0.36 if not data.has("stops") else 0.0)), 3))
 
 
 func _info(what: RenderingServer.ViewportRenderInfo) -> int:

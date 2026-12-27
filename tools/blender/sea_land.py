@@ -251,6 +251,14 @@ def chunk(rx, rz, tall, seed=1, sides=7, colors=(ICE, ICE_DARK, ICE_LIGHT), cap=
     top = len(v) - sides
     f.append(tuple(range(top, top + sides)))
     c.append(lin(cap or colors[2]))
+    if cap and low:  # the cover of the simple one: a band below its edge
+        edge = A(rows[-1])
+        m = len(v)
+        v += list((edge - edge.mean(0)) * (1.06, 1, 1.06) + edge.mean(0) - (0, thick * 0.75, 0)) + list((edge - edge.mean(0)) * (1.04, 1, 1.04) + edge.mean(0) + (0, thick * 0.5, 0))
+        for i in range(sides):
+            f.append((m + i, m + (i + 1) % sides, m + sides + (i + 1) % sides, m + sides + i))
+            c.append(mix(cap, cap_low, 0.35))
+        f[-sides - 1] = tuple(m + sides + i for i in range(sides))
     put(h, v, f, A(c), flat=True, shade=0.45)
     if not cap or low:
         return h
@@ -281,7 +289,7 @@ def stone(r, tall=None, seed=1, color=STONE, dark=STONE_DARK, around=8, rings=4)
 
 # --- plants ---
 
-def palm(tall=9.0, lean=1.6, turn=0.0, seed=1, leaf=4.3, count=9, colors=("#3f9a34", "#a4e04e"), wood=("#c08a54", "#7f5233"), low=False):
+def palm(tall=9.0, lean=1.6, turn=0.0, seed=1, leaf=4.4, count=8, colors=("#3f9a34", "#a4e04e"), wood=("#c08a54", "#7f5233"), low=False):
     """A chubby palm; it leans towards turn."""
     h = Heap()
     rnd = random.Random(seed)
@@ -308,7 +316,7 @@ def palm(tall=9.0, lean=1.6, turn=0.0, seed=1, leaf=4.3, count=9, colors=("#3f9a
     if not low:
         for k in range(3):
             a = turn + TAU * k / 3 + 0.5
-            h.set(lump((0.30, 0.30, 0.34), "#9a6436", "#5f3a22", k, 6, 3, 0.02, low=-1.2), (top[0] + 0.36 * math.sin(a), top[1] - 0.30, top[2] + 0.36 * math.cos(a)))
+            h.set(lump((0.30, 0.30, 0.34), "#9a6436", "#5f3a22", k, 5, 2, 0.02, low=-1.0), (top[0] + 0.36 * math.sin(a), top[1] - 0.30, top[2] + 0.36 * math.cos(a)))
     m = count - 2 if low else count
     for k in range(m):
         a = turn + TAU * k / m + rnd.uniform(-0.16, 0.16)
@@ -331,7 +339,7 @@ def fern(size=1.4, count=8, seed=1, colors=("#2f8f3c", "#8fd84a"), teeth=3):
     h = Heap()
     rnd = random.Random(seed)
     for k in range(count):
-        h.set(frond(size * rnd.uniform(0.8, 1.15), 0.95 - 0.35 * (k % 2), 0.75, size * 0.24, teeth, *colors, fold=0.3), (0, 0, 0), TAU * k / count + rnd.uniform(-0.2, 0.2))
+        h.set(frond(size * rnd.uniform(0.8, 1.15), 1.12 - 0.42 * (k % 2), 0.62, size * 0.25, teeth, *colors, fold=0.3), (0, 0, 0), TAU * k / count + rnd.uniform(-0.2, 0.2))
     return h
 
 
@@ -339,7 +347,7 @@ def bush(r=1.3, seed=1, colors=("#74bf3c", "#3b8a35"), around=7, rings=3):
     rnd = random.Random(seed)
     h = Heap()
     for k, (x, z, s) in enumerate(((0, 0, 1.0), (0.75, 0.2, 0.68), (-0.7, 0.3, 0.74))):
-        h.set(lump((r * s, r * s * 0.92, r * s * 0.86), colors[0], colors[1], seed * 7 + k, around, rings, 0.13, kind=SKIN), (x * r, 0, z * r), rnd.uniform(0, 6))
+        h.set(lump((r * s, r * s * 0.92, r * s * 1.02), mix(colors[0], "#c8ec6a", 0.22 * (k == 1)), colors[1], seed * 7 + k, around, rings, 0.13, kind=SKIN), (x * r, 0, z * r), rnd.uniform(0, 6))
     return h
 
 
@@ -353,7 +361,7 @@ def tree(tall=7.0, r=2.6, seed=1, colors=("#6fbe3e", "#33812f")):
     for s in (-1, 1):
         rope([(0, tall * 0.42, 0), (s * r * 0.5, tall * 0.72, 0.2)], 0.2, "#8a5c3a", 5, h)
     for k, (x, y, z, s) in enumerate(((0, 0.82, 0, 1.0), (0.85, 0.72, 0.2, 0.66), (-0.85, 0.74, 0.1, 0.7), (0.1, 0.70, 0.75, 0.62))):
-        h.set(lump((r * s, r * s, r * s * 0.66), colors[0], colors[1], seed * 5 + k, 9, 5, 0.12, low=-0.9, kind=SKIN), (x * r, tall * y, z * r))
+        h.set(lump((r * s, r * s, r * s * 0.66), colors[0], colors[1], seed * 5 + k, 7, 3, 0.12, low=-0.9, kind=SKIN), (x * r, tall * y, z * r))
     return h
 
 
@@ -410,12 +418,14 @@ def shell(r, color="#f7c9b8", light="#fff3e6"):
 # --- things made of wood and cloth ---
 
 def crate(s=1.1, color="#c98f52"):
-    h = box((s * 0.94, s * 0.94, s * 0.94), (0, s / 2, 0), color)
-    e = s * 0.13
-    for y in (e / 2, s - e / 2):
-        for k in range(4):
-            a = k * math.pi / 2
-            box((s, e, e), (math.sin(a) * (s - e) / 2, y, math.cos(a) * (s - e) / 2), "#9a6234", a, h=h)
+    h = box((s, s, s), (0, s / 2, 0), "#9a6234", top="#b0763f")
+    e, q = s * 0.36, s / 2 + 0.015
+    for k in range(4):
+        m = rot(k * math.pi / 2).T
+        for a, b in ((-e, -0.03 * s), (0.03 * s, e)):  # two boards on every side
+            put(h, A([(a, s / 2 - e, q), (b, s / 2 - e, q), (b, s / 2 + e, q), (a, s / 2 + e, q)]) @ m, [(0, 1, 2, 3)], [lin(color)] * 2 + [mix(color, "#ffffff", 0.2)] * 2, normals=[m.T @ (0, 0, 1)] * 4, shade=0.3)
+    for a, b in ((-e, -0.03 * s), (0.03 * s, e)):
+        put(h, [(a, s + 0.015, -e), (b, s + 0.015, -e), (b, s + 0.015, e), (a, s + 0.015, e)], [(0, 1, 2, 3)], [mix(color, "#ffffff", 0.25)] * 4, up=True, shade=0.1)
     return h
 
 
@@ -470,7 +480,7 @@ def stairs(h, low, a, b, wide=3.0, color="#cfc2ad", side="#9c8f80", rise=0.28):
     turn = math.atan2(d[0], d[2])
     up = b[1] - a[1]
     n = max(2, math.ceil(up / rise))
-    if run / n < 0.4:
+    if run / n < 0.3:
         print("model   ERROR? stairs too steep: %.2f per step" % (run / n))
     r = rot(turn)
     for k in range(n):
@@ -512,8 +522,7 @@ def pier(h, low, x, z0, z1, y=1.2, wide=3.6, wood=WOOD, dark=WOOD_DARK, light=WO
             post((q[0], -3.2, q[1]), (q[0], tall, q[1]), r, "#a5693a", 8, "#e2b47c", 0.92 * r, 0.03, h)
             if snow:
                 h.set(lump((0.36, 0.36, 0.26), SNOW, SNOW_DARK, k, 7, 3, 0.05), (q[0], tall - 0.02, q[1]))
-            for g in (0.0, 0.13):
-                rope([(q[0] + (r + 0.05) * math.sin(TAU * i / 7), y + 0.10 + g, q[1] + (r + 0.05) * math.cos(TAU * i / 7)) for i in range(7)], 0.075, "#e6c78f", 3, h, True)
+            h.set(lathe([(r, 0.02), (r + 0.10, 0.07), (r + 0.05, 0.14), (r + 0.10, 0.21), (r, 0.27)], ["#c9a565", "#f0d6a4", "#b98f52", "#f0d6a4", "#c9a565"], 8), (q[0], y, q[1]))
             if k in (0, m):
                 post((q[0], -3, q[1]), (q[0], tall, q[1]), r, "#a5693a", 4, "#e2b47c", h=low)
     box((wide, 0.4, z1 - z0), (x, y - 0.2, (z0 + z1) / 2), wood, h=low, top=mix(wood, light, 0.5))
@@ -533,12 +542,14 @@ def rope_bridge(h, low, a, b, wide=2.6, down=0.7):
         m = (path[k] + path[k + 1]) / 2
         tilt = -math.asin((path[k + 1][1] - path[k][1]) / np.linalg.norm(path[k + 1] - path[k]))
         box((wide, 0.14, long / n - 0.07), m - (0, 0.05, 0), mix(WOOD, WOOD_LIGHT, 0.2 + 0.6 * ((k * 7) % 5) / 4), turn, tilt, h=h)
+    v = [p + side * s * (wide / 2 - 0.15) - (0, 0.13, 0) for p in path for s in (-1, 1)]
+    put(h, v, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n)], [lin("#7a5230")] * len(v), up=True, shade=0)
     for s in (-1, 1):
         o = side * s * (wide / 2 + 0.05)
         for p in (a, b):
             post(p + o - (0, 0.6, 0), p + o + (0, 1.5, 0), 0.2, "#a5693a", 7, "#e2b47c", h=h, cap=0.03)
         rail = [A(p) for p in sag(a + o + (0, 1.3, 0), b + o + (0, 1.3, 0), down + 0.15, 8)]
-        rope(rail, 0.07, "#e0bd82", 4, h)
+        rope(rail, 0.08, "#e0bd82", 3, h)
         foot = [A(p) for p in sag(a + o, b + o, down, 8)]
         rope(foot, 0.07, "#c79c62", 3, h)
         for p, q in list(zip(rail, foot))[1:-1]:
@@ -660,6 +671,7 @@ class Island:
         self.near, self.low, self.glow = Heap(), Heap(), Heap()
         self.under = Heap()     # the pier: on both, but not a part of the shore
         self.moving = []        # (name, heap, at)
+        self.tally = {}
         self.plates = []
         self.solids = []        # (outline, height): nobody walks deeper inside of these
         self.stops, self.digs = {}, []
@@ -908,11 +920,11 @@ class Island:
         for p in self.plates:
             for zone in p.zones:
                 if zone.stones:
-                    line = way(zone.line, 0.95)
+                    line = way(zone.line, 1.08)
                     d = np.gradient(line, axis=0)
                     for i, (x, z) in enumerate(line):
                         n = A((-d[i][1], d[i][0])) / np.linalg.norm(d[i])
-                        cols = max(2, round(zone.wide / 1.05))
+                        cols = max(2, round(zone.wide / 1.2))
                         for k in range(cols):
                             u = (k + 0.5 + 0.28 * (-1) ** i) / cols * zone.wide - zone.wide / 2
                             if abs(u) > zone.wide / 2 - 0.25:
@@ -921,7 +933,7 @@ class Island:
                             if not within([q], p.ring)[0] or any(r.over is p and within([q], r.ring)[0] for r in self.plates):
                                 continue
                             y = self._top(p, A([q]))[0]
-                            s = rnd.uniform(0.34, 0.47)
+                            s = rnd.uniform(0.40, 0.54)
                             pts = [(q[0] + s * math.sin(TAU * j / 5 + i) * rnd.uniform(0.85, 1.15), y + 0.035, q[1] + s * math.cos(TAU * j / 5 + i) * rnd.uniform(0.85, 1.15)) for j in range(5)]
                             put(self.near, pts, [(0, 1, 2, 3, 4)], [mix(zone.stones[0], zone.stones[1], rnd.random())] * 5, normals=[(0, 1, 0)] * 5, shade=0)
 
@@ -964,7 +976,11 @@ class Island:
         q, d2 = self.edge(two, b, a)
         ya, yb = (float(self._top(o, A([k]))[0]) + 0.05 for o, k in ((one, p - d * 0.4), (two, q - d2 * 0.4)))
         p, q = p + d * 0.42, q + d2 * 0.42
+        for e, dd, y in ((p, d, ya), (q, d2, yb)):  # boards that lie on the ground
+            m = e - dd * 0.75
+            box((wide, 0.16, 1.8), (m[0], y - 0.07, m[1]), WOOD, math.atan2(dd[0], dd[1]), h=self.near, top=WOOD_LIGHT)
         rope_bridge(self.near, self.low, (p[0], ya, p[1]), (q[0], yb, q[1]), wide, down)
+        self.debug = getattr(self, "debug", []) + [(tuple(p - d * 2), tuple(q + d * 2))] * DEBUG
         self.free += [(*(p - d * 1.5), 2.0), (*(q - d2 * 1.5), 2.0)]
 
     # things on it
@@ -973,6 +989,10 @@ class Island:
         """low: what stands there far away: another heap, False = nothing, None = the same."""
         y = self.height(x, z) - sink if y is None else y
         self.near.set(heap, (x, y, z), turn, size, None, tilt, roll)
+        who = sys._getframe(1)
+        who = who.f_back if who.f_code.co_name in ("scatter", "spread", "palm") else who
+        who = "%s:%d" % (who.f_code.co_name, who.f_lineno)
+        self.tally[who] = self.tally.get(who, 0) + heap.count()
         if low is not False:
             self.low.set(heap if low is None else low, (x, y, z), turn, size, None, tilt, roll)
         if clear:
@@ -1037,10 +1057,12 @@ class Island:
         data["debug"] = getattr(self, "debug", [])
         walk(near, data, self.stops, self.digs, self.solids + [(p.ring, p.top) for p in self.plates if not p.beach])
         del data["debug"]
+        if near.count() > most:
+            print("model   most: " + ", ".join("%s %d" % q for q in sorted(self.tally.items(), key=lambda q: -q[1])[:12]))
         for name, h, limit in (("Near", near, most), ("Low", low, 2000)):
-            out(name, h)
-            if h.count() > limit:
-                print("model   ERROR? %s has %d triangles" % (name, h.count()))
+            m = len(out(name, h).data.polygons)
+            if m > limit:
+                print("model   ERROR? %s has %d triangles" % (name, m))
         if self.glow.parts:
             out("Glow", one_kind(self.glow, "glow_both"))
         for name, h, at in self.moving:

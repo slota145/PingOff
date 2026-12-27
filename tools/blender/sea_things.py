@@ -45,7 +45,7 @@ def barrel():
         for k in range(4):
             a = TAU * k / 4 + 0.4
             h.set(lump((0.05, 0.05, 0.05), "#c3ccd9", IRON, 1, 5, 2, 0, low=-1), ((r0 + 0.045) * math.sin(a), (y0 + y1) / 2, (r0 + 0.045) * math.cos(a)))
-    final = Heap().set(h, (0, -0.55, 0))
+    final = Heap().set(h, (0, -0.42, 0))
     save("barrel", Barrel=final)
 
 
