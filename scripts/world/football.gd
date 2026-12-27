@@ -289,7 +289,7 @@ func _show(delta: float) -> void:
 	if game.keeper_holds >= 0:
 		at = keepers[game.keeper_holds].hands()
 		move = Vector3.ZERO
-	ball.big = 2.1 if game.big > 0.0 else 1.0
+	ball.big = 2.1 if game.big > 0.0 and game.phase != "windup" else 1.0
 	if game.phase != "goal" or absf(game.ball.x) > FootballPitch.LONG:
 		ball.look = game.flight.kind if not game.flight.is_empty() else ""
 	ball.show_at(at, move, delta)
@@ -589,9 +589,9 @@ func _over() -> void:
 			actor.rotation.y = 0.0
 			actor.penguin.trick("wave" if won else "dance")
 	if result.cup:
-		var cup := _thing("cup", Vector3(0.0, 2.6, 1.8))
+		var cup := _thing("cup", Vector3(1.05, 0.0, 2.7))
 		cup.scale = Vector3.ONE * 0.1
-		cup.create_tween().tween_property(cup, "scale", Vector3.ONE * 0.8, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		cup.create_tween().tween_property(cup, "scale", Vector3.ONE * 0.62, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		cup.create_tween().set_loops().tween_property(cup, "rotation:y", TAU, 3.0).as_relative()
 	get_tree().create_timer(2.6).timeout.connect(_card)
 
