@@ -9,6 +9,8 @@ signal menu_pressed
 ## For the author's tests: so many taps on the version number open a field for the secret word.
 const SECRET_TAPS := 5
 const SECRET := "rynna"
+## This word switches the counter of pictures a second on and off (smooth.gd).
+const COUNTER := "klatki"
 
 ## Set before it is opened.
 var menu := false
@@ -101,11 +103,17 @@ func _on_version_input(event: InputEvent) -> void:
 
 ## No need to confirm: the right word works at once.
 func _on_secret_changed(text: String) -> void:
-	if text.strip_edges().to_lower() != SECRET:
+	var word := text.strip_edges().to_lower()
+	if word != SECRET and word != COUNTER:
 		return
 	_secret.release_focus()
 	_secret.queue_free()
 	_secret = null
+	if word == COUNTER:
+		Game.smooth.count(not Game.smooth.counts())
+		Game.settings.set_value("tests", "counter", Game.smooth.counts())
+		Game.save_settings()
+		return
 	Save.open_everything()
 	Sounds.play(Game, "fanfare", -6.0)
 	if menu:  # the bay as it is now, with everything in it

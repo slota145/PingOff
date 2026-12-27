@@ -29,6 +29,7 @@ var settings_path := "user://settings.cfg"
 var settings := ConfigFile.new()
 var _going := false
 var music := Music.new()
+var smooth := Smooth.new()
 
 
 ## To another scene, after everything of this moment is done: the back button of the phone comes while the tree is busy, and then it cannot be
@@ -49,6 +50,7 @@ func _ready() -> void:
 		get_tree().root.theme = ResourceLoader.load("res://ui/theme.tres", "", ResourceLoader.CACHE_MODE_REPLACE_DEEP) as Theme
 	Ice.dress(get_tree().root.theme if get_tree().root.theme else ThemeDB.get_project_theme())
 	add_child(music)
+	add_child(smooth)
 	load_settings()
 	get_tree().node_added.connect(_on_node_added)
 
@@ -96,6 +98,7 @@ func load_settings() -> void:
 	set_quality(quality())
 	set_volume(volume())
 	set_music_volume(music_volume())
+	smooth.count(bool(settings.get_value("tests", "counter", false)))
 
 
 func save_settings() -> void:

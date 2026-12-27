@@ -5,6 +5,7 @@ const LOCALES := ["pl", "en"]
 
 
 func run() -> void:
+	_smooth()
 	check(ProjectSettings.get_setting("display/window/handheld/orientation") == DisplayServer.SCREEN_SENSOR_LANDSCAPE,
 		"phone held horizontally")
 	check(ProjectSettings.get_setting("application/config/quit_on_go_back") == false, "Android back button does not quit at once")
@@ -61,3 +62,28 @@ func _files(dir: String, ext: String) -> Array:
 		if file.get_extension() == ext:
 			out.append(dir.path_join(file))
 	return out
+
+
+## A slow phone gets a less sharp 3D picture, but only if that helps.
+func _smooth() -> void:
+	var smooth: Node = game.smooth
+	var on: bool = smooth.active
+	smooth.set_process(false)
+	smooth.active = true
+	var seconds := func(time: float, rate: Callable) -> void:
+		while time > 0.0:
+			var delta: float = 1.0 / float(rate.call())
+			smooth.watch(delta)
+			time -= delta
+	seconds.call(20.0, func() -> float: return 60.0)
+	check(smooth.sharpness == 1.0, "a fast phone: as sharp as can be")
+	seconds.call(20.0, func() -> float: return 60.0 - 40.0 * (smooth.sharpness - 0.65))
+	check(smooth.sharpness < 0.95 and smooth.sharpness >= smooth.LEAST and is_equal_approx(root.scaling_3d_scale, smooth.sharpness), "a slow one: less sharp until it is smooth")
+	smooth._scene = smooth
+	seconds.call(120.0, func() -> float: return 60.0)
+	check(is_equal_approx(smooth.sharpness, 1.0), "sharp again in a lighter scene")
+	smooth._before = 0.0
+	seconds.call(30.0, func() -> float: return 30.0)
+	check(is_equal_approx(smooth.sharpness, 1.0), "where it does not help, the picture stays nice")
+	smooth.active = on
+	smooth.set_process(true)

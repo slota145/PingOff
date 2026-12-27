@@ -343,6 +343,13 @@ func _secret() -> void:
 	options._secret.text = "Rynn"
 	options._secret.text_changed.emit("Rynn")
 	check(save.coins == 7 and save.penguins.size() == 2, "a wrong word does nothing")
+	options._secret.text_changed.emit("Klatki")
+	await wait_frames(2)
+	check(game.smooth.counts() and save.coins == 7, "another word: only the counter of pictures")
+	game.smooth.count(false)
+	for i in 5:
+		_tap(_middle(options._version))
+		await wait_frames(2)
 	options._secret.text_changed.emit("Rynna ")
 	await wait_frames(40)
 	check(save.coins == 10006 and save.penguins.size() == catalog().RARITY.size() and save.things.size() == catalog().THINGS.size()
