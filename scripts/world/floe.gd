@@ -49,6 +49,8 @@ var _blow: AudioStreamPlayer
 var _jumped := false
 var _steps := 0.0
 var _hinted := 0
+## The launcher on the snow that one can take now (its number in game.loot).
+var _offered := 0
 var _banked := false
 ## For tests and pictures: the computer plays for the player.
 var robot := false
@@ -68,6 +70,7 @@ func _ready() -> void:
 	hud.again_pressed.connect(func() -> void: get_tree().reload_current_scene())
 	hud.pad.turned.connect(turn)
 	hud.pad.jump_pressed.connect(func() -> void: _jumped = true)
+	hud.pad.swap_pressed.connect(_on_swap)
 	hud.status.slot_pressed.connect(func(i: int) -> void: game.change(me, i))
 	aiming = Game.floe_aim()
 	hud.status.aiming = aiming
@@ -242,6 +245,8 @@ func start(seed_ := -1) -> void:
 		return
 	state = "run"
 	_age = 0.0
+	if mode == "last":  # chosen while the window with the maps was open
+		map = ""
 	actors[0].stop_show()
 	Save.floe.friend = friend
 	if seed_ >= 0 or map:
@@ -335,6 +340,8 @@ func _stage_camera(delta: float) -> void:
 
 func _thumbs(delta: float) -> void:
 	var pad := hud.pad
+	me.asks = not robot
+	_offer(pad)
 	if robot:
 		me.brain.think(delta)
 		pad.plain = not map and me.state in ["fly", "fall"]
@@ -395,6 +402,25 @@ func _thumbs(delta: float) -> void:
 		pad.load_ = 1.0 - me.wait / float(FloeGuns.KINDS[kind].wait)
 
 
+## A launcher lies here and both hands are full: a button shows it.
+func _offer(pad: FloePad) -> void:
+	_offered = game.offer(me) if me.asks else 0
+	if _offered == 0:
+		pad.offer = null
+		return
+	var one := game.loot[_offered]
+	pad.offer_color = Catalog.COLORS[one.rarity]
+	pad.mine = hud.status.picture_of(me.launcher())
+	pad.mine_color = Catalog.COLORS[me.rarity()]
+	pad.offer = hud.status.picture_of(one.kind)
+
+
+func _on_swap() -> void:
+	if game.swap(me, game.offer(me)) and not Save.floe.swapped:
+		Save.floe.swapped = true
+		Save.save_game()
+
+
 func _show(delta: float) -> void:
 	_ground.material.set_shader_parameter("ring", move_toward(float(_ground.material.get_shader_parameter("ring")), game.ring, delta * 14.0) if game.ring < 100.0 else 200.0)
 	_ground.material.set_shader_parameter("heart", game.heart)
@@ -447,7 +473,9 @@ func _show(delta: float) -> void:
 ## A hand for the first rounds: jump, walk, throw.
 func _hints() -> void:
 	var want := ""
-	if me.state == "fly" and game.whale > 22.0:
+	if _offered and not Save.floe.swapped:
+		want = "swap"
+	elif me.state == "fly" and game.whale > 22.0:
 		want = "jump"
 	elif Save.floe.rounds < 2 and me.state == "play":
 		if me.walked < 4.0:
@@ -511,6 +539,11 @@ func _show_loot() -> void:
 			var thing := node.get_child(1) as Node3D
 			thing.position.y = 0.55 + 0.10 * sin(_age * 2.6 + id)
 			thing.rotation.y = _age * 1.4 + id
+			var big := 1.0
+			if id == _offered:  # this one!
+				big = 1.55 + 0.12 * sin(_age * 7.0)
+				thing.position.y += 0.25
+			thing.scale = thing.scale.lerp(Vector3.ONE * big, 0.2)
 
 
 # --- the camera ---

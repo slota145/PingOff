@@ -32,6 +32,8 @@ var shield := 0.0
 ## Launchers: {kind, rarity, load (snowballs left)}.
 var bag: Array[Dictionary] = []
 var hand := -1
+## With both hands full it is asked before anything is changed (the player: FloeRound.offer()); the computer takes what is better.
+var asks := false
 var wait := 0.0
 var reload := 0.0
 ## Unlimited snowballs from a basket.

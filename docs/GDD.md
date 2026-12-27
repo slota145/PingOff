@@ -263,6 +263,8 @@ płynnie na telefonie. Wygląd: `docs/references/floe_*.jpg`. Reszta to propozyc
     fabryka cukierków (gar, mostki z herbatników, taśmy niosące pingwina, sprężyste galaretki). Wyrzutnie i kakao odrastają, najlepsza zawsze w środku albo wysoko.
   - Monety: wygrana drużyna 60, przegrana 40, każdy sam 60 do 25, i 3 za bałwanka, razy poziom.
   - Próby komputera: łatwy wygrywa się prawie zawsze, średni ok. 3 na 4, trudny ok. 1 na 5.
+- Zamiana broni (0.28.1, uwaga autora: nie było wiadomo, jak to zrobić): przy pełnych rękach gra o nic nie decyduje za gracza. Koło broni na śniegu pojawia się duży przycisk
+  „ta za tę”, a stara broń zostaje na ziemi. Komputer nadal bierze to, co rzadsze. Lepszy egzemplarz tej samej broni wskakuje sam.
 - Sklepik zaczyna się od lotni (zatwierdzone). **Gotowe (0.28.0):** trzy lotnie dla każdego, osiem za 80–350 monet (`Catalog.GLIDERS`). Nie dają żadnej przewagi, tylko cieszą oko: własny ruch, iskierki i dźwięk.
   Kupiona lotnia od razu się pokazuje. Rywale też na nich latają. Na małych mapach pingwiny szybują na start i po każdym bałwanku.
 - **Wielki boss (zatwierdzony, następny w kolejce).** Ustalone: wszyscy razem na jednego olbrzyma. Obrazki: `docs/PROMPTY.md`, część 31. Propozycje, do potwierdzenia:

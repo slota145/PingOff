@@ -37,6 +37,8 @@ const BOUNCE := 14.0
 const STEEP := 1.5
 const MELT := 15.0
 const HELP := 2.2
+## From how far a launcher on the snow can be changed for the one in hand.
+const REACH := 2.1
 ## The whole ice: [second at which it starts to break, radius that stays].
 const STAGES: Array[Vector2] = [Vector2(0, 110), Vector2(45, 66), Vector2(80, 45), Vector2(115, 29), Vector2(145, 17), Vector2(170, 9), Vector2(195, 0)]
 const TREMBLE := 4.0
@@ -741,9 +743,46 @@ func _collect(who: FloeFighter) -> void:
 		var one := loot[id]
 		if time - float(one.fresh) < 0.45 or (one.at as Vector3).distance_to(who.at) > 1.15:
 			continue
+		if who.asks and one.what == "gun" and who.bag.size() > 1 and not _holds(who, one.kind):
+			continue  # offer()
 		if take(who, one):
 			loot.erase(id)
 			got.emit(who, one)
+
+
+func _holds(who: FloeFighter, kind: String) -> bool:
+	return who.bag.any(func(gun: Dictionary) -> bool: return gun.kind == kind)
+
+
+## The nearest launcher that could be changed for the one in hand (its number in loot), 0 = none.
+func offer(who: FloeFighter) -> int:
+	if who.state != "play" or who.bag.size() < 2 or who.hand < 0:
+		return 0
+	var best := 0
+	var near := REACH
+	for id in loot:
+		var one := loot[id]
+		if one.what == "gun" and not _holds(who, one.kind):
+			var far := (one.at as Vector3).distance_to(who.at)
+			if far < near:
+				near = far
+				best = id
+	return best
+
+
+## The launcher from the snow into the hand, the one from the hand onto the snow, where the other one lay.
+func swap(who: FloeFighter, id: int) -> bool:
+	if not loot.has(id) or id != offer(who):
+		return false
+	var one := loot[id]
+	var old := who.bag[who.hand]
+	loot.erase(id)
+	who.bag[who.hand] = {"kind": one.kind, "rarity": one.rarity, "load": float(FloeGuns.KINDS[one.kind].load)}
+	who.reload = 0.0
+	who.wait = maxf(who.wait, 0.25)
+	drop_loot({"what": "gun", "kind": old.kind, "rarity": old.rarity}, Vector2(one.at.x, one.at.z), one.at.y)
+	got.emit(who, one)
+	return true
 
 
 ## Would it be of use?

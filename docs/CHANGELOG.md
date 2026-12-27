@@ -1,5 +1,10 @@
 # Co nowego
 
+## 0.28.1 – Zamień broń!
+
+- **Ostatni na krze:** masz już dwie bronie, a na śniegu leży fajniejsza? Podejdź i stuknij duży przycisk z jej obrazkiem.
+- Dostaniesz ją zamiast tej, którą trzymasz. Stara zostaje na śniegu, więc możesz się rozmyślić!
+
 ## 0.28.0 – Leć na smoku!
 
 - **Ostatni na krze ma sklepik z lotniami!** Stuknij obrazek pod swoim pingwinem.

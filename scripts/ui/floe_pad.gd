@@ -6,10 +6,12 @@ extends Control
 ## by = metres... of the finger as a part of the height of the screen.
 signal turned(by: Vector2)
 signal jump_pressed
+signal swap_pressed
 
 const STICK := 92.0
 const THROW := 104.0
 const JUMP := 72.0
+const SWAP := 70.0
 
 var stick := Vector2.ZERO
 var firing := false
@@ -30,6 +32,18 @@ var plain := false:
 		if plain != value:
 			plain = value
 			queue_redraw()
+## A launcher on the snow that can be changed for the one in hand (or null), with the colours of their rarities.
+var offer: Texture2D:
+	set(value):
+		if value != offer:
+			if not offer:
+				_offered = 0.0
+			offer = value
+			queue_redraw()
+var offer_color := Color.WHITE
+var mine: Texture2D
+var mine_color := Color.WHITE
+var _offered := 0.0
 var _stick_finger := -1
 var _stick_from := Vector2.ZERO
 var _look_finger := -1
@@ -52,12 +66,17 @@ func jump_at() -> Vector2:
 	return size - Vector2(150, 150) if plain else size - Vector2(342, 100)
 
 
+func swap_at() -> Vector2:
+	return size - Vector2(356, 274)
+
+
 func _process(delta: float) -> void:
+	_offered = minf(1.0, _offered + delta * 5.0)
 	_time += delta
 	idle = 0.0 if _look_finger >= 0 else idle + delta
 	_jump_time = maxf(0.0, _jump_time - delta * 5.0)
 	var now := Vector3(load_, float(locked) + float(filling) * 2.0, _jump_time)
-	if now != _drawn or plain:
+	if now != _drawn or plain or offer:
 		_drawn = now
 		queue_redraw()
 
@@ -105,7 +124,11 @@ func _input(event: InputEvent) -> void:
 func _press(finger: int, at: Vector2) -> void:
 	if at.y < size.y * 0.2 and at.x > size.x * 0.86:
 		return  # the home button
-	if at.distance_to(jump_at()) < JUMP * (1.9 if plain else 1.3):
+	if offer and at.distance_to(swap_at()) < SWAP * 1.25:
+		swap_pressed.emit()
+		if _look_finger < 0:
+			_look_finger = finger
+	elif at.distance_to(jump_at()) < JUMP * (1.9 if plain else 1.3):
 		_jump_time = 1.0
 		jump_pressed.emit()
 		if _look_finger < 0:
@@ -165,6 +188,32 @@ func _draw() -> void:
 	for p: Vector2 in [Vector2(0, 0.55), Vector2(0.48, 0.05), Vector2(0.2, 0.05), Vector2(0.2, -0.45), Vector2(-0.2, -0.45), Vector2(-0.2, 0.05), Vector2(-0.48, 0.05)]:
 		arrow.append(middle + Vector2(p.x, p.y * side) * r)
 	draw_colored_polygon(arrow, Color.WHITE)
+	if offer:
+		_draw_swap()
+
+
+## What lies on the snow, big; what is in the hand, small; and two arrows: one for the other.
+func _draw_swap() -> void:
+	var at := swap_at()
+	var r := SWAP * (0.6 + 0.4 * _offered) * (1.0 + 0.05 * sin(_time * 7.0))
+	draw_circle(at, r + 9.0, Color("#ffd23c"), true, -1.0, true)
+	draw_circle(at, r, Color.WHITE, true, -1.0, true)
+	draw_circle(at, r - 6.0, offer_color, true, -1.0, true)
+	_put(offer, at, r * 1.75, Color.WHITE)
+	var small := at + Vector2(-SWAP * 1.05, SWAP * 0.72)
+	draw_circle(small, 37.0, Color.WHITE, true, -1.0, true)
+	draw_circle(small, 32.0, mine_color, true, -1.0, true)
+	if mine:
+		_put(mine, small, 56.0, Color.WHITE)
+	var middle := at + Vector2(-SWAP * 0.92, -SWAP * 0.42)
+	draw_circle(middle, 27.0, Color(0.10, 0.27, 0.48), true, -1.0, true)
+	draw_circle(middle, 24.0, Color(0.30, 0.76, 0.42), true, -1.0, true)
+	for k in 2:
+		var turn := PI * k - 0.35
+		draw_arc(middle, 13.0, turn, turn + PI * 0.72, 12, Color.WHITE, 5.0, true)
+		var tip := middle + Vector2.from_angle(turn + PI * 0.72) * 13.0
+		var way := Vector2.from_angle(turn + PI * 0.72 + PI / 2.0)
+		draw_colored_polygon(PackedVector2Array([tip + way * 10.0, tip + way.orthogonal() * 8.0, tip - way.orthogonal() * 8.0]), Color.WHITE)
 
 
 func _put(what: Texture2D, middle: Vector2, wide: float, color: Color) -> void:

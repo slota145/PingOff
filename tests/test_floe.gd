@@ -115,6 +115,23 @@ func _guns() -> void:
 	check(me.bag.size() == 2 and me.launcher() == "fish" and me.bag.any(func(gun: Dictionary) -> bool: return gun.kind == "crank"), "two launchers in the bag, the better ones stay")
 	check(not game.useful(me, {"what": "cocoa"}), "a healthy penguin leaves the cocoa")
 	me.life = 40.0
+	# changing one for another: only the player is asked, and gets it into the hand
+	game.loot.clear()
+	me.asks = true
+	me.state = "play"
+	me.at = Vector3(me.at.x, game.land.snow(me.ground_at()), me.at.z)
+	game.drop_loot({"what": "gun", "kind": "rod", "rarity": 0}, me.ground_at() + Vector2(0.6, 0.0), me.at.y)
+	game.time += 1.0
+	game._collect(me)
+	var there := game.offer(me)
+	check(there > 0 and me.launcher() == "fish", "a common one is offered, not taken by itself")
+	check(game.swap(me, there) and me.launcher() == "rod" and me.bag.size() == 2 and game.loot.size() == 1 and game.loot.values()[0].kind == "fish", "changed: the old one lies on the snow")
+	check(game.swap(me, game.offer(me)) and me.launcher() == "fish", "and back again")
+	check(not game.swap(me, 9999), "nothing there")
+	me.at.x += 3.0
+	check(game.offer(me) == 0, "too far away")
+	me.at.x -= 3.0
+	me.asks = false
 	game.take(me, {"what": "cocoa"})
 	game.take(me, {"what": "shield"})
 	check(me.life == 90.0 and me.shield == 50.0, "cocoa warms, the bubble protects")

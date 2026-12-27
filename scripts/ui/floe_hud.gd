@@ -323,6 +323,8 @@ func _process(delta: float) -> void:
 				at = Vector2(170, pad.size.y - 160) + Vector2.from_angle(_time * 3.0) * 60.0
 			"throw":
 				at = pad.throw_at()
+			"swap":
+				at = pad.swap_at()
 		_hint.position = pad.get_global_transform_with_canvas() * at + Vector2(-20, 8 + (26.0 * absf(sin(_time * 4.5)) if _hinting != "stick" else 0.0))
 
 
