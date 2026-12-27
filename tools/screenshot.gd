@@ -237,7 +237,7 @@ func _shot(out: String, shot: String, frames: int) -> void:
 		await process_frame
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(out.path_join(shot + ".png"))
-	print("saved %s" % shot)
+	print("saved %s  %d triangles, %d draws" % [shot, Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
 
 
 func _enclosure(out: String, game: Node, care_only: bool) -> void:
@@ -597,7 +597,7 @@ func _ride_shot(out: String, shot: String, frames: int) -> void:
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(out.path_join(shot + ".png"))
 	root.disable_3d = true
-	print("saved %s" % shot)
+	print("saved %s  %d triangles, %d draws" % [shot, Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
 
 
 ## The snowball battle: choosing, a round played by the computer, the star shows, the card. "battle_king": this penguin only; "battle_lobby": only choosing, "battle_arena2": the second arena.
