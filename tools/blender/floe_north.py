@@ -322,7 +322,7 @@ def igloo():
     lining = [(2.10, -0.3)] + [(-at(0, t)[1] - 0.10, at(0, t)[2] - 0.05) for t in levels[1:6]]
     parts.append(turned(lining, ("groove", "#b9d3ea"), 14))
     # the last ring and a cap of snow
-    parts.append(turned([(at(0, levels[5])[1] * -1 + 0.05, at(0, levels[5])[2] - 0.05), (0.72, tall - 0.06), (0.45, tall + 0.07), (0.0, tall + 0.12)], SNOW, 14, 0.25, 5))
+    parts.append(turned([(at(0, levels[5])[1] * -1 + 0.05, at(0, levels[5])[2] - 0.05), (0.74, tall - 0.04), (0.45, tall + 0.09), (0.0, tall + 0.14)], SNOW, 14, 0.07, 5))
     # the way in: two rings of blocks and warm light behind
     w, h, thick = 0.62, 1.35, 0.26
     n = 7
@@ -516,7 +516,7 @@ def rock():
     rng = np.random.default_rng(4)
     for i in range(9):
         a = TAU * i / 9 + rng.uniform(-0.12, 0.12)
-        for r, z in ((1.24, -0.4), (1.22, 0.25), (1.05 + rng.uniform(-0.08, 0.05), 0.80 + rng.uniform(-0.15, 0.15)), (0.62, 1.32 + rng.uniform(-0.08, 0.08))):
+        for r, z in ((1.30, -1.3), (1.24, 0.25), (1.05 + rng.uniform(-0.08, 0.05), 0.80 + rng.uniform(-0.15, 0.15)), (0.62, 1.32 + rng.uniform(-0.08, 0.08))):
             form.verts.new((r * math.cos(a), r * math.sin(a), z))
     bmesh.ops.convex_hull(form, input=form.verts)
     bmesh.ops.split_edges(form, edges=form.edges)
@@ -531,10 +531,8 @@ def rock():
         k = 0.18 * (0.5 + 0.5 * math.sin(f.index * 2.7))
         for v in f.vertices:
             mesh.attributes["shade"].data[v].value = k
-    cap = turned([(1.14, 0.86), (1.15, 1.00), (0.95, 1.26), (0.55, 1.50), (0.0, 1.60)], SNOW, 14, 0.13, 4)
-    parts = [stone, cap, put(soft((0.9, 0.7, 0.75), (1.0, -0.72, 0.08), STONE, 0.2), (0, 0, 0)), blob("cap", (0.42, 0.33, 0.16), (1.0, -0.72, 0.45), M(SNOW), around=8, rings=4)]
-    for a in np.linspace(0, TAU, 5, endpoint=False):
-        parts.append(blob("drift", (0.62, 0.30, 0.22), (1.18 * math.cos(a + 0.4), 1.18 * math.sin(a + 0.4), -0.02), M(SNOW), rot=(0, 0, a + 0.4 + math.pi / 2), around=8, rings=4))
+    cap = turned([(1.05, 0.80), (1.08, 0.97), (0.92, 1.25), (0.55, 1.50), (0.0, 1.60)], SNOW, 14, 0.13, 4)
+    parts = [stone, cap, put(soft((0.9, 0.7, 1.35), (1.0, -0.72, -0.22), STONE, 0.2), (0, 0, 0)), blob("cap", (0.42, 0.33, 0.16), (1.0, -0.72, 0.45), M(SNOW), around=8, rings=4)]
     return done("rock", parts)
 
 
