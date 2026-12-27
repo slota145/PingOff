@@ -1,4 +1,4 @@
-class_name SeaMap
+class_name SeaMapWindow
 extends Screen
 ## The treasure map: everything worth a visit as big round buttons; a tap chooses where the gull will lead.
 

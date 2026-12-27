@@ -24,7 +24,30 @@ func run() -> void:
 	check(presets.get_value("preset.0.options", "version/name") == str(ProjectSettings.get_setting("application/config/version")),
 		"Android version name matches the project version")
 	check(presets.get_value("preset.0.options", "permissions/internet") == true, "Android may use the internet")
+	_names()
 	_check_translations()
+
+
+## Two scripts with one class name break each other, and Godot tells it only when they are used.
+func _names() -> void:
+	var seen: Dictionary[String, String] = {}
+	var twice: Array[String] = []
+	var folders: Array[String] = ["res://scripts"]
+	while not folders.is_empty():
+		var folder: String = folders.pop_back()
+		for one in DirAccess.get_directories_at(folder):
+			folders.append(folder.path_join(one))
+		for file in DirAccess.get_files_at(folder):
+			if not file.ends_with(".gd"):
+				continue
+			var first := FileAccess.get_file_as_string(folder.path_join(file)).split("\n")
+			for line in first.slice(0, 12):
+				if line.begins_with("class_name "):
+					var name := line.get_slice(" ", 1).strip_edges()
+					if seen.has(name):
+						twice.append("%s: %s and %s" % [name, seen[name], file])
+					seen[name] = file
+	check(seen.size() > 50 and twice.is_empty(), "every class has its own name %s" % [twice])
 
 
 ## Every key has every language; every key used in scenes and scripts exists.

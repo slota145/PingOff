@@ -203,7 +203,7 @@ func show_run(on: bool) -> void:
 func open_map(all: Array[Dictionary], here: Vector2, yaw: float, course: Vector2) -> void:
 	if is_instance_valid(_window):
 		return
-	var map := SeaMap.new()
+	var map := SeaMapWindow.new()
 	map.marks = all
 	map.here = here
 	map.yaw = yaw
