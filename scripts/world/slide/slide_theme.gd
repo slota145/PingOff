@@ -129,6 +129,12 @@ func breathe(_node: Node3D, _part: float, _time: float) -> void:
 	pass
 
 
+## Light that lies on the snow and on the ice at a place, for example round a lantern (black = none). It is asked for on other threads:
+## answer only from s, u, the shape of the track and constants; it has to be black near the gates.
+func glow(_track: SlideTrack, _s: float, _u: float) -> Color:
+	return Color.BLACK
+
+
 # --- help ---
 
 func audience(track: SlideTrack, _from: float, to: float) -> void:

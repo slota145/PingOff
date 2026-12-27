@@ -479,6 +479,7 @@ func _sinks(s: float, u: float) -> float:
 func _land(from: float, box: Array) -> void:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_custom_format(0, SurfaceTool.CUSTOM_RGBA8_UNORM)
 	var rows := int(PIECE)
 	var width := 0
 	# one row more at both ends, only for the normals: no seams between the pieces
@@ -487,6 +488,7 @@ func _land(from: float, box: Array) -> void:
 		var drop := 7.0 * (1.0 - smoothstep(-14.0, -11.0, s))
 		var row := _section(s)
 		width = row.size()
+		var theme := theme_at(s)
 		var a := heading(s)
 		var middle := Vector3(_bend(s), _rise(s) - drop, -s)
 		for column in row:
@@ -494,6 +496,7 @@ func _land(from: float, box: Array) -> void:
 			var color: Color = column[2]
 			tool.set_color(Color(color.r, color.g, color.b, float(column[3])))
 			tool.set_uv(Vector2(u, s))
+			tool.set_custom(0, theme.glow(self, s, u))
 			var high: float = float(column[1]) - _sinks(s, u)
 			tool.add_vertex(middle + Vector3(u * cos(a), high, u * sin(a)))
 	for j in rows + 2:

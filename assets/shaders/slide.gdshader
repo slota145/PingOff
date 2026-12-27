@@ -2,10 +2,13 @@ shader_type spatial;
 // The track of the belly slide: vertex colours; where alpha is 1 it is ice with thin scratches and a shine, elsewhere snow.
 varying vec3 tint;
 varying float ice;
+// light of lanterns and so on (SlideTheme.glow)
+varying vec3 glow;
 
 void vertex() {
 	tint = COLOR.rgb;
 	ice = COLOR.a;
+	glow = CUSTOM0.rgb;
 }
 
 float scratch(vec2 p, float angle, float gap) {
@@ -23,6 +26,7 @@ void fragment() {
 	float cloudy = 0.5 + 0.5 * sin(UV.x * 1.3 + sin(UV.y * 0.31) * 2.0) * sin(UV.y * 0.42);
 	vec3 frozen = tint * (0.95 + 0.09 * cloudy) + lines * 0.16;
 	ALBEDO = mix(tint, frozen, ice);
+	EMISSION = glow * tint;
 	ROUGHNESS = mix(0.95, 0.16, ice);
 	SPECULAR = mix(0.2, 0.5, ice);
 }
