@@ -100,7 +100,7 @@ def crest(s, hull, y, wide=1.5, high=0.95, color="wood"):
     arc = [(wide / 2 * math.cos(a), high * 0.35 + high * 0.65 * math.sin(a)) for a in np.linspace(0, math.pi, n)]
     s.add("Hull", slab([(-wide / 2, 0), (wide / 2, 0)] + arc, 0.12, s.color(color)).move((0, y - 0.35, z)))
     s.add("Hull", sweep([(x * 1.02, y - 0.35 + q, z) for x, q in arc], [(-0.13, -0.05), (0.13, -0.05), (0.13, 0.08), (-0.13, 0.08)], s.color("trim")))
-    for q in (-1, 1):
+    for q in (-1,):  # the camera is behind the ship
         o = A((0, y + 0.08, z + q * 0.08))
         s.add("Hull", torus(o, 0.24, 0.035, s.color("trim"), (0, 0, 1), 9, 3))
         for k in range(4):
@@ -112,7 +112,7 @@ def crest(s, hull, y, wide=1.5, high=0.95, color="wood"):
 def boat():
     deck = 0.75
     hull = Hull(9.0, 4.0, [(-4.5, 1.62), (-2.6, 1.38), (2.0, 1.38), (4.5, 1.86)], keel=-1.55, planks=5, line=(1.0, 0.25), stern=0.72, bow=0.55, rake=(2.2, 1.0))
-    s = Ship("boat", hull, {"trim": "#b9774a", "trim_dark": "#94592f", "hull": "#bf7f4e", "emblem": "#d08a55", "sail": "#f8ebcd"}, 8)
+    s = Ship("boat", hull, {"trim": "#c98a54", "trim_dark": "#a56a3a", "hull": "#cf935e", "fish": "#e3b06c", "fish_dark": "#b07a40", "emblem": "#d08a55", "sail": "#f8ebcd"}, 8)
     s.shell(inside_from=deck)
     s.rim(0.30, 0.18)
     s.stem("trim", 0.3)
@@ -128,21 +128,21 @@ def boat():
     s.yard(3.95, z + 0.3, 4.1, 0.09)
     shape, o = s.sail("Sail0", z + 0.3, 6.7, 4.05, 3.4, 3.6, 0.65, panels=4)
     for u, v, q, c in ((-0.45, 0.30, 0.17, "#c98d58"), (0.42, 0.62, 0.15, "#b87a4a")):
-        s.patch("Sail0", shape, o, [(u + q * a, v + 1.35 * q * b) for a, b in ((-1, -0.8), (0.1, -1), (1, -0.7), (0.9, 0.2), (1, 0.9), (0, 0.8), (-0.9, 1), (-0.8, 0))], s.color(c))
+        s.patch("Sail0", shape, o, [(u + q * a, v + 1.35 * q * b) for a, b in ((-1, -0.8), (0.1, -1), (1, -0.7), (0.9, 0.2), (1, 0.9), (0, 0.8), (-0.9, 1), (-0.8, 0))], s.color(c), 0.065)
         for k in range(8):  # stitches
             a = TAU * (k + 0.5) / 8
             d = A((math.cos(a), 1.35 * math.sin(a))) * q
-            s.decal("Sail0", shape, o, [[A((u, v)) + d * 0.8, A((u, v)) + d * 1.35]], s.color("#8a5a35"), 0.013)
+            s.decal("Sail0", shape, o, [[A((u, v)) + d * 0.8, A((u, v)) + d * 1.35]], s.color("#8a5a35"), 0.016)
     s.flag("Flag0", (0, 7.85, z - 0.12), 1.0, 0.5, tails=False)
     tip = A((0, 2.65, 5.9))
     s.add("Hull", tube([(0, 1.75, 3.7), tip], [0.15, 0.09], s.color("mast"), 7))
-    s.fish_head((0, 1.62, 4.75), 0.72, "trim")
+    s.fish_head((0, 1.62, 4.75), 0.72, "fish")
     s.rope((0, 7.4, z + 0.05), tip)
     for q in (-1, 1):
         s.rope((q * 1.75, 6.75, z + 0.3), (0, 7.5, z))
         s.rope((q * 1.85, 1.6, 0.75), (0, 6.6, z - 0.1))
     for q in (1, -1):
-        s.gun(q, 0, -0.35, deck, 0.8, 0.3)
+        s.gun(q, 0, -0.25 - 0.4 * q, deck, 0.8, 0.3)  # one behind the other: the gunners need room
     s.lantern((0, 1.55, -5.05), 0.7, (0, 1.6, -4.5))
     s.barrel((1.0, deck, -3.35), 0.28, 0.62, "#ffffff")
     s.rudder(1.0, 0.8)
@@ -154,7 +154,7 @@ def boat():
 def sloop():
     main, back, wall = 1.7, 2.75, -2.45
     hull = Hull(12.0, 5.0, [(-6, 2.92), (-2.35, 2.92), (-1.3, 2.28), (3.2, 2.28), (4.3, 2.75), (6, 2.98)], keel=-1.65, planks=6, line=(1.45, 0.4), bow=0.52, rake=(2.6, 1.3))
-    s = Ship("sloop", hull, {"trim": "#b5703f", "trim_dark": "#8f5530", "hull": "#c08250", "sail": "#fbf0d6"}, 6)
+    s = Ship("sloop", hull, {"trim": "#c57f49", "trim_dark": "#a0632f", "hull": "#cf925c", "fish": "#e3b06c", "fish_dark": "#b07a40", "sail": "#fbf0d6"}, 6)
     s.shell(inside_from=main)
     s.rim(0.34, 0.2)
     s.stem()
@@ -182,7 +182,7 @@ def sloop():
     tip = A((0, 4.05, 8.4))
     s.add("Hull", tube([(0, 2.7, 4.9), (0, 3.15, 6.0), tip], [0.19, 0.17, 0.10], s.color("mast"), 8), tube([(0, 3.05, 5.75), (0, 3.18, 6.05)], 0.22, s.color("rope"), 8, False), ball(0.15, tip, s.color("trim"), 7, 5))
     s.spars.append((A((0, 3.3, 6.2)), A((0, 4.0, 8.2)), 0.12))
-    s.fish_head((0, 2.35, 6.15), 0.95)
+    s.fish_head((0, 2.35, 6.15), 0.95, "fish")
     s.jib("Sail1", (0, 6.9, 3.1), (0, 4.25, 7.9), (0, 4.0, 5.2))
     s.rope((0, 9.0, z + 0.05), tip)
     s.rope((0, 4.0, 5.2), (0, 2.6, 4.7))
@@ -210,18 +210,18 @@ def sloop():
 def royal():
     main, back, fore = 2.2, 3.7, 2.8
     wall, step = -4.7, 5.0
-    gold = {"hull": "#d3964a", "hull_low": "#a8712c", "seam": "#83531d", "inside": "#b87d3c", "trim": "#ffcb52", "trim_dark": "#d6962f", "mast": "#e0a748", "wood": "#cf9445", "wood_dark": "#8a5726",
-            "sail": "#9350cf", "sail_fold": "#5f2f9c", "emblem": "#ffcf5a", "flag": "#8a48c8", "rope": "#e3c48d"}
-    hull = Hull(19.0, 7.5, [(-9.5, 4.05), (-7, 3.87), (-4.6, 3.87), (-3.2, 2.84), (4.0, 2.84), (5.2, 3.4), (7, 3.45), (9.5, 3.85)], keel=-1.8, planks=7, line=(1.9, 0.6), bow=0.52, rake=(3.4, 1.8))
+    gold = {"hull": "#d3964a", "hull_low": "#a8712c", "seam": "#83531d", "inside": "#b87d3c", "trim": "#ffba4c", "trim_dark": "#dc8f35", "mast": "#e39c48", "wood": "#cf9445", "wood_dark": "#8a5726",
+            "sail": "#9350cf", "sail_fold": "#5f2f9c", "emblem": "#ffc858", "flag": "#8a48c8", "rope": "#e3c48d"}
+    hull = Hull(19.0, 7.5, [(-9.5, 4.05), (-7, 3.87), (-4.6, 3.87), (-3.2, 2.84), (4.0, 2.84), (5.2, 3.4), (7, 3.45), (9.5, 3.85)], keel=-1.8, planks=6, line=(1.9, 0.6), bow=0.52, rake=(3.4, 1.8))
     s = Ship("royal", hull, gold, 4)
-    s.shell(10, main)
+    s.shell(9, main, 0.75)
     s.rim(0.40, 0.22)
     s.stem(wide=0.4)
     s.wale(0.45, high=0.22)
     s.wale(2.6, z1=-4.3, rise=0.0, high=0.2)
-    s.deck(main, wall, step, 0.5)
-    s.deck(back, -9.35, wall, 0.5)
-    s.deck(fore, step, 8.9, 0.5)
+    s.deck(main, wall, step, 0.6)
+    s.deck(back, -9.35, wall, 0.6)
+    s.deck(fore, step, 8.9, 0.6)
     s.bulkhead(wall, main, back)
     s.bulkhead(step, main, fore, -1)
     s.door(0, wall, main, 1.1, 1.3)
@@ -233,7 +233,7 @@ def royal():
     ss = [q for q in hull.columns() if hull.back + 19 * q <= wall + 0.3]
     side = [hull.rim(q, 1, up=0.12) for q in ss]
     side[0][2] += 0.1
-    s.balustrade([p for p in side[::-1]] + [p * A((-1, 1, 1)) for p in side], 0.58, 0.85)
+    s.balustrade([p for p in side[::-1]] + [p * A((-1, 1, 1)) for p in side], 0.58, 0.95, around=5)
     for q in (-1, 1):
         s.balustrade([(q * 1.25, back, wall), (q * 0.3, back, wall)], 0.66, 0.6)
     crest(s, hull, 4.5, 1.9, 1.15)
@@ -242,10 +242,10 @@ def royal():
     # masts
     z = 1.0
     s.mast(0, z, main, 13.9, 0.30, 0.13, knob=None)
-    s.rungs(0, z, main + 0.3, 8.6, 0.3)
+    s.rungs(0, z, main + 0.3, 8.6, 0.3, 0.5)
     s.yard(8.65, z + 0.38, 6.6, 0.12)
     s.yard(5.35, z + 0.38, 6.8, 0.12)
-    s.yard(13.2, z + 0.38, 4.6, 0.10)
+    s.yard(13.2, z + 0.38, 4.6, 0.10, ties=False)
     s.sail("Sail0", z + 0.38, 8.6, 5.45, 5.9, 6.3, 0.95, emblem=3.2, border="emblem")
     s.sail("Sail0", z + 0.38, 13.15, 11.0, 3.9, 4.6, 0.65, panels=3, rows=4, border="emblem")
     nest = s.nest(0, z, 9.05)
@@ -254,14 +254,14 @@ def royal():
     s.mast(0, y, fore, 11.9, 0.26, 0.11, knob="trim")
     s.yard(8.5, y + 0.34, 5.0, 0.10)
     s.yard(5.95, y + 0.34, 5.2, 0.10)
-    s.yard(11.0, y + 0.34, 4.0, 0.09)
+    s.yard(11.0, y + 0.34, 4.0, 0.09, ties=False)
     s.sail("Sail1", y + 0.34, 8.45, 6.05, 4.5, 4.9, 0.8, panels=3, border="emblem")
     s.sail("Sail1", y + 0.34, 10.95, 8.75, 3.5, 4.3, 0.6, panels=3, rows=4, border="emblem")
     s.flag("Flag9", (0, 11.8, y - 0.12), 1.3, 0.6, still=True)
     w = wall - 0.05
     s.mast(0, w, back, 11.3, 0.22, 0.10, collar=False, knob="trim")
-    s.yard(9.35, w + 0.3, 3.7, 0.09)
-    s.yard(6.95, w + 0.3, 3.9, 0.09)
+    s.yard(9.35, w + 0.3, 3.7, 0.09, ties=False)
+    s.yard(6.95, w + 0.3, 3.9, 0.09, ties=False)
     s.sail("Sail2", w + 0.3, 9.3, 7.05, 3.2, 3.5, 0.6, panels=3, rows=4, border="emblem")
     s.flag("Flag0", (0, 11.2, w - 0.12), 1.6, 0.7)
     tip = A((0, 5.4, 12.9))
@@ -283,7 +283,7 @@ def royal():
     for g in (3.8, 1.2, -1.5):
         s.port_gun(g, 1.3, 1.0, "sail")
     # jewels
-    for g in (6.0, 3.5, -2.6):
+    for g in (6.0, -2.6):
         for q in (1, -1):
             u = (g - hull.back) / hull.length
             s.crystal(hull.rim(u, q, up=0.16), 0.36)
@@ -292,9 +292,12 @@ def royal():
     s.gem(1.0, 2.35, 0.34)
     s.gem(4.6, 2.35, 0.26)
     s.gem(-4.1, 2.2, 0.26)
-    s.scroll([(7.3 - 0.9 * k / 12 * 2 + 0.0, 1.75 + 0.3 * math.sin(k / 12 * 5)) for k in range(0, 13, 2)], 0.08, around=4)
-    for x, t, r, turn in ((6.9, 2.25, 0.34, 1), (5.3, 1.45, 0.3, -1)):
-        s.scroll([(x + r * (1 - k / 13) * math.cos(turn * k * 0.62), t + r * (1 - k / 13) * math.sin(turn * k * 0.62)) for k in range(0, 13, 2)], 0.08, around=4)
+    # carving at the bow: an S with two curls
+    t = np.linspace(-2.3, 2.3, 47)
+    way = [np.cumsum(f(math.pi / 2 * t * np.abs(t) * np.sign(t))) * 0.1 for f in (np.cos, np.sin)]
+    z_, y_ = (q - q.mean() for q in way)
+    a = math.atan2(y_[-1] - y_[0], z_[-1] - z_[0])
+    s.scroll([(6.1 + 1.25 * (z_[k] * math.cos(a) + y_[k] * math.sin(a)), 1.9 + 1.15 * (y_[k] * math.cos(a) - z_[k] * math.sin(a))) for k in list(range(0, 12, 2)) + list(range(12, 34, 5)) + list(range(35, 47, 2))], 0.075, around=3)
     stained = ("#ff7fb0", "#8fe06a", "#6fd3ff", "#ffd45e", "#c58bff")
     for g in (-8.0, -6.4):
         s.window(g, 2.78, 0.56, 0.72, colors=stained)
@@ -303,7 +306,7 @@ def royal():
     for q in (-1, 1):
         s.lantern((q * 3.75, 3.7, -9.75), 1.05, (q * 2.9, 3.7, -9.4), (lin("#ffd9ff"), lin("#c779ff")))
     s.rudder(1.4, 1.05)
-    s.snow(12)
+    s.snow(8, gap=1.15)
     s.finish({"helm": helm, "nest": nest, "nest_foot": [0, 0, z - 1.0, 0], "bow": [0, 0, 7.1, 0],
               "fish": [[2.5, 0, 1.0, RIGHT], [-2.5, 0, 1.0, -RIGHT], [1.7, 0, 6.6, RIGHT], [-1.7, 0, 6.6, -RIGHT], [2.2, 0, -7.0, RIGHT]],
               "stand": [[1.9, 0, -8.1, 0.4], [-1.4, 0, -7.4, -0.4], [2.0, 0, -5.8, 0.3], [-2.0, 0, -5.8, -0.3], [0, 0, -3.4, 0], [1.3, 0, 1.0, 0.6], [-1.3, 0, 1.0, -0.6], [0, 0, 3.4, 0], [-1.2, 0, 6.2, -0.4], [1.2, 0, 6.2, 0.4], [2.3, 0, 3.9, 0.5], [-2.3, 0, 3.9, -0.5]]})
@@ -312,14 +315,14 @@ def royal():
 def crown(s, at, size=1.0):
     """The golden crown on top of the main mast, a star of crystal on it."""
     gold, m = s.color("trim"), []
-    m.append(lathe([(0.12, -0.12), (0.62, 0.0), (0.66, 0.05), (0.66, 0.34), (0.62, 0.38), (0.55, 0.36)], (0, 0, 0), gold, around=12))
-    m.append(ball((0.48, 0.42, 0.48), (0, 0.62, 0), "#a63ad0", 9, 5))
-    for k in range(6):
-        a = TAU * k / 6
+    m.append(lathe([(0.12, -0.12), (0.62, 0.0), (0.66, 0.05), (0.66, 0.34), (0.62, 0.38), (0.55, 0.36)], (0, 0, 0), gold, around=10))
+    m.append(ball((0.48, 0.42, 0.48), (0, 0.62, 0), "#a63ad0", 8, 5))
+    for k in range(5):
+        a = TAU * k / 5
         d = A((math.cos(a), 0, math.sin(a)))
         m.append(tube([d * 0.60 + A((0, 0.3, 0)), d * 0.80 + A((0, 0.72, 0)), d * 0.62 + A((0, 1.12, 0)), A((0, 1.22, 0))], [0.075, 0.085, 0.075, 0.06], gold, 4, False))
         m.append(ball(0.09, d * 0.86 + A((0, 0.74, 0)), "#fff3c4", 5, 3))
-        a += TAU / 12
+        a += TAU / 10
         s.crystal(A(at) + size * A((0.67 * math.cos(a), 0.10, 0.67 * math.sin(a))), 0.15 * size, ("#ff5c86", "#4fd8e8", "#6fe08a")[k % 3])
     m.append(ball(0.17, (0, 1.32, 0), gold, 8, 5))
     for q in m:
@@ -331,15 +334,15 @@ def dragon(s, at, size=1.0):
     """A friendly golden sea dragon under the bowsprit: a curled neck, a snout, little fins like a crown."""
     gold, dark, light = lin(s.color("trim")), lin(s.color("trim_dark")), lin("#ffe39a")
     neck = [(0, -2.5, -1.45), (0, -1.9, -0.75), (0, -1.15, -0.12), (0, -0.45, 0.22), (0, 0.15, 0.28), (0, 0.62, 0.42)]
-    m = [tube(neck, [0.16, 0.32, 0.44, 0.44, 0.38, 0.34], [dark, gold, gold, gold, gold, gold], 9, False)]
+    m = [tube(neck, [0.16, 0.32, 0.44, 0.44, 0.38, 0.34], [dark, gold, gold, gold, gold, gold], 8, False)]
     for k in range(5):  # belly plates
         a, b = A(neck[k]), A(neck[k + 1])
-        for t in (0.3, 0.8) if 0 < k < 4 else (0.5,):
+        for t in (0.3, 0.85) if 0 < k < 3 else (0.5,):
             p = a + (b - a) * t
             m.append(ball((0.26, 0.10, 0.12), p + A((0, -0.06, 0.36 if k > 0 else 0.2)), light, 5, 3))
-    m += [ball((0.42, 0.40, 0.46), (0, 0.78, 0.48), gold, 9, 6), ball((0.27, 0.22, 0.42), (0, 0.66, 0.95), gold * 1.05, 8, 5), ball((0.25, 0.10, 0.34), (0, 0.47, 0.86), dark, 8, 4)]
+    m += [ball((0.42, 0.40, 0.46), (0, 0.78, 0.48), gold, 8, 6), ball((0.27, 0.22, 0.42), (0, 0.66, 0.95), gold * 1.05, 8, 5), ball((0.25, 0.10, 0.34), (0, 0.47, 0.86), dark, 8, 4)]
     for q in (-1, 1):
-        m += [ball((0.10, 0.15, 0.15), (q * 0.33, 0.92, 0.70), "#ffffff", 8, 5), ball((0.06, 0.095, 0.08), (q * 0.40, 0.93, 0.76), "#3a2a4a", 6, 4), ball(0.05, (q * 0.13, 0.78, 1.30), dark, 5, 4)]
+        m += [ball((0.09, 0.15, 0.14), (q * 0.31, 0.92, 0.70), "#ffffff", 8, 5), ball((0.06, 0.095, 0.08), (q * 0.375, 0.93, 0.76), "#3a2a4a", 6, 4), ball(0.04, (q * 0.12, 0.78, 1.31), dark, 5, 4)]
         ear = slab([(0, -0.10), (0.18, 0.34), (-0.16, 0.30), (-0.36, 0.52), (-0.42, 0.16), (-0.66, 0.06), (-0.34, -0.16)], 0.09, light, gold)
         ear.v = np.stack([ear.v[:, 2], ear.v[:, 1], ear.v[:, 0]], 1)
         m.append(ear.move((q * 0.40, 0.80, 0.34), yaw=-q * 0.6))

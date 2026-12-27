@@ -1,6 +1,6 @@
 extends SceneTree
-## Pictures of a ship: tools/sea/ships_sheet.gd -- <folder> <glb name, e.g. ship_galleon> [view ...] [crew] [snow0..snow4]
-## Views: side, back, front, top (as in docs/references/sea_galleon.jpg), chase (the camera of the game), deck, nest. crew: penguins on their places.
+## Pictures of a ship: tools/sea/ships_sheet.gd -- <folder> <glb name, e.g. ship_galleon> [view ...] [crew] [calm] [snow0..snow4]
+## Views: side, back, front, top (as in docs/references/sea_galleon.jpg), stern, bow, chase (the camera of the game), deck, helm, nest. calm: flat sails. crew: penguins on their places.
 ## The entry in ships.json (or rivals.json) has the name without the first word.
 
 const FOLDER := "res://assets/models/sea/"
@@ -45,6 +45,8 @@ func _go() -> void:
 	root.add_child(model)
 	for sail: GeometryInstance3D in model.find_children("Sail*", "GeometryInstance3D", true, false):
 		sail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if "calm" in views:  # no wind
+			sail.scale.z = 0.15
 	var snow := 0
 	for view: String in views:
 		if view.begins_with("snow"):
@@ -63,12 +65,12 @@ func _go() -> void:
 	var high := float(entry.height) + 1.5
 	var size := maxf(high * 1.15, float(entry.length) * 0.72)
 	for view: String in views:
-		if view.begins_with("snow") or view == "crew":
+		if view.begins_with("snow") or view in ["crew", "calm"]:
 			continue
 		if view in ["side", "back", "front", "top", "stern"]:
-			var middle := Vector3(0, high * 0.42 if view != "top" else 0.0, 0.8)
+			var middle := Vector3(0, high * 0.36 if view != "top" else 0.0, 0.8)
 			camera.fov = 25
-			camera.position = middle + (VIEWS[view][0] as Vector3).normalized() * size * 2.35 * float(VIEWS[view][1])
+			camera.position = middle + (VIEWS[view][0] as Vector3).normalized() * size * 2.5 * float(VIEWS[view][1])
 			camera.look_at(middle, Vector3.UP if view != "top" else Vector3.RIGHT)
 		elif view == "nest":
 			var p := _vector(entry.spots.nest)
