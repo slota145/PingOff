@@ -144,7 +144,7 @@ func _make_grid() -> void:
 	for y in grid.region.size.y:
 		for x in grid.region.size.x:
 			var at := FloeLand.FROM + Vector2(x * 2 + 1, y * 2 + 1)
-			var high := land.ground(at, land.snow(at) + 5.0) if land.snow(at) < 0.2 else land.snow(at)
+			var high := land.ground(at, land.snow(at) + 6.0) if land.snow(at) < 0.2 or land.slope(at).length() > 1.0 else land.snow(at)
 			var shut := high < -0.3 or (land.slope(at).length() > 1.25 and high < land.snow(at) + 0.1)
 			for i in land.near(at):
 				var solid := land.solids[i]

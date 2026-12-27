@@ -10,8 +10,8 @@ import numpy as np
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/sounds")
 LOOPS = {"bay": 1.5, "scrub": 0.2, "brush": 0.2, "glide": 1.0, "radio": 0.5, "carousel": 0.5, "underwater": 1.0, "waterfall": 1.0, "chug": 0.2, "band": 0.4, "ukulele": 0.4, "fire": 0.5}  # seconds of cross-fade: these play round and round
 QUIET = {"bay": 0.05, "click": 0.10, "coin": 0.12, "glide": 0.10, "radio": 0.10, "carousel": 0.09, "underwater": 0.09, "waterfall": 0.06, "chug": 0.09, "band": 0.10, "ukulele": 0.10, "creak": 0.10, "fire": 0.06}
-LOOPS |= {"battle_wind": 1.5, "snow_roll": 0.3}
-QUIET |= {"battle_wind": 0.05, "snow_roll": 0.10, "snow_step": 0.10, "bush_rustle": 0.12}
+LOOPS |= {"floe_dryer": 0.4, "battle_wind": 1.5, "snow_roll": 0.3}
+QUIET |= {"floe_dryer": 0.10, "floe_crank": 0.12, "battle_wind": 0.05, "snow_roll": 0.10, "snow_step": 0.10, "bush_rustle": 0.12}
 
 for name in sorted(os.listdir(sys.argv[1])):
     key = os.path.splitext(name)[0]

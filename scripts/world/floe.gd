@@ -55,7 +55,7 @@ func _ready() -> void:
 	Game.music.play(SONG if Music.SONGS.has(SONG) else "battle_song")
 	_wind = Sounds.loop(self, "glide", -60.0)
 	_wind.play()
-	_blow = Sounds.loop(self, "battle_wind", -60.0)
+	_blow = Sounds.loop(self, "floe_dryer", -60.0)
 	_blow.play()
 	hud.back_pressed.connect(go_back)
 	hud.other_pressed.connect(other)
@@ -506,16 +506,9 @@ func _on_splashed(who: FloeFighter) -> void:
 		Puff.burst(self, Vector3(who.at.x, 0.1, who.at.z), 22, 40.0, 5.0, Color("#bfeaff"), 0.09, 0.8)
 
 
-const SHOT_SOUNDS := {"hand": ["throw", 1.0], "sling": ["feather_twang", 1.3], "crank": ["popcorn", 1.4], "trumpet": ["horn", 1.5], "straw": ["poof", 1.5], "fish": ["bubble_pop", 0.7], "melon": ["cannon", 1.3], "rod": ["whistle", 1.6]}
-
-
 func _on_shot(who: FloeFighter, kind: String) -> void:
 	actors[who.index].kick()
-	var file := "floe_" + kind
-	if ResourceLoader.exists("res://assets/sounds/%s.ogg" % file):
-		_sound_at(file, who.at, -7.0, randf_range(0.95, 1.06))
-	elif SHOT_SOUNDS.has(kind):
-		_sound_at(SHOT_SOUNDS[kind][0], who.at, -12.0, float(SHOT_SOUNDS[kind][1]) * randf_range(0.95, 1.06))
+	_sound_at("throw" if kind == "hand" else "floe_" + kind, who.at, -9.0 if who == me else -12.0, randf_range(0.94, 1.07))
 	if kind == "trumpet" and _near(who.at) < 30.0:
 		Puff.burst(self, game.muzzle(who), 14, 22.0, 9.0, Color("#f7fbff"), 0.16, 0.4, who.aim, 0.0)
 
@@ -604,13 +597,14 @@ func _on_got(who: FloeFighter, what: Dictionary) -> void:
 func _on_cracking(cell: int) -> void:
 	var p := FloeLand.cell_middle(cell)
 	if game.land.data.heights[clampi(int(p.y - FloeLand.FROM.y), 0, FloeLand.LONG - 1) * FloeLand.WIDE + clampi(int(p.x - FloeLand.FROM.x), 0, FloeLand.WIDE - 1)] > 0.0:
-		_sound_at("egg_crack", Vector3(p.x, 1, p.y), -5.0, randf_range(0.5, 0.7))
+		_sound_at("floe_crack", Vector3(p.x, 1, p.y), -3.0, randf_range(0.85, 1.2))
 
 
 func _on_warned(_stage: int) -> void:
 	if state == "run":
 		hud.shout("FLOE_CRACK", Color("#ffb070"))
-		Sounds.play(self, "rumble", -6.0)
+		Sounds.play(self, "rumble", -8.0)
+		Sounds.play(self, "floe_crack", -5.0, 0.8)
 
 
 func _on_crate(at: Vector2) -> void:

@@ -1,0 +1,313 @@
+extends "res://tests/test_base.gd"
+## The last one on the floe: the island, the rules, whole rounds without a picture, a round on the screen with fingers, the saved game.
+
+
+func run() -> void:
+	_island()
+	_guns()
+	_ways()
+	_water()
+	_friends()
+	_rounds()
+	_saved()
+	await _on_screen()
+
+
+func _round(level := 0.1, seed_ := 1) -> FloeRound:
+	var who: Array[String] = []
+	who.assign(Catalog.RARITY.keys().slice(0, 12))
+	return FloeRound.new(who, level, seed_)
+
+
+## Everybody stands on the snow, nobody thinks.
+func _landed(game: FloeRound) -> void:
+	for who in game.fighters:
+		who.human = true
+		who.state = "play"
+		who.at = Vector3(-60 + who.index * 3.0, 40, -60)
+		who.at.y = -0.4
+
+
+func _put(game: FloeRound, who: FloeFighter, at: Vector2) -> void:
+	who.at = Vector3(at.x, game.land.snow(at), at.y)
+	who.floor = true
+	who.swims = false
+
+
+func _island() -> void:
+	var land := FloeLand.new()
+	var things := FloeLayout.build(land)
+	check(land.data.heights.size() == FloeLand.WIDE * FloeLand.LONG, "the island is baked")
+	var dry := true
+	for id in FloeLand.PLACES:
+		dry = dry and (id == "pirate" or land.snow(FloeLand.PLACES[id][0]) > 0.5)
+		check(land.place(FloeLand.PLACES[id][0]) == id, "the place %s is where it belongs" % id)
+	check(dry, "the places are above the water")
+	var stands := true
+	for thing in things:
+		if not thing.kind in ["ship", "pier", "bridge"] and land.snow(thing.at) < 0.3:
+			stands = false
+			print("     in the sea: ", thing)
+	check(stands, "nothing stands in the sea")
+	var game := _round()
+	var free := true
+	for chest in game.chests:
+		var p := Vector2(chest.at.x, chest.at.z)
+		for i in land.near(p):
+			var solid := land.solids[i]
+			if FloeLand._within(solid, p, -0.05) and float(solid.top) > float(chest.at.y) + 0.3 and float(solid.low) < float(chest.at.y) + 0.8:
+				free = false
+				print("     a chest inside of ", solid.kind, " ", p)
+	check(free, "no chest is inside of a wall")
+	var easy := game.chests.filter(func(chest: Dictionary) -> bool: return chest.easy)
+	check(easy.size() >= game.chests.size() - 4, "nearly all chests can be reached on foot (%d of %d)" % [easy.size(), game.chests.size()])
+	var joined := true
+	for id in FloeLand.PLACES:
+		var to: Vector2 = FloeLand.PLACES[id][0]
+		if id == "pirate":
+			to = Vector2(-22, 32)
+		var way := game.path(Vector2(-19, -31), to)
+		if way.is_empty() or way[-1].distance_to(to) > 5.0:
+			joined = false
+			print("     no way to ", id)
+	check(joined, "one can walk from the town to every place")
+	game.close()
+
+
+func _guns() -> void:
+	var random := RandomNumberGenerator.new()
+	random.seed = 5
+	var kinds := {}
+	var best := 0
+	for i in 400:
+		var one := FloeGuns.roll(random)
+		kinds[one.kind] = true
+		best += int(one.rarity == 3)
+	check(kinds.size() == 8 and best > 5 and best < 60, "all eight launchers turn up, golden ones seldom")
+	for kind: String in FloeGuns.KINDS:
+		var game := _round()
+		_landed(game)
+		var me := game.me
+		var foe := game.fighters[2]
+		_put(game, me, Vector2(-19, -30))
+		var far := minf(float(FloeGuns.KINDS[kind].range) * 0.55, 9.0)
+		_put(game, foe, Vector2(-19, -30) + Vector2(far, 1))
+		if not game.land.sees(me.middle() + Vector3(0, 0.3, 0), foe.middle() + Vector3(0, 0.2, 0)):
+			_put(game, foe, Vector2(-19, -30) + Vector2(-far, 1))
+		if kind != "hand":
+			game.take(me, {"what": "gun", "kind": kind, "rarity": 1})
+		me.fire = true
+		for i in 240:
+			me.target = game.find_target(me, foe.at - me.at, 0.5)
+			me.aim = game.lead(me, foe)
+			game.step(1.0 / 30.0)
+			if foe.state != "play":
+				break
+		check(foe.life < 100.0 or foe.state != "play", "%s hits somebody standing there (%.0f left)" % [kind, foe.life])
+		check(game.friend(me).life == 100.0, "%s does not hurt the friend" % kind)
+		game.close()
+	var game := _round()
+	_landed(game)
+	var me := game.me
+	for one: Array in [["sling", 0], ["crank", 1], ["fish", 2]]:
+		game.take(me, {"what": "gun", "kind": one[0], "rarity": one[1]})
+	check(me.bag.size() == 2 and me.launcher() == "fish" and me.bag.any(func(gun: Dictionary) -> bool: return gun.kind == "crank"), "two launchers in the bag, the better ones stay")
+	check(not game.useful(me, {"what": "cocoa"}), "a healthy penguin leaves the cocoa")
+	me.life = 40.0
+	game.take(me, {"what": "cocoa"})
+	game.take(me, {"what": "shield"})
+	check(me.life == 90.0 and me.shield == 50.0, "cocoa warms, the bubble protects")
+	game.close()
+
+
+## Walking: up slopes, not through walls, onto small steps, down on the belly, high on the jellyfish.
+func _ways() -> void:
+	var game := _round()
+	_landed(game)
+	var me := game.me
+	_put(game, me, Vector2(-31, -34.8))
+	me.at.x = -35.0
+	me.at.z = -39.0
+	me.at.y = game.land.snow(me.ground_at())
+	me.want = Vector2.RIGHT
+	for i in 90:
+		game.step(1.0 / 30.0)
+	var inside := game.land.near(me.ground_at())
+	check(not Array(inside).any(func(i: int) -> bool: return game.land.solids[i].kind == "house" and FloeLand._within(game.land.solids[i], me.ground_at(), 0.0)), "one does not walk through a house")
+	_put(game, me, Vector2(-31, -33.5))
+	me.at.y += 3.0
+	me.move = Vector3.ZERO
+	me.floor = false
+	me.want = Vector2.ZERO
+	var top := 0.0
+	for i in 60:
+		game.step(1.0 / 30.0)
+		top = maxf(top, me.at.y)
+	check(me.bounced > 0 and top > game.land.snow(me.ground_at()) + 4.0, "the jellyfish throws one up")
+	_put(game, me, Vector2(-1, -7))
+	var high := me.at.y
+	var slid := false
+	me.want = Vector2(-0.7, 0.7)
+	for i in 60:
+		game.step(1.0 / 30.0)
+		slid = slid or me.belly
+	check(slid and me.at.y < high - 1.5, "down the mountain on the belly")
+	game.close()
+
+
+## Out of the cold water by oneself.
+func _water() -> void:
+	var ok := 0
+	for i in 12:
+		var game := _round(0.1, 5)
+		_landed(game)
+		var me := game.me
+		var way := Vector2.from_angle(i * TAU / 12.0)
+		var at := Vector2(0, -5) + way * 90.0
+		while game.land.snow(at) < -1.0:
+			at -= way
+		at += way * 4.0
+		me.at = Vector3(at.x, -0.4, at.y).clamp(Vector3(-85, -1, -61), Vector3(85, 0, 61))
+		me.want = -way
+		for k in 200:
+			game.step(1.0 / 30.0)
+			if me.floor and me.at.y > 0.3:
+				ok += 1
+				break
+		game.close()
+	check(ok == 12, "from every side one gets out of the sea (%d of 12)" % ok)
+
+
+func _friends() -> void:
+	var game := _round()
+	_landed(game)
+	var me := game.me
+	var friend := game.friend(me)
+	_put(game, me, Vector2(-19, -31))
+	_put(game, friend, Vector2(-17.6, -31))
+	game._lose(friend, game.fighters[4], 500.0)
+	check(friend.state == "down", "a penguin full of snow becomes an ice cube")
+	for i in 60:
+		game.step(1.0 / 30.0)
+	check(friend.state == "play" and friend.life > 50.0, "the friend beside it thaws it")
+	game._lose(friend, game.fighters[4], 500.0)
+	me.at.x += 30.0
+	me.swims = false
+	for i in 520:
+		game.step(1.0 / 30.0)
+	check(friend.state == "out", "without help it flies away")
+	game._lose(me, game.fighters[4], 500.0)
+	game.step(0.03)
+	check(me.state == "out" and me.place == FloeRound.TEAMS, "the last one of a pair is out at once")
+	game.close()
+
+
+func _rounds() -> void:
+	var ok := true
+	var longest := 0.0
+	for i in 4:
+		var game := _round(0.3, 20 + i)
+		game.me.human = false
+		while not game.over and game.time < 300.0:
+			game.step(1.0 / 30.0)
+		longest = maxf(longest, game.time)
+		var places := {}
+		for who in game.fighters:
+			ok = ok and who.place >= 1 and who.place <= FloeRound.TEAMS and who.place == game.friend(who).place and who.at.is_finite()
+			places[who.place] = true
+		ok = ok and places.has(1)
+		game.close()
+	check(ok, "whole rounds: every pair gets its place, one wins")
+	check(longest < 240.0, "a round ends in time (%.0f s)" % longest)
+
+
+func _saved() -> void:
+	var known: Dictionary = save._known_floe({"level": 7, "rounds": "x", "best": 99, "friend": "nobody"})
+	check(known.level == 1.0 and known.rounds == 0 and known.best == 6 and known.friend == "", "nonsense in the save is put right")
+	var before: Dictionary = save.floe.duplicate()
+	var coins: int = save.coins
+	save.floe = save._known_floe(null)
+	var got: Dictionary = save.floe_over(2, 3)
+	check(got.coins == Catalog.FLOE_COINS[1] + 3 * Catalog.FLOE_CUBE and save.coins == coins + got.coins and save.floe.best == 2, "coins for the place and the ice cubes")
+	save.floe_over(1, 0)
+	check(save.floe.wins == 1 and save.floe.best == 1, "wins are counted")
+	save.floe = before
+
+
+func _touch(finger: int, at: Vector2, down: bool) -> void:
+	var event := InputEventScreenTouch.new()
+	event.index = finger
+	event.position = root.get_final_transform() * at
+	event.pressed = down
+	Input.parse_input_event(event)
+
+
+func _drag(finger: int, at: Vector2, by: Vector2) -> void:
+	var event := InputEventScreenDrag.new()
+	event.index = finger
+	event.position = root.get_final_transform() * at
+	event.relative = root.get_final_transform().basis_xform(by)
+	Input.parse_input_event(event)
+
+
+func _on_screen() -> void:
+	for one: String in ["kaniek", "chick"]:
+		if not one in save.penguins:
+			save.penguins.append(one)
+	change_scene_to_file("res://scenes/floe.tscn")
+	await wait_frames(3)
+	var floe: Node = current_scene
+	check(floe.state == "choose" and floe.species != floe.friend, "two different friends are chosen")
+	var was: String = floe.species
+	floe.hud.other_pressed.emit(false, 1)
+	await wait_frames(2)
+	check(save.penguins.size() < 3 or floe.species != was, "another penguin by the arrow")
+	floe.hud.go_pressed.emit()
+	await wait_frames(20)
+	check(floe.state == "run" and floe.me.state == "fly" and floe.actors.size() == 12, "in the whale")
+	for i in 40:
+		await wait_frames(1)
+	var pad: Control = floe.hud.pad
+	_touch(0, pad.get_global_transform_with_canvas() * pad.jump_at(), true)
+	await wait_frames(2)
+	_touch(0, pad.get_global_transform_with_canvas() * pad.jump_at(), false)
+	await wait_frames(3)
+	check(floe.me.state == "fall", "the big button jumps out")
+	floe.game.random.seed = 4
+	while floe.me.state == "fall":
+		await wait_frames(1)
+	await wait_frames(5)
+	# put the player in the town, alone, and walk with one thumb while the other one looks round
+	floe.me.at = Vector3(-19, floe.game.land.snow(Vector2(-19, -30)), -30)
+	floe.me.swims = false
+	floe.me.floor = true
+	var from: Vector3 = floe.me.at
+	var look: float = floe.look
+	var stick: Vector2 = pad.get_global_transform_with_canvas() * Vector2(170, pad.size.y - 160)
+	_touch(1, stick, true)
+	_drag(1, stick + Vector2(0, -80), Vector2(0, -80))
+	_touch(2, pad.get_global_transform_with_canvas() * Vector2(pad.size.x * 0.6, pad.size.y * 0.5), true)
+	_drag(2, Vector2(700, 300), Vector2(100, 0))
+	await wait_frames(20)
+	check(floe.me.at.distance_to(from) > 1.5, "the stick walks")
+	check(absf(angle_difference(floe.look, look)) > 0.2, "the other thumb turns the view")
+	_touch(1, stick, false)
+	_touch(2, stick, false)
+	_touch(3, pad.get_global_transform_with_canvas() * pad.throw_at(), true)
+	var threw := [false]
+	floe.game.shot.connect(func(who: FloeFighter, _kind: String) -> void: threw[0] = threw[0] or who == floe.me)
+	await wait_frames(40)
+	_touch(3, stick, false)
+	check(threw[0], "the big button throws")
+	floe.robot = true
+	var count := 0
+	while floe.state != "card" and count < 9000:
+		await wait_frames(1)
+		count += 1
+	check(floe.state == "card" and floe.result.coins >= Catalog.FLOE_COINS[-1], "the round ends with a card and coins")
+	await wait_frames(30)
+	floe.hud.again_pressed.emit()
+	await wait_frames(5)
+	check(current_scene.scene_file_path == "res://scenes/floe.tscn" and current_scene != floe and current_scene.state == "choose", "once more from the start")
+	current_scene.go_back()
+	await wait_frames(5)
