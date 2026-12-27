@@ -361,8 +361,9 @@ func _race(out: String, game: Node, id: String) -> void:
 	await _shot(out, "12_race_%s_choose" % id, 30)
 	race._lay_track(9)
 	race.start()
-	await _shot(out, "12_race_%s_lamps" % id, 58)
-	RenderingServer.render_loop_enabled = false  # needs --fixed-fps
+	root.disable_3d = true
+	await _ride_shot(out, "12_race_%s_lamps" % id, 56)
+	root.disable_3d = true
 	var island: float = race.track.islands[0]
 	var wanted: Array = [["start", 34.0], ["gifts", 60.0], ["crowd", 150.0], ["island", island - 9.0], ["inside", island + 24.0], ["middle", 520.0]]
 	var powers: Array = ["rocket", "bubble", "slime", "ball", "wings", "magnet"]
@@ -381,23 +382,11 @@ func _race(out: String, game: Node, id: String) -> void:
 				race.race.use(race.me)
 			for k in 8:
 				await process_frame
-			await _race_shot(out, "12_race_%s_%s" % [id, wanted[0][0]], 0)
+			await _ride_shot(out, "12_race_%s_%s" % [id, wanted[0][0]], 0)
 			wanted.pop_front()
 		if race.state == "finish" and race.hud._run.visible and race._age > 0.8 and race._age < 0.84:
-			await _race_shot(out, "12_race_%s_finish" % id, 0)
-	await _race_shot(out, "12_race_%s_podium" % id, 75)
-
-
-func _race_shot(out: String, shot: String, frames: int) -> void:
-	for i in frames:
-		await process_frame
-	RenderingServer.render_loop_enabled = true
-	for i in 4:
-		await process_frame
-	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png(out.path_join(shot + ".png"))
-	RenderingServer.render_loop_enabled = false
-	print("saved %s" % shot)
+			await _ride_shot(out, "12_race_%s_finish" % id, 0)
+	await _ride_shot(out, "12_race_%s_podium" % id, 75)
 
 
 ## The belly slide steered by the computer; "slide_king" puts another penguin on the ice.

@@ -111,6 +111,14 @@ func _lay_track(race_seed := randi()) -> void:
 		remove_child(stand)
 		stand.transform = Transform3D(Basis(Vector3.UP, -track.heading(place.x) - place.y * 1.15), Vector3(track.place(place.x, u).x, track.snow_level(place.x, u) - 0.05, track.place(place.x, u).z))
 		track.keep(stand, place.x + 8.0)
+	for from: float in track.islands:  # which way round?
+		var sign_ := RaceKit.node("SignSnowman", self)
+		remove_child(sign_)
+		sign_.transform = Transform3D(Basis(Vector3.UP, -track.heading(from + 9.0)), track.place(from + 9.0, 0.0, 0.95))
+		track.keep(sign_, from + 12.0)
+	for s: float in [250.0, 470.0, 720.0]:
+		if track.islands.all(func(from: float) -> bool: return s < from - 30.0 or s > from + RaceTrack.ISLAND + 30.0):
+			_gate("Bridge", s)
 	_grid(race_seed)
 	hud.show_choice(species, where, Save.penguins.size() > 1)
 	camera.global_position = _camera_goal()[0]
@@ -217,7 +225,7 @@ func _process(delta: float) -> void:
 			actor.pose(delta)
 	_show_shots(delta)
 	var view := _camera_goal()
-	var quick := 1.0 - exp(-(10.0 if state == "run" and me.s > 26.0 else 3.0) * delta)
+	var quick := 1.0 - exp(-(10.0 if (state == "run" and me.s > 26.0) or state == "finish" else 3.0) * delta)
 	camera.global_position = camera.global_position.lerp(view[0], quick)
 	_look = _look.lerp(view[1], quick)
 	_shake = maxf(0.0, _shake - delta * 2.0)
@@ -245,6 +253,7 @@ func _lamps_go() -> void:
 		_sound("race_go", "fanfare", -4.0)
 		hud.shout("RACE_START", Color("#8dff9a"), true)
 		hud.hint(true)
+		hud.show_way()
 		for actor in actors:
 			actor.stand = false
 		for racer in race.racers:
@@ -294,12 +303,12 @@ func _camera_goal() -> Array[Vector3]:
 			var ahead := track.place(me.s + 1.0, me.u) - at
 			return [at + ahead * 3.6 + Vector3(0.0, 1.5, 0), at + Vector3(0, 0.35, 0)]
 		"ready":
-			return [track.place(me.s - 6.2, me.u * 0.4, 3.0), track.place(me.s + 7.0, me.u * 0.2, 1.7)]
+			return [track.place(me.s - 7.4, me.u * 0.4, 2.7), track.place(me.s + 7.0, me.u * 0.2, 2.6)]
 		"card":
 			var foot := _podium_place()
-			return [foot * Vector3(0, 0.75, 6.6), foot * Vector3(0, 0.55, 0)]
+			return [foot * Vector3(0, 1.3, 7.2), foot * Vector3(0, 1.45, 0)]
 		"finish":
-			return [track.place(me.s + 5.0, me.u * 0.6 + 1.5, 2.0), track.place(me.s, me.u, 0.6)]
+			return [track.place(me.s - 4.6, me.u * 0.9, 1.9), track.place(me.s + 4.0, me.u * 0.9, 0.9)]
 	return [track.place(me.s - 5.4, me.u * 0.72, 3.0 + me.h * 0.6), track.place(me.s + 6.0, me.u * 0.6, 0.5 + me.h * 0.5)]
 
 

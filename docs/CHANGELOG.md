@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.17.0 – Wyścig na brzuszkach!
+
+- **Ścigaj się z pięcioma pingwinami!** Czerwone, żółte, zielone... start!
+- **Łap lodowe prezenty.** W środku jest moc: rakieta, skrzydła, wielka kula albo rybi śluz. Fuj!
+- **Podium i monety** dla każdego, nawet dla ostatniego.
+- **Pięć tras:** góry, lodowa jaskinia, noc z zorzą, zatoka piratów i kraina słodyczy.
+- **Zwykły zjazd też się zmienia!** Za każdą lodową bramą czeka inna kraina.
+
 ## 0.16.0 – Każdy pingwin walczy po swojemu!
 
 - **45 ataków!** Kaniek strzela z procy, Kropek rzuca jojo, a kucharz naleśnikami prosto w dziób.

@@ -60,7 +60,17 @@ func set_up(racer: Racer, way: RaceTrack) -> void:
 	add_child(_magnet)
 	for part: Node3D in [_bubble, _rocket, _cloud, _magnet, _wings[0], _wings[1]]:
 		part.hide()
-	_flames = _trail(Color("#ff9a2e"), 0.13, 26, 0.24, 8.0)
+	_flames = _trail(Color.WHITE, 0.11, 34, 0.26, 7.0)
+	var hot := Gradient.new()
+	hot.set_color(0, Color("#fff3a0"))
+	hot.set_color(1, Color("#ff6a1a"))
+	hot.add_point(0.35, Color("#ffb52e"))
+	_flames.color_ramp = hot
+	(_flames.mesh.surface_get_material(0) as StandardMaterial3D).vertex_color_use_as_albedo = true
+	var thin := Curve.new()
+	thin.add_point(Vector2(0, 1.0))
+	thin.add_point(Vector2(1, 0.1))
+	_flames.scale_amount_curve = thin
 	_spray = _trail(Color("#f4fbff"), 0.075, 40 if racer.human else 16, 0.5, 3.4)
 	_spray.top_level = true
 	_spray.gravity = Vector3(0, -8, 0)

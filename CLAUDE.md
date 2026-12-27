@@ -79,6 +79,11 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
 - Zmiana ekranu zawsze przez `Game.go(scena)`, nie `change_scene_to_file()` (przycisk „wstecz” w telefonie przychodzi w złym momencie).
 - Zjazd: `scenes/slide.tscn`, `scripts/world/slide.gd` (jazda), `slide_track.gd` (trasa bez końca, rośnie w `follow(s)`: s = metry w dół, u = w bok, poziomy w `KINDS`), `scripts/ui/slide_hud.gd`,
   rekwizyty `tools/blender/slide.py`.
+- Klimaty zjazdu i tras wyścigu: `scripts/world/slide/slide_theme.gd` (kolejność `ORDER`, wspólne części i haki) i `slide/<klimat>.gd`, światło i niebo `slide_climate.gd`,
+  modele `tools/blender/slide_<klimat>.py`, obrazki trasy: `tools/climate_sheet.gd`. Każdy zjazd zaczyna się w następnym klimacie.
+- Wyścig na brzuszkach: `scenes/race.tscn`, `scripts/world/race.gd` (obraz), `scripts/world/race/` (zasady bez grafiki: `race_round.gd`, `race_brain.gd`, trasa z metą
+  `race_track.gd`; wygląd zawodnika `race_actor.gd`), `scripts/ui/race_*.gd`, ceny tras i monety `Catalog.RACE_*`, `Save.race` (poziom rywali sam się dopasowuje).
+  Modele `tools/blender/race.py`, wyrównanie sił: `tools/race_balance.gd`. Zrzuty: `race`, `race_<klimat>`.
 - Śnieżna bitwa: `scenes/battle.tscn`, `scripts/world/battle.gd` (obraz), `scripts/world/battle/` (zasady bez grafiki: `battle_round.gd`; style, supermoce,
   komputer), `scripts/ui/battle_*.gd`, liczby w `Catalog.BATTLE_*`, sposób rzucania każdego gatunku w `Catalog.THROWS` (nowy pingwin musi mieć swój
   i własną supermoc). Areny: `tools/blender/arena*.py`. Wyrównanie sił: `tools/battle_balance.gd`. Zrzuty: `battle`, `battle_<gatunek>`.

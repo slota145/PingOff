@@ -204,10 +204,16 @@ func set_running(actors: Array[RaceActor]) -> void:
 	_choose.hide()
 	_run.show()
 	_bar.amount = 0
+	_way.hide()
 	_way.heads.clear()
 	for actor in actors:
 		_way.heads.append(load("res://assets/ui/penguin_%s.png" % actor.who.species))
 	_place.text = ""
+
+
+## After the lamps, which hang at the same place.
+func show_way() -> void:
+	_way.show()
 
 
 func set_coins(count: int) -> void:

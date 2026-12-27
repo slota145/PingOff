@@ -21,6 +21,7 @@ func run() -> void:
 	game.set_language("pl")
 	await _house_windows()
 	await _slide_windows()
+	await _race_windows()
 	await _menu_windows()
 	await _ways()
 	await _games()
@@ -182,6 +183,30 @@ func _slide_windows() -> void:
 	await _shape(SIZES[0])
 
 
+func _race_windows() -> void:
+	save.penguins.append("astronaut")
+	var race := await _go(game.RACE)
+	race.choose_track("candy")
+	for size in SIZES:
+		await _shape(size)
+		var tracks: Control = race.hud._choose.get_node("Tracks")
+		check(_outside(race.hud._area) + _small(race.hud._choose) == "", "choosing the race fits %s %s" % [size, _outside(race.hud._area)])
+		check(not tracks.get_global_rect().intersects(race.hud._go.get_global_rect()), "the tracks leave room for the button %s" % size)
+	race.hud.set_running(race.actors)
+	race.hud.show_way()
+	race.hud.show_race(race.race)
+	for size in SIZES:
+		await _shape(size)
+		check(_outside(race.hud._area) == "", "racing fits %s %s" % [size, _outside(race.hud._area)])
+	race.hud.white()
+	race.hud.show_card(1, {"coins": 145, "best": true}, Vector2(600, 300))
+	await wait_frames(20)
+	for size in SIZES:
+		await _shape(size)
+		check(_outside(race.hud._area) == "", "the end of the race fits %s %s" % [size, _outside(race.hud._area)])
+	await _shape(SIZES[0])
+
+
 func _menu_windows() -> void:
 	var menu := await _go(game.MAIN_MENU)
 	for button: String in ["%Options", "%Changelog"]:
@@ -331,7 +356,9 @@ func _secret() -> void:
 ## Every scene has its song, it is quieter next to a radio and has its own slider.
 func _music() -> void:
 	var music: Node = game.music
-	for one: Array in [["main_menu", "menu_song"], ["enclosure", "island_song"], ["slide", "slide_song"], ["house", "home_song"], ["battle", "lobby_song"]]:
+	for own: Array in [save.toys, save.things]:  # nobody plays a tune of their own meanwhile
+		own.clear()
+	for one: Array in [["main_menu", "menu_song"], ["enclosure", "island_song"], ["slide", "slide_song"], ["house", "home_song"], ["battle", "lobby_song"], ["race", "race_song"]]:
 		await _go("res://scenes/%s.tscn" % one[0])
 		await wait_frames(90)
 		check(music.song == one[1] and music._players.size() == 1 and is_equal_approx(music._players[one[1]].volume_db, music.goal(one[1])) and music.goal(one[1]) > -30.0, "%s: %s" % [one[0], music._players.keys()])

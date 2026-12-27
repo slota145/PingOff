@@ -71,8 +71,10 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
 - [x] **0.16.0 Pełne udźwiękowienie bitwy** (prośba autora): każdy atak i supermoc ze swoim dźwiękiem, robione razem z nimi
 - [x] **0.16.0 Własny atak i supermoc każdego pingwina** (decyzja autora), po nowych pingwinach; lista w `docs/GDD.md`.
   Ikony gotowe: `assets/ui/attack_<gatunek>.png` i `power_<gatunek>.png` (po jednej dla każdego z 45 pingwinów). Supermoce mają na arenie wyglądać jak na swoich ikonach
-- [ ] **Wyścig na brzuszkach** (pomysł szefa, decyzja autora: zaraz po atakach): drugi tryb zjazdu, ściganie się z innymi pingwinami.
-  Propozycja: wspólna trasa z metą i podium, 5 rywali, moce zbierane po drodze
+- [x] **0.17.0 Wyścig na brzuszkach** (pomysł szefa, prompty 23a–d): sześć pingwinów, meta po około minucie, osiem mocy z prezentów, podium,
+  pięć tras (piraci i słodycze za monety)
+- [x] **0.17.0 Klimaty zjazdu** (pomysł autora): za każdą lodową bramą inna kraina, po piątej od początku; te same krainy są trasami wyścigu
+- [ ] Próba na telefonie: płynność wyścigu i nowych krain, czy rywale nie są za łatwi albo za trudni
 - [ ] **Album zdjęć:** aparat i śmieszne scenki do złapania
 
 Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, które rośnie dzięki opiece.

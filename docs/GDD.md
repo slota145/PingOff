@@ -139,9 +139,16 @@ komputera z komputerem każdy pingwin wygrywa mniej więcej 40–60% rund.
    Propozycje do sprawdzenia z młodym: 3 serduszka (bałwan zabiera jedno i 3 monety, za każdą bramą leży nowe), co 324 m lodowa brama z nowym
    poziomem i porą dnia, od 3. poziomu bałwany jeżdżące na boki, prędkość od 10 do 21 m/s, turbo rozbija bałwany, zapisany rekord w metrach.
    Monet jest około 150 na minutę dobrej jazdy. Gwiazdki: 1 za jazdę, 2 za pierwszą bramę, 3 za drugą.
-2. **Wędkowanie:** łapiesz ryby, omijasz stary but.
-3. **Wieża pingwinów:** układasz je jeden na drugim, aż wszystko runie.
-4. **Kręgle:** pingwin jest kulą. Kręgle też są pingwinami.
+   **Klimaty (0.17.0, pomysł autora):** za każdą bramą inna kraina: góry, noc z zorzą, jaskinia, piraci, słodycze, a potem od początku i trochę
+   później o porze dnia. Propozycja: każdy zjazd zaczyna się w następnej krainie, żeby nawet krótkie zjazdy pokazały wszystkie.
+2. **Wyścig na brzuszkach (0.17.0, pomysł szefa):** sześć pingwinów, jedna trasa z metą, około minuty jazdy. Ustalone z autorem: steruje się jak na
+   zjeździe, prezenty dają moc na jeden duży przycisk (rakieta, śnieżka, bańka, magnes, śluz, wielka kula, zamieć, skrzydła), a na końcu jest
+   podium. Propozycje: kto jest z tyłu, dostaje lepsze moce; na trasie dwa rozwidlenia; monety za miejsce 45/35/30/20/15/15 plus zebrane;
+   rywale stają się lepsi po wygranych i słabsi po przegranych; góry, jaskinia i zorza za darmo, piraci 150, słodycze 200 monet.
+   W przerwanym wyścigu zostają zebrane monety.
+3. **Wędkowanie:** łapiesz ryby, omijasz stary but.
+4. **Wieża pingwinów:** układasz je jeden na drugim, aż wszystko runie.
+5. **Kręgle:** pingwin jest kulą. Kręgle też są pingwinami.
 
 Grasz własnymi pingwinami, więc wyklute z jajka cudo od razu się przydaje.
 
