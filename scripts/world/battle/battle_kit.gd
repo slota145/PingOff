@@ -21,6 +21,8 @@ var me: BattleFighter
 ## The pictures: a place for own nodes, the penguin of this kit, splashes and sounds.
 var field: Node3D
 var actor: BattleActor
+## Everybody's pictures, in the order of battle.fighters.
+var actors: Array[BattleActor] = []
 var effects: BattleEffects
 
 

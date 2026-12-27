@@ -46,7 +46,7 @@ var _time := 0.0
 
 func ready_for(fighters: Array[BattleFighter]) -> void:
 	for who in fighters:
-		if PROPS.has(who.species) and PROPS[who.species][1] > 0.0:
+		if PROPS.has(who.species) and PROPS[who.species][1] > 0.0 and not BattleStyles.own(who.species, "STAR"):  # a kit brings its own
 			var prop := BattleModel.make(PROPS[who.species][0])
 			prop.hide()
 			add_child(prop)

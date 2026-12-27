@@ -276,6 +276,7 @@ func start(seed_ := randi(), arena := 0) -> void:
 		if who.kit:
 			who.kit.field = _shows
 			who.kit.actor = actors[who.index]
+			who.kit.actors = actors
 			who.kit.effects = _effects
 			_effects.learn(who.kit.own("CLIPS", []))
 			who.kit.ready()
