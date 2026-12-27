@@ -542,7 +542,7 @@ func _on_finished(who: Racer) -> void:
 		return
 	state = "finish"
 	_age = 0.0
-	hud.hint(false)
+	hud.over()
 	_sound("race_finish", "fanfare", -3.0)
 	Sounds.play(self, "cheer", -5.0)
 	hud.shout(tr("RACE_PLACE") % me.place if me.place > 1 else "RACE_WIN", Color("#ffe14d") if me.place == 1 else Color("#8fe8ff"), me.place == 1)

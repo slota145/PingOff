@@ -259,6 +259,13 @@ func storm() -> void:
 	blow.tween_callback(_white.hide)
 
 
+## Behind the finish there is nothing to press any more.
+func over() -> void:
+	_button.hide()
+	hint(false)
+	_teach = false
+
+
 ## A short flash hides that everybody has moved to the podium.
 func white() -> void:
 	_run.hide()
@@ -298,7 +305,7 @@ func _input(event: InputEvent) -> void:
 				_finger = -1
 			return
 		var at := _button.get_global_transform_with_canvas().affine_inverse() * touch.position
-		if at.distance_to(_button.size / 2.0) < RaceButton.SIZE * 0.68:
+		if _button.visible and at.distance_to(_button.size / 2.0) < RaceButton.SIZE * 0.68:
 			_button.press()
 			_teach = _teach and _waits <= 0.0
 			power_pressed.emit()
