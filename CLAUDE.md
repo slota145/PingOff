@@ -52,6 +52,9 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   Numery nowszych gatunków: `scripts/world/tricks/*.gd` (iskry `puff()`, dźwięki `sound()`). Części `Spin*` kręcą się, `Flame*` migoczą,
   `Hold*` to rzeczy trzymane w skrzydle (`p.hold()`).
   Każdy ma części o tych samych nazwach, a `Sway*` (szalik, pompon, peleryna) dyndają, dlatego `scripts/world/penguin.gd` porusza wszystkimi. Menu: `scenes/main_menu.tscn`, tło `scenes/menu_bay.tscn`.
+- Lekkie bliźniaki (wiele pingwinów naraz, z daleka od ok. 6 m): `tools/blender/light.py` robi je sam z gotowych modeli po każdym `penguins.py`
+  (`assets/models/light/`), `scripts/world/penguin_rig.gd`. Przed wejściem na scenę `adaptive = true` (pełny z bliska, lekki z daleka) albo
+  `light = true` (tylko lekki, bez ubranek). Porównanie i pomiar: `tools/light_sheet.gd`. Nic w `penguin.gd` nie może losować więcej liczb niż dotąd bez potrzeby: testy zagrody mają stałe ziarno.
 - Zagroda: `scenes/enclosure.tscn`, `scripts/world/enclosure.gd` (plany, psoty, życzenia, nagrody), `resident.gd` (lista kroków
   pingwina), `care.gd` (opieka z bliska), `bay_map.gd` (gdzie wolno chodzić). Kształt wyspy, zjeżdżalni i mapa chodzenia
   powstają razem w `tools/blender/enclosure.py`. Rozmiary pingwinów gra czyta z

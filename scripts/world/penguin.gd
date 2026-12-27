@@ -8,11 +8,16 @@ signal tapped
 ## It has begun its big number.
 signal showing(who: Penguin)
 
-const MODEL := "res://assets/models/penguin_%s.glb"
 ## Tricks after a tap (next to the signature one) and what penguins do when nobody touches them.
 const TRICKS: Array[String] = ["hop", "flap", "spin", "wobble", "dance", "wave", "sneeze", "slip", "flop"]
 const QUIET: Array[String] = ["stretch", "scratch", "preen", "admire", "wave", "wobble", "flap"]
 const WING_LIFT := 1.9
+## Light and adaptive penguins: metres (at a usual lens) beyond which the light twin is shown, and how much nearer the full one comes back.
+const LIGHT_FROM := 8.0
+const LIGHT_BACK := 1.5
+## Beyond these distances their pose is made in every 2nd and 3rd frame only.
+const EVERY_2ND := 12.0
+const EVERY_3RD := 20.0
 ## Height of the point around which the body bends.
 const HIPS := 0.12
 
@@ -29,6 +34,11 @@ static var SHAPES: Dictionary = _load_shapes()
 @export var touch_radius := 0.6
 ## Does small tricks when nobody touches it.
 @export var playful := true
+## Set before it enters the scene. light: the light twin only (tools/blender/light.py: a fifth of the triangles, a quarter of the draw calls,
+## looks the same from about 6 m). It wears no clothes from eggs.
+@export var light := false
+## Set before it enters the scene: the full model near the camera, the light twin far from it. part() is always the full one.
+@export var adaptive := false
 
 ## How the body is held: stand, belly, swim, float, nap, sit (the bottom where the feet were, legs in front) or lie (on the back, the head behind). Anything but standing ends a trick.
 var stance := "stand":
@@ -53,6 +63,8 @@ var carry := 0.0
 
 ## Nobody can see it: only time goes by, no part moves (the phone has enough to do).
 var unseen := false
+## In how many frames one pose is made (light and adaptive penguins far from the camera or outside the picture).
+var every := 1
 ## Doing a trick.
 var busy := false
 ## Clothes from eggs it has on (wear.gd).
@@ -111,7 +123,20 @@ var _fade_time := 0.2
 ## Everything added up: the numbers of PenguinMove.Channel.
 var _c := PackedFloat32Array()
 
-# the parts and where they rest: left, right
+# the models: the full one and the light twin (one of them may be missing), and which is moved now
+var _full: PenguinRig
+var _light: PenguinRig
+var _rig: PenguinRig
+var _look_at_camera := 0
+var _keep_full := 0
+var _hung := 0
+var _carrying := false
+var _bared := -1  # does it wear something instead of its own hat or scarf: not known yet, no, yes
+var _saved := 0.0
+## (not from randi(): that would change the luck of everything that comes later)
+var _beat := get_instance_id() % 6
+
+# the parts of that model and where they rest: left, right
 var _body: Node3D
 var _head: Node3D
 var _jaw: Node3D
@@ -162,43 +187,25 @@ func _ready() -> void:
 	add_child(_stage)
 	_stage.add_child(_stance)
 	_stance.add_child(_pose)
-	var model: Node3D = (load(MODEL % species) as PackedScene).instantiate()
-	_pose.add_child(model)
-	for part: String in ["Body", "Head", "EyeL", "EyeR", "HappyL", "HappyR", "Jaw", "WingL", "WingR", "FootL", "FootR"]:
-		_parts[part] = model.find_child(part, true, false) as Node3D
-	_body = _parts["Body"]
-	_head = _parts["Head"]
-	_jaw = _parts["Jaw"]
-	_body_at = _body.position
-	_head_at = _head.position
-	_jaw_rest = _jaw.transform
-	for side: String in ["L", "R"]:
-		_wing.append(_parts["Wing" + side])
-		_foot.append(_parts["Foot" + side])
-		_eye.append(_parts["Eye" + side])
-		_happy.append(_parts["Happy" + side])
-		_wing_rest.append(_wing[-1].transform)
-		_foot_rest.append(_foot[-1].transform)
-		_eye_rest.append(_eye[-1].transform)
-		_happy_rest.append(_happy[-1].transform)
-	for node: Node3D in model.find_children("Sway*", "Node3D", true, false):
-		_sways.append(PenguinSway.new(node))
-	for node: Node3D in model.find_children("Spin*", "Node3D", true, false):
-		_spins.append(node)
-	for node: Node3D in model.find_children("Flame*", "Node3D", true, false):
-		_flames.append(node)
-	for node: Node3D in model.find_children("*Prop*", "Node3D", true, false):
-		var states := node.name.get_slice("Prop", 1).left(6)
-		if states.is_valid_int() or states[0].is_valid_int():
-			_props.append(node)
-			_prop_states.append(states)
-			node.scale = Vector3.ONE  # tiny in the bare model
-	for node: Node3D in model.find_children("Flap*", "Node3D", true, false):
-		_flaps.append(node)
-		_flap_rest.append(node.basis)
-	for node: Node3D in model.find_children("Hold*", "Node3D", true, false):
-		_holds.append(node)
-		_hold_rest.append(node.basis)
+	if light and not adaptive:
+		_light = PenguinRig.new(species, true)
+		_pose.add_child(_light.model)
+	else:
+		_full = PenguinRig.new(species, false)
+		_pose.add_child(_full.model)
+		if adaptive:
+			_light = PenguinRig.new(species, true)
+			_light.model.visible = false
+			_pose.add_child(_light.model)
+	var first := _full if _full else _light
+	_parts = first.parts
+	_body_at = _parts["Body"].position
+	_head_at = _parts["Head"].position
+	_jaw_rest = _parts["Jaw"].transform
+	for i in 2:
+		_wing_rest.append(first.wing[i].transform)
+		_foot_rest.append(first.foot[i].transform)
+	_use(first)
 	for numbers: PackedFloat32Array in [_trick, _from, _c]:
 		numbers.resize(PenguinMove.Channel.COUNT)
 	_size = float(SHAPES[species]["head_z"]) / 1.2
@@ -206,7 +213,137 @@ func _ready() -> void:
 	_yaw_before = rotation.y
 
 
+## Moves the parts of this model from now on.
+func _use(rig: PenguinRig) -> void:
+	_rig = rig
+	_body = rig.parts["Body"]
+	_head = rig.parts["Head"]
+	_jaw = rig.parts["Jaw"]
+	_wing = rig.wing
+	_foot = rig.foot
+	_eye = rig.eye
+	_happy = rig.happy
+	_eye_rest = rig.eye_rest
+	_happy_rest = rig.happy_rest
+	_sways = rig.sways
+	_spins = rig.spins
+	_flames = rig.flames
+	_flaps = rig.flaps
+	_flap_rest = rig.flap_rest
+	_holds = rig.holds
+	_hold_rest = rig.hold_rest
+	_props = rig.props
+	_prop_states = rig.prop_states
+	_prop = -1
+	_face = ""
+
+
+# --- many penguins at once: the light twin, and fewer poses far away ---
+
+## Is the light twin seen now?
+func is_light() -> bool:
+	return _rig != null and _rig == _light
+
+
+## An adaptive penguin shows this model now (it chooses by itself again after a few frames).
+func show_light(on: bool) -> void:
+	if not adaptive or _full == null or on == is_light():
+		return
+	if on:
+		_light.take_over(_full)
+	else:
+		_full.take_over(_light)
+	_light.model.visible = on
+	_full.ghost(on)
+	_carrying = on and _full.model.visible
+	_hung = _full.count()
+	_use(_light if on else _full)
+	if on:
+		_carry()
+
+
+## Before clothes are put on or taken off: they are fitted to the full model. False: this penguin has only the light one.
+func ready_to_dress() -> bool:
+	if _full == null:
+		return false
+	if adaptive:
+		show_light(false)
+		_keep_full = 4
+		_bared = -1
+	return true
+
+
+## Dangling and spinning parts of clothes stay alive while the light twin is seen.
+func _carry() -> void:
+	_sways = _light.sways.duplicate()
+	for sway in _full.sways:
+		if not _full.owns(sway.node):
+			_sways.append(sway)
+	_spins = _light.spins.duplicate()
+	for node in _full.spins:
+		if not _full.owns(node):
+			_spins.append(node)
+	_flames = _light.flames.duplicate()
+	for node in _full.flames:
+		if not _full.owns(node):
+			_flames.append(node)
+
+
+## Looks where the camera is: chooses the model and how often a pose is made.
+func _settle() -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera == null:
+		every = 1
+		return
+	var middle := global_position + Vector3(0, touch_height, 0)
+	var away := camera.global_position.distance_to(middle)
+	if camera.projection == Camera3D.PROJECTION_PERSPECTIVE:
+		away *= tan(deg_to_rad(camera.fov) * 0.5) / 0.7  # a zoom brings it nearer
+	every = 1 if away < EVERY_2ND else 2 if away < EVERY_3RD else 3
+	if away > 3.0:
+		for wall in camera.get_frustum():
+			if wall.distance_to(middle) > 2.5:  # (its shadow may still be seen)
+				every = 4
+				break
+	if not adaptive:
+		return
+	if is_light():
+		if away < LIGHT_FROM - LIGHT_BACK:
+			show_light(false)
+		elif _full.count() != _hung:  # somebody has hung something on it or taken it away
+			_hung = _full.count()
+			_full.ghost(true)
+			_carrying = _full.model.visible
+			_carry()
+	elif away > LIGHT_FROM:
+		if _bared < 0:
+			_bared = int(_full.bared())
+		if _bared == 0:  # (the light twin has its own hat melted in)
+			show_light(true)
+
+
+## The time for this frame's pose, or below zero: no pose now.
+func _thrift(delta: float) -> float:
+	_look_at_camera -= 1
+	if _keep_full > 0:
+		_keep_full -= 1
+	elif _look_at_camera <= 0:
+		_look_at_camera = 6
+		_settle()
+	_beat += 1
+	_saved += delta
+	if _beat % every != 0:
+		return -1.0
+	delta = _saved
+	_saved = 0.0
+	return delta
+
+
 func _process(delta: float) -> void:
+	if _light:
+		delta = _thrift(delta)
+		if delta < 0.0:
+			return
 	_time += delta
 	_look_around(delta)
 	if playful and not busy:
@@ -225,10 +362,14 @@ func _process(delta: float) -> void:
 	_apply(delta)
 	for sway in _sways:
 		sway.move(delta, self)
+	if _carrying:  # clothes hang on the full model
+		for hook in PenguinRig.HOOKS:
+			_parts[hook].transform = _light.parts[hook].transform
 
 
 ## Clothes from eggs (wear.gd): their dangling, spinning and burning parts move like the penguin's own. The node is already in its place.
 func adopt(cloth: Node3D) -> void:
+	ready_to_dress()
 	for node: Node3D in cloth.find_children("Sway*", "Node3D", true, false):
 		_sways.append(PenguinSway.new(node))
 	for node: Node3D in cloth.find_children("Spin*", "Node3D", true, false):
@@ -239,6 +380,7 @@ func adopt(cloth: Node3D) -> void:
 
 ## Forgets the moving parts of clothes being taken off.
 func release(cloth: Node3D) -> void:
+	ready_to_dress()
 	_sways.assign(_sways.filter(func(sway: PenguinSway) -> bool: return not cloth.is_ancestor_of(sway.node)))
 	_spins.assign(_spins.filter(func(node: Node3D) -> bool: return not cloth.is_ancestor_of(node)))
 	_flames.assign(_flames.filter(func(node: Node3D) -> bool: return not cloth.is_ancestor_of(node)))
@@ -370,7 +512,7 @@ func _happen(event: Dictionary) -> void:
 	var what: Dictionary = event.puff
 	var at: Vector3 = what.get("at", Vector3.ZERO)
 	if what.has("from"):
-		at = global_transform.affine_inverse() * (_parts[what.from].global_transform * at)
+		at = global_transform.affine_inverse() * (part(what.from).global_transform * at)
 	Puff.burst(self, at, what.get("amount", 12), what.get("spread", 40.0), what.get("speed", 3.0), what.get("color", Color.WHITE),
 		what.get("size", 0.05), what.get("time", 0.8), what.get("way", Vector3.UP), what.get("fall", -9.0))
 
@@ -684,6 +826,10 @@ func on_skin(part: String, at: Vector3) -> Vector3:
 
 
 func part(what: String) -> Node3D:
+	if _full and is_light():
+		if what in PenguinRig.HOOKS:  # (the eyes differ: the light twin has both in one)
+			_parts["Head"].transform = _light.parts["Head"].transform
+			_parts[what].transform = _light.parts[what].transform
 	return _parts[what]
 
 
@@ -693,4 +839,4 @@ func tall() -> float:
 
 
 func beak_position() -> Vector3:
-	return _parts["Jaw"].global_position + _parts["Head"].global_basis.z * 0.1
+	return _head.to_global(_jaw.position) + _head.global_basis.z * 0.1

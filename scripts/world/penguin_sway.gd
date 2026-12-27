@@ -57,6 +57,16 @@ func _init(what: Node3D) -> void:
 			_away = 1.35
 
 
+## Goes on swinging like another one in the same place (penguin_rig.gd).
+func take_over(other: PenguinSway) -> void:
+	angle = other.angle
+	_speed = other._speed
+	_last = other._last
+	_velocity = other._velocity
+	_push = other._push
+	_yaw = other._yaw
+
+
 ## After the pose of the penguin has been set. top = the penguin itself.
 func move(delta: float, top: Node3D) -> void:
 	if delta <= 0.0:
