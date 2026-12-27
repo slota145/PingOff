@@ -1,5 +1,5 @@
 extends SceneTree
-## Pictures of the karts with penguins in them: tools/kart/cars_sheet.gd -- <picture.png> <front|back|chase|empty|fit> [kart ...]
+## Pictures of the karts with penguins in them: tools/kart/cars_sheet.gd -- <picture.png> <front|back|close_front|close_back|chase|empty|fit> [kart ...]
 ## fit: penguins of all shapes in the karts, from behind. chase: from the camera of the game, with sparks, flames and dust.
 
 const RIDERS: Array[String] = ["kaniek", "chubby", "king", "chick", "dragon", "emperor", "pirate", "rockhopper", "dino", "firefighter", "robot", "vampire"]
@@ -23,7 +23,8 @@ static func rider(species: String) -> Node3D:
 
 func _go() -> void:
 	var args := OS.get_cmdline_user_args()
-	var mode := args[1]
+	var close := args[1].begins_with("close_")
+	var mode := args[1].trim_prefix("close_")
 	var names: Array[String] = []
 	names.assign(args.slice(2))
 	if names.is_empty():
@@ -61,8 +62,8 @@ func _go() -> void:
 				shown.append(Vector2(i, k))
 		else:
 			shown.append(Vector2(i, KartCar.IDS.find(names[i])))
-	var columns := 3
-	var rows := 2
+	var columns := 2 if close else 3
+	var rows := 1 if close else 2
 	var pictures: Array[Image] = []
 	for page in ceili(shown.size() / float(columns * rows)):
 		var cars: Array[KartCar] = []
@@ -101,6 +102,9 @@ func _go() -> void:
 			camera.fov = 25
 			camera.position = Vector3(0, 6.9, -15.0)
 			camera.look_at(Vector3(0, 0.5, -2.1))
+		if close:
+			camera.position *= 0.62
+			camera.look_at(Vector3(0, 0.75, 0))
 		for k in 24 if mode == "chase" else 4:
 			await process_frame
 		await RenderingServer.frame_post_draw

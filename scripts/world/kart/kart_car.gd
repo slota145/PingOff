@@ -21,7 +21,7 @@ var id := ""
 var speed := 0.0
 ## -1 left .. 1 right.
 var steer := 0.0
-## -1 .. 1: like steer, the body rolls outwards in bends.
+## -1 .. 1: like steer (the bend goes left .. right), the body rolls to the other side.
 var lean := 0.0
 ## 0 nothing, 1 blue, 2 golden sparks at the back wheels.
 var drift := 0
@@ -167,7 +167,7 @@ func _process(delta: float) -> void:
 	var fast := clampf(absf(speed) / 19.0, 0.0, 1.3)
 	var push := clampf((speed - _speed_before) / maxf(delta, 0.001) / 30.0, -1.0, 1.0)
 	_speed_before = speed
-	_roll = lerpf(_roll, lean * 0.09 * sqrt(_springy), far)
+	_roll = lerpf(_roll, -lean * 0.09 * sqrt(_springy), far)
 	_pitch = lerpf(_pitch, -push * 0.07 - boost * 0.045, far)
 	var step := minf(delta, 0.05)
 	_rush += (-_high * 190.0 / _springy - _rush * 9.0 / sqrt(_springy)) * step
