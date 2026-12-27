@@ -35,7 +35,7 @@ var _arch_age: Dictionary[int, float] = {}
 var _lights: Array[MeshInstance3D] = []
 var _light := PackedFloat32Array([0.0, 0.0])
 ## The cloud a vampire turns into, the boats of the vikings, the stars round dizzy heads.
-const CLOUD := 18
+const CLOUD := 10
 var _bats: Dictionary[int, MultiMesh] = {}
 var _bats_age: Dictionary[int, float] = {}
 var _boats: Dictionary[int, Node3D] = {}
@@ -180,7 +180,7 @@ func _flutter(who: BattleFighter, delta: float) -> void:
 	for i in CLOUD:
 		var turn := i * 2.4 + _time * (5.0 + i % 3)
 		var tall := (i + 0.5) / CLOUD * 2.0 - 1.0
-		var wide := sqrt(1.0 - tall * tall) * (1.0 + 0.18 * sin(_time * 6.0 + i)) * (0.3 + 0.7 * smoothstep(0.0, 0.25, age)) + apart * 2.4
+		var wide := sqrt(1.0 - 0.6 * tall * tall) * (1.55 + 0.18 * sin(_time * 6.0 + i)) * (0.3 + 0.7 * smoothstep(0.0, 0.25, age)) + apart * 2.4
 		var at := Vector3(who.at.x + cos(turn) * wide, 0.8 + up * 1.5 + tall * 0.75 + apart * 1.3 + 0.1 * sin(_time * 9.0 + i * 1.7), who.at.y + sin(turn) * wide * 0.8)
 		many.set_instance_transform(i, Transform3D(BattleFlying.flap(_time + i * 0.19, way).scaled(Vector3.ONE * (1.0 + 0.25 * sin(i * 5.0)) * 1.35 * (1.0 - apart)), at))
 
@@ -316,7 +316,7 @@ func _forest_ready(who: BattleFighter) -> void:
 		tree.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		tree.hide()
 		add_child(tree)
-		var leaves := _foam(BattleMeshes.put_together([[BattleMeshes._ball(0.09), Vector3.ZERO, Vector3(1.0, 0.35, 1.7), Color("#d8ff9a")]] as Array[Array], true), 26, 1.0, 1.8)
+		var leaves := _foam(BattleMeshes.put_together([[BattleMeshes._ball(0.09), Vector3.ZERO, Vector3(1.0, 0.35, 1.7), Color("#c9f4ff")]] as Array[Array], true), 26, 1.0, 1.8)
 		leaves.reparent(tree)
 		leaves.position.y = 2.0
 		leaves.emission_sphere_radius = 1.3
@@ -341,7 +341,7 @@ func _forest_ready(who: BattleFighter) -> void:
 ## A trunk of ice with a crown of light, about 2.6 m high.
 static func _tree_mesh() -> ArrayMesh:
 	var parts: Array[Array] = [[BattleMeshes._round(0.13, 1.3), Vector3(0, 0.65, 0), Vector3.ONE, Color("#bfeaf2")], [BattleMeshes._ball(0.26), Vector3(0, 0.06, 0), Vector3(1.3, 0.6, 1.3), Color("#d9f4fa")]]
-	for one: Array in [[0.0, 2.05, 0.0, 0.62, "#8df0a6"], [-0.50, 1.60, 0.10, 0.46, "#6fdc95"], [0.52, 1.66, 0.05, 0.48, "#7be59d"], [0.05, 1.55, 0.42, 0.44, "#a8f7b4"], [0.0, 1.62, -0.42, 0.46, "#64d08c"], [0.12, 2.48, 0.05, 0.36, "#c6ffb8"]]:
+	for one: Array in [[0.0, 2.05, 0.0, 0.62, "#6cc9f0"], [-0.50, 1.60, 0.10, 0.46, "#4eaee2"], [0.52, 1.66, 0.05, 0.48, "#5dbdec"], [0.05, 1.55, 0.42, 0.44, "#8bdcf8"], [0.0, 1.62, -0.42, 0.46, "#45a2da"], [0.12, 2.48, 0.05, 0.36, "#b4eeff"]]:
 		parts.append([BattleMeshes._ball(one[3]), Vector3(one[0], one[1], one[2]), Vector3(1, 0.86, 1), Color(one[4] as String)])
 	for i in 16:  # lights in the crown
 		var way := Vector2.from_angle(i * 2.4)
@@ -407,7 +407,7 @@ func _forest_move(delta: float, fighters: Array[BattleFighter]) -> void:
 				var age := float(_trees[i].get_meta("long")) - left
 				var t := minf(1.0, age / 0.9)
 				var grown := (1.0 - pow(2.0, -8.0 * t) * cos(t * TAU * 1.4)) * minf(1.0, left * 4.0)
-				_trees[i].scale = Vector3(lerpf(0.4, 1.0, grown) * grown, maxf(0.01, grown), lerpf(0.4, 1.0, grown) * grown) * 0.72 + Vector3.ONE * 0.01
+				_trees[i].scale = Vector3(lerpf(0.4, 1.0, grown) * grown, maxf(0.01, grown), lerpf(0.4, 1.0, grown) * grown) * 1.25 + Vector3.ONE * 0.01
 				_trees[i].rotation.y = 0.25 * sin(age * 1.4)
 		if _arches.has(i) and _arches[i].visible:
 			_arch_age[i] += delta

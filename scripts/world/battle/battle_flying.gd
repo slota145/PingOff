@@ -32,7 +32,7 @@ func show_round(battle: BattleRound) -> void:
 	_fish = _many(BattleMeshes._merge(BattleModel.make("fish")), BattleRound.FISHES)
 	_halos = _many(BattleMeshes.disc(0.62, 0.16, 24), BattleRound.FISHES, BattleMeshes.film(Color(1.0, 0.80, 0.16, 0.9)))
 	for look: String in ["dust", "grove"]:
-		_pool_looks[look] = BattleMeshes.film({"dust": Color(1, 1, 1, 1), "grove": Color(0.45, 0.95, 0.62, 0.45)}[look])
+		_pool_looks[look] = BattleMeshes.film({"dust": Color(1, 1, 1, 1), "grove": Color(0.48, 0.84, 1.0, 0.45)}[look])
 	for look: String in ["potion", "slush", "flowers", "soup", "honey"]:
 		_pool_looks[look] = BattleMeshes.film({"potion": Color(0.62, 0.36, 0.95, 0.5), "slush": Color(0.35, 0.62, 0.98, 0.42), "flowers": Color(1.0, 0.55, 0.75, 0.42), "soup": Color(1.0, 0.36, 0.14, 0.6), "honey": Color(1.0, 0.76, 0.05, 0.85)}[look])
 	_disc = BattleMeshes.disc(0.0, 0.1, 26)

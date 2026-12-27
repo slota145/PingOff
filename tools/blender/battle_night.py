@@ -32,16 +32,20 @@ def snowbat():
 
 
 def snowshield():
-    """A round shield of pressed snow with a wooden rim, 1 m wide, lying flat, its face up; the origin in the middle."""
-    face = turned([(0.40, -0.05), (0.43, 0.0), (0.42, 0.035), (0.28, 0.085), (0.13, 0.115), (0.02, 0.12)], (0, 0, 0), SNOW, around=32, sharp=60)
+    """A round wooden shield with an iron rim and snow on it, 1 m wide, lying flat, its face up; the origin in the middle."""
+    face = turned([(0.40, -0.05), (0.43, 0.0), (0.42, 0.035), (0.28, 0.085), (0.13, 0.115), (0.02, 0.12)], (0, 0, 0), SNOW, around=48, sharp=60)
 
-    def painted(p, n, c):  # four quarters, red and white, so that one sees it turn
-        r, a = math.hypot(p.x, p.y), math.atan2(p.y, p.x)
-        c = mix(c, "#e5484d", smooth(-0.04, 0.04, math.sin(2 * a)) * (0.12 < r < 0.425) * (p.z > 0))
+    def painted(p, n, c):  # planks, and snow on two sides, so that one sees it turn
+        plank = math.floor(p.x / 0.15 + 0.5)
+        gap = abs(p.x / 0.15 + 0.5 - plank - 0.5)
+        wood = mix("#a8693a" if plank % 2 else "#c4834b", "#6d3f20", smooth(0.40, 0.49, gap))
+        c = mix(wood, c, smooth(0.30, 0.36, p.y * 0.95 + 0.25 * p.x + 0.03 * math.sin(p.x * 40)) + smooth(0.34, 0.39, -p.y - 0.2 * p.x))
         return mix(c, "#7f9cc8", 0.5 * max(0.0, -n.z))
-    parts = [dye(face, painted), ring((0, 0, 0.0), 0.44, 0.045, "#9a6238", count=26, around=6), ring((0, 0, 0.010), 0.145, 0.022, GOLD_DARK, "shine", 14, 5),
-             ball((0, 0, 0.095), (0.125, 0.125, 0.095), GOLD, "shine", 14, 7)]
-    parts[1] = dye(parts[1], lambda p, n, c: mix(c, "#c98f58", 0.6 * max(0.0, n.z)))
+    parts = [dye(face, painted), ring((0, 0, 0.0), 0.44, 0.045, "#8894a6", count=26, around=6), ring((0, 0, 0.010), 0.145, 0.022, "#6f7b8e", "shine", 14, 5),
+             ball((0, 0, 0.095), (0.125, 0.125, 0.095), "#a9b5c6", "shine", 14, 7)]
+    parts[1] = dye(parts[1], lambda p, n, c: mix(c, "#c3cddb", 0.6 * max(0.0, n.z)))
+    for x, y, s in ((-0.10, 0.36, 0.10), (0.08, 0.38, 0.12), (0.24, 0.31, 0.09), (0.05, -0.39, 0.09), (-0.12, -0.37, 0.07)):
+        parts.append(ball((x, y, 0.05), (s, s * 0.7, 0.05), SNOW, around=9, rings=6))
     for k in range(8):
         a = TAU * (k + 0.5) / 8
         parts.append(ball((0.44 * math.cos(a), 0.44 * math.sin(a), 0.036), (0.030, 0.030, 0.022), "#e6edf5", "shine", 7, 4))

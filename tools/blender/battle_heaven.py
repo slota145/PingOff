@@ -85,9 +85,9 @@ def chili():
 
 def kettle():
     """A round kettle full of red pepper soup, 1.5 m wide."""
-    iron, dark = "#5a5570", "#37334a"
+    iron, dark = "#d2402f", "#8a2222"
     prof = [(0.05, 0.10), (0.40, 0.12), (0.66, 0.30), (0.76, 0.55), (0.70, 0.80), (0.62, 0.90), (0.70, 0.95), (0.72, 1.01), (0.66, 1.03), (0.60, 0.98), (0.58, 0.90)]
-    parts = [dye(turned(prof, (0, 0, 0), iron, "shine", 26, 40), lambda p, n, c: mix(mix(c, "#9a94b8", 0.6 * max(0.0, n.z) + 0.25 * max(0.0, -n.x)), dark, 0.6 * max(0.0, -n.z) + 0.3 * max(0.0, n.x)))]
+    parts = [dye(turned(prof, (0, 0, 0), iron, "shine", 26, 40), lambda p, n, c: mix(mix(c, "#ff8a6a", 0.6 * max(0.0, n.z) + 0.25 * max(0.0, -n.x)), dark, 0.6 * max(0.0, -n.z) + 0.3 * max(0.0, n.x)))]
     parts.append(turned([(0.61, 0.90), (0.40, 0.925), (0.02, 0.93)], (0, 0, 0), "#f4502a", "glow", 24, 80))
     for i, (r, a, size, color) in enumerate(((0.30, 0.4, 0.14, "#ff8a3c"), (0.38, 2.1, 0.11, "#ffb04a"), (0.18, 3.6, 0.17, "#ff7436"), (0.42, 4.9, 0.12, "#ff9a40"), (0.08, 5.6, 0.10, "#ffc25a"))):
         parts.append(ball((r * math.cos(a), r * math.sin(a), 0.93), (size, size, size * 0.8), color, "glow", 10, 6))
@@ -99,7 +99,7 @@ def kettle():
     # a wooden spoon and a chili that takes a bath
     parts += [stick((0.15, 0.10, 0.80), (0.55, 0.30, 1.75), 0.045, WOOD_LIGHT, around=7), ball((0.58, 0.315, 1.82), (0.13, 0.08, 0.17), WOOD_LIGHT, around=9, rings=6, rot=(0, 0.4, 0))]
     parts += [place(o, (-0.22, -0.18, 1.12), (0, -0.25, 0)) for o in [dye(q) for q in pepper()]]
-    # a red heart on the belly
+    # a heart on the belly
     n = 22
     heart = [(0.0125 * 16 * math.sin(t) ** 3, 0.0125 * (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t))) for t in np.arange(n) * TAU / n]
 
@@ -109,7 +109,7 @@ def kettle():
         z = z * k + 0.52
         far = np.interp(z, [q[1] for q in prof[:5]], [q[0] for q in prof[:5]])
         return (x * k, -math.sqrt(far * far - (x * k) ** 2) - (0.0, 0.025, 0.030)[round(v * 2)], z)
-    parts.append(sheet("heart", point, n, 2, look("#ff4a55", "shine"), closed=True))
+    parts.append(sheet("heart", point, n, 2, look("#ffd35a", "shine"), closed=True))
     made("Kettle", parts)
 
 
