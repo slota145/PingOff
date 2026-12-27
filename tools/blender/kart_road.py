@@ -8,7 +8,7 @@ into pieces and the saving. Importing it builds nothing. Everything is painted w
     world.save({"sky": {...}, ...})           assets/models/kart/world_town.glb and .json
 
 Places are written as in Godot (x, y up, z). Along the lap: s = metres (samples) from the start line, u = metres to the right of the middle of the road.
-Nodes: Part0.. (cast shadows), Ground0.. (road and land, no shadows), Glow (everything that shines by itself, material "glow"), Far (horizon, no light, material "glowfar");
+Every piece exists twice: Part0.. (near, casts shadows) and Low0.. (the same from far away, simpler: see World.add), Ground0.. (road and land, no shadows), Glow (everything that shines by itself, material "glow"), Far (horizon, no light, material "glowfar");
 moving things keep their own node (world.moving): Spin*, Bob*, Sway*, Drive*, Cloth*, Sea, Lava. What they do: scripts/world/kart/kart_world.gd."""
 import json
 import math
@@ -122,6 +122,7 @@ class World:
     def __init__(self, track, pieces=8, floors=4, gloss="paint"):
         self.track, self.pieces, self.floors, self.gloss = track, pieces, floors, gloss
         self.parts = [[] for _ in range(pieces)]
+        self.low = [[] for _ in range(pieces)]
         self.glow, self.far, self.own = [], [], []
         self.flat = [[], [], [], 0]          # vertices, faces, colours of the ground, how many vertices
         self.tally = {}
@@ -129,9 +130,14 @@ class World:
     def piece(self, s):
         return int((s % self.track.n) * self.pieces / self.track.n) % self.pieces
 
-    def add(self, parts, s=None, name=None):
-        """Things beside the road. s: the piece they belong to; without it the nearest road counts, for every part alone."""
+    def add(self, parts, s=None, name=None, fine=(), coarse=None):
+        """Things beside the road. s: the piece they belong to; without it the nearest road counts, for every part alone. From far away (about 100 m) only the simple
+        version of a piece is drawn: fine = names of parts (the first word before a dot) that are left out there, or True for all of them;
+        coarse = a list of simple parts that stand there instead of all these."""
         parts = parts if isinstance(parts, list) else [parts]
+        for p in coarse or []:
+            where = s if s is not None else self.track.near(p.data.vertices[0].co.x, -p.data.vertices[0].co.y)[0]
+            self.low[self.piece(where)].append(p)
         for p in parts:
             key = name or p.name.split(".")[0]
             self.tally[key] = self.tally.get(key, 0) + count([p])
@@ -143,6 +149,10 @@ class World:
                 v = p.data.vertices[0].co
                 where = self.track.near(v.x, -v.y)[0]
             self.parts[self.piece(where)].append(p)
+            if coarse is None and fine is not True and p.name.split(".")[0] not in fine:
+                twin = bpy.data.objects.new(p.name, p.data.copy())
+                bpy.context.collection.objects.link(twin)
+                self.low[self.piece(where)].append(twin)
 
     def horizon(self, parts):
         """Far things in their own colours, without light: raw(..., kind="glowfar")."""
@@ -213,6 +223,9 @@ class World:
         for k, parts in enumerate(self.parts):
             if parts:
                 group("Part%d" % k, parts)
+        for k, parts in enumerate(self.low):
+            if parts:
+                group("Low%d" % k, parts)
         if self.glow:
             group("Glow", self.glow)
         if self.far:
@@ -225,7 +238,8 @@ class World:
         bpy.ops.export_scene.gltf(filepath=os.path.join(FOLDER, name + ".glb"), export_format="GLB", export_yup=True, export_apply=False, export_animations=False)
         with open(os.path.join(FOLDER, name + ".json"), "w") as f:
             f.write("{\n" + ",\n".join('"%s": %s' % (k, json.dumps(v)) for k, v in data.items()) + "\n}\n")
-        print("model kart/%s: %d triangles" % (name, sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == "MESH" for p in o.data.polygons)))
+        print("model kart/%s: %d triangles near, %d far" % (name, *(sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == "MESH" and not o.name.startswith(skip) for p in o.data.polygons)
+                                                              for skip in ("Low", "Part"))))
 
 
 # --- the road ---
@@ -241,10 +255,10 @@ def rows_of(track, step=2.0, fine=1.25, start=1.2):
     return [(s, h or 0.0) for s, h in sorted(rows)]
 
 
-def road(world, colour, marks=(), columns=8, step=2.0, shoulder=None, checks=("#ffffff", "#3b3f55"), sides=("#ff8fb0", "#ffd257", "#5fb8e8"), lip="#ffffff"):
+def road(world, colour, marks=(), columns=8, step=2.0, shoulder=None, checks=("#ffffff", "#3b3f55"), sides=("#ff8fb0", "#ffd257", "#5fb8e8"), lip="#ffffff", arrows="#ff9cc0"):
     """The surface, exactly where the game drives. colour(s, u, half) -> colour, painted softly (one point every step metres along and 2 metres across).
     marks: painted lines (from where: "mid" or "edge", metres to the right of the middle or inside of the edge, width, colour, painted metres, free metres; 0 = no gaps);
-    "edge" is painted on both sides. checks: the two colours of the start line. sides: stripes on the sides of the ramps, from below; lip: the colour of their upper edge."""
+    "edge" is painted on both sides. checks: the two colours of the start line. sides: stripes on the sides of the ramps, from below; lip: the colour of their upper edge; arrows: painted on them, pointing up."""
     track = world.track
     rows = rows_of(track, step)
     lines = []
@@ -294,7 +308,7 @@ def road(world, colour, marks=(), columns=8, step=2.0, shoulder=None, checks=("#
         world.floor(verts, faces, colors)
     _checks(world, checks)
     for r in track.ramps:
-        _ramp(world, r, [rgb(c) for c in sides], rgb(lip))
+        _ramp(world, r, [rgb(c) for c in sides], rgb(lip), rgb(arrows))
 
 
 def _line(track, rows, a, b, line, shade):
@@ -330,11 +344,23 @@ def _checks(world, colors, start=1.2, along=3, wide=1.0):
     world.floor(verts, faces, paints)
 
 
-def _ramp(world, r, stripes, lip):
+def _ramp(world, r, stripes, lip, arrows):
     """The coloured sides and the back of a ramp, and its bright upper edges."""
     track = world.track
     k = round(track.ramp[0] / 1.25)
     parts = []
+    verts, faces, colors = [], [], []
+    for u0 in (-track.half(r) * 0.56, 0.0, track.half(r) * 0.56):
+        for first in (0.24, 0.48, 0.72):
+            for side in (-1, 1):
+                for j in range(3):
+                    base = len(verts)
+                    for q, fore in ((j / 3, 0.0), ((j + 1) / 3, 0.0), ((j + 1) / 3, 0.12), (j / 3, 0.12)):
+                        t = first + 0.10 * (1 - q) + fore
+                        verts.append(track.at(r - track.ramp[0] * (1 - t), u0 + side * q * 1.5, track.ramp[1] * t ** 1.6 + 0.035))
+                        colors.append(mix(arrows, "#ffffff", 0.35 * (1 - first)))
+                    faces.append((base, base + 1, base + 2, base + 3))
+    world.floor(verts, faces, colors)
     for side in (-1, 1):
         verts, faces, colors = [], [], []
         for i in range(1, k):
@@ -418,21 +444,36 @@ def cloth_barrier(world, colors, cap="#fbfdff", cap_low="#b9d3ee", panel=2.7, hi
                     s = a + (b - a) * i / 2
                     h = track.half(s) + out
                     belly = 0.05 if i == 1 else 0.0
-                    dark = 0.72 if i != 1 else 1.0
-                    front.append([(track.at(s, side * (h + 0.08 - belly), -0.05), c * 0.62 * dark), (track.at(s, side * (h + 0.06 - belly), 0.34), c * (1.02 if i == 1 else 0.84)),
-                                  (track.at(s, side * (h + 0.10), 0.68), c * 0.72)])
+                    dark = 0.84 if i != 1 else 1.0
+                    front.append([(track.at(s, side * (h + 0.08 - belly), -0.05), c * 0.80 * dark), (track.at(s, side * (h + 0.06 - belly), 0.34), c * (1.08 if i == 1 else 0.94)),
+                                  (track.at(s, side * (h + 0.10), 0.66), c * 0.80)])
                     back.append([(track.at(s, side * (h + 0.52), 0.6), c * 0.8), (track.at(s, side * (h + 0.56), -0.25), c * 0.6)])
                     w1, w2 = lump(s * 1.5, seed + side), lump(s * 1.1 + 3, seed - side)
                     top = high + 0.05 * w1
                     if i or not roll:
-                        roll.append([(track.at(s, side * (h + 0.09), 0.58 + 0.09 * w2), mix(cap, cap_low, 0.75)), (track.at(s, side * (h + 0.0), 0.68 + 0.05 * w2), mix(cap, cap_low, 0.2)),
-                                         (track.at(s, side * (h + 0.10), top - 0.03), cap), (track.at(s, side * (h + 0.34), top + 0.03), cap),
+                        roll.append([(track.at(s, side * (h + 0.09), 0.52 + 0.09 * w2), mix(cap, cap_low, 0.55)), (track.at(s, side * (h - 0.03), 0.66 + 0.05 * w2), mix(cap, cap_low, 0.10)),
+                                         (track.at(s, side * (h + 0.09), top - 0.02), cap), (track.at(s, side * (h + 0.34), top + 0.06), cap),
                                          (track.at(s, side * (h + 0.60), top - 0.10), mix(cap, cap_low, 0.25)), (track.at(s, side * (h + 0.58), 0.52 + 0.05 * w1), mix(cap, cap_low, 0.8))])
                 strip(front, side > 0)
                 strip(back, side > 0)
             flush()
             if faces:
-                world.add(raw(verts, faces, paints, world.gloss), (piece + 0.5) * track.n / world.pieces, "barrier")
+                world.add(raw(verts, faces, paints, world.gloss), (piece + 0.5) * track.n / world.pieces, "barrier", coarse=[])
+            verts, faces, paints = [], [], []  # from far away: a front, a top, a back
+            for a, b, k in _spans(track, panel, skip):
+                if world.piece((a + b) / 2) == piece:
+                    c = colors[(k + (1 if side > 0 else 0)) % len(colors)]
+                    rows = []
+                    for s in (a, b):
+                        h = track.half(s) + out
+                        rows.append([track.at(s, side * (h + q), y) for q, y in ((0.05, 0.0), (0.0, 0.58), (0.0, 0.58), (0.3, high + 0.05), (0.6, 0.5), (0.6, -0.2))])
+                    for j, tone in ((0, c * 0.95), (2, cap), (3, mix(cap, cap_low, 0.3)), (4, c * 0.7)):
+                        base = len(verts)
+                        verts += [rows[0][j], rows[1][j], rows[1][j + 1], rows[0][j + 1]]
+                        paints += [tone] * 4
+                        faces.append((base, base + 1, base + 2, base + 3) if side > 0 else (base + 3, base + 2, base + 1, base))
+            if faces:
+                world.add([], (piece + 0.5) * track.n / world.pieces, coarse=[raw(verts, faces, paints, world.gloss, soft=False)])
 
 
 def block_barrier(world, colors, long=2.4, high=0.9, thick=0.7, gap=0.10, bevel=0.10, out=0.06, skip=(), lift=lambda s: 0.0, kind=None, light=0.35, vary=0.0):
@@ -441,6 +482,7 @@ def block_barrier(world, colors, long=2.4, high=0.9, thick=0.7, gap=0.10, bevel=
     track = world.track
     pick = colors if callable(colors) else lambda k, side: colors[(k + (len(colors) // 2 if side > 0 else 0)) % len(colors)]
     buckets = [([], [], []) for _ in range(world.pieces)]
+    simple = [([], [], []) for _ in range(world.pieces)]
     rnd = random.Random(5)
     for side in (-1, 1):
         for a, b, k in _spans(track, long, skip):
@@ -462,6 +504,11 @@ def block_barrier(world, colors, long=2.4, high=0.9, thick=0.7, gap=0.10, bevel=
                 paints.extend(np.clip(shade(p) if callable(shade) else shade, 0, 1) for p in pts)
                 faces.append(tuple(range(base, base + len(pts))) if side > 0 else tuple(range(base + len(pts) - 1, base - 1, -1)))
             edge = mix(c, "#ffffff", light)
+            near, (verts, faces, paints) = (verts, faces, paints), simple[world.piece((a + b) / 2)]
+            quad([(0, 0, low), (1, 0, low), (1, 0, top), (0, 0, top)], c * 0.9)
+            quad([(0, 0, top), (1, 0, top), (1, 1, top), (0, 1, top)], mix(c, "#ffffff", 0.15))
+            quad([(1, 1, low), (0, 1, low), (0, 1, top), (1, 1, top)], c * 0.75)
+            verts, faces, paints = near
             wall = lambda p: c * (0.62 + 0.36 * smooth(low, top, p[2]))  # noqa: E731
             t = top - bevel
             quad([(e, 0, low), (1 - e, 0, low), (1 - e, 0, t), (e, 0, t)], wall)
@@ -480,7 +527,7 @@ def block_barrier(world, colors, long=2.4, high=0.9, thick=0.7, gap=0.10, bevel=
             quad([(1 - e, 0, t), (1, f, t), (1 - e, f, top)], edge)
     for k, (verts, faces, paints) in enumerate(buckets):
         if faces:
-            world.add(raw(verts, faces, paints, kind or world.gloss, soft=False), (k + 0.5) * track.n / world.pieces, "barrier")
+            world.add(raw(verts, faces, paints, kind or world.gloss, soft=False), (k + 0.5) * track.n / world.pieces, "barrier", coarse=[raw(*simple[k], kind or world.gloss, soft=False)])
 
 
 def skirt(world, colour, s0, s1, bottom=0.0, out=EDGE + 0.1, step=2.4, layers=4, soft=False):
