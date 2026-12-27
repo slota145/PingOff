@@ -100,7 +100,11 @@ Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, k
 ## Później
 
 - [ ] **Nowe gry (pomysły szefa i autora, na przyszłość).** Kolejność zatwierdzona przez autora:
-  piracki galeon, fabryka. Kursywą propozycje, jeszcze bez decyzji autora:
+  piracki galeon, fabryka, stado. Kursywą propozycje, jeszcze bez decyzji autora:
+  - **Pingwinie stado** (autor, **następna**): bieg po prostej, bramki +10, x2 i -10 zmieniają wielkość stada. Opis: `docs/GDD.md`, prompty: `docs/PROMPTY.md`, część 29.
+    Etapami: 1) próba bardzo lekkiego tłumu na telefon, 2) bieg, bramki, przeszkody i finał, 3) kolejne krainy
+  - **Samolot przez kółka** i **obrona wieżami** (autor). *Proponowana kolejność: po stadzie samolot, potem obrona jajek wynalazkami z fabryki.*
+    Biegacz z widokiem od boku odpadł (decyzja autora): za bardzo przypomina zjazd
   - **Fabryka wynalazków** (autor i młody, gotowa w 0.24.0): jedna duża fabryka, taśmociągi, ramiona, zamówienia i poligon. Opis: `docs/GDD.md`,
     prompty: `docs/PROMPTY.md`, część 28. *Od razu cztery hale i wszystkie osiem wynalazków. Później: wynalazki w bitwach i na galeonie*
   - **Piracki galeon** (autor, zamiast motorówki): gracz prowadzi statek z wybraną wcześniej załogą z naszych pingwinów, a woda ładnie faluje.

@@ -757,3 +757,54 @@ Dołącz `docs/references/football_icons.jpg`.
 ```text
 Game icon sheet for a cute penguin toy factory game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 round icons, all the same size, clearly separated, nothing overlapping. Exactly the same style, medallions and colors as the attached picture: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. Every icon is a round icy light blue medallion with a white rim and one object in the middle. Row 1: a conveyor belt; a yellow robot arm; a big gear wheel; a wooden chest. Row 2: a hammer; a round arrow for turning something around; a trash bin; a white penguin wing pointing. Row 3: a clipboard with a star; a round target; a glowing light bulb; a factory with a chimney. Objects stay fully inside their medallion. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
 ```
+
+## 29. Pingwinie stado
+
+Pomysł autora: pingwin biegnie, a bramki +10 i x2 zmieniają go w wielkie stado. Najpierw 29a, a potem dołączaj go do każdego następnego (poza ikonami).
+Liczby na bramkach pisze sama gra, dlatego na obrazkach mają być puste.
+
+### 29a. Stado w biegu
+
+Dołącz obrazek kilku naszych pingwinów, np. arkusz modeli.
+
+```text
+Mobile game screenshot concept for a cute penguin crowd running game for small children, landscape 16:9, camera high behind the crowd, looking down and forward along one straight wide snowy road that floats over a turquoise icy sea and leads to the horizon. A big happy crowd of about sixty tiny chubby penguins like in the attached picture runs away from the camera in a tight round group, seen from behind, wings up, small snow puffs under their feet. Right in front of them two tall gates stand side by side across the whole road: the left one is a glowing green see-through ice panel, the right one a glowing red see-through ice panel, both completely empty, with chunky candy-striped posts. Farther along the road a few funny big obstacles and more gates, golden coins with a fish symbol on the road, at the very end a colorful finish arch. The road is empty and easy to read at first sight. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors. Original design, no text, no letters, no numbers, no logos, no user interface, no watermark.
+```
+
+### 29b. Bramki i znajdźki
+
+```text
+3D model reference sheet of road objects for a cute penguin crowd running game for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 separate objects, nothing overlapping, all seen from the same front three-quarter view, the same style as in the attached picture. Row 1: a wide gate with a glowing green see-through ice panel, completely empty; the same gate with a glowing red panel, completely empty; the same gate with a glowing golden panel and small stars on the posts, completely empty; the same gate with a rainbow swirling magic panel. Row 2: a big colorful egg with a crack standing in a small snow nest; a lonely chubby penguin waiting on a small ice floe and waving; a fluffy pile of golden coins with a fish symbol; a wide colorful finish arch with flags and balloons. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no user interface, no watermark.
+```
+
+### 29c. Przeszkody
+
+```text
+3D model reference sheet of funny harmless obstacles for a cute penguin crowd running game for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 separate objects, nothing overlapping, all seen from the same high front three-quarter view, the same style as in the attached picture. Everything is big, soft and silly, nothing sharp or scary. Row 1: a giant rolling snowball with a surprised face; a big spinning broom on a post that sweeps the road; a huge soft red boxing glove on a spring coming out of an ice block; a round hole in an ice road with water and a curious seal looking out. Row 2: a wide swinging pendulum made of a huge fish on a rope; two big snow blocks which slide together and apart; a sleeping fat walrus lying across the road; a big fan blowing snow sideways. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no user interface, no watermark.
+```
+
+### 29d. Finał: pingwinia wieża
+
+```text
+Mobile game screenshot concept of the happy final scene of a cute penguin crowd running game for small children, landscape 16:9, camera in front and slightly below. Many tiny chubby penguins like in the attached picture stand on each other's backs and build one very tall funny wobbly tower, wide at the bottom and only one proud penguin at the top. The tower leans next to a huge ice wall with wide colorful horizontal steps, each step a different color of the rainbow, with a treasure on every step: coins with a fish symbol at the bottom, wrapped gifts in the middle, a giant golden fish trophy at the very top. The top penguin stretches its wing towards the trophy. More penguins run in from the side and climb up. Confetti, cheering seals below. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors. Bright sky with soft clouds. Original design, no text, no letters, no numbers, no logos, no user interface, no watermark.
+```
+
+### 29e. Finał: wielki mors
+
+```text
+Mobile game screenshot concept of a funny boss scene of a cute penguin crowd running game for small children, landscape 16:9, camera high behind the crowd. A big crowd of tiny chubby penguins like in the attached picture runs together and pushes one gigantic round friendly walrus, as big as a house, who sits on a sleigh in the middle of the snowy road and giggles because it tickles. The penguins push and tickle his huge belly from all sides, some climb on his head, the sleigh begins to slide towards a big pool of water behind him. Very big contrast between the tiny penguins and the giant walrus. Nobody is hurt, everybody has fun. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors. Original design, no text, no letters, no numbers, no logos, no user interface, no watermark.
+```
+
+### 29f. Cztery krainy
+
+```text
+Four landscape panels in a clean 2x2 grid, separated by thin white lines, showing four different worlds of the same cute running game for small children, all seen from the same high camera behind, looking along one straight wide empty road to the horizon, no characters, no gates. Same style as the attached picture. Panel 1: an ice road over a turquoise sea with icebergs and snowy pine trees. Panel 2: a road of wafer and pink icing through a land of giant candies and ice cream. Panel 3: a wooden plank road through a sunny tropical beach with palm trees and giant shells. Panel 4: a glowing road through a starry night with an aurora, crystals and soft clouds. The edges of the road are always clearly visible. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors. Original design, no text, no letters, no numbers, no logos, no user interface, no watermark.
+```
+
+### 29g. Ikony
+
+Dołącz `docs/references/football_icons.jpg`.
+
+```text
+Game icon sheet for a cute penguin crowd running game for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 round icons, all the same size, clearly separated, nothing overlapping. Exactly the same style, medallions and colors as the attached picture: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. Every icon is a round icy light blue medallion with a white rim and one object in the middle. Row 1: three penguins running close together; one single penguin with a small plus-shaped sparkle; a coin magnet; a round ice shield. Row 2: a green gate; a finish flag; a walrus head; a tower of three penguins standing on each other. Objects stay fully inside their medallion. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
