@@ -10,7 +10,7 @@ static var _shadows: Dictionary[float, Mesh] = {}
 static func model(what: String) -> Node3D:
 	if ResourceLoader.exists(FILE % what):
 		var node: Node3D = (load(FILE % what) as PackedScene).instantiate()
-		FootballStadium.painted(node)
+		KartWorld.painted(node)
 		return node
 	push_warning("No kart model " + what)
 	var spare := MeshInstance3D.new()

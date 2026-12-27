@@ -389,7 +389,7 @@ const KARTS: Dictionary[String, int] = {"red": 0, "sledge": 0, "fish": 60, "bath
 const KART_HORNS: Dictionary[String, String] = {"fish": "bubbles", "bath": "duck", "egg": "boing", "pirate": "ship_horn", "dino": "kart_roar", "fire": "kart_siren", "monster": "horn",
 	"royal": "floe_trumpet", "sledge": "bell"}
 const KART_COINS: Array[int] = [60, 48, 38, 30, 25]
-const KART_LEVEL: Array[float] = [0.10, 0.02, -0.03, -0.06, -0.09]
+const KART_LEVEL: Array[float] = [0.10, 0.02, -0.03, -0.06, -0.10]
 
 
 # --- the ice house (house.gd) ---

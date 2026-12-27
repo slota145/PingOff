@@ -281,6 +281,10 @@ func _on_screen() -> void:
 	await wait_frames(4)
 	game = current_scene
 	check(game.state == "choose" and game.actors.size() == KartRound.COUNT and game.me.car == "red", "five karts stand at the start")
+	var signs := get_nodes_in_group("kart_arrows")
+	check(not signs.is_empty() and signs.all(func(sign_: Node3D) -> bool:
+		var s: float = sign_.get_meta("s")
+		return sign_.global_basis.x.dot(game.track.at(s + 25.0, 0.0) - sign_.global_position) > 0.0), "arrows point where the road goes")
 	game.choose("chick")
 	check(game.me.species == "chick" and game.actors[0].penguin.species == "chick", "another penguin sits down")
 	game.hud.open_garage()

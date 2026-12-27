@@ -109,7 +109,9 @@ func _lay() -> void:
 		var arrow := KartKit.model("arrow")
 		_put(arrow, s, side * (track.half_at(s) + 2.0), 0.0)
 		arrow.rotation.y += PI
-		arrow.scale.x = side  # it points into the bend
+		arrow.add_to_group("kart_arrows")
+		arrow.set_meta("s", s)
+		arrow.scale.x = -side  # it points into the bend
 	world = KartWorld.new()
 	world.shadows = Game.shadows()
 	add_child(world)

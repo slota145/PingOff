@@ -10,7 +10,7 @@ script = ExtResource("1")
 unique_name_in_owner = true
 current = true
 fov = 62.0
-far = 420.0
+far = 620.0
 
 [node name="Hud" type="CanvasLayer" parent="."]
 unique_name_in_owner = true
