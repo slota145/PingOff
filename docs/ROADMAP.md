@@ -98,9 +98,11 @@ Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, k
 ## Później
 
 - [ ] **Nowe gry (pomysły szefa i autora, na przyszłość).** Kolejność zatwierdzona przez autora:
-  samochodziki, motorówka, fabryka. Kursywą propozycje, jeszcze bez decyzji autora:
+  piracki galeon, fabryka. Kursywą propozycje, jeszcze bez decyzji autora:
   - **Wyścigi samochodzików** (szef): gokarty z mocami zbieranymi na trasie (autor). *Gaz sam, gracz tylko skręca; każdy pingwin ma swój
     pojazd; moce mogą używać pomysłów z supermocy bitwy*
   - **Fabryka** (autor): układanie taśm, żeby coś produkować, bardzo prosto. *Rybki → konserwy, plansze-zagadki po 1–2 minuty*
-  - **Motorówka albo statek** (autor): pływanie po wodzie. *Wyprawy między krami po skarby, może na zewnątrz wielkiej wyspy*
+  - **Piracki galeon** (autor, zamiast motorówki): gracz prowadzi statek z wybraną wcześniej załogą z naszych pingwinów, a woda ładnie faluje.
+    *Rejs na kilka minut; gracz tylko steruje i strzela śnieżkami, załoga pracuje sama, a każdy pingwin jest dobry w czymś innym;
+    mewy, mors i ośmiornica do przegonienia; statku nie da się stracić; ulepszanie statku za monety.* Prompty: `docs/PROMPTY.md`, część 27
 - [ ] Kolejne minigierki, zagrody, czapki, dorastanie piskląt

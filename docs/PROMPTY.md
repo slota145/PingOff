@@ -611,3 +611,53 @@ Dołącz `docs/references/football_icons.jpg`. Osiem mocy, a niżej: drift, trą
 ```text
 Game icon sheet for a cute penguin kart racing game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 round icons, all the same size, clearly separated, nothing overlapping. Exactly the same style, medallions and colors as the attached picture: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. Every icon is a round icy light blue medallion with a white rim and one object in the middle. Row 1: a red chili pepper with a flame; a shiny soap bubble around a small penguin; a snowball with a grumpy face; a fish lying on a shiny puddle. Row 2: a red horseshoe magnet with a golden coin; a grey snowing cloud with a cute face; a rainbow with a star; a round inflated penguin with a cape. Row 3: a kart wheel with blue sparks and a curved arrow; a golden horn with sound waves; a small red kart seen from the front; a golden winner cup. Objects stay fully inside their medallion. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
 ```
+
+## 27. Piracki galeon
+
+Pomysł autora: zamiast motorówki galeon z załogą z naszych pingwinów, na ładnie falującej wodzie. Najpierw 27a, potem dołączaj go do następnych.
+
+### 27a. Rejs
+
+Dołącz obrazek kilku naszych pingwinów, np. arkusz modeli.
+
+```text
+Mobile game screenshot concept for a cute penguin pirate ship game for small children, landscape 16:9, camera behind and above the ship, looking ahead over the sea. In the lower middle a big chubby toy-like wooden galleon, seen from behind, with round shapes, golden trims, two masts, big cream sails full of wind with a simple fish bone symbol, and warm lanterns. On its open deck, clearly visible, five chubby penguins of different kinds like in the attached picture: a captain at the steering wheel at the back, one looking through a spyglass in the crow's nest, one at a small round snowball cannon on each side, one fishing. Beautiful stylized turquoise sea with big soft rolling waves, white foam caps, light glitter and a foamy wake behind the ship. Ahead a small treasure island with palm trees, an ice floe with a waving penguin, a floating barrel and a friendly whale. Warm sunny sky with fluffy clouds. Everything important big and easy to see. Glossy soft 3D toy style, simple big shapes, bright cheerful colors. Original design, nothing scary, no text, no letters, no numbers, no logos, no user interface, no watermark.
+```
+
+### 27b. Galeon z każdej strony
+
+```text
+3D model reference sheet of one cute chubby toy-like pirate galleon for a penguin game for small children, landscape 4:3, a clean grid of exactly 2 columns and 2 rows, the same ship in all 4 pictures, nothing overlapping. Exactly the same ship as in the attached picture. Row 1: seen from the side; seen from behind and above, showing the whole open deck. Row 2: front three-quarter view; straight from above. A wide open deck with much free space for five chubby penguins, low railings so that they are always visible, a raised back deck with a big steering wheel, three small round snowball cannons on each side, two masts with big sails, a crow's nest wide enough for one penguin, a fish shaped figurehead, lanterns, a treasure chest. No characters. Glossy soft 3D toy style, simple big smooth shapes, bright colors, easy to model. Plain flat light grey background, no water. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 27c. Ulepszenia statku
+
+```text
+Reference sheet of four versions of the same cute chubby toy-like penguin pirate ship for a game for small children, landscape 16:9, one row of exactly 4 separate ships from the smallest to the biggest, all seen from the same front three-quarter view, nothing overlapping, the same style as in the attached picture. Ship 1: a tiny wooden boat with one patched sail. Ship 2: a small sailing ship with one mast and striped sails. Ship 3: the big galleon from the attached picture. Ship 4: a royal golden galleon with three masts, purple sails, crystals and a crown on top. No characters. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors, clearly different silhouettes. Plain flat light grey background, no water. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 27d. Morza
+
+```text
+Four landscape panels in a clean 2x2 grid, separated by thin white lines, each showing a different sea for a cute penguin pirate ship game for small children, all seen from the same camera high above the water, looking ahead, no ship and no characters. The same soft rolling stylized waves with foam in every panel, different colors and weather, much free water in the middle and one big attraction. Same style as the attached picture. Panel 1: a sunny turquoise sea with palm islands, a sandy beach and a treasure cross. Panel 2: an icy northern sea with ice floes, blue icebergs with an ice arch to sail through, and an aurora. Panel 3: a sea at sunset with pink and orange waves, a friendly smoking volcano island and hot springs. Panel 4: a magical night sea with glowing waves, giant glowing jellyfish, a big moon and a sleeping ghost ship with cute lanterns, not scary. Glossy soft 3D toy style, simple big shapes, bright cheerful colors. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 27e. Kto pływa po morzu
+
+```text
+3D model reference sheet of funny friendly sea creatures and ships for a cute penguin pirate game for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 separate characters, nothing overlapping, all seen from the same front three-quarter view. Row 1: a small round ship with a crew of cheeky seagulls wearing bandanas; a raft with a big grumpy walrus captain; a crab in a barrel boat with a tiny flag; a giant funny pink octopus with a pirate hat, only the head and four arms above the water. Row 2: a happy blue whale with a water fountain; a dolphin with a neckerchief; a sea turtle with a small island and a palm on its shell; a long friendly green sea serpent with three humps and a big smile. Nothing scary. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors, clearly different silhouettes. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 27f. Skarby i rzeczy na wodzie
+
+```text
+3D model reference sheet for a cute penguin pirate ship game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 separate objects, nothing overlapping, all seen from the same three-quarter view. Row 1: a small round snowball cannon on wooden wheels; a floating wooden barrel; a floating treasure chest full of golden coins with a fish symbol; a message in a bottle. Row 2: a big snowball with a splash of snow; a round wind swirl with small clouds; a red and white swimming ring; a buoy with a bell and a lantern. Row 3: a small wooden harbor pier with a flag; a small sand island with a palm and a red treasure cross; an ice arch to sail through; a rolled treasure map with a dotted path and a cross. Glossy soft 3D toy style, simple big shapes, bright cheerful colors. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 27g. Ikony na przyciski
+
+Dołącz `docs/references/football_icons.jpg`.
+
+```text
+Game icon sheet for a cute penguin pirate ship game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 round icons, all the same size, clearly separated, nothing overlapping. Exactly the same style, medallions and colors as the attached picture: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. Every icon is a round icy light blue medallion with a white rim and one object in the middle. Row 1: a round cannon with a snowball; a cream sail full of wind; a wooden steering wheel; a brass spyglass. Row 2: a fishing rod with a fish; a hammer with a wooden board; a chef hat with a steaming soup pot; a treasure chest. Row 3: a treasure map with a cross; a pirate ship seen from the front; a flag with a fish bone; an anchor. Objects stay fully inside their medallion. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
