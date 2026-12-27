@@ -76,6 +76,10 @@ func prepare() -> void:
 func models() -> Dictionary[String, Mesh]:
 	if not _loaded:
 		_loaded = true
+		# never wait in load() for a file that another thread is loading: that thread may be waiting for this one to draw, for ever
+		while ResourceLoader.load_threaded_get_status(MODELS % id) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			RenderingServer.force_sync()
+			OS.delay_msec(1)
 		if ResourceLoader.exists(MODELS % id):
 			_models = _meshes(MODELS % id)
 			dress_up()
@@ -129,6 +133,12 @@ func around() -> Node3D:
 ## Every frame while around() is there: part goes from 0 (not here) to 1 (here).
 func breathe(_node: Node3D, _part: float, _time: float) -> void:
 	pass
+
+
+## Light that lies on the snow and on the ice at a place, for example round a lantern (black = none). It is asked for on other threads:
+## answer only from s, u, the shape of the track and constants; it has to be black near the gates.
+func glow(_track: SlideTrack, _s: float, _u: float) -> Color:
+	return Color.BLACK
 
 
 # --- help ---
