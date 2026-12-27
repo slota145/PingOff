@@ -51,10 +51,10 @@ static func common() -> Dictionary[String, Mesh]:
 	if _common.is_empty():
 		_common = _meshes("res://assets/models/slide.glb")
 		((_common["Boost"] as Mesh).surface_get_material(2) as StandardMaterial3D).shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		for i in (_common["Coin"] as Mesh).get_surface_count():  # gold shines in the shade too
-			var gold := _common["Coin"].surface_get_material(i) as StandardMaterial3D
-			gold.emission_enabled = true
-			gold.emission = gold.albedo_color * 0.42
+		var gold := (_common["Coin"] as Mesh).surface_get_material(0) as StandardMaterial3D  # painted; it shines in the shade too
+		gold.vertex_color_use_as_albedo = true
+		gold.emission_enabled = true
+		gold.emission = Color("#f3a81a") * 0.40
 	return _common
 
 

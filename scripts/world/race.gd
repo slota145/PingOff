@@ -116,7 +116,7 @@ func _lay_track(race_seed := randi()) -> void:
 		remove_child(sign_)
 		sign_.transform = Transform3D(Basis(Vector3.UP, -track.heading(from + 9.0)), track.place(from + 9.0, 0.0, 0.95))
 		track.keep(sign_, from + 12.0)
-	for s: float in [250.0, 470.0, 720.0]:
+	for s: float in [250.0, 470.0, 720.0] if where != "mountain" else []:  # the mountains have their own
 		if track.islands.all(func(from: float) -> bool: return s < from - 30.0 or s > from + RaceTrack.ISLAND + 30.0):
 			_gate("Bridge", s)
 	_grid(race_seed)

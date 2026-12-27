@@ -10,7 +10,7 @@ import bpy
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from shapes import _object, blob, export, join, material, reset, sheet, tube  # noqa: E402
+from shapes import _object, blob, export, join, linear, material, reset, sheet, tube  # noqa: E402
 
 reset()
 random.seed(11)
@@ -51,22 +51,33 @@ def turned(name, profile, mat, around=16, wave=0.0, waves=6):
 
 
 def coin():
-    """A gold coin with a fish, standing, 0.62 m wide."""
+    """A gold coin with a fish, standing, 0.62 m wide. Dozens are seen at once: few triangles and one painted material."""
     r = 0.31
-    disc = blob("disc", (0.01, 0.01, 0.01), (0, 0, 0), GOLD, around=4, rings=3)
-    parts = [disc]
+    parts = []
     for rad, thick, mat in ((r, 0.034, GOLD), (r * 0.80, 0.037, AMBER), (r * 0.76, 0.040, GOLD)):
-        def rim(u, v, rad=rad, thick=thick):
+        rows = ((0.0, -1), (0.94, -1), (1.0, -0.7), (1.0, 0.7), (0.94, 1), (0.0, 1)) if rad == r else ((0.0, -1), (1.0, -1), (1.0, 1), (0.0, 1))
+
+        def rim(u, v, rad=rad, thick=thick, rows=rows):
             a = 2 * math.pi * u
-            w = (0.0, 0.94, 1.0, 1.0, 0.94, 0.0)[round(v * 5)] * rad
-            return (w * math.cos(a), (-thick, -thick, -thick * 0.7, thick * 0.7, thick, thick)[round(v * 5)], w * math.sin(a))
-        parts.append(sheet("rim", rim, 24, 5, mat, closed=True))
+            w, y = rows[round(v * (len(rows) - 1))]
+            return (w * rad * math.cos(a), y * thick, w * rad * math.sin(a))
+        parts.append(sheet("rim", rim, 20, len(rows) - 1, mat, closed=True))
     for y in (-1, 1):
-        parts += [blob("fish", (0.115, 0.022, 0.070), (0.02 * -y, 0.045 * y, 0.0), AMBER, around=12),
-                  blob("tail", (0.030, 0.020, 0.065), (0.125 * y, 0.045 * y, 0.0), AMBER, around=8, rings=6),
-                  blob("fin", (0.050, 0.018, 0.035), (0.0, 0.045 * y, 0.065), AMBER, around=8, rings=6),
-                  blob("eye", (0.012, 0.012, 0.012), (-0.065 * y, 0.066 * y, 0.018), COAL, around=6, rings=5)]
+        parts += [blob("fish", (0.115, 0.022, 0.070), (0.02 * -y, 0.045 * y, 0.0), AMBER, around=9, rings=6),
+                  blob("tail", (0.030, 0.020, 0.065), (0.125 * y, 0.045 * y, 0.0), AMBER, around=6, rings=4),
+                  blob("fin", (0.050, 0.018, 0.035), (0.0, 0.045 * y, 0.065), AMBER, around=6, rings=4),
+                  blob("eye", (0.014, 0.012, 0.014), (-0.065 * y, 0.064 * y, 0.018), COAL, around=5, rings=3)]
     finish("Coin", parts)
+    mesh = parts[0].data
+    colors = {"gold": linear("#ffc21f"), "amber": linear("#e8940f"), "coal": linear("#2c2a33")}
+    layer = mesh.color_attributes.new("Color", "FLOAT_COLOR", "CORNER")
+    mesh.color_attributes.active_color = layer
+    for face in mesh.polygons:
+        for k in face.loop_indices:
+            layer.data[k].color = (*colors[mesh.materials[face.material_index].name][:3], 1.0)
+        face.material_index = 0
+    mesh.materials.clear()
+    mesh.materials.append(material("coin", "#ffffff", 0.32))
 
 
 def heart():
