@@ -12,7 +12,7 @@ from kart_soft import (A, TAU, Heap, ball, cone, cut, ell, lathe, lin, lump, mel
 
 LIGHT = A((0.45, -0.55, 0.70))  # where the light comes from (Blender axes), for what is painted with its own shade
 LIGHT = LIGHT / np.linalg.norm(LIGHT)
-CHEESE, HOLE = "#ffd75a", "#e89a3a"
+CHEESE, HOLE = "#ffe068", "#f5a63e"
 
 
 def shaded(n, c, dark=(0.34, 0.28, 0.62)):
@@ -168,7 +168,8 @@ def stone(seed=1, gems=3):
     b.v = b.v * push[:, None]
     b.v[b.v[:, 2] < 0, 2] *= 1.45
     h = Heap().pieces(b)
-    h.paint(lambda v, n, c: mix("#5b4a9c", "#b9a6f0", smooth(-0.6, 0.6, v[:, 2])) * (0.75 + 0.25 * smooth(-1, 1, n @ LIGHT))[:, None])
+    low, high = (("#5b4a9c", "#b9a6f0"), ("#7a4a9c", "#f0a6dc"), ("#3f5aa8", "#9cc4fa"), ("#5b4a9c", "#c9b6ff"), ("#8a4f8c", "#ffbcc8"))[seed % 5]
+    h.paint(lambda v, n, c: mix(low, high, smooth(-0.6, 0.6, v[:, 2])) * (0.75 + 0.25 * smooth(-1, 1, n @ LIGHT))[:, None])
     for k in range(gems):
         color, light = GEMS[(seed + k) % 4]
         a = TAU * k / max(gems, 1) + rnd.uniform(-0.4, 0.4)
