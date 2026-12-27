@@ -58,7 +58,6 @@ func _ready() -> void:
 	Game.quality_changed.connect(_on_quality_changed)
 	_on_quality_changed()
 	hud.back_pressed.connect(go_back)
-	hud.other_pressed.connect(other)
 	hud.chosen.connect(choose)
 	hud.go_pressed.connect(go)
 	hud.again_pressed.connect(go)
@@ -141,13 +140,6 @@ static func order() -> Array[String]:
 		if species in Save.penguins and not species in out:
 			out.append(species)
 	return out
-
-
-func other(step: int) -> void:
-	if state != "choose" or not is_instance_valid(lobby):  # a late tap: the round has begun
-		return
-	var all := order()
-	choose(all[posmod(all.find(team[0]) + step, all.size())])
 
 
 func choose(species: String) -> void:

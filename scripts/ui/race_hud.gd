@@ -4,7 +4,8 @@ extends CanvasLayer
 
 signal back_pressed
 signal go_pressed
-signal other_pressed(step: int)
+## Another penguin from the list.
+signal chosen(species: String)
 signal track_chosen(id: String)
 signal again_pressed
 ## by = part of the width of the screen.
@@ -18,7 +19,9 @@ var _area: Control
 var _bar: CoinBar
 var _choose: Control
 var _name: Label
-var _arrows: Array[TextureButton] = []
+var _pick: Control
+var _now := ""
+var _window: Screen
 var _cards: Dictionary[String, Button] = {}
 var _go: Button
 var _price: PanelContainer
@@ -83,15 +86,7 @@ func _make_choice() -> void:
 	_name.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_name.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_choose.add_child(_name)
-	for step: int in [-1, 1]:
-		var arrow := Hud.button_of("button_back", 128)
-		arrow.name = "Next" if step > 0 else "Before"
-		arrow.flip_h = step > 0
-		arrow.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-		arrow.position += Vector2(step * 250, 96) - arrow.size / 2.0
-		arrow.pressed.connect(other_pressed.emit.bind(step))
-		_choose.add_child(arrow)
-		_arrows.append(arrow)
+	_pick = PenguinPicker.opener(_choose, Vector2(0, 40), Vector2(220, 60), open_list)
 	var row := HBoxContainer.new()
 	row.name = "Tracks"
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -152,10 +147,28 @@ func _make_run() -> void:
 
 # --- choosing ---
 
+func open_list() -> void:
+	if is_instance_valid(_window):
+		return
+	var list := PenguinPicker.new()
+	list.now = _now
+	list.chosen.connect(chosen.emit)
+	_window = list
+	_root.add_child(list)
+
+
+## The phone's back button closes the list first.
+func close_window() -> bool:
+	if not is_instance_valid(_window) or _window.is_queued_for_deletion():
+		return false
+	_window.go_back()
+	return true
+
+
 func show_choice(species: String, track: String, others: bool) -> void:
 	_name.text = "NAME_" + species.to_upper()
-	for arrow in _arrows:
-		arrow.visible = others
+	_now = species
+	_pick.visible = others
 	for id in _cards:
 		_show_card_of(id, id == track)
 	var open := Save.race_open(track)

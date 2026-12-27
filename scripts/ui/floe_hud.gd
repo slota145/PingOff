@@ -4,7 +4,8 @@ extends CanvasLayer
 
 signal back_pressed
 signal go_pressed
-signal other_pressed(friend: bool, step: int)
+## Another penguin from the list, for oneself or as the friend.
+signal chosen(friend: bool, species: String)
 signal again_pressed
 
 var pad: FloePad
@@ -14,6 +15,9 @@ var _area: Control
 var _bar: CoinBar
 var _choose: Control
 var _names: Array[Label] = []
+var _picks: Array[Control] = []
+var _now: Array[String] = ["", ""]
+var _window: Screen
 var _hint: TextureRect
 var _hinting := ""
 var _time := 0.0
@@ -68,14 +72,9 @@ func _make_choice() -> void:
 		name_.position = Vector2(side * 230 - 210, -262)
 		_choose.add_child(name_)
 		_names.append(name_)
-		for step: int in [-1, 1]:
-			var arrow := Hud.button_of("button_back", 104)
-			arrow.name = ("Friend" if i == 1 else "Me") + ("Next" if step > 0 else "Before")
-			arrow.flip_h = step > 0
-			arrow.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-			arrow.position = Vector2(side * 230 + step * 74 - 52, 112)
-			arrow.pressed.connect(other_pressed.emit.bind(i == 1, step))
-			_choose.add_child(arrow)
+		var pick := PenguinPicker.opener(_choose, Vector2(side * 230, -20), Vector2(side * 230, 180), open_list.bind(i == 1), Vector2(340, 300))
+		pick.name = "Friend" if i == 1 else "Me"
+		_picks.append(pick)
 	var go := Button.new()
 	go.name = "Go"
 	go.text = "FLOE_GO"
@@ -91,7 +90,28 @@ func _make_choice() -> void:
 	_choose.add_child(go)
 
 
+func open_list(friend: bool) -> void:
+	if is_instance_valid(_window):
+		return
+	var list := PenguinPicker.new()
+	list.now = _now[int(friend)]
+	list.chosen.connect(func(species: String) -> void: chosen.emit(friend, species))
+	_window = list
+	_root.add_child(list)
+
+
+## The phone's back button closes the list first.
+func close_window() -> bool:
+	if not is_instance_valid(_window) or _window.is_queued_for_deletion():
+		return false
+	_window.go_back()
+	return true
+
+
 func show_choice(me: String, friend: String) -> void:
+	_now = [me, friend]
+	for pick in _picks:
+		pick.visible = Save.penguins.size() > 1
 	_names[0].text = "NAME_" + me.to_upper()
 	_names[1].text = "NAME_" + friend.to_upper()
 

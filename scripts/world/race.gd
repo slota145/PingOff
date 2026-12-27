@@ -53,7 +53,7 @@ func _ready() -> void:
 	_wind = Sounds.loop(self, "glide", -60.0)
 	_wind.play()
 	hud.back_pressed.connect(go_back)
-	hud.other_pressed.connect(other)
+	hud.chosen.connect(choose)
 	hud.track_chosen.connect(choose_track)
 	hud.go_pressed.connect(start)
 	hud.again_pressed.connect(func() -> void: get_tree().reload_current_scene())
@@ -170,10 +170,10 @@ func _grid(race_seed: int) -> void:
 	race.finished.connect(_on_finished)
 
 
-func other(step: int) -> void:
-	if state != "choose":
+func choose(one: String) -> void:
+	if state != "choose" or not one in Save.penguins:
 		return
-	species = Save.penguins[posmod(Save.penguins.find(species) + step, Save.penguins.size())]
+	species = one
 	favourite = species
 	_grid(randi())
 	hud.show_choice(species, where, true)
@@ -626,6 +626,8 @@ func bank() -> void:
 
 
 func go_back() -> void:
+	if hud.close_window():
+		return
 	bank()
 	Game.go(Game.ENCLOSURE)
 

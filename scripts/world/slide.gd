@@ -132,7 +132,7 @@ func _ready() -> void:
 	_hud.back_pressed.connect(go_back)
 	_hud.powers_bought.connect(func() -> void: get_tree().reload_current_scene())
 	_hud.go_pressed.connect(start)
-	_hud.other_pressed.connect(change_runner)
+	_hud.chosen.connect(change_runner)
 	_hud.again_pressed.connect(func() -> void: get_tree().reload_current_scene())
 	if not favourite in Save.penguins:
 		favourite = Save.penguins[0]
@@ -197,10 +197,10 @@ static func _penguin(species: String) -> Penguin:
 	return who
 
 
-func change_runner(step: int) -> void:
-	if state != "choose":
+func change_runner(species: String) -> void:
+	if state != "choose" or not species in Save.penguins:
 		return
-	favourite = Save.penguins[posmod(Save.penguins.find(favourite) + step, Save.penguins.size())]
+	favourite = species
 	_dress(favourite)
 	Puff.burst(self, _rig.position, 24)
 	runner.trick("hop")

@@ -187,7 +187,7 @@ func _scene() -> void:
 	(load("res://scripts/world/battle.gd") as GDScript).set("favourite", "")
 	var scene := await _open()
 	check(scene.state == "choose" and scene.team[0] == "olek", "olek comes first")
-	scene.other(1)
+	scene.choose("ola")
 	check(scene.team[0] == "ola" and not "ola" in scene.team.slice(1), "then ola, never twice")
 	await wait_frames(4)
 	scene.lobby.demo()

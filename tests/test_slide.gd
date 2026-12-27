@@ -153,7 +153,9 @@ func _leaving() -> void:
 	await wait_frames(5)
 	var ride := current_scene
 	var first: String = ride.runner.species
-	ride.change_runner(1)
+	if not "king" in save.penguins:
+		save.penguins.append("king")
+	await _pick(ride._hud, ride._hud._pick, "king")
 	await wait_frames(3)
 	check(ride.runner.species != first, "another penguin wants to slide")
 	ride.start()

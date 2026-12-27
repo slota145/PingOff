@@ -58,7 +58,7 @@ func _ready() -> void:
 	_blow = Sounds.loop(self, "floe_dryer", -60.0)
 	_blow.play()
 	hud.back_pressed.connect(go_back)
-	hud.other_pressed.connect(other)
+	hud.chosen.connect(choose)
 	hud.go_pressed.connect(start)
 	hud.again_pressed.connect(func() -> void: get_tree().reload_current_scene())
 	hud.pad.turned.connect(turn)
@@ -127,14 +127,19 @@ func _make_round(seed_: int) -> void:
 	me = game.me
 
 
-func other(friend_: bool, step: int) -> void:
-	if state != "choose":
+## Another penguin for the player or as the friend. Who takes the other one of the pair, changes places with it.
+func choose(friend_: bool, one: String) -> void:
+	if state != "choose" or not one in Save.penguins or one == (friend if friend_ else species):
 		return
-	if friend_:
-		friend = _next(friend, step, species)
+	if one == (species if friend_ else friend):
+		var both := [friend, species]
+		species = both[0]
+		friend = both[1]
+	elif friend_:
+		friend = one
 	else:
-		species = _next(species, step, friend)
-		favourite = species
+		species = one
+	favourite = species
 	for i in 2:
 		game.fighters[i].species = [species, friend][i]
 	for actor in actors:
@@ -666,6 +671,8 @@ func bank() -> void:
 
 
 func go_back() -> void:
+	if hud.close_window():
+		return
 	Game.go(Game.ENCLOSURE)
 
 

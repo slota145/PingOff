@@ -251,17 +251,22 @@ func _drag(finger: int, at: Vector2, by: Vector2) -> void:
 
 
 func _on_screen() -> void:
-	for one: String in ["kaniek", "chick"]:
+	for one: String in ["kaniek", "chick", "king"]:
 		if not one in save.penguins:
 			save.penguins.append(one)
 	change_scene_to_file("res://scenes/floe.tscn")
 	await wait_frames(3)
 	var floe: Node = current_scene
 	check(floe.state == "choose" and floe.species != floe.friend, "two different friends are chosen")
-	var was: String = floe.species
-	floe.hud.other_pressed.emit(false, 1)
-	await wait_frames(2)
-	check(save.penguins.size() < 3 or floe.species != was, "another penguin by the arrow")
+	await _pick(floe.hud, floe.hud._picks[0], "king")
+	check(floe.species == "king" and floe.actors[0].penguin.species == "king", "another penguin from the list")
+	await _pick(floe.hud, floe.hud._picks[1], "king")
+	check(floe.friend == "king" and floe.species != "king", "the friends change places")
+	floe.hud.open_list(true)
+	await wait_frames(3)
+	floe.go_back()
+	await wait_frames(3)
+	check(current_scene == floe and not is_instance_valid(floe.hud._window), "back only closes the list")
 	floe.hud.go_pressed.emit()
 	await wait_frames(20)
 	check(floe.state == "run" and floe.me.state == "fly" and floe.actors.size() == 12, "in the whale")

@@ -4,7 +4,6 @@ extends CanvasLayer
 
 signal back_pressed
 signal go_pressed
-signal other_pressed(step: int)
 signal chosen(species: String)
 signal again_pressed
 signal change_pressed
@@ -23,7 +22,8 @@ var _root: Control
 var _area: Control
 var _bar: CoinBar
 var _choose: Control
-var _arrows: Array[TextureButton] = []
+var _pick: Control
+var _now := ""
 var _name: Label
 var _medal: Control
 var _fresh: Control
@@ -95,14 +95,6 @@ func _make_choice() -> void:
 	_name.position.y = -14
 	_name.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_choose.add_child(_name)
-	for step: int in [-1, 1]:
-		var arrow := Hud.button_of("button_back", 128)
-		arrow.flip_h = step > 0
-		arrow.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-		arrow.position += Vector2(step * 176, 40) - arrow.size / 2.0
-		arrow.pressed.connect(other_pressed.emit.bind(step))
-		_choose.add_child(arrow)
-		_arrows.append(arrow)
 	var go := SlideHud._big_button("BATTLE_GO", "res://assets/icons/play.svg")
 	go.name = "Go"
 	go.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -159,18 +151,13 @@ func _make_choice() -> void:
 	up.position = Vector2(40, 34)
 	_gift.add_child(up)
 	# all penguins
-	var all := Hud.button_of("button_album", 118)
-	all.name = "All"
-	all.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	all.position = Vector2(-128, -172)
-	all.pressed.connect(_open.bind("all"))
-	_choose.add_child(all)
+	_pick = PenguinPicker.opener(_choose, Vector2(0, 40), Vector2(190, 30), _open.bind("all"), Vector2(220, 320))
 	_count = Label.new()
 	Hud.outlined(_count, 36)
 	_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_count.size = Vector2(170, 50)
-	_count.position = Vector2(-26, 118)
-	all.add_child(_count)
+	_count.position = Vector2(-19, 118)
+	_pick.get_node("List").add_child(_count)
 	_road = RoadBar.new()
 	_road.name = "Road"
 	_road.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
@@ -212,8 +199,8 @@ func show_choice(species: String, others: bool) -> void:
 	_bar.show()
 	_bar.amount = -1
 	_name.text = "NAME_" + species.to_upper()
-	for arrow in _arrows:
-		arrow.visible = others
+	_now = species
+	_pick.visible = others
 	var one := Save.battle_of(species)
 	(_medal as Medal).show_medal(Save.battle_medal(species), int(one[1]))
 	_fresh.visible = int(one[0]) == 0
@@ -270,6 +257,7 @@ func too_poor() -> void:
 func _open(what: String) -> void:
 	if what == "all":
 		var all := BattleAlbum.new()
+		all.now = _now
 		all.chosen.connect(chosen.emit)
 		_window = all
 	else:

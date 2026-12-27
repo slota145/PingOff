@@ -182,7 +182,7 @@ func _on_screen() -> void:
 	await wait_frames(5)
 	var race := current_scene
 	var first: String = race.species
-	race.other(1)
+	await _pick(race.hud, race.hud._pick, "blue" if race.species != "blue" else "king")
 	await wait_frames(2)
 	check(race.species != first and race.actors[0].penguin.species == race.species, "another penguin wants to race")
 	for id: String in Catalog.RACE_TRACKS:

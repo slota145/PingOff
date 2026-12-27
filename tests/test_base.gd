@@ -44,6 +44,18 @@ func check(ok: bool, what: String) -> void:
 	print(("OK   " if ok else "FAIL ") + what)
 
 
+## Chooses a penguin from the list (PenguinPicker) of a game: the penguin itself opens it, a tap on the card closes it.
+func _pick(hud: Node, opener: Node, species: String) -> void:
+	(opener.get_node("Body") as Button).pressed.emit()
+	await wait_frames(4)
+	var list: Control = hud._window
+	var card: Button = list.find_child(species, true, false)
+	check(card != null and list.find_child("Scroll", true, false).get_global_rect().size.y < list.size.y, "the list shows %s" % species)
+	card.pressed.emit()
+	await wait_frames(4)
+	check(not is_instance_valid(hud._window), "and closes")
+
+
 func wait_frames(count: int) -> void:
 	for i in count:
 		await process_frame

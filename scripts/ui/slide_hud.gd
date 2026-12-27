@@ -4,7 +4,8 @@ extends CanvasLayer
 
 signal back_pressed
 signal go_pressed
-signal other_pressed(step: int)
+## Another penguin from the list.
+signal chosen(species: String)
 signal again_pressed
 ## Something new from the shop: the track has to be laid again.
 signal powers_bought
@@ -14,7 +15,9 @@ var _area: Control
 var _bar: CoinBar
 var _choose: Control
 var _name: Label
-var _arrows: Array[TextureButton] = []
+var _pick: Control
+var _now := ""
+var _window: Screen
 var _way: Label
 var _row: HBoxContainer
 var _hearts: Array[TextureRect] = []
@@ -56,14 +59,7 @@ func _ready() -> void:
 	_name.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_name.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_choose.add_child(_name)
-	for step: int in [-1, 1]:
-		var arrow := Hud.button_of("button_back", 140)
-		arrow.flip_h = step > 0
-		arrow.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-		arrow.position += Vector2(step * 330, 20) - arrow.size / 2.0
-		arrow.pressed.connect(other_pressed.emit.bind(step))
-		_choose.add_child(arrow)
-		_arrows.append(arrow)
+	_pick = PenguinPicker.opener(_choose, Vector2(0, 30), Vector2(250, 40), open_list)
 	var go := _big_button("SLIDE_GO", "res://assets/icons/play.svg")
 	go.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	go.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -132,8 +128,8 @@ func _process(delta: float) -> void:
 
 func show_runner(species: String, others: bool) -> void:
 	_name.text = "NAME_" + species.to_upper()
-	for arrow in _arrows:
-		arrow.visible = others
+	_now = species
+	_pick.visible = others
 
 
 ## The plate counts the coins of this ride from now on.
@@ -166,6 +162,16 @@ func set_hearts(count: int) -> void:
 		create_tween().tween_property(_hearts[i], "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
+func open_list() -> void:
+	if is_instance_valid(_window):
+		return
+	var list := PenguinPicker.new()
+	list.now = _now
+	list.chosen.connect(chosen.emit)
+	_window = list
+	_root.add_child(list)
+
+
 func open_shop() -> void:
 	_shop = Shop.new()
 	_shop.page = "slide"
@@ -176,8 +182,11 @@ func open_shop() -> void:
 	_root.add_child(_shop)
 
 
-## The phone's back button closes the shop first.
+## The phone's back button closes the shop or the list first.
 func close_window() -> bool:
+	if is_instance_valid(_window) and not _window.is_queued_for_deletion():
+		_window.go_back()
+		return true
 	if not is_instance_valid(_shop):
 		return false
 	_shop.go_back()
