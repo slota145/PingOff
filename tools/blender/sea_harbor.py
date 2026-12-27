@@ -57,9 +57,9 @@ def stall(colors=(RED, WHITE), goods=("#ff9d3c", "#e8483f", "#7cc84a"), wide=4.4
         x = (k - 1) * wide / 3.1
         box((wide / 3.4, 0.18, 1.0), (x, 1.15, d / 2 - 0.80), WOOD_DARK, h=h, tilt=0.18)
         c = goods[k % len(goods)]
-        for i in range(7):
-            q = (x + (i % 4 - 1.5) * wide / 3.4 * 0.24 + (0.12 if i > 3 else 0), 1.27 + (0.03 if i < 4 else 0.12), d / 2 - 0.58 - 0.36 * (i // 4) + rnd.uniform(-0.04, 0.04))
-            h.set(lump((0.17, 0.17, 0.17), mix(c, "#ffffff", rnd.uniform(0, 0.25)), mix(c, "#7a2f3a", 0.35), 1, 5, 2, 0, low=-0.6), q)
+        for i in range(5):
+            q = (x + (i % 3 - 1.0) * wide / 3.4 * 0.31 + (0.17 if i > 2 else 0), 1.27 + (0.03 if i < 3 else 0.12), d / 2 - 0.58 - 0.38 * (i // 3) + rnd.uniform(-0.04, 0.04))
+            h.set(lump((0.21, 0.21, 0.19), mix(c, "#ffffff", rnd.uniform(0, 0.25)), mix(c, "#7a2f3a", 0.35), 1, 5, 2, 0, low=-0.6), q)
     awning(h, wide + 0.5, d + 0.6, 2.85, 3.75, colors)
     awning(low, wide + 0.5, d + 0.6, 2.85, 3.75, colors, low=True)
     box((wide, 1.0, 1.4), (0, 0.5, d / 2 - 0.85), WOOD, h=low, top=goods[0])
@@ -191,7 +191,7 @@ def lighthouse(tall=20.0):
     h, low, glow = Heap(), Heap(), Heap()
     r0, r1 = 3.0, 2.0
     body = tall - 5.2
-    n = 24
+    n = 20
     bands = 6
     h.set(lathe([(r0 + 0.75, -0.6), (r0 + 0.65, 0.7), (r0 + 0.35, 0.95), (r0 + 0.02, 0.95)], [STONE_DARK, STONE_LIGHT, STONE_LIGHT, STONE], n), (0, 0, 0))
     low.set(lathe([(r0 + 0.7, -0.5), (r0 + 0.5, 0.9), (r0, 0.95)], [STONE_DARK, STONE_LIGHT, STONE], 8), (0, 0, 0))

@@ -75,7 +75,7 @@ def harbor():
         a, b = B.stall(colors, goods, seed=k)
         isl.set(a, x, z, turn, 1.1, low=b, clear=2.9)
         s, c = math.sin(turn), math.cos(turn)
-        for dx, dz, what in ((2.9, 0.6, barrel(1.1, 0.85, 8)), (-3.0, 0.2, crate(1.0)), (-2.9, -1.1, crate(0.8))):
+        for dx, dz, what in ((2.9, 0.6, barrel(1.1, 0.85, 7)), (-3.0, 0.2, crate(1.0)), (-2.9, -1.1, crate(0.8))):
             isl.set(what, x + dx * c + dz * s, z - dx * s + dz * c, turn + 0.3, low=False)
     # the shipyard
     a, b = B.crane()
@@ -107,12 +107,12 @@ def harbor():
     isl.stops = {"market": (-8.5, -7), "lighthouse": (19.8, -11.6), "shipyard": (20.6, 8.5), "house": (-17.0, -8.5), "quay": (7, 26)}
     isl.digs = [(-22, 17.5), (-3.5, 22.5), (29.5, -14), (-26, 5), (9, -22)]
     isl.free += [(x, z, 1.5) for x, z in isl.digs] + [(x, z, 1.2) for x, z in isl.stops.values()]
-    isl.scatter(lambda k: bush(1.2, k), 11, town, (0.8, 1.3), 5, 2.4, low=lambda k: bush_low(1.2))
-    isl.scatter(lambda k: bush(1.0, k), 3, hill, (0.8, 1.1), 6, 2.0, low=lambda k: bush_low(1.0))
-    isl.scatter(lambda k: flower(k) if k % 2 else grass(k), 30, town, (0.8, 1.4), 7, 1.0)
-    isl.scatter(lambda k: flower(k) if k % 2 else grass(k), 9, hill, (0.8, 1.4), 8, 1.0)
+    isl.scatter(lambda k: bush(1.2, k), 8, town, (0.8, 1.3), 5, 2.4, low=lambda k: bush_low(1.2))
+    isl.scatter(lambda k: bush(1.0, k), 2, hill, (0.8, 1.1), 6, 2.0, low=lambda k: bush_low(1.0))
+    isl.scatter(lambda k: flower(k) if k % 2 else grass(k), 16, town, (0.8, 1.4), 7, 1.0)
+    isl.scatter(lambda k: flower(k) if k % 2 else grass(k), 5, hill, (0.8, 1.4), 8, 1.0)
     seaside(isl, sand, 3, 10)
-    spread(isl, town, lambda k: stone(1.5, 2.6, k), 15, 0.9, 2, clear=lambda x, z: z > 9)
+    spread(isl, town, lambda k: stone(1.5, 2.6, k), 11, 0.9, 2, clear=lambda x, z: z > 9)
     isl.finish(22000)
 
 
@@ -120,7 +120,7 @@ def harbor():
 
 def jungle(isl, plate, ferns, bushes, tufts, seed=1, **more):
     isl.scatter(lambda k: bush(1.2, k + seed), bushes, plate, (0.8, 1.3), seed, 2.2, low=lambda k: bush_low(1.2), **more)
-    isl.scatter(lambda k: fern(1.7, 7, k), ferns, plate, (0.8, 1.2), seed + 1, 1.7, **more)
+    isl.scatter(lambda k: fern(1.8, 6, k), ferns, plate, (0.8, 1.2), seed + 1, 1.7, **more)
     isl.scatter(lambda k: flower(k) if k % 3 == 0 else grass(k), tufts, plate, (0.8, 1.5), seed + 2, 0.9, **more)
 
 
@@ -392,8 +392,8 @@ def igloo():
     isl.digs = [(-4, 18), (18, 1), (-19, 13.5), (9, 1), (-6, -1)]
     isl.free += [(a, b, 1.3) for a, b in isl.digs] + [(a, b, 1.2) for a, b in isl.stops.values()]
     isl.scatter(lambda k: chunk(0.9, 0.8, 0.8, k, 6, thick=0.22, deep=0.4), 9, ice, (0.7, 1.4), 3, 2.2, low=False, edge=1.4)
-    isl.scatter(lambda k: lump((1.4, 1.2, 0.42), SNOW, SNOW_DARK, k, 9, 3, 0.10, kind=SKIN), 9, ice, (0.8, 1.6), 4, 2.4, edge=1.6)
-    spread(isl, ice, lambda k: chunk(2.3, 1.9, 0.55, k, 7, thick=0.30, deep=1.2, taper=0.96, slant=0.02, drip=0.3), 11, 4.0, 6, 0.0, clear=lambda x, z: z > 15 and x > -8, size=(0.6, 1.25), low=1.0)
+    isl.scatter(lambda k: lump((1.4, 1.2, 0.42), SNOW, SNOW_DARK, k, 9, 3, 0.10, kind=SKIN), 9, ice, (0.8, 1.6), 4, 2.4, low=False, edge=1.6)
+    spread(isl, ice, lambda k: chunk(2.3, 1.9, 0.55, k, 7, thick=0.30, deep=1.2, taper=0.96, slant=0.02, drip=0.3), 11, 4.0, 6, 0.0, clear=lambda x, z: z > 15 and x > -8, size=(0.6, 1.25), low=0.3)
     isl.finish()
 
 
@@ -412,7 +412,7 @@ def stone_fish():
         rx, ry, cy = (np.interp(t, table[:, 0], table[:, k]) for k in (1, 2, 3))
         k = grow
         return A(((rx + k) * math.cos(a), cy + (ry + k) * math.sin(a), 1.2 - long * t))
-    for g, n, tt in ((h, 26, ts), (low, 10, ts[::3])):
+    for g, n, tt in ((h, 24, ts), (low, 8, ts[[0, 2, 5, 9, 14, 19]])):
         v, f, c = [], [], []
         for k, t in enumerate(tt):
             for i in range(n):
@@ -504,7 +504,7 @@ def temple():
     isl = Island("temple")
     first = isl.plate(polar([8, 9.5, 9, 9.5, 9, 9.5, 8.5, 9, 9], (6, 18.5)), 1.6, cliff=ROCK, seed=3)
     main = isl.plate([(5, 10.5), (13, 11), (23, 13), (31, 4), (31, -11), (21, -25), (4, -30), (-9, -27), (-12, -17), (-5, -10), (3, -5), (5, 3)], 4.6, cliff=MUD, seed=2)
-    left = isl.plate([(-12, 16), (-4.5, 9), (-3, 0), (-11, -7), (-22, -10), (-32, -4), (-32, 8), (-22, 17)], lambda x, z: 4.2 + 1.0 * np.exp(-((x + 24) ** 2 + (z + 1) ** 2) / 60), cliff=MUD, seed=6)
+    left = isl.plate([(-12, 16), (-4.5, 9), (-3, 0), (-11, -7), (-22, -10), (-32, -4), (-32, 8), (-22, 17)], lambda x, z: 3.6 + 1.2 * np.exp(-((x + 24) ** 2 + (z + 1) ** 2) / 60), cliff=MUD, seed=6)
     isl.path(first, [(8, 27), (8, 20), (9, 14)], wide=3.2)
     isl.path(first, [(8, 20), (2, 19), (-3, 17.5)], wide=3.0)
     isl.path(main, [(9.5, 11.5), (13, 5), (14, -1), (10, -6), (9.5, -9)], wide=3.4)
@@ -513,28 +513,28 @@ def temple():
     isl.ground()
     h, low = isl.near, isl.low
     isl.climb(main, (10, 8), (9, 18), 3.4)
-    isl.bridge(first, left, (1, 18.6), (-9.5, 11.0))
-    isl.bridge(left, main, (-14, -5), (-7.5, -19.5))
+    isl.bridge(first, left, (1, 18.6), (-9.5, 11.0), down=0.2)
+    isl.bridge(left, main, (-14, -5), (-7.5, -19.5), down=0.4)
     a, b = stone_fish()
     isl.set(a, 9.5, -14.5, -0.28, low=b, y=4.55)
     isl.free += [(9.5, -10, 5), (11, -17, 7), (14, -26, 5)]
-    for px, pz, t, l, q, s in ((-27, 4, 9.2, 2.0, -1.5, 1), (-24, 13, 7.8, 2.0, -0.6, 2), (24.5, 8, 9.0, 2.2, 1.0, 3), (27, -4, 8.0, 1.9, 1.6, 4), (24.0, -15, 9.4, 1.8, 2.0, 5), (-4, -24.5, 8.4, 1.8, -2.4, 6), (0.5, 14, 6.2, 1.4, -1.2, 7)):
+    for px, pz, t, l, q, s in ((-27, 4, 9.2, 2.0, -1.5, 1), (-24, 13, 7.8, 2.0, -0.6, 2), (24.5, 8, 9.0, 2.2, 1.0, 3), (27.5, -5, 8.6, 1.9, 1.6, 4), (-4, -24.5, 8.4, 1.8, -2.4, 6), (12.8, 21.5, 6.2, 1.4, 1.2, 7)):
         isl.palm(px, pz, t, l, q, s)
-    for x, z, t, r, s in ((-22.5, -4.5, 9.4, 3.4, 1), (20.5, -21.5, 9.0, 3.2, 2), (-2.5, -28, 8.4, 3.0, 3), (28, -10, 7.6, 2.8, 4)):
+    for x, z, t, r, s in ((-22.5, -4.5, 9.4, 3.4, 1), (20.5, -21.5, 9.0, 3.2, 2), (28, -10, 7.6, 2.8, 4)):
         isl.set(tree(t, r, s), x, z, s * 1.3, low=tree_low(t, r), clear=1.6)
     isl.pier(8, 25.0, 39.0, 1.45)
     isl.stops = {"fish": (9.5, -13.8), "bridge": (-8.5, 9.4), "lookout": (-20, 3), "steps": (9.5, 6.8)}
     isl.digs = [(-19, 11), (20, 3), (0.5, -19), (24, -9), (1.2, 23)]
     isl.free += [(a, b, 1.4) for a, b in isl.digs] + [(a, b, 1.2) for a, b in isl.stops.values()]
-    jungle(isl, main, 14, 15, 24, 3)
-    jungle(isl, left, 8, 9, 14, 5)
+    jungle(isl, main, 8, 8, 14, 3)
+    jungle(isl, left, 5, 5, 8, 5)
     jungle(isl, first, 4, 2, 9, 7)
     for k, (x, z, t) in enumerate(((3.6, 5.5, 1.6), (17, 4.5, 1.3), (17.5, -6.5, 2.0), (4.0, -9.5, 1.7))):  # old pillars
         y = isl.height(x, z)
         for g, n in ((h, 8), (low, 5)):
             g.set(lathe([(0.75, -0.1), (0.75, 0.3), (0.55, 0.32), (0.5, t), (0.68, t + 0.02), (0.68, t + 0.32), (0, t + 0.36)], ["#a89d80", "#c9be9b", "#c9be9b", "#b3a886", "#d8ceaa", "#d8ceaa", "#8fbf55"], n), (x, y, z))
-    for p, n in ((main, 9), (left, 7), (first, 4)):
-        spread(isl, p, lambda k: chunk(1.5, 1.3, 1.7, k, 6, ROCK, "#8fc24c", "#5c9a3c", 0.3, deep=2), n, 1.5, 4, 0.0, clear=lambda x, z: z > 20 and x > -4)
+    for p, n in ((main, 6), (left, 5), (first, 3)):
+        spread(isl, p, lambda k: chunk(1.6, 1.4, 1.8, k, 6, ROCK, "#8fc24c", "#5c9a3c", 0.3, deep=2), n, 1.5, 4, 0.0, low=0, clear=lambda x, z: z > 20 and x > -4)
     isl.finish()
 
 
@@ -577,7 +577,7 @@ def pool(r=4.0, seed=1):
     for i in range(n):
         a = TAU * i / n
         s = 0.95 + 0.25 * math.sin(i * 2.7 + seed)
-        h.set(stone(s, 0.95 * s + 0.15, i + seed, "#a08c80", "#6b5a58", 7, 4), (r * math.sin(a), 0, r * math.cos(a)), a * 3)
+        h.set(stone(s, 0.95 * s + 0.15, i + seed, "#a08c80", "#6b5a58", 6, 3), (r * math.sin(a), 0, r * math.cos(a)), a * 3)
     around = 20
     v, c = [(0, 0.45, 0)], [lin("#5fd0d8")]
     for q, col in ((0.55, "#7fe0de"), (0.84, "#a5efe6"), (0.96, "#e6fffa")):
@@ -644,12 +644,12 @@ def volcano():
     isl.stops = {"spring": (-13.2, 3.4), "spring_2": (16.2, 3.6), "crater": (-6.5, -2.2), "beach": (-6, 19)}
     isl.digs = [(-11, 20), (28, -11), (-8, 10), (-31, -8), (8.5, -1.5)]
     isl.free += [(a, b, 1.4) for a, b in isl.digs] + [(a, b, 1.2) for a, b in isl.stops.values()]
-    jungle(isl, main, 11, 13, 26, 3)
+    jungle(isl, main, 8, 8, 18, 3)
     jungle(isl, upper, 2, 5, 12, 5)
     jungle(isl, first, 2, 1, 8, 7)
     isl.scatter(lambda k: stone(1.0, 0.9, k, BASALT[0], BASALT[1]), 10, main, (0.7, 1.4), 12, 2.4)
     seaside(isl, sand, 2, 7)
-    spread(isl, main, lambda k: chunk(1.7, 1.5, 2.2, k, 6, BASALT, None, deep=2, taper=0.6), 13, 1.6, 4, 0.0, clear=lambda x, z: z > 10)
+    spread(isl, main, lambda k: chunk(1.7, 1.5, 2.2, k, 6, BASALT, None, deep=2, taper=0.6), 9, 1.6, 4, 0.0, clear=lambda x, z: z > 10)
     spread(isl, sand, lambda k: stone(1.2, 1.5, k, BASALT[0], BASALT[1]), 3, 1.2, 5, -0.6, clear=lambda x, z: z < 16 or x > -8)
     isl.finish()
 
@@ -670,9 +670,9 @@ def mushroom_one(tall, r, color, light, seed=1, dots=9, stem="#f6e3d6", bend=0.0
         pts = [(x * t * t, y0 * t - 0.3 * (t == 0), 0) for t in np.linspace(0, 1.04, 6 if n > 5 else 3)]
         sizes = [r * k for k in ((0.34, 0.25, 0.21, 0.20, 0.21, 0.27) if n > 5 else (0.32, 0.21, 0.25))]
         rope(pts, 0, lambda t: mix(stem, "#c9a3b8", 0.6 * (1 - t) ** 2), n, g, sizes=sizes)
-    stem_(h, 10)
+    stem_(h, 10 if r > 4 else 7)
     stem_(low, 4)
-    n = 20
+    n = 18 if r > 4 else 14
     prof = [(0.96, -0.02), (1.03, 0.06), (1.0, 0.20), (0.86, 0.50), (0.60, 0.78), (0.30, 0.95), (0.0, 1.0)]
 
     def tint(a, k):
@@ -700,7 +700,7 @@ def mushroom_one(tall, r, color, light, seed=1, dots=9, stem="#f6e3d6", bend=0.0
         q2, y2 = (np.interp(t + 0.05, np.linspace(0, 1, 7), A(prof)[:, i]) for i in (0, 1))
         dq, dy = (q2 - q) * r, (y2 - y) * hat
         d = A((math.sin(a) * dy, -dq, math.cos(a) * dy))
-        spot = lathe([(s, -0.04), (s * 0.7, 0.10 * s + 0.05), (0, 0.16 * s + 0.06)], ["#ffe9f2", "#fffafc", "#ffffff"], 8)
+        spot = lathe([(s, -0.05), (0, 0.20 * s + 0.06)], ["#ffeaf4", "#ffffff"], 8 if r > 4 else 6)
         place(h, spot, (x + r * q * math.sin(a), y0 + hat * y, r * q * math.cos(a)), aim(d))
     return h, low, glow
 
@@ -727,7 +727,7 @@ def mushroom():
     isl.climb(upper, (1.4, -3), (2.4, 6), 3.2, "#b8abd0", "#6f6292")
     for k, (x, z, t, r, col, bend) in enumerate(((3.5, -14, 19.0, 7.2, VIOLET, 0.0), (-5.5, -13, 11.0, 4.0, BLUE, -0.8), (12.0, -12.5, 12.0, 4.2, VIOLET, 0.9), (-20, -11, 12.5, 5.0, TEAL, -0.6), (-26, 1.5, 8.6, 3.8, PINK, -0.5), (27.0, 2, 8.8, 3.6, BLUE, 0.5),
                                                  (22, -14, 10.5, 4.2, PINK, 0.6), (-13, 12.5, 5.4, 2.4, TEAL, -0.3), (18, 9.5, 5.0, 2.3, PINK, 0.3), (-22.5, 5.8, 4.4, 1.9, PINK, 0.3), (-15.5, -15.5, 5.0, 2.1, TEAL, 0.2), (29, -4.5, 4.2, 1.8, TEAL, 0.1), (-9.5, -22, 7.0, 3.0, VIOLET, -0.2), (14, -23, 6.4, 2.8, TEAL, 0.2))):
-        a, b, g = mushroom_one(t, r, *col, seed=k, bend=bend, dots=11 if r > 4 else 7)
+        a, b, g = mushroom_one(t, r, *col, seed=k, bend=bend, dots=10 if r > 4 else 6)
         y = isl.height(x, z)
         isl.set(a, x, z, 0, low=b, y=y, clear=max(1.3, r * 0.36))
         glow.set(g, (x, y, z))

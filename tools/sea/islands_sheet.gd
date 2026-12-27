@@ -196,9 +196,9 @@ func _island(id: String, what: String, more: String) -> void:
 		_camera.look_at(Vector3(p[3], p[4], p[5]))
 	else:
 		_camera.fov = 23
-		var out := maxf(radius, 14.0) * 1.05 + 4.0
+		var out := maxf(maxf(radius, 14.0) * 1.05 + 4.0, float(data.get("height", 5.0)) * 1.25)
 		_camera.position = Vector3(out * 0.35, out * 1.75, out * 2.9)
-		_camera.look_at(Vector3(0, out * 0.10, 3))
+		_camera.look_at(Vector3(0, maxf(out * 0.10, float(data.get("height", 5.0)) * (0.36 if not data.has("stops") else 0.0)), 3))
 
 
 func _info(what: RenderingServer.ViewportRenderInfo) -> int:

@@ -17,14 +17,14 @@ FROST = (ICE, ICE_DARK, ICE_LIGHT)
 ROCK = (STONE, STONE_DARK, STONE_LIGHT)
 
 
-def finish(name, near, low, glow=None, moving=(), middles=((0, 0, 99.0),), most=16000):
+def finish(name, near, low, glow=None, moving=(), middles=((0, 0, 99.0),), most=16000, kind=SKIN):
     """middles: (x, z, reach) of every part that stands in the water by itself."""
     data = {"outlines": [outline(near, 24 if len(middles) > 1 else 32, r, (x, z)) for x, z, r in middles]}
     data["outline"] = data["outlines"][0] if data["outlines"] else []
     data["radius"] = round(max(np.linalg.norm(v[:, :2], axis=1)[v[:, 2] > -0.8].max() for parts in near.parts.values() for v, *_ in parts if (v[:, 2] > -0.8).any()), 1)
     data["height"] = round(max(v[:, 2].max() for parts in near.parts.values() for v, *_ in parts), 1)
     for k, h, limit in (("Near", near, most), ("Low", low, 2000)):
-        out(k, one_kind(h, SKIN))
+        out(k, one_kind(h, kind))
         if h.count() > limit:
             print("model   ERROR? %s has %d triangles" % (k, h.count()))
     if glow and glow.parts:
@@ -272,7 +272,7 @@ def ghost():
     for k, (x, z, t) in enumerate(((7.5, 5, 3.4), (-7.0, -5, 2.8), (6.2, -10, 2.2))):
         glow.set(crystals(5, t, *((("#38c8d8", "#dcfff8"), ("#b46af5", "#f6dcff"))[k % 2]), k), (x, -0.6, z))
         both(near, low, (x, 0, z), rx=1.8, rz=1.5, tall=0.5, seed=k, sides=6, colors=("#4f4f86", "#2f2f5e", "#7a78b0"), cap=None, taper=0.7, deep=1.6)
-    finish("ghost", near, low, glow, [("Flag0", flag(("#d4fff8", "#8fe8e2"), 2.6, 1.2), (0, 18.6, -2.6))])
+    finish("ghost", near, low, glow, [("Flag0", flag(("#d4fff8", "#8fe8e2"), 2.6, 1.2), (0, 18.6, -2.6))], kind="glow_both")
 
 
 def coral():
