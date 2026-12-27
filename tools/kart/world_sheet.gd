@@ -27,7 +27,7 @@ func _go() -> void:
 	wishes.erase("noshadows")
 	root.add_child(world)
 	world.call("build", id)
-	var track: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/kart/track_%s.json" % id))
+	var track: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/kart/track_%s.json" % world.get("id")))
 	_samples = track.samples
 	_camera = Camera3D.new()
 	_camera.fov = 62

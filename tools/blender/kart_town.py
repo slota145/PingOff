@@ -379,7 +379,7 @@ def lights(world, s):
     parts = [paint(tube("cable", [(p[0], -p[2], p[1]) for p in map(way, np.linspace(0, 1, 11))], 0.05, M(C("#5d4465")), around=3, steps=1), "glow")]
     for t in (np.arange(12) + 0.5) / 12:
         x, y, z = way(t)
-        parts.append(paint(blob("bulb", (0.25, 0.25, 0.30), (x, -z, y - 0.30), M(C(BULB)), around=5, rings=4), "glow", lambda p, n, c: mix("#ffc862", "#fffbe0", 0.5 + 0.5 * n.z * -1)))
+        parts.append(paint(blob("bulb", (0.25, 0.25, 0.30), (x, -z, y - 0.30), M(C(BULB)), around=5, rings=3), "glow", lambda p, n, c: mix("#ffc862", "#fffbe0", 0.5 + 0.5 * n.z * -1)))
     world.add(parts, s, "lights")
 
 
@@ -432,9 +432,9 @@ def horizon():
     tips = [rnd.uniform(0.3, 1.0) for _ in range(400)]
 
     def wood(a):
-        k = a / TAU * 135
-        return 13 + 5 * math.sin(a * 4 + 3) + (9 * tips[int(k) % 135]) * (1 - abs(2 * (k % 1) - 1))
-    parts.append(ridge(250, wood, tint("#cdb4e4", "#8380c4"), count_=270))
+        k = a / TAU * 95
+        return 13 + 5 * math.sin(a * 4 + 3) + (9 * tips[int(k) % 95]) * (1 - abs(2 * (k % 1) - 1))
+    parts.append(ridge(250, wood, tint("#cdb4e4", "#8380c4"), count_=190))
     for p in parts:
         p.name = "sky"
     return parts
@@ -457,7 +457,7 @@ def main():
     def ground(x, z):
         gap, _, level = track.gaps([(x, z)])
         return height(x, z, max(0.0, gap[0] - 0.3), level[0])
-    road(world, surface, [("edge", 0.35, 0.22, "#f7fbff", 0, 0)], shoulder="#a9b6ea", sides=("#ff9cc0", "#ffd766", "#67c3ea"), checks=("#ffffff", "#454a70"))
+    road(world, surface, [("edge", 0.35, 0.22, "#f7fbff", 0, 0)], shoulder="#a9b6ea", step=2.5, sides=("#ff9cc0", "#ffd766", "#67c3ea"), checks=("#ffffff", "#454a70"))
     cloth_barrier(world, CLOTH, SNOW, SNOW_LOW, skip=[(BRIDGE - FOOT, BRIDGE + FOOT)])
     bridge(world)
     for i, (s, side, width) in enumerate(STANDS):

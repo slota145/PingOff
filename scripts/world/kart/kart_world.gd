@@ -75,6 +75,29 @@ static func exists(which: String) -> bool:
 ## The materials are shared, so this costs nothing the second time.
 static func painted(model: Node) -> void:
 	FootballStadium.painted(model)
+	if RenderingServer.get_current_rendering_method() != "gl_compatibility":
+		return
+	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if part.mesh is ArrayMesh:
+			part.mesh = _plain(part.mesh as ArrayMesh)
+
+
+## Phones without Vulkan: that renderer takes the coloured points as they are, so they have to be sRGB there.
+static func _plain(mesh: ArrayMesh) -> ArrayMesh:
+	if mesh.has_meta("plain"):
+		return mesh.get_meta("plain")
+	var out := ArrayMesh.new()
+	for i in mesh.get_surface_count():
+		var arrays := mesh.surface_get_arrays(i)
+		if arrays[Mesh.ARRAY_COLOR] != null:
+			var points: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
+			for k in points.size():
+				points[k] = points[k].linear_to_srgb()
+			arrays[Mesh.ARRAY_COLOR] = points
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		out.surface_set_material(i, mesh.surface_get_material(i))
+	mesh.set_meta("plain", out)
+	return out
 
 
 func build(which: String) -> void:
@@ -256,7 +279,7 @@ func _seat_fans() -> void:
 		crowd.material_override = _fans
 		crowd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		crowd.extra_cull_margin = 1.0
-		crowd.visibility_range_end = 85.0
+		crowd.visibility_range_end = 72.0
 		add_child(crowd)
 
 
@@ -298,6 +321,9 @@ func _air() -> void:
 	sun = DirectionalLight3D.new()
 	sun.light_color = Color(str(light.get("color", "#fff1dc")))
 	sun.light_energy = float(light.get("energy", 0.75))
+	if RenderingServer.get_current_rendering_method() == "gl_compatibility":  # it adds light in another way: snow would be plain white
+		sun.light_energy *= 0.4
+		environment.ambient_light_energy *= 0.72
 	sun.rotation = Vector3(-absf(float(light.get("pitch", -0.95))), float(light.get("yaw", 0.6)), 0)
 	sun.light_specular = 0.35
 	sun.shadow_enabled = shadows
