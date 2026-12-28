@@ -431,8 +431,14 @@ func task(one: Dictionary) -> void:
 		FloeTasks.pop(_area, one)
 
 
+var _word: Label
+
+
 func shout(text: String, color: Color, big := false) -> void:
+	if is_instance_valid(_word):  # one after another, not one over another
+		_word.queue_free()
 	var word := Label.new()
+	_word = null if big else word
 	word.text = text
 	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

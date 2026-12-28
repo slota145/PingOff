@@ -42,6 +42,7 @@ var _coat := 0.0
 var _snow: ShaderMaterial
 ## The fresh ice cube jumps: seconds of it, and what happens when it is down again.
 var _toss := 99.0
+var _roll: Tween
 var tossed := Callable()
 ## Blue for friends, red for foes (FloeGlow), transparent: none.
 var shine := Color.TRANSPARENT
@@ -270,6 +271,19 @@ func toss() -> void:
 	_toss = 0.0
 
 
+## Knocked over: once around its own middle, a hard landing, and a little dizzy.
+func somersault() -> void:
+	if _roll:
+		_roll.kill()
+	_roll = create_tween()
+	var middle := Vector3(0, 0.65 * _size, 0)
+	_roll.tween_method(func(t: float) -> void:
+		var turn := Basis(Vector3.RIGHT, t * TAU)
+		penguin.transform = Transform3D(turn, middle - turn * middle), 0.0, 1.0, 0.72)
+	_roll.tween_callback(land.bind(11.0))
+	_roll.tween_method(func(t: float) -> void: penguin.rotation.z = 0.28 * sin(t * 15.0) * (1.0 - t), 0.0, 1.0, 0.75)
+
+
 func pose(delta: float, eye: Vector3, land: FloeLand) -> void:
 	_time += delta
 	near = who.at.distance_to(eye)
@@ -331,10 +345,10 @@ func pose(delta: float, eye: Vector3, land: FloeLand) -> void:
 		_press.y = 2.4
 		if who.move.y > 11.0:
 			create_tween().tween_method(func(t: float) -> void: penguin.rotation.x = t * TAU, 0.0, 1.0, 0.9)
-	var armed := (who.bag.size() > 0 and who.hand >= 0 or outfit != "") and podium == 0.0 and who.state == "play" and not who.belly and (not who.swims or who.sledge >= 0)
+	var armed := who.tumble <= 0.0 and (who.bag.size() > 0 and who.hand >= 0 or outfit != "") and podium == 0.0 and who.state == "play" and not who.belly and (not who.swims or who.sledge >= 0)
 	penguin.wings = lerpf(penguin.wings, 0.85 if not who.floor and who.sledge < 0 or who.state == "fall" else 0.0, 1.0 - exp(-9.0 * delta))
 	penguin.carry = lerpf(penguin.carry, 1.0 if armed else 0.0, 1.0 - exp(-9.0 * delta))
-	penguin.eyes = "happy" if who.state == "fall" or who.belly else "open"
+	penguin.eyes = "sleep" if who.tumble > 0.0 else "happy" if who.state == "fall" or who.belly else "open"
 	var slope := land.slope(who.ground_at())
 	var ahead := Vector2(sin(who.yaw), cos(who.yaw))
 	_tilt = lerpf(_tilt, -atan(slope.dot(ahead)) if who.belly else 0.0, 1.0 - exp(-10.0 * delta))

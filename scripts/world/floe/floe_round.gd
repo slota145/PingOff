@@ -29,6 +29,12 @@ signal rode(who: FloeFighter, on: bool)
 signal rocket_started
 ## Throws itself on the belly.
 signal slid(who: FloeFighter)
+## Knocked over by somebody on the belly, or by a kicked ice cube (cube): the how manieth at once.
+signal bowled(who: FloeFighter, by: FloeFighter, count: int, cube: bool)
+signal cube_kicked(who: FloeFighter, by: FloeFighter)
+signal cube_bumped(who: FloeFighter)
+## A snowball of the player on the head.
+signal dinged(who: FloeFighter, at: Vector3)
 signal finished
 
 ## Penguins in a team: teams.
@@ -50,6 +56,13 @@ const SLIDE := 12.5
 const SLIDE_TIME := 0.95
 const SLIDE_REST := 0.8
 const PACE := 0.18
+## Who is hit by a slide does a somersault and gets so much snow; a kicked ice cube: speed, seconds, snow. A snowball on the head does so much more.
+const BOWL := 18.0
+const TUMBLE := 1.15
+const KICK := 15.0
+const KICK_TIME := 1.7
+const CUBE_HIT := 34.0
+const DING := 1.5
 ## From how far a launcher on the snow can be changed for the one in hand.
 const REACH := 2.1
 ## The sledge with a propeller: over snow and water.
@@ -155,6 +168,7 @@ func _add(species: String, team: int, brain: GDScript) -> void:
 	who.species = species
 	who.human = who.index == 0
 	who.brain = brain.new(self, who)
+	who.head = maxf(1.05, _head(species)) - 0.18
 	fighters.append(who)
 	me = fighters[0]
 
@@ -337,7 +351,9 @@ func _move(who: FloeFighter, delta: float) -> void:
 	var drives := who.sledge >= 0
 	var here := who.ground_at()
 	var firm := land.snow(here)
-	var want := who.want.limit_length() if who.state == "play" else Vector2.ZERO
+	who.tumble = maxf(0.0, who.tumble - delta)
+	who.glide = maxf(0.0, who.glide - delta) if who.state == "down" else 0.0
+	var want := who.want.limit_length() if who.state == "play" and who.tumble <= 0.0 else Vector2.ZERO
 	var speed := RUN if who.human else lerpf(RUN_OTHERS, 5.4, level)
 	if drives:
 		speed = DRIVE if who.human else DRIVE_OTHERS
@@ -374,6 +390,7 @@ func _move(who: FloeFighter, delta: float) -> void:
 			flat = dive * maxf(SLIDE * (0.7 if who.cold > 0.0 else 1.0), flat.length())
 			who.slip = 0.0
 			who.slide = SLIDE_TIME
+			who.strikes = 0
 			slid.emit(who)
 		if who.slide > 0.0:
 			who.slide -= delta
@@ -389,6 +406,8 @@ func _move(who: FloeFighter, delta: float) -> void:
 		elif who.slide > 0.0:
 			var fast := lerpf(speed, SLIDE, clampf(who.slide / SLIDE_TIME * 1.6, 0.0, 1.0)) + maxf(0.0, -slope.dot(flat.normalized())) * 7.0
 			flat = flat.normalized().lerp(want, 1.0 - exp(-2.6 * delta)).normalized() * lerpf(flat.length(), minf(fast, 15.0), 1.0 - exp(-4.0 * delta))
+		elif who.glide > 0.0:
+			flat *= exp(-0.7 * delta)
 		elif who.belly:
 			flat = flat.lerp(want * clampf(speed + downhill * 9.0, 7.5, 13.5), 1.0 - exp(-1.8 * delta))
 		else:
@@ -427,7 +446,7 @@ func _move(who: FloeFighter, delta: float) -> void:
 	who.jump = false
 	# across
 	var to := here + (flat + carried) * delta
-	if not who.human:  # the others make room; the player is never pushed
+	if not who.human and who.glide <= 0.0:  # the others make room; the player is never pushed
 		for other in fighters:
 			if other != who and other.state in ["play", "down"]:
 				var away := to - other.ground_at()
@@ -451,11 +470,18 @@ func _move(who: FloeFighter, delta: float) -> void:
 	if who.slide > 0.0 and who.floor and to.distance_to(here) < flat.length() * delta * 0.35:  # a wall
 		who.slide = 0.0
 		who.rest = SLIDE_REST
+	if who.glide > 0.0 and who.floor and to.distance_to(here) < flat.length() * delta * 0.4:  # the cube bounces off a wall
+		flat *= -0.55
+		cube_bumped.emit(who)
+		if flat.length() < 2.0:
+			who.glide = 0.0
 	who.walked += to.distance_to(here) if who.floor else 0.0
 	who.at.x = to.x
 	who.at.z = to.y
 	who.move.x = flat.x
 	who.move.z = flat.y
+	if who.slide > 0.0 or who.glide > 0.0:
+		_bowl(who, flat)
 	if drives:
 		var fast := Vector2(flat.x, flat.y)
 		if fast.length() > 1.0:
@@ -495,6 +521,60 @@ func _move(who: FloeFighter, delta: float) -> void:
 			_touch(who, high)
 	if drives and who.sledge >= 0:
 		_carry(who)
+
+
+## Somebody on the belly, or a kicked ice cube, runs into others: they fly like skittles. Nobody ever does that to the player.
+func _bowl(who: FloeFighter, flat: Vector2) -> void:
+	var cube := who.glide > 0.0
+	if cube and flat.length() < 3.5:
+		return
+	var by := fighters[who.kicker] if cube else who
+	for other in targets():
+		if other == who or other.human or other.broad > 0.0 or other.sledge >= 0 or not enemies(by, other) or absf(other.at.y - who.at.y) > 1.1:
+			continue
+		var to := other.ground_at() - who.ground_at()
+		if to.length() > (1.35 if cube else 1.2) or to.dot(flat) < 0.0:
+			continue
+		var way := (flat.normalized() + to.normalized() * 0.5).normalized()
+		if other.state == "play" and other.tumble <= 0.0 and other.safe <= 0.0:
+			other.tumble = TUMBLE
+			other.fire = false
+			other.belly = false
+			other.slide = 0.0
+			if not other.swims:
+				other.move = Vector3(way.x * 6.0, 6.4, way.y * 6.0)
+				other.floor = false
+				other.leap = true
+				other.jumps += 1
+			who.strikes += 1
+			if not cube:  # and on to the next one
+				who.slide = maxf(who.slide, 0.4)
+			bowled.emit(other, by, who.strikes, cube)
+			_lose(other, by, CUBE_HIT if cube else BOWL)
+		elif other.state == "down" and other.melt > 0.35 and other.glide <= 0.0 and other.floor and by.human:
+			_kick(other, by, way * (flat.length() if cube else KICK))
+			if cube:  # like billiard balls
+				who.glide = 0.0
+				who.move *= Vector3(0.2, 1.0, 0.2)
+
+
+## An ice cube slides away over the snow.
+func _kick(who: FloeFighter, by: FloeFighter, way: Vector2) -> void:
+	who.glide = KICK_TIME
+	who.kicker = by.index
+	who.strikes = 0
+	who.move = Vector3(way.x, who.move.y, way.y)
+	cube_kicked.emit(who, by)
+
+
+static var _heads: Dictionary = {}
+
+
+## The height of the middle of the head over the feet.
+static func _head(species: String) -> float:
+	if _heads.is_empty():
+		_heads = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/penguins.json"))
+	return float(_heads[species].head_z) if _heads.has(species) else 1.2
 
 
 # --- what moves on the island ---
@@ -774,6 +854,8 @@ func _lose(who: FloeFighter, by: FloeFighter, much: float, shown := true) -> voi
 	who.fire = false
 	who.belly = false
 	who.slide = 0.0
+	who.tumble = 0.0
+	who.glide = 0.0
 	leave_sledge(who)
 	if by:
 		by.knocked += 1
@@ -852,10 +934,10 @@ func find_target(who: FloeFighter, way: Vector3, wide: float) -> FloeFighter:
 
 
 ## Direction for hitting someone who walks, with the drop of the ball.
-func lead(who: FloeFighter, other: FloeFighter) -> Vector3:
+func lead(who: FloeFighter, other: FloeFighter, higher := 0.0) -> Vector3:
 	var gun: Dictionary = FloeGuns.KINDS[who.launcher()]
 	var from := muzzle(who)
-	var to := other.seen_from(who.at)
+	var to := other.seen_from(who.at) + Vector3(0, higher, 0)
 	var speed: float = gun.speed
 	if speed <= 0.0:
 		return (to - from).normalized()
@@ -882,7 +964,7 @@ func _throwing(who: FloeFighter, delta: float) -> void:
 		who.reload = gun.fill
 	elif mine and not who.fire and who.wait <= 0.0 and mine.load < gun.load:  # fills up quietly
 		mine.load = minf(gun.load, mine.load + float(gun.load) * delta / 3.5)
-	if not who.fire or who.wait > 0.0 or who.reload > 0.0 or who.swims and who.sledge < 0:
+	if not who.fire or who.tumble > 0.0 or who.wait > 0.0 or who.reload > 0.0 or who.swims and who.sledge < 0:
 		return
 	var more: float = FloeGuns.MORE[who.rarity()]
 	if gun.way == "wind":
@@ -907,7 +989,7 @@ func _throwing(who: FloeFighter, delta: float) -> void:
 
 ## Does the wind of a hair dryer blow now?
 func blows(who: FloeFighter) -> bool:
-	return who.state == "play" and who.fire and who.wait <= 0.0 and who.reload <= 0.0 and not (who.swims and who.sledge < 0) and who.launcher() == "dryer"
+	return who.state == "play" and who.fire and who.tumble <= 0.0 and who.wait <= 0.0 and who.reload <= 0.0 and not (who.swims and who.sledge < 0) and who.launcher() == "dryer"
 
 
 func _blow(who: FloeFighter, gun: Dictionary, more: float, delta: float) -> void:
@@ -950,7 +1032,10 @@ func _fly_shots(delta: float) -> void:
 				if one.blast > 0.0:
 					_blast(one, at)
 				else:
-					_lose(victim, one.by, one.hurt)
+					var ding: bool = (one.by as FloeFighter).human and not victim.belly and at.y - victim.at.y > victim.head
+					if ding:
+						dinged.emit(victim, at)
+					_lose(victim, one.by, float(one.hurt) * (DING if ding else 1.0))
 					burst.emit(at, 0.0, one)
 			elif at.y < FloeLand.SEA - 0.1 or land.blocked(at):
 				if one.bounce > 0 and at.y > 0.0:

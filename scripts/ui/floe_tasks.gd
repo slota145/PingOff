@@ -67,10 +67,11 @@ static func pop(root: Control, task: Dictionary) -> void:
 	one.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	one.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	one.pivot_offset = CARD / 2.0
+	one.position.x -= 250.0  # beside the words
 	var done: bool = task.have >= task.goal
 	one.position.y = -140
 	var move := one.create_tween()
-	move.tween_property(one, "position:y", 96.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	move.tween_property(one, "position:y", 106.0, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if done:
 		Sounds.play(root, "success", -6.0)
 		move.tween_property(one, "scale", Vector2.ONE * 1.35, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

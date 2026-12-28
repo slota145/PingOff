@@ -4,6 +4,8 @@ extends "res://tests/test_base.gd"
 
 func run() -> void:
 	_slides()
+	_skittles()
+	_heads()
 	await _on_screen()
 
 
@@ -74,6 +76,102 @@ func _slides() -> void:
 	round_.close()
 
 
+## A foe of the player so far ahead, everybody else far away.
+func _foe(round_: FloeMatch, far: float) -> FloeFighter:
+	var found: FloeFighter
+	for who in round_.fighters:
+		_put(round_, who)
+		who.want = Vector2.ZERO
+		if who.team != round_.me.team and not found:
+			found = who
+			who.at.x += far
+		elif who != round_.me:
+			who.at = Vector3(30, round_.land.snow(Vector2(30, 0)), who.index)
+	return found
+
+
+func _skittles() -> void:
+	var round_ := _match()
+	var me := round_.me
+	var foe := _foe(round_, 4.0)
+	me.want = Vector2(1, 0)
+	me.slip = 0.45
+	for i in 40:
+		round_._move(me, 1.0 / 60.0)
+		round_._move(foe, 1.0 / 60.0)
+	check(foe.tumble > 0.0 and foe.life < 100.0 and me.strikes == 1, "a slide knocks a foe over, once")
+	foe.fire = true
+	foe.want = Vector2(1, 0)
+	var shots := round_.shots.size()
+	round_._throwing(foe, 0.05)
+	check(round_.shots.size() == shots, "who tumbles throws nothing")
+	# a foe slides into the player: nothing happens
+	foe = _foe(round_, 3.0)
+	foe.tumble = 0.0
+	foe.want = Vector2(-1, 0)
+	foe.slip = 0.45
+	me.life = 100.0
+	var was := me.at
+	for i in 50:
+		round_._move(foe, 1.0 / 60.0)
+	check(me.at == was and me.life == 100.0 and me.tumble == 0.0, "nobody knocks the player over")
+	# a friend is no skittle
+	foe = _foe(round_, 25.0)
+	var friend: FloeFighter = round_.fighters.filter(func(who: FloeFighter) -> bool: return who != me and who.team == me.team)[0]
+	_put(round_, friend)
+	friend.at.x += 2.0
+	friend.want = Vector2.ZERO
+	me.want = Vector2(1, 0)
+	me.slip = 0.45
+	for i in 40:
+		round_._move(me, 1.0 / 60.0)
+	check(friend.tumble == 0.0 and friend.life == 100.0, "friends are left alone")
+	# an ice cube
+	foe = _foe(round_, 3.0)
+	round_._lose(foe, me, 1000.0)
+	foe.melt = 1.0
+	var pin: FloeFighter = round_.fighters.filter(func(who: FloeFighter) -> bool: return who != foe and who.team == foe.team)[0]
+	_put(round_, pin)
+	pin.want = Vector2.ZERO
+	pin.at.x += 7.0
+	pin.tumble = 0.0
+	was = foe.at
+	me.want = Vector2(1, 0)
+	me.slip = 0.45
+	me.rest = 0.0
+	for i in 70:
+		for who: FloeFighter in [me, foe, pin]:
+			round_._move(who, 1.0 / 60.0)
+	check(foe.at.distance_to(was) > 4.0, "a kicked ice cube slides (%.1f m)" % foe.at.distance_to(was))
+	check(pin.life < 80.0 and foe.strikes == 1, "and knocks over the next one")
+	check(foe.state == "down", "it stays an ice cube")
+	round_.close()
+
+
+func _heads() -> void:
+	var round_ := _match()
+	var me := round_.me
+	me.bag.assign([{"kind": "sling", "rarity": 0, "load": 9.0}])
+	me.hand = 0
+	var lost := []
+	var dings := [0]
+	round_.dinged.connect(func(_who: FloeFighter, _at: Vector3) -> void: dings[0] += 1)
+	for higher: bool in [false, true]:
+		var foe := _foe(round_, 6.0)
+		me.yaw = PI / 2
+		me.wait = 0.0
+		me.fire = true
+		me.aim = round_.lead(me, foe, foe.head + 0.18 - foe.core.y if higher else 0.0)
+		round_._throwing(me, 0.01)
+		me.fire = false
+		for i in 60:
+			round_._fly_shots(1.0 / 60.0)
+		lost.append(100.0 - foe.life)
+	check(dings[0] == 1, "only the one on the head says ding")
+	check(lost[0] > 0.0 and lost[1] > lost[0] * 1.3, "and does more %s" % [lost])
+	round_.close()
+
+
 func _on_screen() -> void:
 	save.floe.mode = "team"
 	save.floe.hard = 0
@@ -119,6 +217,13 @@ func _on_screen() -> void:
 		came += floe.feel.fly_coins(1.0 / 30.0, me.at)
 	check(came == worth and floe.feel._coins.is_empty(), "all of them arrive")
 	floe._on_downed(foe, me)
+	floe._on_downed(foe, me)
+	floe._on_downed(foe, me)
+	check(floe._row >= 3 and floe.hud._word.text == "FLOE_MANY", "a series")
+	floe._on_dinged(foe, foe.at)
+	floe._on_bowled(foe, me, 2, false)
+	floe._on_cube_kicked(foe, me)
+	await wait_frames(8)
 	floe.go_back()
 	await wait_frames(5)
 	game.set_buzz(false)

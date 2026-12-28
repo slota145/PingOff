@@ -43,6 +43,14 @@ static func under(game: FloeRound, who: FloeFighter, eye: Vector3, way: Vector3,
 	return best
 
 
+## Does the cross lie on the head of this one?
+static func on_head(eye: Vector3, way: Vector3, other: FloeFighter) -> bool:
+	if other.belly or other.head > 9.0:
+		return false
+	var high := eye.y + way.y * (other.middle() - eye).dot(way) - other.at.y
+	return high > other.head - 0.08 and high < other.head + 0.75
+
+
 ## The place the cross lies on: an opponent, snow, a wall or the end of the reach.
 static func place(game: FloeRound, who: FloeFighter, eye: Vector3, way: Vector3) -> Vector3:
 	var reach := float(FloeGuns.KINDS[who.launcher()].range)

@@ -56,6 +56,11 @@ var feel: FloeFeel
 var _hiss: AudioStreamPlayer
 var _filled := true
 var _hops := 0
+## Ice cubes in a row: not more than so many seconds between two.
+const ROW := 9.0
+var _row := 0
+var _row_at := -99.0
+var _dinged := -9.0
 var _worth := 0
 var _shown := 0.0
 var _place := ""
@@ -426,6 +431,10 @@ func start(seed_ := -1) -> void:
 	game.rode.connect(_on_rode)
 	game.rocket_started.connect(_on_rocket)
 	game.slid.connect(_on_slid)
+	game.bowled.connect(_on_bowled)
+	game.cube_kicked.connect(_on_cube_kicked)
+	game.cube_bumped.connect(func(who: FloeFighter) -> void: _sound_at("floe_kick", who.at, -6.0, 1.5))
+	game.dinged.connect(_on_dinged)
 	if not feel:
 		feel = FloeFeel.new()
 		add_child(feel)
@@ -449,7 +458,8 @@ func start(seed_ := -1) -> void:
 		_king.set_up(self, boss)
 		boss.imp_gone.connect(func(imp: FloeFighter, by: FloeFighter) -> void:
 			if by == me:
-				_reward(imp, 0.4))
+				_reward(imp, 0.4)
+				_series())
 		boss.king_hit.connect(func(by: FloeFighter, _weak: bool, _at: Vector3, _much: float) -> void:
 			if by == me:
 				_count_hit())
@@ -567,14 +577,18 @@ func _thumbs(delta: float) -> void:
 	var way := Vector3(sin(look) * cos(lift), sin(lift), cos(look) * cos(lift))
 	if aiming != "auto":
 		var seen := -camera.global_basis.z
+		var head := false
 		me.target = FloeAim.under(game, me, camera.global_position, seen, aiming)
 		if aiming == "help" and me.target:
-			me.aim = game.lead(me, me.target)
+			head = FloeAim.on_head(camera.global_position, seen, me.target)
+			me.aim = game.lead(me, me.target, me.target.head + 0.18 - me.target.core.y if head else 0.0)
 			if pad.firing or pad.idle < 0.12:
 				var to := me.target.middle() - camera.global_position
 				look += clampf(angle_difference(look, atan2(to.x, to.z)), -FloeAim.PULL * delta, FloeAim.PULL * delta)
 		else:
 			me.aim = FloeAim.towards(game, me, FloeAim.place(game, me, camera.global_position, seen))
+			head = me.target != null and FloeAim.on_head(camera.global_position, seen, me.target)
+		hud.status.head = head
 	else:
 		me.target = game.find_target(me, way, 0.42 if pad.firing else 0.34)
 	if aiming != "auto":
@@ -912,6 +926,57 @@ func _on_slid(who: FloeFighter) -> void:
 		_sound_at("floe_slide_go", who.at, -12.0, randf_range(1.0, 1.2))
 
 
+## A skittle: up it goes, head over heels.
+func _on_bowled(who: FloeFighter, by: FloeFighter, count: int, cube: bool) -> void:
+	if who.index < actors.size():
+		actors[who.index].somersault()
+	var mine := by == me
+	_sound_at("floe_bump", who.at, -2.0 if mine else -10.0, 1.0 + 0.12 * (count - 1))
+	if _near(who.at) < 35.0:
+		Puff.burst(self, who.at + Vector3(0, 0.6, 0), 18, 80.0, 6.0, Color("#ffffff"), 0.13, 0.7)
+		Puff.burst(self, who.at + Vector3(0, 0.9, 0), 12, 80.0, 6.5, Color("#ffd23c"), 0.09, 0.8)
+	if not mine:
+		return
+	_shake = maxf(_shake, 0.35)
+	Buzz.go(55)
+	if cube or count > 1:
+		Sounds.play(self, "floe_strike", -5.0, 1.0 + 0.08 * (count - 1))
+		hud.shout("FLOE_BOWLED", Color("#ffd23c"))
+
+
+func _on_cube_kicked(who: FloeFighter, by: FloeFighter) -> void:
+	_sound_at("floe_ice_kick", who.at, -2.0)
+	Puff.burst(self, who.at + Vector3(0, 0.4, 0), 18, 80.0, 5.5, Color("#bdf0ff"), 0.10, 0.7)
+	if by == me:
+		_shake = maxf(_shake, 0.25)
+		Buzz.go(45)
+
+
+## On the head!
+func _on_dinged(who: FloeFighter, at: Vector3) -> void:
+	if _age - _dinged < 0.12:  # many small ones at once
+		return
+	_dinged = _age
+	Sounds.play(self, "floe_ding", -4.0, randf_range(0.98, 1.04))
+	Puff.burst(self, at, 12, 180.0, 6.0, Color("#ffd23c"), 0.09, 0.6)
+	hud.status.ding(who.at + Vector3(0, who.head + 0.75, 0))
+	Buzz.go(30, 0.6)
+
+
+## One ice cube after another: louder and more colourful every time.
+func _series() -> void:
+	_row = _row + 1 if _age - _row_at < ROW else 1
+	_row_at = _age
+	if _row < 2:
+		return
+	Sounds.play(self, "floe_combo" if _row == 2 else "floe_combo_big", -4.0, 1.0 + 0.06 * mini(_row - 2, 4))
+	hud.shout(["FLOE_TWO", "FLOE_THREE", "FLOE_MANY"][mini(_row, 4) - 2], [Color("#ffe14d"), Color("#ffab3d"), Color("#ff8ad8")][mini(_row, 4) - 2])
+	var ahead := Vector3(sin(look), 0, cos(look))
+	for color: Color in [Color("#ff5f6d"), Color("#ffd23c"), Color("#5fd0ff"), Color("#8be36b")]:
+		for side: float in [-1.0, 1.0]:
+			Puff.burst(self, me.at + ahead * 2.0 + ahead.cross(Vector3.UP) * side * 2.4, 6 + 3 * mini(_row, 4), 26.0, 9.0, color, 0.09, 1.5)
+
+
 ## Snow to both sides of the belly.
 func _plume(who: FloeFighter) -> void:
 	var way := Vector3(who.move.x, 0.0, who.move.z)
@@ -1013,6 +1078,7 @@ func _on_downed(who: FloeFighter, by: FloeFighter) -> void:
 		_did("cube")
 		shout()
 		hud.shout("FLOE_CUBE", Color("#8fe8ff"))
+		_series()
 		_reward(who, 2.0 if (game as FloeMatch).points[me.team] >= (game as FloeMatch).goal() if game is FloeMatch and not boss else game.teams_left() <= 1 and not boss else 1.0)
 	elif who in game.mates(me) and me.active():
 		hud.shout("FLOE_HELP", Color("#ff8f9c"))

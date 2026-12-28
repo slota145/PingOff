@@ -125,6 +125,61 @@ func _do(what: String) -> void:
 			for i in 9:
 				await _wait([1, 3, 5, 4, 4, 6, 8, 8, 8][i])
 				await _snap("last_%d" % i)
+		"bowl":  # two at once
+			var foe := _place(5.0)
+			var other: Object = floe.game.fighters.filter(func(who: Object) -> bool: return who.team != me.team and who != foe)[0]
+			foe.at.z = 7.7
+			other.at = Vector3(1.2, floe.game.land.snow(Vector2(1.2, 7.3)), 7.3)
+			other.yaw = -PI / 2
+			pad.stick = Vector2(0, -1)
+			pad.slide_pressed.emit()
+			await _wait(8)
+			for i in 6:
+				await _wait(4)
+				await _snap("bowl_%d" % i)
+			pad.stick = Vector2.ZERO
+			await _wait(30)
+		"cube":
+			var foe := _place(4.0)
+			var other: Object = floe.game.fighters.filter(func(who: Object) -> bool: return who.team != me.team and who != foe)[0]
+			foe.at.z = 7.6
+			other.at = Vector3(2.0, floe.game.land.snow(Vector2(2.0, 7.4)), 7.4)
+			other.yaw = -PI / 2
+			foe.life = 1.0
+			floe.game._lose(foe, me, 30.0)
+			await _wait(40)
+			pad.slide_pressed.emit()
+			await _wait(8)
+			for i in 7:
+				await _wait(4)
+				await _snap("cube_%d" % i)
+			await _wait(30)
+		"ding":
+			var foe := _place(5.5)
+			foe.at.z = 7.5
+			await _wait(15)
+			var to: Vector3 = foe.at + Vector3(0, 1.3, 0) - floe.camera.global_position
+			floe.look = atan2(to.x, to.z)
+			floe.lift += asin(to.normalized().y) - asin((-floe.camera.global_basis.z).y)
+			me.bag.assign([{"kind": "sling", "rarity": 2, "load": 5.0}])
+			me.hand = 0
+			await _wait(15)
+			await _snap("ding_0")
+			pad.firing = true
+			await _wait(4)
+			pad.firing = false
+			for i in 4:
+				await _wait(3)
+				await _snap("ding_%d" % (i + 1))
+		"row":
+			var foe := _place(6.0)
+			for i in 3:
+				foe.state = "play"
+				foe.life = 1.0
+				floe.game._lose(foe, me, 30.0)
+				await _wait(12)
+				await _snap("row_%d" % i)
+				await _wait(25)
 		"options":
 			var window: Node = load("res://scenes/options.tscn").instantiate()
 			floe.hud.add_child(window)

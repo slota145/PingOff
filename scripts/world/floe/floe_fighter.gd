@@ -30,6 +30,14 @@ var walked := 0.0
 var slide := 0.0
 var rest := 0.0
 var slip := 0.0
+## Knocked over by a slide: seconds in which it can do nothing. How many it has knocked over in this slide (or as a cube).
+var tumble := 0.0
+var strikes := 0
+## A kicked ice cube slides: seconds that are left, and the number of the one who kicked it.
+var glide := 0.0
+var kicker := -1
+## From this height over the feet a snowball hits the head (INF: nobody can).
+var head := INF
 ## Running gets faster by itself: 0..1.
 var pace := 0.0
 

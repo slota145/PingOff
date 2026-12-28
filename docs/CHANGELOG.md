@@ -1,5 +1,12 @@
 # Co nowego
 
+## 0.34.0 – Pingwinie kręgle!
+
+- **Ostatni na krze: wjedź na brzuszku w przeciwnika!** Bum! Robi fikołka i chwilę kręci mu się w głowie. Ciebie nikt nie przewróci.
+- **Kopnij zamrożonego!** Kostka albo bałwanek pojedzie po śniegu i przewróci następnych. **Kręgle!**
+- **Celuj w głowę!** Gdy celownik robi się złoty, rzucaj. DING! To mocniejsze trafienie.
+- **Podwójnie! Potrójnie! Super seria!** Pokonuj jednego za drugim, a posypie się konfetti.
+
 ## 0.33.0 – Fiuuu na brzuszku!
 
 - **Ostatni na krze: nowy przycisk z pingwinem na brzuszku!** Stuknij, a pojedziesz po śniegu jak strzała. Skocz ze ślizgu, a polecisz bardzo daleko!

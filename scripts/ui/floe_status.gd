@@ -26,6 +26,10 @@ var _spots: Dictionary[int, PackedInt32Array] = {}
 var _time := 0.0
 var _hurt := 0.0
 var _hit := 0.0
+## The cross lies on a head.
+var head := false
+var _ding := 0.0
+var _ding_at := Vector3.ZERO
 var _pop := 0.0
 var _left := 0
 var _font: Font
@@ -90,6 +94,12 @@ func coin() -> void:
 
 
 ## A ball of the player has hit somebody.
+## A star and DING! over the head that was hit.
+func ding(at: Vector3) -> void:
+	_ding_at = at
+	_ding = 1.0
+
+
 func hit() -> void:
 	_hit = 1.0
 
@@ -98,6 +108,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	_hurt = maxf(0.0, _hurt - delta * 2.5)
 	_hit = maxf(0.0, _hit - delta * 5.0)
+	_ding = maxf(0.0, _ding - delta * 1.4)
 	_pop = maxf(0.0, _pop - delta * 2.0)
 	_coin_time = maxf(0.0, _coin_time - delta)
 	if not game:
@@ -159,6 +170,7 @@ func _draw() -> void:
 		_marks(me)
 	if me.state == "down":
 		_melting(me)
+	_draw_ding()
 
 
 func _person(at: Vector2, who: FloeFighter, face: Texture2D, big: float) -> void:
@@ -458,7 +470,9 @@ func _show_coins() -> void:
 
 func _cross(me: FloeFighter) -> void:
 	var at := get_global_transform_with_canvas().affine_inverse() * (get_viewport_rect().size / 2.0)
-	var color := Color("#ff8a2a") if me.target else Color.WHITE
+	var color := Color("#ffd800") if me.target and head else Color("#ff8a2a") if me.target else Color.WHITE
+	if me.target and head:  # a golden star: on the head!
+		_star(at, 17.0 + 2.0 * sin(_time * 9.0), Color("#ffd800"))
 	var gap := (15.0 if me.target else 20.0) + 9.0 * _hit
 	for i in 4:
 		var way := Vector2.from_angle(i * PI / 2.0)
@@ -466,6 +480,25 @@ func _cross(me: FloeFighter) -> void:
 		draw_line(at + way * gap, at + way * (gap + 18.0), color, 7.0, true)
 	draw_circle(at, 8.0, Color(0.08, 0.18, 0.36), true, -1.0, true)
 	draw_circle(at, 4.0, color, true, -1.0, true)
+
+
+func _star(at: Vector2, r: float, color: Color) -> void:
+	for part: Array in [[r * 1.4, Color(0.08, 0.18, 0.36, color.a)], [r, color]]:
+		var points := PackedVector2Array()
+		for i in 10:
+			points.append(at + Vector2.from_angle(-PI / 2.0 + i * PI / 5.0) * float(part[0]) * (1.0 if i % 2 == 0 else 0.5))
+		draw_colored_polygon(points, part[1])
+
+
+func _draw_ding() -> void:
+	if _ding <= 0.0 or camera.is_position_behind(_ding_at):
+		return
+	var age := 1.0 - _ding
+	var big := 1.0 + 0.5 * maxf(0.0, 1.0 - age * 6.0)
+	var at := _screen(_ding_at) - Vector2(0, 26.0 + 60.0 * age)
+	var clear := minf(1.0, _ding * 4.0)
+	_star(at - Vector2(74, 2), 25.0 * big, Color(1.0, 0.85, 0.0, clear))
+	_number(at + Vector2(18, 0), "DING!", roundi(46 * big), Color(1.0, 0.9, 0.25, clear))
 
 
 ## A blue mark over everybody of one's own team.

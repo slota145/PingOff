@@ -306,6 +306,14 @@ płynnie na telefonie. Wygląd: `docs/references/floe_*.jpg`. Reszta to propozyc
 - Dźwięk trafienia jest tym wyższy, im bliżej kostki. Śnieg na pingwinie pokazuje to samo bez czytania.
 - Finał: ok. 0,3 s zwolnienia (dłużej przy wygranej), kostka albo bałwanek podskakuje, a z niego lecą monety, dokładnie tyle, ile jest wart.
 
+**Kręgle, kostki, głowa i serie (0.34.0):**
+
+- **Kręgle:** kto wjedzie w przeciwnika na brzuszku, wyrzuca go w fikołka (ok. 1 s nic nie robi) i dokłada mu trochę śniegu. Ślizg jedzie dalej, więc można przewrócić kilku.
+  Gracza nikt nigdy nie przewraca ani nie popycha, przyjaciół się nie potrąca.
+- **Kopnięta kostka** (tylko gracz kopie) jedzie ok. 1,7 s, odbija się od ścian, przewraca przeciwników i przekazuje pęd następnej kostce.
+- **Głowa:** trafienie jest 1,5 raza mocniejsze (tylko u gracza). Z małą pomocą celownik robi się złoty i kulka sama leci w głowę. Król i pomocnicy nie mają tej premii.
+- **Serie:** kolejny pokonany w ciągu 9 s: „Podwójnie!”, „Potrójnie!”, „Super seria!”. Bez dodatkowych monet, sam pokaz.
+
 **Śnieżny Szlak (0.32.0; niespodzianki w planie, pieczątki na później, supermoce odłożone):**
 
 - Obrazkowa mapa ze ścieżką kamieni. Po każdym meczu pingwin idzie do przodu, także po przegranej; trafienia, wygrana i zadania dają więcej kroków.

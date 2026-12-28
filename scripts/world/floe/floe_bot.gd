@@ -260,6 +260,8 @@ func _act(game: FloeRound, delta: float) -> void:
 		_way.remove_at(0)
 	if not _way.is_empty():
 		want = (_way[0] - here).normalized()
+	elif who.swims and game.land.map:  # thrown far out: back to the shore
+		want = (Vector2(here.x * 0.3, 0.0) - here).normalized()
 	who.fire = false
 	if _enemy and _enemy.state != "play":
 		_enemy = null

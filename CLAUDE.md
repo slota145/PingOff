@@ -117,7 +117,8 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   obrazki na karty `tools/floe/pictures.gd`, zrzuty `tools/floe/glider_shots.gd -- <folder> <last|team|solo> <mapa|-> <lotnia> ...`.
 - Przyjemność z biegania i rzucania w ostatnim na krze: ślizg i rozpęd w `floe_round.gd` (`SLIDE*`, `PACE`, `slides_well()` dla komputera), odrzuty, dźwięki trafień, zwolnienie i monety
   `scripts/world/floe/floe_feel.gd` (nowa wyrzutnia: wpis w `KICKS`), przechyły, ugięcia i śnieg na pingwinie `floe_actor.gd` i `assets/shaders/floe_snow.gdshader`, wibracje zawsze przez `Buzz.go()`,
-  zrzuty `tools/floe/feel_shots.gd -- <folder> run slide kick:<wyrzutnia> coat last options`, test `tests/test_floe_feel.gd`. Uderzenia w `tools/sounds/convert.py`: `BLOWS` (początek od razu, środek pasma dla głośników telefonu).
+  zrzuty `tools/floe/feel_shots.gd -- <folder> run slide kick:<wyrzutnia> coat last bowl cube ding row options`, test `tests/test_floe_feel.gd`.
+  Kręgle i kopnięte kostki: `_bowl()` w `floe_round.gd` (nigdy nie rusza gracza), trafienie w głowę `FloeAim.on_head()` i sygnał `dinged`, serie `_series()` w `floe.gd`. Uderzenia w `tools/sounds/convert.py`: `BLOWS` (początek od razu, środek pasma dla głośników telefonu).
 - Piłka nożna: `scenes/football.tscn`, `scripts/world/football.gd` (obraz), `scripts/world/football/` (zasady bez grafiki: `football_round.gd`, komputer `football_brain.gd`,
   boisko `football_pitch.gd`; superstrzały `football_shots.gd`: nowy pingwin musi mieć swój w `OF`, a własny latający przedmiot z bitwy w `FootballBall.THINGS`), `scripts/ui/football_*.gd`, liczby `Catalog.FOOTBALL_*`, ikonki `tools/ui/make_ui.py football`.
   Modele `tools/blender/football_*.py` i `stadium_<id>.py` (wspólne części: `stadium_snow.py`, `stadium_candy.py`), małe modele przez `FootballStadium.painted()`. Podgląd `tools/football/*_sheet.gd`,

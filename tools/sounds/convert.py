@@ -13,10 +13,11 @@ QUIET = {"bay": 0.05, "click": 0.10, "coin": 0.12, "glide": 0.10, "radio": 0.10,
 LOOPS |= {"sea_waves": 1.5, "kart_engine": 0.6, "kart_drift": 0.5, "crowd": 1.5, "floe_dryer": 0.4, "battle_wind": 1.5, "snow_roll": 0.3, "flock_feet": 0.4, "sledge_motor": 0.5}
 QUIET |= {"sea_waves": 0.05, "sea_gull": 0.10, "sea_sail": 0.12, "kart_engine": 0.07, "kart_drift": 0.08, "crowd": 0.07, "floe_dryer": 0.10, "floe_crank": 0.12, "battle_wind": 0.05, "snow_roll": 0.10, "snow_step": 0.10, "bush_rustle": 0.12, "flock_feet": 0.07, "sledge_motor": 0.07}
 LOOPS |= {"floe_slide_run": 0.6}
-QUIET |= {"floe_slide_run": 0.09, "floe_hop": 0.12, "floe_full": 0.12, "floe_coins": 0.12}
+QUIET |= {"floe_slide_run": 0.09, "floe_hop": 0.12, "floe_full": 0.12, "floe_coins": 0.12, "floe_ding": 0.12, "floe_combo": 0.14, "floe_combo_big": 0.15}
 # Blows have to come at once: [seconds of the clip that stay (from, to), how much of the same played so many times faster on top (small speakers have no bass)]
 BLOWS = {"floe_kick": [0.10, 0.40, 1.3, 5], "floe_splat": [0.055, 0.45, 0.0, 2], "floe_splat_big": [0.095, 0.55, 1.2, 4], "floe_land": [0.09, 0.45, 1.0, 3],
-         "floe_hop": [0.10, 0.45, 0.0, 2], "floe_slide_go": [0.36, 1.0, 0.6, 2], "floe_cube": [0.80, 1.58, 0.0, 2]}
+         "floe_hop": [0.10, 0.45, 0.0, 2], "floe_slide_go": [0.36, 1.0, 0.6, 2], "floe_cube": [0.80, 1.58, 0.0, 2],
+         "floe_bump": [0.145, 0.95, 0.8, 2], "floe_ice_kick": [0.19, 1.15, 0.7, 2]}
 
 
 def blow(sound, rate, start, end, high, fast):
