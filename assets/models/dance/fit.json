@@ -1,0 +1,380 @@
+{
+	"adelie": {
+		"head": 1.6,
+		"side": 0.666,
+		"sway": 1.0,
+		"top": 0.154,
+		"wings": 1.95
+	},
+	"alchemist": {
+		"head": 1.611,
+		"side": 0.614,
+		"sway": 1.0,
+		"top": 0.187,
+		"wings": 1.95
+	},
+	"angel": {
+		"head": 1.613,
+		"side": 0.891,
+		"sway": 1.0,
+		"top": 0.129,
+		"wings": 1.95
+	},
+	"astronaut": {
+		"head": 1.608,
+		"side": 0.626,
+		"sway": 1.0,
+		"top": 0.128,
+		"wings": 1.95
+	},
+	"banana": {
+		"head": 1.78,
+		"side": 0.62,
+		"sway": 1.0,
+		"top": 0.087,
+		"wings": 1.95
+	},
+	"beanie": {
+		"head": 1.59,
+		"side": 0.729,
+		"sway": 1.0,
+		"top": 0.171,
+		"wings": 1.95
+	},
+	"bee": {
+		"head": 1.264,
+		"side": 0.576,
+		"sway": 1.0,
+		"top": 0.157,
+		"wings": 1.95
+	},
+	"blue": {
+		"head": 1.308,
+		"side": 0.537,
+		"sway": 1.0,
+		"top": 0.147,
+		"wings": 1.95
+	},
+	"bottle": {
+		"head": 1.934,
+		"side": 0.719,
+		"sway": 1.0,
+		"top": 0.149,
+		"wings": 1.95
+	},
+	"catfish": {
+		"head": 1.726,
+		"side": 0.71,
+		"sway": 1.0,
+		"top": 0.178,
+		"wings": 1.95
+	},
+	"chef": {
+		"head": 1.812,
+		"side": 0.71,
+		"sway": 1.0,
+		"top": 0.297,
+		"wings": 1.95
+	},
+	"chick": {
+		"head": 1.184,
+		"side": 0.444,
+		"sway": 1.0,
+		"top": 0.143,
+		"wings": 1.95
+	},
+	"chubby": {
+		"head": 1.495,
+		"side": 0.742,
+		"sway": 1.0,
+		"top": 0.289,
+		"wings": 1.9
+	},
+	"daniel": {
+		"head": 2.181,
+		"side": 0.715,
+		"sway": 1.0,
+		"top": 0.172,
+		"wings": 1.95
+	},
+	"devil": {
+		"head": 1.542,
+		"side": 0.668,
+		"sway": 1.0,
+		"top": 0.165,
+		"wings": 1.95
+	},
+	"dino": {
+		"head": 1.31,
+		"side": 0.527,
+		"sway": 1.0,
+		"top": 0.125,
+		"wings": 1.95
+	},
+	"diver": {
+		"head": 1.583,
+		"side": 0.742,
+		"sway": 1.0,
+		"top": 0.343,
+		"wings": 1.95
+	},
+	"domka": {
+		"head": 1.771,
+		"side": 0.822,
+		"sway": 1.0,
+		"top": 0.179,
+		"wings": 1.95
+	},
+	"dragon": {
+		"head": 1.921,
+		"side": 0.83,
+		"sway": 1.0,
+		"top": 0.236,
+		"wings": 1.95
+	},
+	"emperor": {
+		"head": 1.926,
+		"side": 0.582,
+		"sway": 1.0,
+		"top": 0.131,
+		"wings": 1.6
+	},
+	"fijap": {
+		"head": 1.801,
+		"side": 0.788,
+		"sway": 1.0,
+		"top": 0.341,
+		"wings": 1.95
+	},
+	"firefighter": {
+		"head": 1.825,
+		"side": 0.759,
+		"sway": 1.0,
+		"top": 0.212,
+		"wings": 1.95
+	},
+	"gentoo": {
+		"head": 1.597,
+		"side": 0.526,
+		"sway": 1.0,
+		"top": 0.117,
+		"wings": 1.5
+	},
+	"gocha": {
+		"head": 1.84,
+		"side": 0.581,
+		"sway": 0.7,
+		"top": 0.233,
+		"wings": 1.95
+	},
+	"gold": {
+		"head": 1.76,
+		"side": 0.669,
+		"sway": 1.0,
+		"top": 0.148,
+		"wings": 1.95
+	},
+	"goofy": {
+		"head": 1.828,
+		"side": 0.735,
+		"sway": 1.0,
+		"top": 0.173,
+		"wings": 1.9
+	},
+	"hawaii": {
+		"head": 1.659,
+		"side": 0.713,
+		"sway": 1.0,
+		"top": 0.148,
+		"wings": 1.95
+	},
+	"hero": {
+		"head": 1.677,
+		"side": 0.819,
+		"sway": 1.0,
+		"top": 0.216,
+		"wings": 1.95
+	},
+	"husky": {
+		"head": 1.661,
+		"side": 0.71,
+		"sway": 1.0,
+		"top": 0.179,
+		"wings": 1.95
+	},
+	"ice": {
+		"head": 1.685,
+		"side": 0.633,
+		"sway": 1.0,
+		"top": 0.146,
+		"wings": 1.95
+	},
+	"kacha": {
+		"head": 1.629,
+		"side": 0.694,
+		"sway": 1.0,
+		"top": 0.304,
+		"wings": 1.95
+	},
+	"kaniek": {
+		"head": 1.665,
+		"side": 0.732,
+		"sway": 1.0,
+		"top": 0.171,
+		"wings": 1.95
+	},
+	"king": {
+		"head": 2.081,
+		"side": 0.728,
+		"sway": 1.0,
+		"top": 0.208,
+		"wings": 1.95
+	},
+	"knight": {
+		"head": 1.801,
+		"side": 0.754,
+		"sway": 1.0,
+		"top": 0.233,
+		"wings": 1.95
+	},
+	"krzychu": {
+		"head": 1.596,
+		"side": 0.708,
+		"sway": 1.0,
+		"top": 0.172,
+		"wings": 1.95
+	},
+	"lava": {
+		"head": 1.519,
+		"side": 0.736,
+		"sway": 1.0,
+		"top": 0.202,
+		"wings": 1.95
+	},
+	"ninja": {
+		"head": 1.417,
+		"side": 0.651,
+		"sway": 1.0,
+		"top": 0.219,
+		"wings": 1.95
+	},
+	"ola": {
+		"head": 1.636,
+		"side": 0.583,
+		"sway": 1.0,
+		"top": 0.247,
+		"wings": 1.95
+	},
+	"olek": {
+		"head": 1.375,
+		"side": 0.531,
+		"sway": 1.0,
+		"top": 0.108,
+		"wings": 1.95
+	},
+	"pirate": {
+		"head": 1.761,
+		"side": 0.756,
+		"sway": 1.0,
+		"top": 0.267,
+		"wings": 1.95
+	},
+	"propeller": {
+		"head": 1.635,
+		"side": 0.665,
+		"sway": 1.0,
+		"top": 0.173,
+		"wings": 1.95
+	},
+	"pug": {
+		"head": 1.274,
+		"side": 0.547,
+		"sway": 1.0,
+		"top": 0.158,
+		"wings": 1.95
+	},
+	"rainbow": {
+		"head": 1.49,
+		"side": 0.624,
+		"sway": 1.0,
+		"top": 0.2,
+		"wings": 1.95
+	},
+	"rich": {
+		"head": 1.722,
+		"side": 0.812,
+		"sway": 1.0,
+		"top": 0.254,
+		"wings": 1.95
+	},
+	"robot": {
+		"head": 1.542,
+		"side": 0.735,
+		"sway": 0.8,
+		"top": 0.168,
+		"wings": 1.95
+	},
+	"rockhopper": {
+		"head": 1.411,
+		"side": 0.498,
+		"sway": 1.0,
+		"top": 0.124,
+		"wings": 1.65
+	},
+	"sleepy": {
+		"head": 1.713,
+		"side": 0.689,
+		"sway": 1.0,
+		"top": 0.217,
+		"wings": 1.95
+	},
+	"tofina": {
+		"head": 1.615,
+		"side": 0.541,
+		"sway": 1.0,
+		"top": 0.129,
+		"wings": 1.95
+	},
+	"unicorn": {
+		"head": 1.874,
+		"side": 0.78,
+		"sway": 1.0,
+		"top": 0.188,
+		"wings": 1.95
+	},
+	"vampire": {
+		"head": 1.757,
+		"side": 0.711,
+		"sway": 1.0,
+		"top": 0.147,
+		"wings": 1.95
+	},
+	"viking": {
+		"head": 1.808,
+		"side": 0.789,
+		"sway": 1.0,
+		"top": 0.293,
+		"wings": 1.95
+	},
+	"waldek": {
+		"head": 1.792,
+		"side": 0.77,
+		"sway": 0.85,
+		"top": 0.137,
+		"wings": 1.95
+	},
+	"watermelon": {
+		"head": 1.47,
+		"side": 0.78,
+		"sway": 1.0,
+		"top": 0.234,
+		"wings": 1.95
+	},
+	"wizard": {
+		"head": 2.022,
+		"side": 0.739,
+		"sway": 1.0,
+		"top": 0.229,
+		"wings": 1.95
+	}
+}

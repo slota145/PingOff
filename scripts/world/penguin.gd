@@ -120,6 +120,8 @@ var _trick := PackedFloat32Array()
 var _from := PackedFloat32Array()
 var _fade := 0.0
 var _fade_time := 0.2
+## What it has brought along for this trick.
+var _gear: DanceGear
 ## Everything added up: the numbers of PenguinMove.Channel.
 var _c := PackedFloat32Array()
 
@@ -429,6 +431,9 @@ func trick(what: String) -> void:
 	_next_trick = randf_range(5.0, 11.0)
 	_move = PenguinTricks.find(what, species, SHAPES[species])
 	busy = _move != null
+	if busy and _move.gear != "" and _pose:
+		_gear = DanceGear.new(_move.gear, SHAPES[species])
+		_pose.add_child(_gear)
 	doing = what
 	tricks += 1
 	if busy and snow >= 2 and what == "signature" and not unseen:
@@ -470,7 +475,7 @@ func calm() -> void:
 	_from[PenguinMove.Channel.JAW] += beak
 	wings = 0.0
 	beak = 0.0
-	for turn: int in [PenguinMove.Channel.PITCH, PenguinMove.Channel.YAW, PenguinMove.Channel.ROLL, PenguinMove.Channel.SPIN]:
+	for turn: int in [PenguinMove.Channel.PITCH, PenguinMove.Channel.YAW, PenguinMove.Channel.ROLL, PenguinMove.Channel.SPIN, PenguinMove.Channel.WHIRL]:
 		_from[turn] = wrapf(_from[turn], -PI, PI)
 	_fade_time = clampf(0.16 + 0.12 * (absf(_from[PenguinMove.Channel.PITCH]) + absf(_from[PenguinMove.Channel.YAW])), 0.16, 0.45)
 	_fade = 1.0
@@ -478,6 +483,15 @@ func calm() -> void:
 	_move = null
 	_move_time = 0.0
 	busy = false
+	_put_away()
+
+
+## The things of this trick are gone.
+func _put_away() -> void:
+	if is_instance_valid(_gear):
+		_gear.hide()
+		_gear.queue_free()
+	_gear = null
 
 
 func _play(delta: float) -> void:
@@ -494,6 +508,7 @@ func _play(delta: float) -> void:
 		if _move_time >= _move.length:
 			_move = null
 			busy = false
+			_put_away()
 	if _move:
 		_move.pose_at(_move_time, _trick)
 	else:
@@ -671,6 +686,8 @@ func _idle() -> void:
 func _apply(delta: float) -> void:
 	_pose.transform = Transform3D(Basis.from_euler(Vector3(_c[PenguinMove.Channel.PITCH], _c[PenguinMove.Channel.YAW], _c[PenguinMove.Channel.ROLL])),
 		Vector3(_c[PenguinMove.Channel.X], _c[PenguinMove.Channel.Y], _c[PenguinMove.Channel.Z]))
+	if _c[PenguinMove.Channel.WHIRL] != 0.0:
+		_pose.transform = Transform3D(Basis(Vector3.UP, _c[PenguinMove.Channel.WHIRL]), Vector3.ZERO) * _pose.transform
 
 	# body, head and wings turn together around the hips; the feet stay on the ground
 	var tall := 1.0 + _c[PenguinMove.Channel.SQUASH]
@@ -721,7 +738,7 @@ func _apply(delta: float) -> void:
 			hinge = clampf(hinge, -0.75, 0.95)
 		_flaps[i].basis = _flap_rest[i] * Basis(Vector3.UP, hinge)
 	for i in _holds.size():
-		_holds[i].visible = _belly + _swim + _float + _lie < 0.35
+		_holds[i].visible = _belly + _swim + _float + _lie < 0.35 and not (_move and _move.free_wings)
 		var wing := 0 if _holds[i].get_parent() == _wing[0] else 1
 		var upright := _wing[wing].basis.inverse() * torso * _wing_rest[wing].basis * _hold_rest[i]
 		_holds[i].basis = Basis(upright.get_rotation_quaternion().slerp(_hold_rest[i].get_rotation_quaternion(), clampf(_c[PenguinMove.Channel.GRIP], 0.0, 1.0)))
@@ -729,6 +746,8 @@ func _apply(delta: float) -> void:
 		_show_props(roundi(_c[PenguinMove.Channel.PROP]))
 	_jaw.transform = Transform3D(Basis(Vector3.RIGHT, minf(_c[PenguinMove.Channel.JAW], 1.3) * 0.55) * _jaw_rest.basis, _jaw_rest.origin)
 	_show_face()
+	if is_instance_valid(_gear):
+		_gear.follow(self, _move_time)
 
 
 func _show_props(state: int) -> void:
