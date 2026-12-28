@@ -603,6 +603,43 @@ def floe():
     cv2.imwrite(os.path.join(OUT, "game_floe.jpg"), (frame * (1 - a) + picture * a).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 93])
 
 
+def trail():
+    """The snowy trail: little pictures from trail_icons.jpg, trail_shouts.jpg and trail_trails.jpg."""
+    sheets = {"trail_icons": (4, 3, "task_hit task_sledge task_glide task_chest task_catfish task_geyser task_help - trail_foot trail_path trail_gift trail_done", 192),
+              "trail_shouts": (3, 3, "shout_laugh shout_stars shout_oh shout_heart shout_five shout_cup shout_snowball shout_sleep shout_fish", 256),
+              "trail_trails": (4, 2, "smoke_bubbles smoke_stars smoke_hearts smoke_confetti smoke_rainbow smoke_fish smoke_fire smoke_comet", 256)}
+    for sheet, (cols, rows, names, big) in sheets.items():
+        art = reference(sheet)
+        h, w = art.shape[:2]
+        for i, name in enumerate(names.split()):
+            if name == "-":  # hiding in a tree: not in the game yet
+                continue
+            edge = 12 if sheet == "trail_trails" else 0  # white lines between the pictures
+            part = art[i // cols * h // rows + edge:(i // cols + 1) * h // rows - edge, i % cols * w // cols + edge:(i % cols + 1) * w // cols - edge]
+            white = name in ("task_help", "trail_path", "shout_snowball")  # as pale as the paper: only their outlines can be seen
+            if sheet == "trail_trails" or white:
+                part = part[:, 6:-6]
+                away = np.linalg.norm(cv2.cvtColor(part, cv2.COLOR_BGR2LAB).astype(np.float32) - np.median(cv2.cvtColor(part[:12], cv2.COLOR_BGR2LAB).reshape(-1, 3), axis=0), axis=2)
+                solid = cv2.morphologyEx((away > (4.5 if white else 7)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+                if white:
+                    solid = cv2.morphologyEx(solid, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (25, 25)))
+                lines, _ = cv2.findContours(solid, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+                alpha = np.zeros(part.shape[:2], np.uint8)
+                cv2.drawContours(alpha, [line for line in lines if cv2.contourArea(line) > 60], -1, 255, -1)
+                alpha = cv2.GaussianBlur(alpha, (0, 0), 1.2)
+            else:
+                alpha = on_grey(part)
+            x, y, wide, tall = cv2.boundingRect((alpha > 40).astype(np.uint8))
+            side = max(wide, tall) + 12
+            box = np.zeros((side, side, 4), np.float32)
+            left, top = (side - wide) // 2, (side - tall) // 2
+            a = alpha[y:y + tall, x:x + wide, None] / 255.0
+            box[top:top + tall, left:left + wide] = np.dstack([part[y:y + tall, x:x + wide] * a, a * 255])
+            box = cv2.resize(box, (big, big), interpolation=cv2.INTER_AREA)
+            box[..., :3] /= np.maximum(box[..., 3:] / 255, 0.01)
+            save(name, np.clip(box, 0, 255).astype(np.uint8))
+
+
 def football():
     """Penguin football: medals from football_icons.jpg, the cup, cards of the pitches and of the game."""
     art, size, r = reference("football_icons"), 192, 238
@@ -762,8 +799,8 @@ def sea():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"], ["race"], ["floe"], ["football"], ["kart"], ["sea"], ["factory"], ["flock"]):
-        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "flock": flock}[sys.argv[1]]()
+    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"], ["race"], ["floe"], ["football"], ["kart"], ["sea"], ["factory"], ["flock"], ["trail"]):
+        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "trail": trail, "flock": flock}[sys.argv[1]]()
         sys.exit()
     battle_pictures()
     medals()

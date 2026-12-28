@@ -63,6 +63,12 @@ var _offered := 0
 ## The sledge one can get on now, or -1.
 var _sledge := -1
 var _banked := false
+## Throws of the player that hit, for the steps on the trail; and when something was counted for a task last.
+var _hits := 0
+var _counted := -1.0
+var _glided := 0.0
+var _podium: MeshInstance3D
+var _shouted := -9.0
 ## For tests and pictures: the computer plays for the player.
 var robot := false
 
@@ -83,6 +89,10 @@ func _ready() -> void:
 	hud.pad.jump_pressed.connect(func() -> void: _jumped = true)
 	hud.pad.swap_pressed.connect(_on_swap)
 	hud.pad.ride_pressed.connect(_on_ride)
+	hud.pad.shout_pressed.connect(shout)
+	hud.trail_pressed.connect(func() -> void: Game.go(Game.TRAIL))
+	if Save.floe.shout:
+		hud.pad.shout = load(Hud.ART % Save.floe.shout)
 	hud.pals_chosen.connect(_on_pals)
 	hud.status.slot_pressed.connect(func(i: int) -> void: game.change(me, i))
 	aiming = Game.floe_aim()
@@ -90,7 +100,7 @@ func _ready() -> void:
 	hud.level_chosen.connect(_on_level)
 	mode = Save.floe.mode
 	hud.mode_chosen.connect(_on_mode)
-	hud.glider_chosen.connect(_on_glider)
+	hud.look_chosen.connect(_on_look)
 	hud.map_chosen.connect(func(id: String) -> void:
 		map = id
 		start())
@@ -110,6 +120,7 @@ func _ready() -> void:
 	add_child(_glow)
 	_sparks = FloeSparks.new()
 	add_child(_sparks)
+	_sparks.smoke = Save.floe.smoke
 	_pose_choice()
 
 
@@ -259,16 +270,72 @@ func _actor(i: int) -> FloeActor:
 	actor.set_up(game.fighters[i], team_color(game.fighters[i]) if game is FloeMatch else Color.TRANSPARENT)
 	if i == 0:
 		actor.take_glider(Save.floe.glider)
+		actor.outfit = Save.floe.gun
+		if state == "choose":
+			actor.show_outfit(Save.floe.gun, false)
 	return actor
 
 
-## A glider from the shop: the penguin shows it at once.
-func _on_glider(id: String) -> void:
+## Something from the wardrobe: the penguin shows it at once.
+func _on_look(slot: String, id: String) -> void:
 	var actor := actors[0]
 	actor.stop_show()
+	match slot:
+		"gun":
+			actor.show_outfit(id)
+			actor.penguin.trick("hop")
+		"dance":
+			actor.show_outfit("")
+			actor.penguin.trick(id if id else "dance")
+			get_tree().create_timer(5.0).timeout.connect(func() -> void:
+				if state == "choose" and is_instance_valid(actor):
+					actor.show_outfit(Save.floe.gun, false))
+		"smoke":
+			_sparks.smoke = id
+			_shown_ball = 0.0
+		"shout":
+			hud.pad.shout = load(Hud.ART % id)
+			actor.shout(id)
+			actor.penguin.quack()
+		"glider":
+			_show_glider(id)
+
+
+func _show_glider(id: String) -> void:
+	var actor := actors[0]
 	actor.take_glider(id)
 	actor.show_glider(game.land.snow(STAGE + Vector2(_stand(0), 0)))
 	Sounds.play(self, actor.glider_sound(), -6.0)
+
+
+## The picture over the head; a friend near by answers.
+func shout() -> void:
+	if not Save.floe.shout or me.state != "play" or _age - _shouted < 2.2 or state != "run":
+		return
+	_shouted = _age
+	actors[0].shout(Save.floe.shout)
+	actors[0].penguin.quack()
+	for one in game.mates(me):
+		if one.state == "play" and one.at.distance_to(me.at) < 14.0:
+			var actor := actors[one.index]
+			get_tree().create_timer(0.8).timeout.connect(func() -> void:
+				if is_instance_valid(actor) and state == "run" and is_instance_valid(actor.penguin):
+					actor.shout(["shout_heart", "shout_five", "shout_laugh"].pick_random())
+					actor.penguin.quack())
+			break
+
+
+## Something for one of the three tasks.
+func _did(what: String, count := 1) -> void:
+	hud.task(Save.floe_did(what, count))
+
+
+## Throws are counted, not the seven snowballs of the trumpet.
+func _count_hit() -> void:
+	if _age - _counted > 0.3:
+		_counted = _age
+		_hits += 1
+		_did("hit")
 
 
 ## Blue: oneself and one's own team, orange: the others.
@@ -359,12 +426,16 @@ func start(seed_ := -1) -> void:
 		add_child(node)
 		_chests.append(node)
 		_chest_cells.append(FloeLand.cell_index(Vector2(chest.at.x, chest.at.z)))
+	_sparks.mine = me
 	hud.set_running(game, camera)
 	if boss:
 		Game.music.play("boss_song" if Music.SONGS.has("boss_song") else SONG)
 		_king = FloeBossView.new()
 		add_child(_king)
 		_king.set_up(self, boss)
+		boss.king_hit.connect(func(by: FloeFighter, _weak: bool, _at: Vector3, _much: float) -> void:
+			if by == me:
+				_count_hit())
 	if map:
 		hud.shout("FLOE_BOSS" if boss else "FLOE_START", Color("#ffe14d"), true)
 		Sounds.play(self, "whistle", -8.0)
@@ -396,14 +467,39 @@ func _process(delta: float) -> void:
 	_age += delta
 	if state == "choose":
 		actors[0].fly_shown(delta)
+		_show_smoke(delta)
 		_stage_camera(delta)
 		if _fun:
 			_fun.pose(delta)
 		return
 	_thumbs(delta)
+	game.wish = "catfish" if Save.floe_tasks().any(func(one: Dictionary) -> bool: return one.id == "catfish" and one.have < one.goal) else ""
 	game.step(delta)
+	if me.glides:
+		_glided += delta
+		if _glided >= 5.0:
+			_glided -= 5.0
+			_did("glide", 5)
+	if _podium:
+		_dance()
 	_show(delta)
 	_camera(delta)
+
+
+var _shown_ball := 9.0
+
+
+## A new smoke: three snowballs fly past with it.
+func _show_smoke(delta: float) -> void:
+	_shown_ball += delta
+	_sparks.show_off(_shown_ball, Vector3(STAGE.x, game.land.snow(STAGE) + 1.5, STAGE.y + 0.9), camera.global_position, delta)
+
+
+## On the podium, again and again.
+func _dance() -> void:
+	var one := actors[0]
+	if is_instance_valid(one.penguin) and not one.penguin.busy:
+		one.penguin.trick(Save.floe.dance if Save.floe.dance else "dance")
 
 
 ## Steps back while a glider is shown, so that all of it is seen.
@@ -781,6 +877,8 @@ func _on_burst(at: Vector3, blast: float, shot: Dictionary) -> void:
 	var far := _near(at)
 	if far > 45.0:
 		return
+	if shot.by == me:
+		_sparks.splash(at, 1.6 if blast > 0.0 else 1.0)
 	var tint := FloeSparks.color(shot.kind, (shot.by as FloeFighter).team == me.team)
 	_sparks.flash(at, tint, blast * 0.8 if blast > 0.0 else 0.6, 0.5 if blast > 0.0 else 0.28)
 	if blast > 0.0:
@@ -803,6 +901,7 @@ func _on_hurt(who: FloeFighter, by: FloeFighter, _much: float) -> void:
 		_shake = maxf(_shake, 0.5)
 		Sounds.play(self, "snow_hit", -8.0, randf_range(0.9, 1.1))
 	elif by == me:
+		_count_hit()
 		hud.status.hit()
 		Sounds.play(self, "snow_hit", -9.0, 1.25)
 
@@ -812,6 +911,8 @@ func _on_downed(who: FloeFighter, by: FloeFighter) -> void:
 	if _near(who.at) < 40.0:
 		Puff.burst(self, who.at + Vector3(0, 0.7, 0), 30, 90.0, 4.0, Color("#bdf0ff"), 0.10, 0.8)
 	if by == me:
+		_did("cube")
+		shout()
 		hud.shout("FLOE_CUBE", Color("#8fe8ff"))
 		Sounds.play(self, "success", -6.0)
 	elif who in game.mates(me) and me.active():
@@ -833,7 +934,9 @@ func _on_returned(who: FloeFighter) -> void:
 		lift = -0.12
 
 
-func _on_helped(who: FloeFighter, _by: FloeFighter) -> void:
+func _on_helped(who: FloeFighter, by: FloeFighter) -> void:
+	if by == me:
+		_did("help")
 	_sound_at("ice_thaw", who.at, -3.0)
 	Puff.burst(self, who.at + Vector3(0, 0.7, 0), 40, 90.0, 5.0, Color("#c9f4ff"), 0.10, 0.9)
 	actors[who.index].penguin.trick("hop")
@@ -868,6 +971,7 @@ func _on_spouted(who: FloeFighter, hot: bool) -> void:
 		for color: Color in [Color("#ffffff"), Color("#ff8a2a") if hot else Color("#7fe3f5")]:
 			Puff.burst(self, who.at + Vector3(0, 0.4, 0), 26, 24.0, 15.0, color, 0.17, 1.1)
 	if who == me:
+		_did("geyser")
 		_shake = 0.8
 		actors[0].penguin.quack()
 		if me.sledge < 0:
@@ -875,6 +979,8 @@ func _on_spouted(who: FloeFighter, hot: bool) -> void:
 
 
 func _on_rode(who: FloeFighter, on: bool) -> void:
+	if who == me and on:
+		_did("sledge")
 	_sound_at("boing" if on else "jump", who.at, -9.0)
 	if who == me and on:
 		look = me.yaw
@@ -890,6 +996,8 @@ func _on_rocket() -> void:
 
 func _on_chest(i: int) -> void:
 	var node := _chests[i]
+	if (game.chests[i].at as Vector3).distance_to(me.at) < 1.6 and me.state == "play":
+		_did("chest")
 	node.mesh = FloeKit.mesh("chest_open")
 	_sound_at("chest", node.position, -4.0)
 	if _near(node.position) < 35.0:
@@ -907,6 +1015,7 @@ func _on_got(who: FloeFighter, what: Dictionary) -> void:
 			if what.rarity == 3:
 				Sounds.play(self, "gold_ting", -7.0)
 			if what.kind == "catfish":
+				_did("catfish")
 				hud.shout("FLOE_CATFISH", Color("#ffb03a"))
 				Sounds.play(self, "floe_catfish", -5.0)
 		"cocoa":
@@ -970,7 +1079,9 @@ func _on_finished() -> void:
 				actors[who.index].penguin.trick("hop")
 			for color: Color in [Color("#ff5f6d"), Color("#ffd23c"), Color("#5fd0ff"), Color("#8be36b")]:
 				Puff.burst(self, who.at + Vector3(0, 1.5, 0), 22, 60.0, 8.0, color, 0.09, 1.7)
-			actors[who.index].penguin.trick("dance")
+			if who != me:
+				actors[who.index].penguin.trick("dance")
+		_on_podium()
 		if boss:
 			_together()
 	elif boss:
@@ -987,6 +1098,19 @@ func _on_finished() -> void:
 
 
 ## Everybody stands round the hug, on the side away from the camera.
+## The winner climbs a round of ice and dances.
+func _on_podium() -> void:
+	_podium = MeshInstance3D.new()
+	_podium.mesh = Trail.mesh("podium")
+	_podium.position = me.at
+	add_child(_podium)
+	_podium.scale = Vector3(0.2, 0.2, 0.2)
+	_podium.create_tween().tween_property(_podium, "scale", Vector3.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	actors[0].podium = 0.3
+	me.belly = false
+	me.swims = false
+
+
 func _together() -> void:
 	hud.pad.hide()
 	hud.status.hide()
@@ -1022,7 +1146,7 @@ func bank() -> void:
 	if _banked:
 		return
 	_banked = true
-	result = Save.floe_over(maxi(1, me.place), me.knocked, mode if map else "last")
+	result = Save.floe_over(maxi(1, me.place), me.knocked, mode if map else "last", _hits)
 
 
 func go_back() -> void:

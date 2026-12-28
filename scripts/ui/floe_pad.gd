@@ -8,12 +8,14 @@ signal turned(by: Vector2)
 signal jump_pressed
 signal swap_pressed
 signal ride_pressed
+signal shout_pressed
 
 const STICK := 92.0
 const THROW := 104.0
 const JUMP := 72.0
 const SWAP := 70.0
 const RIDE := 78.0
+const SHOUT := 50.0
 
 var stick := Vector2.ZERO
 var firing := false
@@ -51,6 +53,8 @@ var ride := 0:
 		if value != ride:
 			ride = value
 			queue_redraw()
+## The chosen shout (a picture in a bubble) or null.
+var shout: Texture2D
 var _sledge: Texture2D = load("res://assets/ui/floe_sledge.png")
 var _offered := 0.0
 var _stick_finger := -1
@@ -81,6 +85,10 @@ func swap_at() -> Vector2:
 
 func ride_at() -> Vector2:
 	return size - Vector2(118, 356)
+
+
+func shout_at() -> Vector2:
+	return size - Vector2(56, 494)
 
 
 func _process(delta: float) -> void:
@@ -137,7 +145,9 @@ func _input(event: InputEvent) -> void:
 func _press(finger: int, at: Vector2) -> void:
 	if at.y < size.y * 0.2 and at.x > size.x * 0.86:
 		return  # the home button
-	if ride > 0 and at.distance_to(ride_at()) < RIDE * 1.2:
+	if shout and not plain and at.distance_to(shout_at()) < SHOUT * 1.15:
+		shout_pressed.emit()
+	elif ride > 0 and at.distance_to(ride_at()) < RIDE * 1.2:
 		ride_pressed.emit()
 		if _look_finger < 0:
 			_look_finger = finger
@@ -205,6 +215,8 @@ func _draw() -> void:
 	for p: Vector2 in [Vector2(0, 0.55), Vector2(0.48, 0.05), Vector2(0.2, 0.05), Vector2(0.2, -0.45), Vector2(-0.2, -0.45), Vector2(-0.2, 0.05), Vector2(-0.48, 0.05)]:
 		arrow.append(middle + Vector2(p.x, p.y * side) * r)
 	draw_colored_polygon(arrow, Color.WHITE)
+	if shout and not plain:
+		_put(shout, shout_at(), SHOUT * 2.0, Color(1, 1, 1, 0.9))
 	if offer:
 		_draw_swap()
 	if ride > 0:

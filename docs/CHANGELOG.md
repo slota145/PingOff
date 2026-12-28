@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.32.0 – Śnieżny Szlak!
+
+- **„Ostatni na krze” ma Śnieżny Szlak!** Po każdym meczu pingwin skacze po kamieniach dalej, nawet gdy przegra.
+- **Na kamieniach czekają nagrody:** monety, śmieszne wyrzutnie, kolorowe smugi za śnieżkami, tańce i okrzyki.
+- **Cztery krainy:** las, lunapark, wulkan i kosmos. Na końcu każdej stoi skrzynia z wyjątkową lotnią!
+- **Trzy zadania z obrazkami.** Zrób je w meczu, a pójdziesz dalej.
+- **Wygrałeś? Tańcz na podium!** Taniec wybierzesz w szafie.
+
 ## 0.31.0 – Dziewięciu nowych pingwinów!
 
 - **W jajkach czeka aż 9 nowych pingwinów!** Fijap, Banan, Kociorybka, Domka, Gocha, Kacha, Waldek, Tofina i Mopsik.

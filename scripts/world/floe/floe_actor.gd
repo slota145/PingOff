@@ -5,7 +5,15 @@ extends Node3D
 ## Farther than this nobody is drawn (the fog and the sea hide it anyway).
 const FAR := 95.0
 
+## Launchers that take the look from the snowy trail; the really silly ones (fish, melon, dryer, rod, cat fish) keep their own.
+const DRESSED: Array[String] = ["hand", "sling", "crank", "trumpet", "straw"]
+
 var who: FloeFighter
+## How the launcher looks (gun_<id>) or "".
+var outfit := ""
+## The podium under the winner.
+var podium := 0.0
+var _shout: MeshInstance3D
 var penguin: Penguin
 var near := 0.0
 var _gun: MeshInstance3D
@@ -85,6 +93,60 @@ func glider_sound() -> String:
 	return _glider.sound()
 
 
+## Holds the launcher in its new look while one chooses.
+func show_outfit(id: String, pop := true) -> void:
+	outfit = id
+	_gun.visible = id != ""
+	_gun_kind = id
+	penguin.carry = 1.0 if id else 0.0
+	if id:
+		_gun.mesh = FloeKit.mesh(id)
+		_gun.position = Vector3(-0.46, 0.80, 0.30) * _size
+		if pop:
+			_pop(_gun)
+
+
+## A bubble with a picture over the head for a moment.
+func shout(id: String) -> void:
+	if is_instance_valid(_shout):
+		_shout.queue_free()
+	_shout = MeshInstance3D.new()
+	var paper := QuadMesh.new()
+	paper.size = Vector2.ONE * 1.15
+	var look := StandardMaterial3D.new()
+	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	look.albedo_texture = load("res://assets/ui/%s.png" % id)
+	paper.material = look
+	_shout.mesh = paper
+	_shout.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_shout.top_level = true
+	add_child(_shout)
+	_shout.scale = Vector3.ONE * 0.1
+	var life := _shout.create_tween()
+	life.tween_property(_shout, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	life.tween_interval(1.7)
+	life.tween_property(_shout, "scale", Vector3.ONE * 0.05, 0.15)
+	life.tween_callback(_shout.queue_free)
+	_place_shout()
+
+
+## Over the head, towards the camera and never small.
+func _place_shout() -> void:
+	if not is_instance_valid(_shout) or not is_inside_tree():
+		return
+	var camera := get_viewport().get_camera_3d()
+	if not camera:
+		return
+	var at := global_position + Vector3(0, 2.05 * _size, 0)
+	var big := _shout.scale.x
+	var face := camera.global_basis.orthonormalized()
+	var far := 1.0 + maxf(0.0, camera.global_position.distance_to(at) - 6.0) / 12.0
+	at += face.y * 0.25 * (far - 1.0)
+	_shout.global_transform = Transform3D(face.scaled_local(Vector3.ONE * maxf(big, 0.01)), at)
+	(_shout.mesh as QuadMesh).size = Vector2.ONE * 1.15 * far
+
+
 ## On the screen before the round: up with what has just been chosen, and gently down again.
 func show_glider(ground: float) -> void:
 	stop_show()
@@ -119,6 +181,7 @@ func stop_show() -> void:
 
 ## Only while nothing runs: pose() does it in the round.
 func fly_shown(delta: float) -> void:
+	_place_shout()
 	if _glider.visible:
 		_glider.fly(delta, get_parent(), true)
 
@@ -162,8 +225,9 @@ func pose(delta: float, eye: Vector3, land: FloeLand) -> void:
 		return
 	penguin.process_mode = Node.PROCESS_MODE_INHERIT
 	penguin.visible = true
-	position = who.at
+	position = who.at + Vector3(0, podium, 0)
 	rotation.y = who.yaw
+	_place_shout()
 	_bump = maxf(0.0, _bump - delta * 4.0)
 	_kick = maxf(0.0, _kick - delta * 7.0)
 	if who.state != _state:
@@ -188,7 +252,7 @@ func pose(delta: float, eye: Vector3, land: FloeLand) -> void:
 		_jumps = who.jumps
 		if who.move.y > 11.0:
 			create_tween().tween_method(func(t: float) -> void: penguin.rotation.x = t * TAU, 0.0, 1.0, 0.9)
-	var armed := who.bag.size() > 0 and who.hand >= 0 and who.state == "play" and not who.belly and (not who.swims or who.sledge >= 0)
+	var armed := (who.bag.size() > 0 and who.hand >= 0 or outfit != "") and podium == 0.0 and who.state == "play" and not who.belly and (not who.swims or who.sledge >= 0)
 	penguin.wings = lerpf(penguin.wings, 0.85 if not who.floor and who.sledge < 0 or who.state == "fall" else 0.0, 1.0 - exp(-9.0 * delta))
 	penguin.carry = lerpf(penguin.carry, 1.0 if armed else 0.0, 1.0 - exp(-9.0 * delta))
 	penguin.eyes = "happy" if who.state == "fall" or who.belly else "open"
@@ -199,8 +263,9 @@ func pose(delta: float, eye: Vector3, land: FloeLand) -> void:
 	scale = Vector3.ONE * (1.0 + 0.08 * _bump)
 	_gun.visible = armed
 	if armed:
-		if _gun_kind != who.launcher():
-			_gun_kind = who.launcher()
+		var kind := outfit if outfit and who.launcher() in DRESSED else who.launcher()
+		if _gun_kind != kind:
+			_gun_kind = kind
 			_gun.mesh = FloeKit.mesh(_gun_kind)
 			_pop(_gun)
 		_gun.position = Vector3(-0.46, 0.80, 0.30) * _size - Vector3(0, 0, 0.16 * _kick)  # beside the body: seen from behind

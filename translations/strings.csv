@@ -385,3 +385,48 @@ FACTORY_BIGGER,Więcej miejsca!,More room!
 FACTORY_TRY,Testujemy!,Let's test!
 FACTORY_ALL,Wszystko leży!,All down!
 FLOCK_GO,Biegniemy!,Run!
+FLOE_CLOSET,Szafa,Wardrobe
+CLOSET_GLIDER,Lotnie,Gliders
+CLOSET_GUN,Wyrzutnie,Launchers
+CLOSET_SMOKE,Smugi,Trails
+CLOSET_DANCE,Tańce,Dances
+CLOSET_SHOUT,Okrzyki,Shouts
+TRAIL_GO,Na szlak!,To the trail!
+TRAIL_WEAR,Zakładam!,Put it on!
+NAME_GUN_CANDY,Cukierek,Candy
+NAME_GUN_CROC,Krokodyl,Crocodile
+NAME_GUN_MELON,Arbuz,Watermelon
+NAME_GUN_PIRATE,Pirat,Pirate
+NAME_GUN_RAINBOW,Tęcza,Rainbow
+NAME_GUN_VOLCANO,Wulkan,Volcano
+NAME_GUN_NIGHT,Noc,Night
+NAME_GUN_GOLD,Złota,Golden
+NAME_SMOKE_BUBBLES,Bąbelki,Bubbles
+NAME_SMOKE_STARS,Gwiazdki,Stars
+NAME_SMOKE_HEARTS,Serduszka,Hearts
+NAME_SMOKE_CONFETTI,Konfetti,Confetti
+NAME_SMOKE_RAINBOW,Tęcza,Rainbow
+NAME_SMOKE_FISH,Rybki,Fish
+NAME_SMOKE_FIRE,Ogień,Fire
+NAME_SMOKE_COMET,Kometa,Comet
+NAME_DANCE_TOP,Bączek,Spinning top
+NAME_DANCE_ROBOT,Robot,Robot
+NAME_DANCE_HIPS,Bioderka,Hips
+NAME_DANCE_STAR,Gwiazda,Star jump
+NAME_DANCE_GUITAR,Rybka rock,Fish rock
+NAME_DANCE_JUGGLE,Żongler,Juggler
+NAME_DANCE_WAVE,Fala,Wave
+NAME_DANCE_HEAD,Na głowie,Headstand
+NAME_SHOUT_LAUGH,Ha ha!,Ha ha!
+NAME_SHOUT_STARS,Wow!,Wow!
+NAME_SHOUT_OH,Oj!,Oh!
+NAME_SHOUT_HEART,Serce,Heart
+NAME_SHOUT_FIVE,Piątka!,High five!
+NAME_SHOUT_CUP,Mistrz!,Champion!
+NAME_SHOUT_SNOWBALL,Bach!,Splat!
+NAME_SHOUT_SLEEP,Drzemka,Nap
+NAME_SHOUT_FISH,Taniec rybki,Fish dance
+NAME_GLIDER_OWL,Sowa,Owl
+NAME_GLIDER_SWING,Karuzela,Merry-go-round
+NAME_GLIDER_PHOENIX,Ognisty ptak,Fire bird
+NAME_GLIDER_SAUCER,Kosmiczny spodek,Flying saucer

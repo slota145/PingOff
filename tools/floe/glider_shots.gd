@@ -25,12 +25,12 @@ func _go() -> void:
 	await process_frame
 	var floe: Node = current_scene
 	await _shot("0_choose", 12)
-	floe.hud.open_gliders()
+	floe.hud.open_closet()
 	await _shot("1_shop", 12)
 	floe.hud.close_window()
 	for id: String in args.slice(3):
 		save.floe.glider = id
-		floe._on_glider(id)
+		floe._on_look("glider", id)
 		for k in 2:
 			await _shot("2_show_%s_%d" % [id, k], 26)
 	floe.map = "" if args[2] == "-" else args[2]

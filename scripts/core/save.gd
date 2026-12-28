@@ -46,7 +46,8 @@ var battle: Dictionary = _known_battle(null)
 ## The belly race, see _known_race().
 var race: Dictionary = _known_race(null)
 ## The last one on the floe: {hard: chosen level, 0..2; rounds; wins; best: best place; friend, friend_2: who came along last time; pals: 2 or 3 in a team; mode: last, team or solo;
-## gliders: the bought ones, glider: the one used now}.
+## gliders: the bought ones, glider: the one used now; on the snowy trail: steps made so far, seen: those the player has watched, won: things from it, the ones
+## used now: gun, smoke, dance, shout ("" = none), tasks: [{id, goal, have}]}.
 var floe: Dictionary = _known_floe(null)
 ## Football: {level: how good the others are, 0..1; matches; wins; goals; cup: wins towards the next cup; cups; fields: bought ones; mates: the two who
 ## play along; seen: the hands have shown the buttons}.
@@ -112,6 +113,9 @@ func open_everything() -> void:
 	for id: String in Catalog.GLIDERS:
 		if not has_glider(id):
 			floe.gliders.append(id)
+	for id in trail_things():
+		if not id in floe.won:
+			floe.won.append(id)
 	for id: String in Catalog.SHIPS:
 		if not has_ship(id):
 			sea.ships.append(id)
@@ -463,7 +467,116 @@ static func _known_floe(saved: Variant) -> Dictionary:
 	return {"hard": clampi(int(_number(data.get("hard", 1 if played else 0))), 0, 2), "swapped": data.get("swapped") is bool and data.swapped, "rounds": maxi(0, int(_number(data.get("rounds")))), "wins": maxi(0, int(_number(data.get("wins")))),
 		"best": clampi(int(_number(data.get("best"))), 0, 10), "pals": 3 if int(_number(data.get("pals"))) == 3 else 2, "rode": data.get("rode") is bool and data.rode,
 		"friend_2": data.friend_2 if data.get("friend_2") is String and Catalog.RARITY.has(data.friend_2) else "", "friend": data.friend if data.get("friend") is String and Catalog.RARITY.has(data.friend) else "",
-		"mode": data.mode if data.get("mode") in ["last", "team", "solo", "boss"] else "last"}.merged(_known_gliders(data))
+		"mode": data.mode if data.get("mode") in ["last", "team", "solo", "boss"] else "last"}.merged(_known_gliders(data)).merged(_known_trail(data))
+
+
+static func _known_trail(data: Dictionary) -> Dictionary:
+	var steps := clampi(int(_number(data.get("steps"))), 0, 1000000)
+	var out_ := {"steps": steps, "seen": clampi(int(_number(data.get("seen"))), 0, steps), "won": [], "tasks": []}
+	var won: Variant = data.get("won")
+	if won is Array:
+		for id: Variant in won:
+			if id is String and trail_things().has(id) and not id in out_.won:
+				out_.won.append(id)
+	for slot in LOOKS:
+		var now: Variant = data.get(slot)
+		out_[slot] = now if now is String and now in out_.won and (now as String).begins_with(slot + "_") else ""
+	var tasks: Variant = data.get("tasks")
+	if tasks is Array:
+		for one: Variant in tasks:
+			if one is Dictionary and one.get("id") is String and Catalog.FLOE_TASKS.has(one.id) and out_.tasks.size() < 3:
+				var goal := maxi(1, int(_number(one.get("goal"))))
+				out_.tasks.append({"id": one.id, "goal": goal, "have": clampi(int(_number(one.get("have"))), 0, goal)})
+	return out_
+
+
+## What one wears on the trail's things: launcher, snowballs, podium, bubble over the head.
+const LOOKS: Array[String] = ["gun", "smoke", "dance", "shout"]
+
+
+## Everything the trail gives, in its order.
+static func trail_things() -> Array[String]:
+	var all: Array[String] = []
+	for land: Array in Catalog.TRAIL:
+		for prize: Variant in land:
+			if prize is String:
+				all.append(prize)
+	return all
+
+
+## What waits at the stone one reaches with this step (from 0): {coins, id}. On the second walk along the trail there are only coins.
+static func trail_prize(step: int) -> Dictionary:
+	var long := Catalog.TRAIL.size() * Catalog.TRAIL[0].size()
+	var one: Variant = Catalog.TRAIL[(step % long) / Catalog.TRAIL[0].size()][step % Catalog.TRAIL[0].size()]
+	if step >= long:
+		return {"coins": Catalog.TRAIL_CHEST if step % Catalog.TRAIL[0].size() == Catalog.TRAIL[0].size() - 1 else Catalog.TRAIL_AGAIN, "id": ""}
+	return {"coins": 0, "id": one} if one is String else {"coins": int(one), "id": ""}
+
+
+## Steps along the trail; everything on the way belongs to the player at once, the walk itself is shown later (Trail).
+func trail_walk(count: int) -> void:
+	for i in count:
+		var prize := trail_prize(floe.steps)
+		floe.steps += 1
+		if prize.coins > 0:
+			add_coins(prize.coins)
+		elif (prize.id as String).begins_with("glider_"):
+			if not prize.id in floe.gliders:
+				floe.gliders.append(prize.id)
+			if not prize.id in floe.won:
+				floe.won.append(prize.id)
+		elif not prize.id in floe.won:
+			floe.won.append(prize.id)
+	save_game()
+
+
+## Puts on something from the trail; "" = back to the ordinary one of this slot.
+func wear_look(slot: String, id: String) -> void:
+	if slot == "glider":
+		use_glider(id)
+	elif id == "" or id in floe.won:
+		floe[slot] = id
+		save_game()
+
+
+## Always three tasks: two that can be done everywhere and one for the big island.
+func floe_tasks() -> Array:
+	while floe.tasks.size() < 3:
+		_new_task("")
+	return floe.tasks
+
+
+func _new_task(after: String) -> void:
+	var there: Array = floe.tasks.map(func(one: Dictionary) -> String: return one.id)
+	var anywhere := there.filter(func(id: String) -> bool: return not Catalog.FLOE_TASKS[id].island).size()
+	var kinds := Catalog.FLOE_TASKS.keys().filter(func(id: String) -> bool:
+		return not id in there and id != after and Catalog.FLOE_TASKS[id].island == (anywhere >= 2))
+	var id: String = kinds.pick_random()
+	floe.tasks.append({"id": id, "goal": (Catalog.FLOE_TASKS[id].goals as Array).pick_random(), "have": 0})
+
+
+## Something for a task has been done. Returns the task when it has just moved on (or {}).
+func floe_did(what: String, count := 1) -> Dictionary:
+	for one: Dictionary in floe_tasks():
+		if one.id == what and one.have < one.goal:
+			one.have = mini(one.goal, one.have + count)
+			return one
+	return {}
+
+
+## How many steps a round is worth: always one, more for throws that hit, for a good place, for winning and for every finished task. New tasks take the
+## place of the finished ones. Returns {steps, tasks: ids of the finished ones}.
+func _trail_round(place: int, hits: int, mode: String) -> Dictionary:
+	var done: Array[String] = []
+	for one: Dictionary in floe_tasks():
+		if one.have >= one.goal:
+			done.append(one.id)
+	floe.tasks = floe.tasks.filter(func(one: Dictionary) -> bool: return one.have < one.goal)
+	for id in done:
+		_new_task(id)
+	var steps := 1 + int(hits >= 8) + int(place == 1) + int(place <= 3 and mode in ["last", "solo"]) + done.size()
+	trail_walk(steps)
+	return {"steps": steps, "tasks": done}
 
 
 static func _known_gliders(data: Dictionary) -> Dictionary:
@@ -471,7 +584,7 @@ static func _known_gliders(data: Dictionary) -> Dictionary:
 	var saved: Variant = data.get("gliders")
 	if saved is Array:
 		for id: Variant in saved:
-			if id is String and Catalog.GLIDERS.has(id) and not id in mine:
+			if id is String and Catalog.GLIDERS.has(id) and not id in mine:  # -1: from the trail
 				mine.append(id)
 	var now: Variant = data.get("glider")
 	return {"gliders": mine, "glider": now if now is String and Catalog.GLIDERS.has(now) and (Catalog.GLIDERS[now] == 0 or now in mine) else "umbrella"}
@@ -489,7 +602,7 @@ func use_glider(id: String) -> void:
 
 ## Bought and taken at once.
 func buy_glider(id: String) -> bool:
-	if has_glider(id) or coins < Catalog.GLIDERS[id]:
+	if has_glider(id) or Catalog.GLIDERS[id] < 0 or coins < Catalog.GLIDERS[id]:
 		return false
 	floe.gliders.append(id)
 	floe.glider = id
@@ -498,9 +611,9 @@ func buy_glider(id: String) -> bool:
 	return true
 
 
-## A finished round, saved at once. Returns {coins, best: a better place than ever}.
+## A finished round, saved at once. Returns {coins, best: a better place than ever, steps along the trail, tasks: the finished ones}.
 ## mode: last = the big island, team or solo = a small arena.
-func floe_over(place: int, cubes: int, mode := "last") -> Dictionary:
+func floe_over(place: int, cubes: int, mode := "last", hits := 0) -> Dictionary:
 	var prizes: Array = Catalog.FLOE_PRIZES[mode]
 	place = clampi(place, 1, prizes.size())
 	var better: bool = mode == "last" and (floe.best == 0 or place < int(floe.best))
@@ -510,8 +623,7 @@ func floe_over(place: int, cubes: int, mode := "last") -> Dictionary:
 	floe.wins += int(place == 1)
 	var prize := roundi((int(prizes[place - 1]) + cubes * int(Catalog.FLOE_CUBE[mode])) * Catalog.FLOE_MORE[floe.hard])
 	add_coins(prize)
-	save_game()
-	return {"coins": prize, "best": better}
+	return {"coins": prize, "best": better}.merged(_trail_round(place, hits, mode))
 
 
 # --- kart racing ---

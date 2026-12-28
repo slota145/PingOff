@@ -297,13 +297,17 @@ płynnie na telefonie. Wygląd: `docs/references/floe_*.jpg`. Reszta to propozyc
   - Chowanie się w beczce albo pod śnieżną kupką.
 - Dalsze rzeczy do kupienia (propozycje): kolory i ślady śnieżek, malowania wyrzutni, tańce po wygranej, sterowce. *Bez ulepszeń siły: gra znów byłaby za łatwa.*
 
-**Śnieżny Szlak (zatwierdzony przez autora, w planie):**
+**Śnieżny Szlak (0.32.0; pieczątki, supermoce i niespodzianki w planie):**
 
 - Obrazkowa mapa ze ścieżką kamieni. Po każdym meczu pingwin idzie do przodu, także po przegranej; trafienia, wygrana i zadania dają więcej kroków.
 - Co 1-2 mecze mała nagroda (monety, smuga za śnieżkami), co kilka duża: taniec na podium, okrzyk, lotnia, przebranie wyrzutni. Na końcu krainy skarb i brama do następnej.
 - Obok: trzy zadania obrazkowe, pieczątki pingwinów za wygrane, supermoce, niespodzianka w każdym meczu.
 - Nic nie przepada, nie ma kar za dzień bez grania i nie da się kupić siły.
-- Kolejność wydań: szlak, zadania i tańce; supermoce i pieczątki; niespodzianki.
+- Zrobione: 4 krainy po 20 kamieni, nagrody `Catalog.TRAIL`, na końcu krainy lotnia (sowa, karuzela, ognisty ptak, spodek). Kroki za mecz: 1 zawsze,
+  +1 za 8 trafień, +1 za miejsce w trójce (wyspa, każdy sam), +1 za wygraną, +1 za każde zadanie. Po 80 kamieniach szlak zaczyna się od nowa i daje same monety.
+- Trzy zadania: dwa do zrobienia w każdym trybie, jedno na wyspie; licznik zostaje na następny mecz. Gdy zadaniem jest Kociorybka, daje ją pierwsza skrzynia.
+- Szafa: lotnie, wygląd wyrzutni, smugi, tańce i okrzyki. Wygląd niczego nie wzmacnia.
+- Kolejność wydań: szlak, zadania i tańce (jest); supermoce i pieczątki; niespodzianki.
 
 ### Piłka nożna (wersja 0.19.0)
 

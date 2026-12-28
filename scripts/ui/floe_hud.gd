@@ -15,8 +15,9 @@ signal level_chosen(hard: int)
 signal mode_chosen(mode: String)
 ## The arena for a short match.
 signal map_chosen(map: String)
-## From the shop with gliders.
-signal glider_chosen(id: String)
+## From the wardrobe: glider, gun, smoke, dance or shout.
+signal look_chosen(slot: String, id: String)
+signal trail_pressed
 
 const MODES: Array[String] = ["last", "team", "solo", "boss"]
 
@@ -102,6 +103,7 @@ func _make_choice() -> void:
 	_make_modes()
 	_make_pals()
 	_make_glider()
+	_make_trail()
 	var go := Button.new()
 	_go = go
 	go.name = "Go"
@@ -307,24 +309,56 @@ func _make_glider() -> void:
 	var breath := _can_buy.create_tween().set_loops()
 	breath.tween_property(_can_buy, "scale", Vector2.ONE * 1.2, 0.5).set_trans(Tween.TRANS_SINE)
 	breath.tween_property(_can_buy, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_SINE)
-	button.pressed.connect(open_gliders)
+	button.pressed.connect(open_closet)
 	_choose.add_child(button)
 	_show_glider()
 
 
 func _show_glider() -> void:
-	_glider.texture = load(Hud.ART % Save.floe.glider)
-	_can_buy.visible = Catalog.GLIDERS.keys().any(func(id: String) -> bool: return not Save.has_glider(id) and Save.coins >= Catalog.GLIDERS[id])
+	_glider.texture = load(Hud.ART % (Save.floe.gun if Save.floe.gun else Save.floe.glider))
+	_can_buy.visible = Catalog.GLIDERS.keys().any(func(id: String) -> bool: return Catalog.GLIDERS[id] > 0 and not Save.has_glider(id) and Save.coins >= Catalog.GLIDERS[id])
 
 
-func open_gliders() -> void:
+## The three tasks and the way to the snowy trail; new footprints wait there: a badge.
+func _make_trail() -> void:
+	var row := HBoxContainer.new()
+	row.name = "TrailRow"
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 18)
+	row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	row.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	row.offset_left = -70
+	row.offset_right = -70
+	_choose.add_child(row)
+	var button := Button.new()
+	button.name = "Trail"
+	button.focus_mode = Control.FOCUS_NONE
+	button.custom_minimum_size = Vector2(150, 118)
+	button.size = button.custom_minimum_size
+	Ice.card(button, Ice.SKY)
+	var picture := Hud.picture_of(load(Hud.ART % "trail_path"), 110)
+	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side: String in ["left", "top"]:
+		picture.set("offset_" + side, 8)
+	for side: String in ["right", "bottom"]:
+		picture.set("offset_" + side, -8)
+	button.add_child(picture)
+	button.pressed.connect(trail_pressed.emit)
+	row.add_child(button)
+	Ice.show_badge(Ice.badge(button), Save.floe.seen < Save.floe.steps, false)
+	row.add_child(FloeTasks.new())
+
+
+func open_closet() -> void:
 	if is_instance_valid(_window) and not _window.is_queued_for_deletion():
 		return
 	Sounds.play(self, "click", -8.0)
-	var window := FloeGliders.new()
-	window.chosen.connect(func(id: String) -> void:
+	var window := FloeCloset.new()
+	window.chosen.connect(func(slot: String, id: String) -> void:
 		_show_glider()
-		glider_chosen.emit(id))
+		look_chosen.emit(slot, id))
+	window.trail_pressed.connect(trail_pressed.emit)
 	_window = window
 	_root.add_child(window)
 
@@ -390,6 +424,11 @@ func _process(delta: float) -> void:
 		_hint.position = pad.get_global_transform_with_canvas() * at + Vector2(-20, 8 + (26.0 * absf(sin(_time * 4.5)) if _hinting != "stick" else 0.0))
 
 
+func task(one: Dictionary) -> void:
+	if not one.is_empty():
+		FloeTasks.pop(_area, one)
+
+
 func shout(text: String, color: Color, big := false) -> void:
 	var word := Label.new()
 	word.text = text
@@ -429,10 +468,15 @@ func show_card(place: int, result: Dictionary, points: Array[int], from: Vector2
 	paper.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	paper.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_area.add_child(paper)
+	var rows := VBoxContainer.new()
+	rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rows.add_theme_constant_override("separation", 2)
+	paper.add_child(rows)
 	var line := HBoxContainer.new()
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	line.add_theme_constant_override("separation", 22)
-	paper.add_child(line)
+	rows.add_child(line)
 	if place == 1:
 		line.add_child(Hud.picture_of(load("res://assets/ui/floe_crown.png"), 104))
 	elif sleeps:
@@ -452,21 +496,57 @@ func show_card(place: int, result: Dictionary, points: Array[int], from: Vector2
 			line.add_child(Ice.label(":", 66))
 	line.add_child(Hud.picture_of(CoinBar.COIN, 72))
 	line.add_child(Ice.label("+%d" % int(result.get("coins", 0)), 66))
+	var steps := HBoxContainer.new()
+	steps.name = "Steps"
+	steps.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	steps.alignment = BoxContainer.ALIGNMENT_CENTER
+	steps.add_theme_constant_override("separation", 6)
+	rows.add_child(steps)
+	for id: String in result.get("tasks", []):  # what has been done, and a step for each
+		steps.add_child(Hud.picture_of(FloeTasks.art(id), 58))
+	for i in int(result.get("steps", 0)):
+		var foot := Hud.picture_of(load(Hud.ART % "trail_foot"), 62)
+		steps.add_child(foot)
+		foot.pivot_offset = Vector2(31, 31)
+		foot.scale = Vector2.ZERO
+		var come := foot.create_tween()
+		come.tween_interval(0.5 + 0.22 * i)
+		come.tween_callback(func() -> void: Sounds.play(foot, "bubble_pop", -8.0, 1.0 + 0.1 * i))
+		come.tween_property(foot, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	paper.scale = Vector2.ONE * 0.4
 	paper.resized.connect(func() -> void: paper.pivot_offset = paper.size / 2.0)
 	paper.create_tween().tween_property(paper, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var way := HBoxContainer.new()
+	way.name = "Ways"
+	way.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	way.add_theme_constant_override("separation", 40)
+	way.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	way.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	way.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_area.add_child(way)
+	var trail := Button.new()
+	trail.name = "Trail"
+	trail.text = "TRAIL_GO"
+	trail.icon = load(Hud.ART % "trail_foot")
+	trail.theme_type_variation = "BigButton"
+	trail.add_theme_font_size_override("font_size", 46)
+	trail.add_theme_constant_override("icon_max_width", 76)
+	trail.custom_minimum_size = Vector2(330, 116)
+	trail.pressed.connect(trail_pressed.emit)
+	way.add_child(trail)
+	var breath := trail.create_tween().set_loops()
+	breath.tween_callback(func() -> void: trail.pivot_offset = trail.size / 2.0)
+	breath.tween_property(trail, "scale", Vector2.ONE * 1.06, 0.5).set_trans(Tween.TRANS_SINE)
+	breath.tween_property(trail, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_SINE)
 	var again := Button.new()
 	again.name = "Again"
 	again.text = "SLIDE_AGAIN"
 	again.icon = load("res://assets/icons/play.svg")
-	again.theme_type_variation = "BigButton"
-	again.add_theme_font_size_override("font_size", 46)
-	again.add_theme_constant_override("icon_max_width", 48)
-	again.custom_minimum_size = Vector2(300, 104)
-	again.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	again.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	again.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	again.add_theme_font_size_override("font_size", 38)
+	again.add_theme_constant_override("icon_max_width", 40)
+	again.custom_minimum_size = Vector2(270, 104)
+	again.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	again.pressed.connect(again_pressed.emit)
-	_area.add_child(again)
+	way.add_child(again)
 	_bar.amount = -1
 	_bar.coins_from(_root, from, int(result.get("coins", 0)))

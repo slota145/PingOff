@@ -89,6 +89,8 @@ var ring := WHOLE
 var _until: Dictionary[int, float] = {}
 var sinking: Array[int] = []
 var chests: Array[Dictionary] = []
+## A launcher the player looks for (a task): the next chest they open has it.
+var wish := ""
 ## On the snow: {what: gun/cocoa/shield/basket, kind, rarity, at: Vector3, id, fresh: seconds}.
 var loot: Dictionary[int, Dictionary] = {}
 var _loot_id := 0
@@ -1013,7 +1015,10 @@ func _collect(who: FloeFighter) -> void:
 			var middle := Vector2(chest.at.x, chest.at.z)
 			# towards the finder, so nothing lands behind a wall
 			var way := (who.ground_at() - middle).normalized()
-			drop_loot(FloeGuns.roll(random, 1 if random.randf() < 0.25 else 0), middle + way.rotated(0.7) * 1.3)
+			var gun := FloeGuns.roll(random, 1 if random.randf() < 0.25 else 0)
+			if wish and who == me:
+				gun.kind = wish
+			drop_loot(gun, middle + way.rotated(0.7) * 1.3)
 			drop_loot(_treat(), middle + way.rotated(-0.7) * 1.3)
 			chest_opened.emit(i)
 	for crate in crates:
