@@ -165,7 +165,6 @@ static func _egg(m: PenguinMove, size: float) -> void:
 	m.also(0.06, 0.01, {"prop": 1.0}, PenguinMove.LINEAR)
 	m.sound(0.05, "sizzle", -14.0, 1.2)
 	m.puff(0.20, _with(pan, {"color": Color("#ffffff"), "amount": 5, "size": 0.045, "speed": 0.6, "spread": 25.0, "time": 0.9, "fall": 0.5}))
-	m.wait(0.06)
 	for i in 2:  # one, two: each time higher
 		var high: float = [0.42, 0.98][i]
 		var half: float = [0.16, 0.25][i]
@@ -218,8 +217,8 @@ static func _egg(m: PenguinMove, size: float) -> void:
 	m.also(0.02, 0.26, {"flame": over * 0.46}, PenguinMove.OUT)
 	m.also(0.28, 0.24, {"flame": 0.0}, PenguinMove.IN)
 	m.sound(0.03, "throw", -13.0, 1.5)
-	m.to(0.34, {"nod": -0.05, "bend": 0.0, "squash": 0.0, "lift_r": 0.9})
-	m.to(0.12, {"nod": 0.12})
+	m.to(0.32, {"nod": -0.05, "bend": 0.0, "squash": 0.0, "lift_r": 0.9})
+	m.to(0.10, {"nod": 0.12})
 	m.to(0.10, {"squash": -0.10}, PenguinMove.OUT)
 	m.also(0.0, 0.01, {"prop": 1.0}, PenguinMove.LINEAR)
 	m.sound(0.0, "plop", -8.0, 1.4)
@@ -227,6 +226,6 @@ static func _egg(m: PenguinMove, size: float) -> void:
 	m.to(0.20, {"squash": 0.07, "nod": -0.12, "lift_r": 1.55, "fwd_r": 0.1, "tilt": -0.07, "cock": 0.12, "jaw": 0.7}, PenguinMove.BACK)
 	m.sound(0.04, "success", -12.0, 1.2)
 	m.puff(0.08, _with(pan, {"color": Color("#ffd23f"), "amount": 12, "size": 0.030, "speed": 2.0, "spread": 75.0, "time": 0.7, "fall": -2.0}))
-	m.wait(0.18)
-	m.also(0.28, 0.01, {"prop": 0.0}, PenguinMove.LINEAR)
+	m.wait(0.10)
+	m.also(0.20, 0.01, {"prop": 0.0}, PenguinMove.LINEAR)
 	m.rest(0.30)

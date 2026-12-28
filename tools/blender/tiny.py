@@ -17,6 +17,13 @@ from shapes import OUT  # noqa: E402
 
 TRIANGLES = 620
 MOST = 820  # for those with many small things
+# materials so small or thin that they would only eat the triangles of everything else
+LEAVE = {
+    "domka": ("pearl", "gold_dark", "glint"),
+    "gocha": ("silver", "robe_edge", "gown_fold", "boa_light", "boa_violet", "glove_tip", "magic_core", "hair_top", "lash", "iris_ring", "tongue", "mouth"),
+    "kacha": ("stitch", "apron_edge", "pan", "pan_rim", "pan_inside", "wood", "wood_dark", "hair_top", "lash", "lid", "iris_ring", "tongue", "mouth"),
+}
+MORE = {"gocha": 1080, "kacha": 1080}  # long hair and layers of clothes
 PARTS = {"FootL": 1, "FootR": 2, "WingL": 3, "WingR": 4, "Head": 5}
 
 
@@ -29,6 +36,11 @@ def tiny(name):
     for i, x in enumerate(nodes):
         if "mesh" not in x or names[i].startswith("Happy") or ("Prop" in names[i] and "scale" in x):
             continue
+        if name in LEAVE:
+            mesh = model.info["meshes"][x["mesh"]]
+            mesh["primitives"] = [p for p in mesh["primitives"] if model.info["materials"][p["material"]]["name"] not in LEAVE[name]]
+            if not mesh["primitives"]:
+                continue
         s = soup_of(model, x, False)
         before += len(s.at)
         s = s.chosen((s.kind != GLASS) | (s.color[:, 0, 3] > 0.35))
@@ -57,7 +69,7 @@ def tiny(name):
             mesh.add(s, len(order), next((c for k, c in CARE.items() if title.startswith(k)), 1.0) * (1.5 if title.startswith("Eye") else 1.0), sight)
             order.append(part)
     mesh.ready()
-    error = simplify(mesh, TRIANGLES, np.ones(len(order), bool), MOST)
+    error = simplify(mesh, TRIANGLES, np.ones(len(order), bool), MORE.get(name, MOST))
     at, out, color, index, ones, twos = [], [], [], [], [], []
     count = 0
     for k, part in enumerate(order):
