@@ -381,7 +381,26 @@ const FLOE_PRIZES: Dictionary[String, Array] = {"last": [90, 70, 58, 50, 44, 38,
 const FLOE_CUBE: Dictionary[String, int] = {"last": 5, "team": 3, "solo": 3, "boss": 2}
 ## What one glides down with: price (0 = everybody has it). Models: assets/models/floe/<id>.glb.
 const GLIDERS: Dictionary[String, int] = {"umbrella": 0, "balloons": 0, "paper_wings": 0, "glider_pizza": 80, "glider_lolly": 100, "glider_carpet": 130, "glider_goldfish": 160,
-	"glider_plane": 200, "glider_stars": 240, "glider_rainbow": 290, "glider_dragon": 350}
+	"glider_plane": 200, "glider_stars": 240, "glider_rainbow": 290, "glider_dragon": 350,
+	"glider_owl": -1, "glider_swing": -1, "glider_phoenix": -1, "glider_saucer": -1}
+## The snowy trail (docs/references/trail_*.jpg): lands of 20 stones each, what waits at every stone: coins, or gun_ = looks of the launchers,
+## smoke_ = what flies behind one's snowballs, dance_ = on the podium, shout_ = a picture over the head; the last one of a land is a glider nobody sells (-1 above).
+const TRAIL_LANDS: Array[String] = ["forest", "park", "volcano", "space"]
+const TRAIL: Array[Array] = [
+	[15, "smoke_bubbles", 15, "shout_laugh", 20, "gun_candy", 20, "dance_top", 25, "shout_heart", 25, "smoke_hearts", 30, "dance_hips", 30, "gun_croc", 40, "shout_oh", 50, "glider_owl"],
+	[30, "smoke_confetti", 30, "dance_juggle", 35, "shout_five", 35, "gun_melon", 40, "dance_star", 40, "shout_snowball", 45, "smoke_fish", 45, "gun_pirate", 50, "shout_fish", 60, "glider_swing"],
+	[40, "smoke_fire", 40, "gun_volcano", 45, "dance_robot", 45, "shout_stars", 50, "smoke_rainbow", 50, "dance_guitar", 55, 55, 60, "gun_rainbow", 60, 70, 80, "glider_phoenix"],
+	[50, "smoke_stars", 50, "gun_night", 55, "dance_wave", 55, "shout_sleep", 60, "smoke_comet", 60, 65, 65, "dance_head", 70, "gun_gold", 80, "shout_cup", 100, "glider_saucer"],
+]
+## On the second and every later walk there are only coins, and this in the chest at the end of a land.
+const TRAIL_AGAIN := 30
+const TRAIL_CHEST := 200
+## Three little tasks: how often, and whether they can be done on the big island only. Each is worth so many steps.
+const FLOE_TASKS: Dictionary[String, Dictionary] = {
+	"hit": {"goals": [12, 20], "island": false}, "cube": {"goals": [2, 3], "island": false}, "help": {"goals": [1], "island": false},
+	"sledge": {"goals": [1, 2], "island": true}, "glide": {"goals": [20, 30], "island": true}, "chest": {"goals": [3, 5], "island": true},
+	"catfish": {"goals": [1], "island": true}, "geyser": {"goals": [1, 2], "island": true},
+}
 const FLOE_HARD: Array[float] = [0.08, 0.62, 1.0]
 const FLOE_MORE: Array[float] = [1.0, 1.5, 2.0]
 
