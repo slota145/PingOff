@@ -5,7 +5,20 @@ extends Node3D
 ## places where the ball has been; strong colours lie under light ones, so it is easy to see on pale ice, candy, wood and at night.
 
 const R := FootballPitch.BALL
-const LOOKS: Array[String] = ["comet", "ice", "rainbow", "snow", "fish", "lightning", "ghost", "triple"]
+const LOOKS: Array[String] = ["comet", "ice", "rainbow", "snow", "fish", "lightning", "ghost", "triple", "sock", "banana", "kitten", "puff", "orb", "egg", "dumbbell", "tennis", "sneeze"]
+## Super shots of one penguin only: what it throws in the snowball battle flies instead of the ball. model: assets/models/battle/, size: of the ball,
+## turn: roll, whirl (flat, like a boomerang), tumble or face; trail: stripes from the outside to the inside, wave of the trail; spark, tint, edge: what stays behind.
+const THINGS: Dictionary[String, Dictionary] = {
+	"sock": {"model": "sock", "size": 1.9, "turn": "tumble", "trail": [Color("#1787c4"), Color("#8fe0fb"), Color("#ffffff")], "wave": 0.45, "spark": BUBBLE, "tint": Color("#d8f6ff"), "edge": Color("#2a8fd0")},
+	"banana": {"model": "banana_b", "size": 2.1, "turn": "whirl", "trail": [Color("#b06a00"), Color("#ffb300"), Color("#ffe94a")], "wave": 0.0, "spark": STAR, "tint": Color("#fff27a"), "edge": Color("#c97a00")},
+	"kitten": {"model": "kitten_fish", "size": 2.2, "turn": "face", "trail": [Color("#e0701a"), Color("#ffb066"), Color("#ffffff")], "wave": 0.3, "spark": PAW, "tint": Color("#ff8a2a"), "edge": Color("#8a3a00")},
+	"puff": {"model": "powder_puff", "size": 1.9, "turn": "tumble", "trail": [Color("#c21f78"), Color("#ff6fb5"), Color("#ffd0e8")], "wave": 0.25, "spark": HEART, "tint": Color("#ff5fa8"), "edge": Color("#a3125f")},
+	"orb": {"model": "spell_orb", "size": 1.7, "turn": "roll", "trail": [Color("#3f0f96"), Color("#9a3dff"), Color("#f0c8ff")], "wave": 0.6, "spark": STAR, "tint": Color("#f3d6ff"), "edge": Color("#7a1fe0")},
+	"egg": {"model": "fried_egg", "size": 2.2, "turn": "whirl", "trail": [Color("#c96a00"), Color("#ffc21a"), Color("#fffdf0")], "wave": 0.15, "spark": DISC, "tint": Color("#ffd23a"), "edge": Color("#c76a00")},
+	"dumbbell": {"model": "dumbbell", "size": 2.3, "turn": "roll", "trail": [Color("#1b2a52"), Color("#4d6cb0"), Color("#ffffff")], "wave": 0.1, "spark": DISC, "tint": Color("#ffffff"), "edge": Color("#3f8ade")},
+	"tennis": {"model": "tennis_ball", "size": 1.35, "turn": "roll", "trail": [Color("#3f7a00"), Color("#9be01a"), Color("#f4ffb0")], "wave": 0.0, "spark": PAW, "tint": Color("#8fd01a"), "edge": Color("#33660a")},
+	"sneeze": {"model": "sneeze_cloud", "size": 2.0, "turn": "face", "trail": [Color("#4a86c8"), Color("#bfe0fb"), Color("#ffffff")], "wave": 0.5, "spark": FLAKE, "tint": Color("#ffffff"), "edge": Color("#2f7fd0")},
+}
 ## Looks with a body of their own; ice is a shell round the usual ball.
 const BODIES: Array[String] = ["comet", "ice", "snow", "fish", "ghost"]
 ## These do not roll, they show their face.
@@ -23,7 +36,7 @@ const SPARKS := 60
 const POP := 0.34
 const RAINBOW: Array[Color] = [Color("#ff2d3f"), Color("#ff8a14"), Color("#ffe11a"), Color("#30d84a"), Color("#1fb4ff"), Color("#3f5bff"), Color("#b13cff")]
 const TRIPLE: Array[Color] = [Color("#ffae00"), Color("#1f7bff"), Color("#ff3b1f")]
-enum {STAR, DISC, FLAKE, SHARD, BUBBLE}
+enum {STAR, DISC, FLAKE, SHARD, BUBBLE, HEART, PAW}
 
 ## "" the usual ball, or one of LOOKS.
 var look := "":
@@ -154,7 +167,31 @@ func _rim() -> MeshInstance3D:
 	return node
 
 
+## The thing of one penguin, as big as THINGS says and with its middle in the middle of the ball.
+func _thing(of: String) -> Node3D:
+	var out := Node3D.new()
+	var model := BattleModel.make(THINGS[of].model)
+	out.add_child(model)
+	var box := AABB()
+	var first := true
+	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var place := part.transform
+		var above := part.get_parent() as Node3D
+		while above and above != out:
+			place = above.transform * place
+			above = above.get_parent() as Node3D
+		box = place * part.get_aabb() if first else box.merge(place * part.get_aabb())
+		first = false
+	var much := float(THINGS[of].size) * 2.0 * R / maxf(0.05, box.get_longest_axis_size())
+	model.scale *= much
+	model.position = (model.position - box.get_center()) * much
+	return out
+
+
 func _body(file: String) -> Node3D:
+	if file.begins_with("ball_") and THINGS.has(file.substr(5)):
+		return _thing(file.substr(5))
 	var node: Node3D = (load("res://assets/models/football/%s.glb" % file) as PackedScene).instantiate()
 	for part: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
 		part.material_override = _paint
@@ -169,9 +206,9 @@ func _body(file: String) -> Node3D:
 	return node
 
 
-## All bodies are made at once here (before the match), so the first super shot does not stop the phone.
-func warm_up() -> void:
-	for one in BODIES:
+## All bodies are made at once here (before the match), so the first super shot does not stop the phone; shots: those of the players.
+func warm_up(shots: Array[String] = []) -> void:
+	for one in BODIES + shots.filter(func(shot: String) -> bool: return THINGS.has(shot)):
 		if not _bodies.has(one):
 			_bodies[one] = _body("ball_" + one)
 			_bodies[one].hide()
@@ -191,13 +228,14 @@ func _make_twins() -> void:
 
 
 func _dress() -> void:
-	if BODIES.has(look) and not _bodies.has(look):
+	var own := BODIES.has(look) or THINGS.has(look)
+	if own and not _bodies.has(look):
 		_bodies[look] = _body("ball_" + look)
 		_turn.add_child(_bodies[look])
 	for one in _bodies:
-		_bodies[one].visible = one == look or (one == "" and (look == "ice" or not BODIES.has(look)))
-	_edge.visible = not look in ["snow", "fish", "ghost"]
-	_edge_look.albedo_color = EDGE[look]
+		_bodies[one].visible = one == look or (one == "" and (look == "ice" or not own))
+	_edge.visible = not look in ["snow", "fish", "ghost"] and not THINGS.has(look)
+	_edge_look.albedo_color = EDGE.get(look, EDGE[""])
 	if look == "triple":
 		_make_twins()
 		_split = 0.0
@@ -225,8 +263,13 @@ func show_at(at: Vector3, move: Vector3, delta: float) -> void:
 		_eye = camera.global_position
 		_right = camera.global_basis.x.normalized()
 		_up = camera.global_basis.y.normalized()
-	if FACES.has(look):
+	var turn: String = THINGS[look].turn if THINGS.has(look) else ""
+	if FACES.has(look) or turn == "face":
 		_show_face(here)
+	elif turn == "whirl":
+		_turn.basis = Basis(_right, 0.75) * Basis(Vector3.UP, _time * 17.0)
+	elif turn == "tumble":
+		_turn.basis = Basis(_heading.cross(Vector3.UP).normalized(), -_time * 9.0) * Basis(Vector3.UP, _time * 4.0)
 	elif flat.length() > 0.02:
 		var axis := Vector3.UP.cross(flat.normalized())
 		_turn.basis = (Basis(axis, flat.length() * delta / (R * maxf(_size, 0.3))) * _turn.basis.orthonormalized()).orthonormalized()
@@ -347,10 +390,14 @@ func _draw(here: Vector3, delta: float) -> void:
 			"lightning": _lightning(wide)
 			"ghost": _ghost(wide)
 			"triple":
-				_streaks(r, TRIPLE[0])
-				for i in 2:
-					if _twins.size() > i and look == "triple" and _slices(i + 1, _twins[i].global_position, LONG):
-						_streaks(r, TRIPLE[i + 1])
+				pass
+			_:
+				_thing_trail(wide, THINGS[kind])
+		if kind == "triple":
+			_streaks(r, TRIPLE[0])
+			for i in 2:
+				if _twins.size() > i and look == "triple" and _slices(i + 1, _twins[i].global_position, LONG):
+					_streaks(r, TRIPLE[i + 1])
 	_push = -r * 0.4  # sparks fly in front of the trail
 	_draw_sparks(delta)
 	_push = -r * 1.1 if _pops.size() > 0 else 0.0
@@ -555,9 +602,23 @@ func _streaks(r: float, tint: Color) -> void:
 	_band(0.10 * r, 0.52 * r, tint.lightened(0.75), 0.70)
 
 
+func _thing_trail(r: float, of: Dictionary) -> void:
+	var stripes: Array = of.trail
+	var wave: float = of.wave * r
+	_band(-1.62 * r, 1.62 * r, stripes[0], 1.0, wave, 8.0, 12.0, 0.0, 0.3, 0.35 * r)
+	_band(-1.40 * r, 1.40 * r, stripes[1], 0.98, wave, 8.0, 12.0, 0.0, 0.3, 0.35 * r)
+	_band(-0.55 * r, 0.85 * r, stripes[2], 0.90, wave, 8.0, 12.0, 0.0, 0.3, 0.2 * r)
+	_band(-1.10 * r, -0.88 * r, stripes[2], 0.82, wave, 8.0, 12.0, 0.2, 0.3)
+
+
 ## What glows round the ball itself.
 func _around(kind: String, here: Vector3, r: float) -> void:
 	if look == "":
+		return
+	if THINGS.has(kind):
+		var stripes: Array = THINGS[kind].trail
+		for i in 3:
+			_flower(here, r * [1.75, 1.52, 1.30][i], stripes[i], 0.06, 7, _time * 4.0)
 		return
 	match kind:  # as wide as the stripes behind the ball: together they are one drop
 		"comet":
@@ -624,7 +685,7 @@ func _stroke(a: Vector3, b: Vector3, wide: float, tint: Color) -> void:
 
 func _throw_sparks(kind: String, here: Vector3, r: float, delta: float) -> void:
 	var small := R * 1.05 * sqrt(_size)  # sparks of a big ball are more, not giants that hide the trail
-	_owed += delta * clampf(_fast / 14.0, 0.4, 1.3) * {"comet": 46.0, "ice": 44.0, "rainbow": 34.0, "snow": 50.0, "fish": 50.0, "lightning": 20.0, "ghost": 26.0, "triple": 26.0}[kind]
+	_owed += delta * clampf(_fast / 14.0, 0.4, 1.3) * {"comet": 46.0, "ice": 44.0, "rainbow": 34.0, "snow": 50.0, "fish": 50.0, "lightning": 20.0, "ghost": 26.0, "triple": 26.0}.get(kind, 26.0)
 	while _owed > 1.0:
 		_owed -= 1.0
 		if _sparks.size() >= SPARKS:
@@ -634,6 +695,13 @@ func _throw_sparks(kind: String, here: Vector3, r: float, delta: float) -> void:
 		var one := {"at": here + off * 1.2 - _heading * randf() * _fast * delta, "move": off * randf_range(1.0, 3.0), "fall": 0.0, "age": 0.0, "life": randf_range(0.35, 0.65),
 			"size": small * randf_range(0.30, 0.62), "turn": randf() * TAU, "spin": randf_range(-5, 5), "kind": STAR, "tint": Color.WHITE, "edge": Color.BLACK, "swell": 0.0}
 		var lucky := randf()
+		if THINGS.has(kind):
+			var of := THINGS[kind]
+			one.merge({"kind": of.spark, "tint": of.tint, "edge": of.edge, "size": small * (randf_range(0.5, 0.95) if of.spark in [HEART, PAW, FLAKE] else randf_range(0.25, 0.7)), "life": 0.7, "turn": randf_range(-0.6, 0.6),
+				"spin": randf_range(-1.5, 1.5)}, true)
+			if of.spark == DISC:
+				one.merge({"fall": -6.0}, true)
+				one.move += Vector3.UP * randf_range(0.5, 3.0)
 		match kind:
 			"comet":
 				if lucky < 0.45:  # smoke
@@ -718,6 +786,20 @@ func _shape(one: Dictionary, size: float, under: bool, tint: Color) -> void:
 			if one.kind == BUBBLE and not under:
 				var shine := at + (_up - _right) * size * 0.35
 				_tri(shine + _up * size * 0.3, shine - _right * size * 0.26 - _up * size * 0.16, shine + _right * size * 0.26 - _up * size * 0.16, Color.WHITE, Color.WHITE, Color.WHITE)
+		HEART, PAW:  # round spots and, for the heart, a point
+			var grow := 0.05 if under else 0.0
+			var spots: Array = [[-0.30, 0.20, 0.40], [0.30, 0.20, 0.40]] if one.kind == HEART else [[0.0, -0.28, 0.46], [-0.58, 0.18, 0.22], [-0.22, 0.52, 0.24], [0.22, 0.52, 0.24], [0.58, 0.18, 0.22]]
+			for spot: Array in spots:
+				var mid := at + (x * float(spot[0]) + y * float(spot[1])) * size
+				var r := float(spot[2]) * size + grow
+				var last := mid + x * r
+				for i in range(1, 9):
+					var a := i * TAU / 8.0
+					var edge := mid + (x * cos(a) + y * sin(a)) * r
+					_tri(mid, last, edge, tint, tint, tint)
+					last = edge
+			if one.kind == HEART:
+				_tri(at + (x * -0.66 + y * 0.06) * size - x * grow, at + (x * 0.66 + y * 0.06) * size + x * grow, at - y * (0.85 * size + grow * 1.4), tint, tint, tint)
 		FLAKE:
 			for i in 3:
 				var a := i * TAU / 6.0

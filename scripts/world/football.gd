@@ -58,7 +58,10 @@ func _ready() -> void:
 	add_child(ball)
 	_build()
 	_line_up()
-	ball.warm_up()
+	var shots: Array[String] = []
+	for who in game.players:
+		shots.append(FootballShots.of(who.species))
+	ball.warm_up(shots)
 
 
 func _on_quality_changed() -> void:
