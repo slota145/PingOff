@@ -85,7 +85,8 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
   - [x] sklepik z lotniami (0.28.0)
   - [x] wielki boss: Król Bałwanów (0.29.0)
   - [x] większa wyspa, dziesięć par, trójki, sanki ze śmigłem i Kociorybka (0.30.0)
-  - [ ] Kociorybka według obrazka autora (prompt 33a); próba na telefonie: płynność z 20 pingwinami
+  - [x] Kociorybka według obrazka autora (0.30.1)
+  - [ ] próba na telefonie: płynność z 20 pingwinami
   - [ ] propozycje do sklepiku: ślady na śniegu, malowanie wyrzutni, tańce, sterowce
   - [ ] potem: supermoce z bitwy, beczki do chowania
 - [ ] **Płynność** (prośba autora): pingwin ma średnio 20 tysięcy trójkątów i 37 osobnych części, więc 12 naraz to za dużo dla telefonu

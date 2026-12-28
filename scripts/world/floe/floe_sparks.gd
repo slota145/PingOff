@@ -20,6 +20,11 @@ var _rims: MultiMesh
 var _tails: MultiMesh
 var _rings: MultiMesh
 var _stars: MultiMesh
+var _paws: MultiMesh
+## Paw prints in the air behind a snow kitten: at, tint, turn, age.
+var _prints: Array[Dictionary] = []
+var _next_print: Dictionary[int, float] = {}
+var _steps := 0
 var _time := 0.0
 ## Tails by the number of the shot: from, to, tint, wide, long, left.
 var _paths: Dictionary[int, Dictionary] = {}
@@ -43,6 +48,7 @@ func _ready() -> void:
 	_balls = _many(ball, SHOTS, _film(false))
 	_rings = _many(_ring(), MARKS, _film(true))
 	_stars = _many(_star(), MARKS, _film(true))
+	_paws = _many(_paw(), MARKS, _film(true))
 
 
 func _film(clear: bool) -> StandardMaterial3D:
@@ -105,6 +111,51 @@ static func _star() -> ArrayMesh:
 	return tool.commit()
 
 
+## A cat's paw: one big pad and four toes.
+static func _paw() -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_color(Color.WHITE)
+	for pad: Array in [[0.0, -0.32, 0.56, 0.44], [-0.68, 0.18, 0.21, 0.29], [-0.25, 0.55, 0.22, 0.32], [0.25, 0.55, 0.22, 0.32], [0.68, 0.18, 0.21, 0.29]]:
+		for i in 10:
+			for one: float in [-1.0, float(i), float(i + 1)]:
+				var far := 0.0 if one < 0.0 else 1.0
+				tool.add_vertex(Vector3(float(pad[0]) + cos(one * TAU / 10) * far * float(pad[2]), float(pad[1]) + sin(one * TAU / 10) * far * float(pad[3]), 0))
+	return tool.commit()
+
+
+## Left, right, left, right: the kitten leaves prints that hang in the air for a moment.
+func _show_paws(game: FloeRound, us: int, eye: Vector3, delta: float) -> void:
+	var flying := {}
+	for one in game.shots:
+		if one.kind != "catfish":
+			continue
+		var id: int = one.id
+		flying[id] = true
+		_next_print[id] = float(_next_print.get(id, 0.03)) - delta
+		if _next_print[id] <= 0.0 and _prints.size() < MARKS:
+			_next_print[id] = 0.09
+			_steps += 1
+			var side := (one.move as Vector3).cross(Vector3.UP).normalized() * (0.32 if _steps % 2 == 0 else -0.32)
+			_prints.append({"at": seen_at(one) + side, "tint": color("catfish", (one.by as FloeFighter).team == us), "turn": side.x + side.z, "age": 0.0})
+	for id: int in _next_print.keys():
+		if not flying.has(id):
+			_next_print.erase(id)
+	for print_ in _prints:
+		print_.age += delta
+	_prints = _prints.filter(func(one: Dictionary) -> bool: return one.age < 0.8)
+	for i in _prints.size():
+		var at: Vector3 = _prints[i].at
+		var t: float = _prints[i].age / 0.8
+		var way := eye - at
+		if way.length() < 0.1:
+			way = Vector3.BACK
+		var turned := Basis.looking_at(-way.normalized()) * Basis(Vector3.BACK, float(_prints[i].turn) * 0.8)
+		_paws.set_instance_transform(i, Transform3D(turned.scaled_local(Vector3.ONE * 0.17 * _grow(at, eye) * minf(1.0, 0.4 + t * 5.0)), at))
+		_paws.set_instance_color(i, Color(_prints[i].tint, (1.0 - t) * smoothstep(1.2, 3.0, way.length())))
+	_paws.visible_instance_count = _prints.size()
+
+
 ## The launcher is held in the right wing, although the rules throw from the middle of the body.
 static func beside(who: FloeFighter) -> Vector3:
 	return Vector3(-cos(who.yaw), 0, sin(who.yaw)) * 0.45
@@ -133,6 +184,7 @@ func show_shots(game: FloeRound, us: int, eye: Vector3, delta: float) -> void:
 	var balls := 0
 	var tails := 0
 	_time += delta
+	_show_paws(game, us, eye, delta)
 	for who in game.fighters:
 		if tails < SHOTS - 40 and game.blows(who):
 			var side := Vector3.UP.cross(who.aim).normalized()

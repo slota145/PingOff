@@ -282,7 +282,7 @@ płynnie na telefonie. Wygląd: `docs/references/floe_*.jpg`. Reszta to propozyc
   - Sanki ze śmigłem dla całej drużyny: dziesięć stoi na wyspie w żółtych kółkach. Kto siedzi, może rzucać. Jeżdżą też po wodzie, ale poza bezpiecznym lodem nadal robi się zimno.
   - Gejzery i krater podrzucają na 30–45 m i dalej leci się na lotni. Ciepłe źródła leczą. Rakieta startuje, zanim pęknie jej lód (tylko widowisko).
   - Lunapark: winda i kręta zjeżdżalnia w wieży, karuzela, która wozi pingwina, dmuchany zamek do skakania, diabelski młyn do oglądania.
-  - **Kociorybka (nazwa i życzenie szefa):** jej małe kociorybki lekko skręcają do celu i miauczą. Model na razie według mojego pomysłu; gdy przyjdzie obrazek (prompt 33a), dopasować wygląd.
+  - **Kociorybka (nazwa i życzenie szefa):** jej małe kociorybki lekko skręcają do celu i miauczą. Od 0.30.1 wygląda jak na obrazku autora (`docs/references/floe_catfish.jpg`): strzela śnieżnymi kociakami, a za nimi zostają w powietrzu ślady łapek.
   - „Każdy sam” dostał obrazek z trzema osobnymi pingwinami, bo starego nie było widać (uwaga autora).
   - Próby komputera: średni wygrywa ok. 1 na 4, trudny ok. 1 na 5 meczów, trójkami trochę łatwiej.
 - Dalsze rzeczy do kupienia (propozycje): kolory i ślady śnieżek, malowania wyrzutni, tańce po wygranej, sterowce. *Bez ulepszeń siły: gra znów byłaby za łatwa.*

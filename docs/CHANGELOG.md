@@ -1,5 +1,10 @@
 # Co nowego
 
+## 0.30.1 – Piękna Kociorybka
+
+- **Kociorybka ma nowy wygląd!** Wielki uśmiech, płetwy, puchaty ogon i złoty dzwoneczek.
+- Strzela śnieżnymi kociakami. Patrz, zostawiają w powietrzu ślady łapek!
+
 ## 0.30.0 – Wielka wyspa i Kociorybka!
 
 - **„Ostatni na krze” ma dużo większą wyspę!** Są trzy nowe krainy: lunapark, wulkan i kosmiczna baza.

@@ -945,7 +945,7 @@ Dołącz obrazek 32a.
 
 ## 33. Kociorybka (wyrzutnia, nazwę wymyślił szef)
 
-W grze jest już wersja z głowy; obrazek posłuży do dopieszczenia modelu i ikonki.
+Obrazek: `docs/references/floe_catfish.jpg`.
 
 ### 33a. Kociorybka
 

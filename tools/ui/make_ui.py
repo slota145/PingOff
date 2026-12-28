@@ -548,13 +548,13 @@ def everyone_alone():
 
 
 def floe():
-    """The last one on the floe: launchers and things from floe_launchers.jpg and floe_things.jpg, the card from floe_scene.jpg, the map."""
-    sheets = {"floe_launchers": (4, 2, "sling crank trumpet straw fish melon dryer rod"), "floe_things": (4, 3, "chest open crate cocoa shield basket heap barrel sled jelly cube crown")}
+    """The last one on the floe: launchers and things from floe_launchers.jpg, floe_catfish.jpg and floe_things.jpg, the card from floe_scene.jpg, the map."""
+    sheets = {"floe_launchers": (4, 2, "sling crank trumpet straw fish melon dryer rod"), "floe_things": (4, 3, "chest open crate cocoa shield basket heap barrel sled jelly cube crown"), "floe_catfish": (2, 2, "catfish - - -")}
     for sheet, (cols, rows, names) in sheets.items():
         art = reference(sheet)
         h, w = art.shape[:2]
         for i, name in enumerate(names.split()):
-            if name in ("chest", "open", "heap", "barrel", "sled", "jelly"):  # only models
+            if name in ("-", "chest", "open", "heap", "barrel", "sled", "jelly"):  # only models
                 continue
             part = art[i // cols * h // rows:(i // cols + 1) * h // rows + (40 if name == "crate" else 0), i % cols * w // cols:(i % cols + 1) * w // cols]
             alpha = on_grey(part)
