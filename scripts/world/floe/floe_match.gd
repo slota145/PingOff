@@ -71,6 +71,8 @@ func _stand(who: FloeFighter, at: Vector2, high: float) -> void:
 	who.swims = false
 	who.leap = false
 	who.belly = false
+	who.slide = 0.0
+	who.rest = 0.0
 	who.landed = 0.0
 
 

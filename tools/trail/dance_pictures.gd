@@ -1,6 +1,7 @@
 extends SceneTree
 ## Cards of the victory dances: assets/ui/dance_<id>.png, Kaniek in the best moment of each, 256 x 256, transparent:
 ## xvfb-run godot --path . --fixed-fps 30 -s res://tools/trail/dance_pictures.gd
+## With "-- belly" the button of the slide: assets/ui/floe_belly.png.
 ## With "-- <output.png> <species,species...> [dance,dance...]" it draws a sheet instead: one row for each, the pose on every beat.
 
 ## Dance -> second, turn of the penguin.
@@ -42,7 +43,15 @@ func _run() -> void:
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_view.add_child(_camera)
 	var args := OS.get_cmdline_user_args()
-	if args.size() >= 2:
+	if args.size() == 1:
+		_view.size = Vector2i(SIDE, SIDE)
+		_look(3.4, 0.4)
+		var who := _penguin("kaniek", 0.85)
+		who.stance = "belly"
+		who.eyes = "happy"
+		_steps(who, 1.2)
+		_card(await _picture(), "floe_belly")
+	elif args.size() >= 2:
 		sun.shadow_enabled = true
 		await _sheet(args[0], args[1].split(","), args[2].split(",") if args.size() > 2 else PackedStringArray(BEST.keys()))
 	else:
@@ -58,14 +67,18 @@ func _cards() -> void:
 		_dance(who, id, BEST[id][0])
 		var picture := await _picture()
 		who.free()
-		# a square around what is seen, with a small edge
-		var used := picture.get_used_rect()
-		var wide := ceili(maxi(used.size.x, used.size.y) * 1.06)
-		var card := Image.create_empty(wide, wide, false, Image.FORMAT_RGBA8)
-		card.blit_rect(picture, used, (Vector2i(wide, wide) - used.size) / 2)
-		card.resize(256, 256, Image.INTERPOLATE_LANCZOS)
-		card.save_png("res://assets/ui/dance_%s.png" % id)
+		_card(picture, "dance_" + id)
 	print("cards: %d" % BEST.size())
+
+
+## A square around what is seen, with a small edge.
+func _card(picture: Image, name_: String) -> void:
+	var used := picture.get_used_rect()
+	var wide := ceili(maxi(used.size.x, used.size.y) * 1.06)
+	var card := Image.create_empty(wide, wide, false, Image.FORMAT_RGBA8)
+	card.blit_rect(picture, used, (Vector2i(wide, wide) - used.size) / 2)
+	card.resize(256, 256, Image.INTERPOLATE_LANCZOS)
+	card.save_png("res://assets/ui/%s.png" % name_)
 
 
 func _sheet(file: String, all: PackedStringArray, dances: PackedStringArray) -> void:

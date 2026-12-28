@@ -20,6 +20,7 @@ var _secret: LineEdit
 @onready var _language: OptionButton = %Language
 @onready var _quality: OptionButton = %Quality
 @onready var _aim: OptionButton = %FloeAim
+@onready var _buzz: OptionButton = %Buzz
 @onready var _volume: HSlider = %Volume
 @onready var _music: HSlider = %Music
 @onready var _update_note: Label = %UpdateNote
@@ -53,6 +54,13 @@ func _ready() -> void:
 	_aim.item_selected.connect(func(index: int) -> void:
 		Game.set_floe_aim(_aim.get_item_metadata(index))
 		Game.save_settings())
+	for how: String in ["YES", "NO"]:
+		_buzz.add_item(how)
+	_buzz.select(0 if Game.buzz() else 1)
+	_buzz.item_selected.connect(func(index: int) -> void:
+		Game.set_buzz(index == 0)
+		Game.save_settings()
+		Buzz.go(60))
 	_volume.value = Game.volume()
 	_volume.value_changed.connect(Game.set_volume)
 	_volume.drag_ended.connect(_on_volume_drag_ended)

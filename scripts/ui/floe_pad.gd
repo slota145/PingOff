@@ -9,6 +9,7 @@ signal jump_pressed
 signal swap_pressed
 signal ride_pressed
 signal shout_pressed
+signal slide_pressed
 
 const STICK := 92.0
 const THROW := 104.0
@@ -16,6 +17,7 @@ const JUMP := 72.0
 const SWAP := 70.0
 const RIDE := 78.0
 const SHOUT := 50.0
+const SLIDE := 66.0
 
 var stick := Vector2.ZERO
 var firing := false
@@ -55,6 +57,10 @@ var ride := 0:
 			queue_redraw()
 ## The chosen shout (a picture in a bubble) or null.
 var shout: Texture2D
+## How much of the rest after a slide is still to come: 0..1.
+var rest := 0.0
+var _belly: Texture2D = load("res://assets/ui/floe_belly.png")
+var _slide_time := 0.0
 var _sledge: Texture2D = load("res://assets/ui/floe_sledge.png")
 var _offered := 0.0
 var _stick_finger := -1
@@ -80,7 +86,11 @@ func jump_at() -> Vector2:
 
 
 func swap_at() -> Vector2:
-	return size - Vector2(356, 274)
+	return size - Vector2(520, 130)
+
+
+func slide_at() -> Vector2:
+	return size - Vector2(322, 264)
 
 
 func ride_at() -> Vector2:
@@ -96,7 +106,8 @@ func _process(delta: float) -> void:
 	_time += delta
 	idle = 0.0 if _look_finger >= 0 else idle + delta
 	_jump_time = maxf(0.0, _jump_time - delta * 5.0)
-	var now := Vector3(load_, float(locked) + float(filling) * 2.0, _jump_time)
+	_slide_time = maxf(0.0, _slide_time - delta * 5.0)
+	var now := Vector3(load_, float(locked) + float(filling) * 2.0 + rest * 0.5, _jump_time + 2.0 * _slide_time)
 	if now != _drawn or plain or offer or ride == 1:
 		_drawn = now
 		queue_redraw()
@@ -153,6 +164,11 @@ func _press(finger: int, at: Vector2) -> void:
 			_look_finger = finger
 	elif offer and at.distance_to(swap_at()) < SWAP * 1.25:
 		swap_pressed.emit()
+		if _look_finger < 0:
+			_look_finger = finger
+	elif not plain and at.distance_to(slide_at()) < SLIDE * 1.3:
+		_slide_time = 1.0
+		slide_pressed.emit()
 		if _look_finger < 0:
 			_look_finger = finger
 	elif at.distance_to(jump_at()) < JUMP * (1.9 if plain else 1.3):
@@ -215,12 +231,27 @@ func _draw() -> void:
 	for p: Vector2 in [Vector2(0, 0.55), Vector2(0.48, 0.05), Vector2(0.2, 0.05), Vector2(0.2, -0.45), Vector2(-0.2, -0.45), Vector2(-0.2, 0.05), Vector2(-0.48, 0.05)]:
 		arrow.append(middle + Vector2(p.x, p.y * side) * r)
 	draw_colored_polygon(arrow, Color.WHITE)
+	if not plain:
+		_draw_slide()
 	if shout and not plain:
 		_put(shout, shout_at(), SHOUT * 2.0, Color(1, 1, 1, 0.9))
 	if offer:
 		_draw_swap()
 	if ride > 0:
 		_draw_ride()
+
+
+## On the belly; the ring fills up while the penguin rests.
+func _draw_slide() -> void:
+	var at := slide_at()
+	var r := SLIDE * (1.0 - 0.12 * _slide_time)
+	var ready_ := rest <= 0.0
+	draw_circle(at, r + 8.0, Color(0.10, 0.27, 0.48, 0.30), true, -1.0, true)
+	draw_circle(at, r, Color(0.20, 0.62, 0.95, 0.88) if ready_ else Color(0.42, 0.56, 0.70, 0.7), true, -1.0, true)
+	draw_arc(at, r, 0, TAU, 40, Color(1, 1, 1, 1.0 if ready_ else 0.3), 7.0, true)
+	if not ready_:
+		draw_arc(at, r, -PI / 2.0, -PI / 2.0 + TAU * (1.0 - rest), 40, Color.WHITE, 7.0, true)
+	_put(_belly, at, r * 1.75, Color(1, 1, 1, 1.0 if ready_ else 0.6))
 
 
 ## The sledge: hop on; when one sits on it small, with an arrow down: hop off.

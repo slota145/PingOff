@@ -297,7 +297,16 @@ płynnie na telefonie. Wygląd: `docs/references/floe_*.jpg`. Reszta to propozyc
   - Chowanie się w beczce albo pod śnieżną kupką.
 - Dalsze rzeczy do kupienia (propozycje): kolory i ślady śnieżek, malowania wyrzutni, tańce po wygranej, sterowce. *Bez ulepszeń siły: gra znów byłaby za łatwa.*
 
-**Śnieżny Szlak (0.32.0; pieczątki, supermoce i niespodzianki w planie):**
+**Przyjemność z ruchu i rzucania (0.33.0, prośba autora; wszystko z bardzo satysfakcjonującymi dźwiękami):**
+
+- **Ślizg na brzuszku** na przycisk: ok. 1 s i 9 m, z górki dłużej, potem krótki odpoczynek. Wciśnięty w powietrzu liczy się przy lądowaniu, skok ze ślizgu leci daleko.
+  Na brzuszku pingwin jest niższy, więc trudniej go trafić. Komputer też się ślizga (uniki i długie proste).
+- Bieg sam przyspiesza o 18%, dopóki się biegnie i nie rzuca. Pingwin pochyla się w zakrętach i ugina po skoku.
+- Każda wyrzutnia ma swój odrzut, dudnienie i drgnięcie telefonu. Odrzut nie rusza celownika.
+- Dźwięk trafienia jest tym wyższy, im bliżej kostki. Śnieg na pingwinie pokazuje to samo bez czytania.
+- Finał: ok. 0,3 s zwolnienia (dłużej przy wygranej), kostka albo bałwanek podskakuje, a z niego lecą monety, dokładnie tyle, ile jest wart.
+
+**Śnieżny Szlak (0.32.0; niespodzianki w planie, pieczątki na później, supermoce odłożone):**
 
 - Obrazkowa mapa ze ścieżką kamieni. Po każdym meczu pingwin idzie do przodu, także po przegranej; trafienia, wygrana i zadania dają więcej kroków.
 - Co 1-2 mecze mała nagroda (monety, smuga za śnieżkami), co kilka duża: taniec na podium, okrzyk, lotnia, przebranie wyrzutni. Na końcu krainy skarb i brama do następnej.

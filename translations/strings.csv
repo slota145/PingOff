@@ -177,6 +177,9 @@ OPTIONS_MENU,Menu,Menu
 OPTIONS_QUALITY,Grafika,Graphics
 OPTIONS_VOLUME,Głośność,Volume
 OPTIONS_MUSIC,Muzyka,Music
+OPTIONS_BUZZ,Wibracje,Vibration
+YES,Tak,Yes
+NO,Nie,No
 OPTIONS_UPDATES,Aktualizacje,Updates
 QUALITY_LOW,Lekka,Light
 QUALITY_MEDIUM,Ładna,Nice

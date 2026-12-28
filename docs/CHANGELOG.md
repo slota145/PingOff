@@ -1,5 +1,14 @@
 # Co nowego
 
+## 0.33.0 – Fiuuu na brzuszku!
+
+- **Ostatni na krze: nowy przycisk z pingwinem na brzuszku!** Stuknij, a pojedziesz po śniegu jak strzała. Skocz ze ślizgu, a polecisz bardzo daleko!
+- **Im dłużej biegniesz, tym szybciej.**
+- **Każda wyrzutnia kopie po swojemu:** czuć to i słychać.
+- **Śnieżki przyklejają się do pingwinów.** Im bielszy przeciwnik, tym bliżej wygranej!
+- **Ostatnie trafienie to mały pokaz:** czas zwalnia, bałwanek wyskakuje w górę i lecą monety!
+- **Dużo nowych dźwięków.** Telefon też zadrży w ręce (można to wyłączyć w opcjach).
+
 ## 0.32.0 – Śnieżny Szlak!
 
 - **„Ostatni na krze” ma Śnieżny Szlak!** Po każdym meczu pingwin skacze po kamieniach dalej, nawet gdy przegra.

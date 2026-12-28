@@ -26,11 +26,23 @@ var _shadow: MeshInstance3D
 var _balloon: MeshInstance3D
 var _bump := 0.0
 var _kick := 0.0
+var _strong := 0.5
 var _jumps := 0
 var _time := 0.0
 var _size := 1.0
 var _state := ""
 var _tilt := 0.0
+## Leaning into a turn, pushed away by a hit, pressed together by a landing (a spring: how much, how fast).
+var _lean := 0.0
+var _yaw := 0.0
+var _shove := Vector3.ZERO
+var _press := Vector2.ZERO
+## Snow that sticks to it: 0..1, and its material.
+var _coat := 0.0
+var _snow: ShaderMaterial
+## The fresh ice cube jumps: seconds of it, and what happens when it is down again.
+var _toss := 99.0
+var tossed := Callable()
 ## Blue for friends, red for foes (FloeGlow), transparent: none.
 var shine := Color.TRANSPARENT
 ## In the small arenas: the colour of the team.
@@ -63,7 +75,34 @@ func set_up(fighter: FloeFighter, team := Color.TRANSPARENT) -> void:
 
 func glow(color: Color) -> void:
 	shine = color
-	penguin.overlay(FloeGlow.edge(color))
+	_dress(false)
+
+
+## The coloured edge, and over it the snow.
+func _dress(snowy: bool) -> void:
+	var edge: Material = FloeGlow.edge(shine) if shine.a > 0.0 and not (who.state == "down" and shine == FloeGlow.FOE) else null
+	if not snowy:
+		penguin.overlay(edge)
+		return
+	if not _snow:
+		_snow = ShaderMaterial.new()
+		_snow.shader = load("res://assets/shaders/floe_snow.gdshader")
+	_snow.next_pass = edge
+	penguin.overlay(_snow)
+
+
+func _snow_on(delta: float) -> void:
+	var goal := 0.0
+	if who.state == "down":
+		goal = 1.0
+	elif who.state == "play":
+		goal = clampf(1.0 - who.life / maxf(1.0, who.most), 0.0, 1.0)
+	var was := _coat
+	_coat = goal if near > 45.0 else move_toward(_coat, goal, delta * (5.0 if goal > _coat else 0.9))
+	if (_coat > 0.03) != (was > 0.03):
+		_dress(_coat > 0.03)
+	if _coat > 0.03 and _coat != was:
+		_snow.set_shader_parameter("much", _coat)
 
 
 ## For the shine behind the body: its middle, half of its long axis and its half width.
@@ -202,12 +241,33 @@ func body_shown(on: bool) -> void:
 		_bubble.hide()
 
 
-func hit() -> void:
+## way = where the snowball flew, strong = 0..1.
+func hit(way := Vector3.ZERO, strong := 0.4) -> void:
 	_bump = 1.0
+	way.y = 0.0
+	_shove = way.normalized() * lerpf(0.15, 0.55, strong) if way.length() > 0.01 else Vector3.ZERO
 
 
-func kick() -> void:
+func kick(strong := 0.5) -> void:
 	_kick = 1.0
+	_strong = strong
+
+
+## The launcher is full again.
+func pop_gun() -> void:
+	if _gun.visible:
+		_gun.scale = Vector3.ONE * 0.6
+		_gun.create_tween().tween_property(_gun, "scale", Vector3.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Lands on its feet: pressed together, and up again.
+func land(hard: float) -> void:
+	_press.y = -minf(hard, 12.0) * 0.42
+
+
+## A new ice cube is thrown up and comes down again.
+func toss() -> void:
+	_toss = 0.0
 
 
 func pose(delta: float, eye: Vector3, land: FloeLand) -> void:
@@ -236,6 +296,8 @@ func pose(delta: float, eye: Vector3, land: FloeLand) -> void:
 		_cube.visible = who.state == "down"
 		if who.state == "down":
 			_pop(_cube)
+		_dress(_coat > 0.03)
+		if who.state == "down":
 			penguin.trick("flap")
 	if who.glides and not _glider.visible:
 		_glider.show()
@@ -247,9 +309,26 @@ func pose(delta: float, eye: Vector3, land: FloeLand) -> void:
 	var flat := Vector2(who.move.x, who.move.z).length()
 	penguin.stance = "sit" if who.sledge >= 0 else "belly" if who.belly or who.state == "fall" and not who.glides else "swim" if who.swims and who.sledge < 0 else "stand"
 	penguin.walked = who.walked
+	var spun := angle_difference(_yaw, who.yaw) / maxf(delta, 0.001)
+	_yaw = who.yaw
+	_lean = lerpf(_lean, clampf(-spun * 0.055, -0.30, 0.30) * clampf(flat / 5.0, 0.0, 1.5) if who.floor and who.state == "play" and who.sledge < 0 and not who.fire else 0.0, 1.0 - exp(-9.0 * delta))
+	_shove *= exp(-9.0 * delta)
+	_press.y += (-_press.x * 300.0 - _press.y * 15.0) * delta
+	_press.x = clampf(_press.x + _press.y * delta, -0.35, 0.25)
+	if _toss < 0.6:
+		_toss += delta
+		position.y += 1.5 * sin(minf(_toss / 0.6, 1.0) * PI)
+		rotation.y += smoothstep(0.0, 0.6, _toss) * TAU
+		if _toss >= 0.6:
+			_press.y = -3.0
+			if tossed.is_valid():
+				tossed.call()
+	position += _shove
+	_snow_on(delta)
 	penguin.waddle = clampf(flat / 2.5, 0.0, 1.0) if who.floor and not who.belly and who.state == "play" and who.sledge < 0 else 0.0
 	if who.jumps != _jumps:
 		_jumps = who.jumps
+		_press.y = 2.4
 		if who.move.y > 11.0:
 			create_tween().tween_method(func(t: float) -> void: penguin.rotation.x = t * TAU, 0.0, 1.0, 0.9)
 	var armed := (who.bag.size() > 0 and who.hand >= 0 or outfit != "") and podium == 0.0 and who.state == "play" and not who.belly and (not who.swims or who.sledge >= 0)
@@ -259,8 +338,11 @@ func pose(delta: float, eye: Vector3, land: FloeLand) -> void:
 	var slope := land.slope(who.ground_at())
 	var ahead := Vector2(sin(who.yaw), cos(who.yaw))
 	_tilt = lerpf(_tilt, -atan(slope.dot(ahead)) if who.belly else 0.0, 1.0 - exp(-10.0 * delta))
-	rotation.x = _tilt + _bump * 0.22 * sin(_time * 30.0)
-	scale = Vector3.ONE * (1.0 + 0.08 * _bump)
+	var turned := Basis(Vector3.UP, rotation.y)
+	var pushed := turned.inverse() * _shove  # as the penguin sees it
+	rotation.x = _tilt + _bump * 0.12 * sin(_time * 30.0) + (0.13 * who.pace if penguin.stance == "stand" else 0.0) - 0.30 * _kick * _strong + pushed.z * 0.9
+	rotation.z = _lean - pushed.x * 0.9
+	scale = Vector3(1.0 - 0.5 * _press.x, 1.0 + _press.x, 1.0 - 0.5 * _press.x) * (1.0 + 0.08 * _bump)
 	_gun.visible = armed
 	if armed:
 		var kind := outfit if outfit and who.launcher() in DRESSED else who.launcher()
@@ -268,8 +350,9 @@ func pose(delta: float, eye: Vector3, land: FloeLand) -> void:
 			_gun_kind = kind
 			_gun.mesh = FloeKit.mesh(_gun_kind)
 			_pop(_gun)
-		_gun.position = Vector3(-0.46, 0.80, 0.30) * _size - Vector3(0, 0, 0.16 * _kick)  # beside the body: seen from behind
-		_gun.rotation.x = (-asin(clampf(who.aim.y, -0.7, 0.7)) if who.fire else 0.0) - 0.25 * _kick
+		_gun.position = Vector3(-0.46, 0.80, 0.30) * _size - Vector3(0, 0, 0.30 * _kick * _strong)  # beside the body: seen from behind
+		_gun.rotation.x = (-asin(clampf(who.aim.y, -0.7, 0.7)) if who.fire else 0.0) - 0.55 * _kick * _strong
+		_gun.scale = Vector3(1.0 + 0.22 * _kick * _strong, 1.0 + 0.22 * _kick * _strong, 1.0 - 0.28 * _kick * _strong) if _kick > 0.02 else _gun.scale if _gun.scale.x < 0.99 else Vector3.ONE
 	_bubble.visible = (who.shield > 1.0 or who.safe > 0.0) and who.state == "play"
 	if _bubble.visible:
 		_bubble.scale = Vector3.ONE * (0.93 + 0.07 * maxf(who.shield / 100.0, minf(who.safe, 1.0)) + 0.02 * sin(_time * 3.0))

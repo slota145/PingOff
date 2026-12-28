@@ -288,7 +288,12 @@ func _act(game: FloeRound, delta: float) -> void:
 				_burst = lerpf(1.3, 0.25, game.level) if who.team != game.me.team else 0.6
 			who.fire = _burst <= 0.0
 	if who.floor and who.since_hit < 0.4 and game.level > 0.4 and game.random.randf() < delta * 3.0 * game.level:
-		who.jump = true  # hops out of the way of the next one
+		if who.index % 2 == 0 and want.length() > 0.3 and game.slides_well(who, want.normalized()):
+			who.slip = 0.1  # slides out of the way of the next one
+		else:
+			who.jump = true  # hops
+	elif not who.fire and want.length() > 0.8 and _way.size() > 0 and here.distance_to(_goal) > 11.0 and game.random.randf() < delta * 0.7 and game.slides_well(who, want.normalized()):
+		who.slip = 0.1  # for the fun of it
 	who.want = want.limit_length()
 	# hop over fences and small steps
 	if who.floor and want.length() > 0.4 and game.random.randf() < delta * 6.0:

@@ -186,8 +186,7 @@ func _landed() -> void:
 
 
 static func _buzz(time: int) -> void:
-	if OS.has_feature("mobile"):
-		Input.vibrate_handheld(time)
+	Buzz.go(time)
 
 
 # --- the herd ---

@@ -105,6 +105,7 @@ func load_settings() -> void:
 	settings.load(settings_path)  # a missing file just means defaults
 	set_language(str(settings.get_value("game", "language", default_language())))
 	set_quality(quality())
+	Buzz.on = buzz()
 	set_volume(volume())
 	set_music_volume(music_volume())
 	smooth.count(bool(settings.get_value("tests", "counter", false)))
@@ -138,6 +139,16 @@ func floe_aim() -> String:
 
 func set_floe_aim(how: String) -> void:
 	settings.set_value("game", "floe_aim", how if how in FloeAim.WAYS else FloeAim.WAYS[0])
+
+
+## Does the phone tremble at hits (Buzz)?
+func buzz() -> bool:
+	return bool(settings.get_value("game", "buzz", true))
+
+
+func set_buzz(on: bool) -> void:
+	settings.set_value("game", "buzz", on)
+	Buzz.on = on
 
 
 func quality() -> String:

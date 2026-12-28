@@ -421,6 +421,8 @@ func _process(delta: float) -> void:
 				at = pad.swap_at()
 			"ride":
 				at = pad.ride_at()
+			"slide":
+				at = pad.slide_at()
 		_hint.position = pad.get_global_transform_with_canvas() * at + Vector2(-20, 8 + (26.0 * absf(sin(_time * 4.5)) if _hinting != "stick" else 0.0))
 
 

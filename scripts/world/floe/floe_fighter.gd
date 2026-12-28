@@ -26,6 +26,12 @@ var leap := false
 var bounced := 0
 var jumps := 0
 var walked := 0.0
+## Seconds of a slide on the belly that are left, seconds until the next one, and how long the wish for one still counts.
+var slide := 0.0
+var rest := 0.0
+var slip := 0.0
+## Running gets faster by itself: 0..1.
+var pace := 0.0
 
 ## The sledge it sits on (its number in FloeRound.sledges) and the seat: 0 drives. -1 = on foot.
 var sledge := -1

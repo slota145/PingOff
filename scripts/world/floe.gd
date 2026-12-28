@@ -51,6 +51,11 @@ var _loot: Dictionary[int, Node3D] = {}
 var _crates: Array[Node3D] = []
 var _eye := Vector3.ZERO
 var _shake := 0.0
+## Kicks, hits, the last hit (FloeFeel).
+var feel: FloeFeel
+var _hiss: AudioStreamPlayer
+var _filled := true
+var _worth := 0
 var _shown := 0.0
 var _place := ""
 var _wind: AudioStreamPlayer
@@ -89,6 +94,7 @@ func _ready() -> void:
 	hud.pad.jump_pressed.connect(func() -> void: _jumped = true)
 	hud.pad.swap_pressed.connect(_on_swap)
 	hud.pad.ride_pressed.connect(_on_ride)
+	hud.pad.slide_pressed.connect(_on_slide)
 	hud.pad.shout_pressed.connect(shout)
 	hud.trail_pressed.connect(func() -> void: Game.go(Game.TRAIL))
 	if Save.floe.shout:
@@ -418,6 +424,12 @@ func start(seed_ := -1) -> void:
 	game.spouted.connect(_on_spouted)
 	game.rode.connect(_on_rode)
 	game.rocket_started.connect(_on_rocket)
+	game.slid.connect(_on_slid)
+	if not feel:
+		feel = FloeFeel.new()
+		add_child(feel)
+		_hiss = Sounds.loop(self, "floe_slide_run", -60.0)
+		_hiss.play()
 	for chest in game.chests:
 		var node := MeshInstance3D.new()
 		node.mesh = FloeKit.mesh("chest")
@@ -434,6 +446,9 @@ func start(seed_ := -1) -> void:
 		_king = FloeBossView.new()
 		add_child(_king)
 		_king.set_up(self, boss)
+		boss.imp_gone.connect(func(imp: FloeFighter, by: FloeFighter) -> void:
+			if by == me:
+				_reward(imp, 0.4))
 		boss.king_hit.connect(func(by: FloeFighter, _weak: bool, _at: Vector3, _much: float) -> void:
 			if by == me:
 				_count_hit())
@@ -466,6 +481,8 @@ func turn(by: Vector2) -> void:
 func _process(delta: float) -> void:
 	delta = minf(delta, 0.05)
 	_age += delta
+	if feel:
+		delta = feel.time(delta)
 	if state == "choose":
 		actors[0].fly_shown(delta)
 		_show_smoke(delta)
@@ -535,6 +552,9 @@ func _thumbs(delta: float) -> void:
 	me.want = Vector2(-ahead.y, ahead.x) * stick.x - ahead * stick.y
 	me.jump = me.jump or _jumped or Input.is_action_just_pressed("ui_accept")
 	_jumped = false
+	if Input.is_key_pressed(KEY_SHIFT):
+		_on_slide()
+	pad.rest = maxf(me.rest / FloeRound.SLIDE_REST, 0.0) if me.slide <= 0.0 else 1.0
 	pad.plain = not map and me.state in ["fly", "fall"]
 	if me.state != "play":
 		me.fire = false
@@ -599,6 +619,12 @@ func _on_swap() -> void:
 		Save.save_game()
 
 
+## The button with the penguin on its belly; pressed in the air it counts until the landing.
+func _on_slide() -> void:
+	if me.state == "play" and me.sledge < 0:
+		me.slip = 0.45
+
+
 func _on_ride() -> void:
 	if me.sledge >= 0:
 		game.leave_sledge(me)
@@ -654,9 +680,25 @@ func _show(delta: float) -> void:
 		_steps += flat * delta
 		if _steps > 1.5:
 			_steps = 0.0
-			Sounds.play(self, "snow_step", -20.0, randf_range(0.9, 1.15))
-	if me.belly and me.floor and fmod(_age, 0.09) < delta:
-		Puff.burst(self, me.at + Vector3(0, 0.1, 0), 4, 60.0, 2.6, Color("#f4fbff"), 0.08, 0.45)
+			Sounds.play(self, "snow_step", lerpf(-20.0, -15.0, me.pace), randf_range(0.9, 1.1) * lerpf(1.0, 1.15, me.pace))
+			if me.pace > 0.4:  # snow from under the feet
+				Puff.burst(self, me.at + Vector3(0, 0.08, 0), 5, 40.0, 2.4, Color("#f4fbff"), 0.07, 0.4, Vector3(-me.move.x, 4.0, -me.move.z).normalized())
+	var slides := me.belly and me.floor and me.state == "play"
+	_hiss.volume_db = lerpf(_hiss.volume_db, -9.0 if slides else -60.0, 1.0 - exp(-(16.0 if slides else 7.0) * delta))
+	_hiss.pitch_scale = clampf(0.7 + flat * 0.04, 0.7, 1.35)
+	if fmod(_age, 0.08) < delta:
+		for who in game.fighters:
+			if who.belly and who.floor and who.state == "play" and (who == me or _near(who.at) < 22.0):
+				_plume(who)
+	if me.state == "play":
+		if me.reload > 0.0:
+			_filled = false
+		elif not _filled:
+			_filled = true
+			Sounds.play(self, "floe_full", -12.0)
+			actors[0].pop_gun()
+	for i in feel.fly_coins(delta, me.at + Vector3(0, 0.8, 0)):
+		hud.status.coin()
 	var place := game.land.place(me.ground_at())
 	if map.is_empty() and me.state == "play" and place != _place:
 		_place = place
@@ -681,6 +723,8 @@ func _hints() -> void:
 			want = "stick"
 		elif me.target and me.hits < 3 and not hud.pad.firing:
 			want = "throw"
+	if want == "" and not Save.floe.slid and me.state == "play" and me.walked > 22.0 and not me.target and me.sledge < 0 and me.want.length() > 0.5:
+		want = "slide"
 	if want != hud._hinting:
 		hud.hint(want)
 
@@ -752,6 +796,9 @@ func _show_loot() -> void:
 
 # --- the camera ---
 
+var _lens := 62.0
+
+
 func _camera(delta: float) -> void:
 	var whom := _watched()
 	var at := whom.at
@@ -812,7 +859,11 @@ func _camera(delta: float) -> void:
 	if whom.state == "fly":
 		aim = at + Vector3(0, -4, 0)
 	camera.look_at(aim)
-	camera.fov = lerpf(camera.fov, 46.0 if whom == me and me.fire and me.launcher() == "straw" else 72.0 if whom.belly or whom.sledge >= 0 or whom.state == "fall" else 62.0, 1.0 - exp(-6.0 * delta))
+	if feel:  # straight back and around its own axis: the cross stays on the same spot
+		camera.global_position -= way * feel.back
+		camera.rotate_object_local(Vector3.BACK, feel.roll)
+	_lens = lerpf(_lens, 46.0 if whom == me and me.fire and me.launcher() == "straw" else 77.0 if whom.slide > 0.0 else 72.0 if whom.belly or whom.sledge >= 0 or whom.state == "fall" else 62.0 + 4.0 * whom.pace, 1.0 - exp(-6.0 * delta))
+	camera.fov = _lens + (feel.wide if feel else 0.0)
 	_sea.position = Vector3(camera.position.x, 0, camera.position.z)
 
 
@@ -843,11 +894,38 @@ func _on_jumped_out(who: FloeFighter) -> void:
 		_eye = me.at - Vector3(sin(look), 0, cos(look)) * 6.0 + Vector3(0, 3, 0)
 
 
+func _on_slid(who: FloeFighter) -> void:
+	if _near(who.at) < 35.0:
+		Puff.burst(self, who.at + Vector3(0, 0.15, 0), 20, 70.0, 5.0, Color("#f8fdff"), 0.11, 0.6)
+	if who == me:
+		Sounds.play(self, "floe_slide_go", -3.0, randf_range(0.96, 1.06))
+		Buzz.go(18, 0.4)
+		if not robot and not Save.floe.slid:
+			Save.floe.slid = true
+			Save.save_game()
+	else:
+		_sound_at("floe_slide_go", who.at, -12.0, randf_range(1.0, 1.2))
+
+
+## Snow to both sides of the belly.
+func _plume(who: FloeFighter) -> void:
+	var way := Vector3(who.move.x, 0.0, who.move.z)
+	if way.length() < 3.0:
+		return
+	way = way.normalized()
+	var side := Vector3(way.z, 0.0, -way.x)
+	for k: float in [-1.0, 1.0]:
+		Puff.burst(self, who.at + way * 0.25 + side * 0.32 * k + Vector3(0, 0.08, 0), 5 if who == me else 3, 24.0, 4.6, Color("#f8fdff"), 0.10, 0.5, (side * k + Vector3(0, 0.9, 0) - way * 0.2).normalized())
+
+
 func _on_landed(who: FloeFighter, hard: float) -> void:
+	if who.index < actors.size():
+		actors[who.index].land(hard)
 	if _near(who.at) < 35.0:
 		Puff.burst(self, who.at + Vector3(0, 0.1, 0), 14, 75.0, 2.0 + hard * 0.2, Color("#f4fbff"), 0.09, 0.6)
 	if who == me:
-		Sounds.play(self, "snow_flop", -13.0)
+		Sounds.play(self, "floe_land", clampf(-14.0 + hard * 0.6, -12.0, -5.0), randf_range(0.95, 1.08))
+		Buzz.go(12, 0.3)
 
 
 func _on_bounced(who: FloeFighter) -> void:
@@ -863,8 +941,13 @@ func _on_splashed(who: FloeFighter) -> void:
 
 
 func _on_shot(who: FloeFighter, kind: String) -> void:
+	var strong := clampf(float(FloeFeel.KICKS.get(kind, FloeFeel.KICKS["hand"]).back) / 0.36, 0.2, 1.1)
 	if who.index < actors.size():
-		actors[who.index].kick()
+		actors[who.index].kick(strong)
+	if who == me:
+		feel.shot(kind)
+		if strong > 0.6:  # a cloud of snow at the mouth of the big ones
+			Puff.burst(self, game.muzzle(who) + FloeSparks.beside(who) + who.aim * 0.4, 12, 28.0, 5.0, Color("#f8fdff"), 0.12, 0.45, who.aim, -2.0)
 	_sound_at("throw" if kind == "hand" else "floe_" + kind, who.at, -9.0 if who == me else -12.0, randf_range(0.94, 1.07))
 	if _near(who.at) > 45.0:
 		return
@@ -891,31 +974,41 @@ func _on_burst(at: Vector3, blast: float, shot: Dictionary) -> void:
 		Puff.burst(self, at, 9, 80.0, 3.4, tint.lerp(Color.WHITE, 0.3), 0.09, 0.45)
 
 
-func _on_hurt(who: FloeFighter, by: FloeFighter, _much: float) -> void:
+func _on_hurt(who: FloeFighter, by: FloeFighter, much: float) -> void:
 	if who.index >= actors.size():  # a small helper of the king
 		if _king:
 			_king.hit_imp(who)
 	else:
-		actors[who.index].hit()
+		actors[who.index].hit(who.at - by.at if by else Vector3.ZERO, clampf(much / 40.0, 0.1, 1.0))
+		if by and much > 4.0 and _near(who.at) < 30.0:  # lumps fly on past it
+			Puff.burst(self, who.at + Vector3(0, 0.9, 0), clampi(roundi(much * 0.5), 5, 16), 50.0, 5.0, Color("#ffffff"), 0.10, 0.55, ((who.at - by.at).normalized() + Vector3(0, 0.7, 0)).normalized())
 	if who == me:
 		hud.status.hurt()
 		_shake = maxf(_shake, 0.5)
 		Sounds.play(self, "snow_hit", -8.0, randf_range(0.9, 1.1))
+		Buzz.go(35, 0.6)
 	elif by == me:
 		_count_hit()
 		hud.status.hit()
-		Sounds.play(self, "snow_hit", -9.0, 1.25)
+		feel.hit(who, much)
 
 
 func _on_downed(who: FloeFighter, by: FloeFighter) -> void:
-	_sound_at("ice_freeze", who.at, -4.0)
+	if by != me:
+		_sound_at("ice_freeze", who.at, -4.0)
+	if who.index < actors.size() and who.state == "down":
+		actors[who.index].toss()
+		actors[who.index].tossed = func() -> void:
+			_sound_at("floe_land", who.at, -2.0, 0.85)
+			if _near(who.at) < 35.0:
+				Puff.burst(self, who.at + Vector3(0, 0.1, 0), 16, 80.0, 4.0, Color("#f4fbff"), 0.11, 0.6)
 	if _near(who.at) < 40.0:
 		Puff.burst(self, who.at + Vector3(0, 0.7, 0), 30, 90.0, 4.0, Color("#bdf0ff"), 0.10, 0.8)
 	if by == me:
 		_did("cube")
 		shout()
 		hud.shout("FLOE_CUBE", Color("#8fe8ff"))
-		Sounds.play(self, "success", -6.0)
+		_reward(who, 2.0 if (game as FloeMatch).points[me.team] >= (game as FloeMatch).goal() if game is FloeMatch and not boss else game.teams_left() <= 1 and not boss else 1.0)
 	elif who in game.mates(me) and me.active():
 		hud.shout("FLOE_HELP", Color("#ff8f9c"))
 	if who == me:
@@ -925,6 +1018,13 @@ func _on_downed(who: FloeFighter, by: FloeFighter) -> void:
 		var points := (game as FloeMatch).points
 		if by and not game.over and points[by.team] == (game as FloeMatch).goal() - 1:
 			hud.shout("FLOE_LAST_ONE", team_color(by).lightened(0.35))
+
+
+## The coins of one more ice cube fly over; slow = how long time nearly stands still.
+func _reward(who: FloeFighter, slow: float) -> void:
+	var worth := roundi(me.knocked * int(Catalog.FLOE_CUBE[mode if map else "last"]) * Catalog.FLOE_MORE[Save.floe.hard])
+	feel.finale(who.at, worth - _worth, slow)
+	_worth = worth
 
 
 func _on_returned(who: FloeFighter) -> void:

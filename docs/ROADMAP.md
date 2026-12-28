@@ -90,8 +90,10 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
   - [ ] próba na telefonie: płynność z 20 pingwinami
   - [ ] propozycje do sklepiku: ślady na śniegu, malowanie wyrzutni, tańce, sterowce
   - [x] **Śnieżny Szlak** (0.32.0): mapa z nagrodami po każdym meczu, zadania obrazkowe, tańce na podium, szafa. Prompty: 35a-35h
-  - [ ] Supermoce i pieczątki pingwinów (wygraj pingwinem = pieczątka), potem niespodzianki w każdym meczu i chowanie się w beczkach
-  - [ ] potem: supermoce i pieczątki pingwinów
+  - [x] **Przyjemniejszy ruch, rzucanie i pokonywanie, część 1** (0.33.0, prośba autora): ślizg na brzuszku na przycisk, rozpęd, przechyły, odrzut wyrzutni,
+    przyklejony śnieg, finał ze zwolnieniem i monetami, wibracje, nowe dźwięki
+  - [ ] część 2: zderzenie ze ślizgu (wróg robi fikołka), trafienie w głowę, kopanie zamrożonych kostek, serie („Podwójnie!”)
+  - [ ] na później (decyzja autora): pieczątki pingwinów za wygraną. Supermoce odłożone, autor nie jest do nich przekonany.
   - [ ] potem: niespodzianka w każdym meczu, beczki do chowania
 - [ ] **Płynność** (prośba autora): pingwin ma średnio 20 tysięcy trójkątów i 37 osobnych części, więc 12 naraz to za dużo dla telefonu
   - [x] ostrość obrazu 3D sama dopasowuje się do telefonu, licznik klatek dla autora (`scripts/core/smooth.gd`)

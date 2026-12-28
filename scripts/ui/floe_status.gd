@@ -35,6 +35,8 @@ var boss: FloeBoss
 var _king_face: Texture2D
 var _all: Array[Texture2D] = []
 var _grown := -1
+var _coins := 0
+var _coin_time := 0.0
 
 
 func _ready() -> void:
@@ -81,6 +83,12 @@ func hurt() -> void:
 	_hurt = 1.0
 
 
+## A coin of the last ice cube has arrived: a small counter over the slots for a moment.
+func coin() -> void:
+	_coins = _coins + 1 if _coin_time > 0.0 else 1
+	_coin_time = 1.6
+
+
 ## A ball of the player has hit somebody.
 func hit() -> void:
 	_hit = 1.0
@@ -91,6 +99,7 @@ func _process(delta: float) -> void:
 	_hurt = maxf(0.0, _hurt - delta * 2.5)
 	_hit = maxf(0.0, _hit - delta * 5.0)
 	_pop = maxf(0.0, _pop - delta * 2.0)
+	_coin_time = maxf(0.0, _coin_time - delta)
 	if not game:
 		return
 	var left := game.teams_left()
@@ -143,6 +152,7 @@ func _draw() -> void:
 			_person(Vector2(4, low), one, _faces[one.index], 0.72)
 			low += 82.0
 		_pairs()
+	_show_coins()
 	_small_map()
 	if me.state == "play" or me.state == "fall":
 		_slots(me)
@@ -437,6 +447,15 @@ func _friend_mark(me: FloeFighter, friend: FloeFighter) -> void:
 
 
 ## In the very middle of the picture, for that is where the camera looks. Orange: there is somebody.
+func _show_coins() -> void:
+	if _coin_time <= 0.0:
+		return
+	var big := 1.0 + 0.35 * maxf(0.0, _coin_time - 1.45) / 0.15
+	var at := Vector2(size.x / 2.0, size.y * 0.70)
+	draw_texture_rect(CoinBar.COIN, Rect2(at + Vector2(-58, -30) - Vector2.ONE * 4.0 * (big - 1.0), Vector2.ONE * 60.0 * big), false, Color(1, 1, 1, minf(1.0, _coin_time * 4.0)))
+	_number(at + Vector2(46, 0), "+%d" % _coins, roundi(50 * big), Color(1.0, 0.88, 0.3, minf(1.0, _coin_time * 4.0)))
+
+
 func _cross(me: FloeFighter) -> void:
 	var at := get_global_transform_with_canvas().affine_inverse() * (get_viewport_rect().size / 2.0)
 	var color := Color("#ff8a2a") if me.target else Color.WHITE

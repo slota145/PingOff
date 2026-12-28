@@ -12,12 +12,31 @@ LOOPS = {"bay": 1.5, "scrub": 0.2, "brush": 0.2, "glide": 1.0, "radio": 0.5, "ca
 QUIET = {"bay": 0.05, "click": 0.10, "coin": 0.12, "glide": 0.10, "radio": 0.10, "carousel": 0.09, "underwater": 0.09, "waterfall": 0.06, "chug": 0.09, "band": 0.10, "ukulele": 0.10, "creak": 0.10, "fire": 0.06}
 LOOPS |= {"sea_waves": 1.5, "kart_engine": 0.6, "kart_drift": 0.5, "crowd": 1.5, "floe_dryer": 0.4, "battle_wind": 1.5, "snow_roll": 0.3, "flock_feet": 0.4, "sledge_motor": 0.5}
 QUIET |= {"sea_waves": 0.05, "sea_gull": 0.10, "sea_sail": 0.12, "kart_engine": 0.07, "kart_drift": 0.08, "crowd": 0.07, "floe_dryer": 0.10, "floe_crank": 0.12, "battle_wind": 0.05, "snow_roll": 0.10, "snow_step": 0.10, "bush_rustle": 0.12, "flock_feet": 0.07, "sledge_motor": 0.07}
+LOOPS |= {"floe_slide_run": 0.6}
+QUIET |= {"floe_slide_run": 0.09, "floe_hop": 0.12, "floe_full": 0.12, "floe_coins": 0.12}
+# Blows have to come at once: [seconds of the clip that stay (from, to), how much of the same played so many times faster on top (small speakers have no bass)]
+BLOWS = {"floe_kick": [0.10, 0.40, 1.3, 5], "floe_splat": [0.055, 0.45, 0.0, 2], "floe_splat_big": [0.095, 0.55, 1.2, 4], "floe_land": [0.09, 0.45, 1.0, 3],
+         "floe_hop": [0.10, 0.45, 0.0, 2], "floe_slide_go": [0.36, 1.0, 0.6, 2], "floe_cube": [0.80, 1.58, 0.0, 2]}
+
+
+def blow(sound, rate, start, end, high, fast):
+    sound = sound[int(start * rate):int(end * rate)].copy()
+    n = rate // 500
+    sound[:n] *= np.linspace(0, 1, n)
+    if high > 0.0:
+        up = sound[::fast]
+        up = np.concatenate([up, np.zeros(len(sound) - len(up))])
+        sound = sound / np.abs(sound).max() + high * np.tanh(3.0 * up / np.abs(up).max())
+    return sound
+
 
 for name in sorted(os.listdir(sys.argv[1])):
     key = os.path.splitext(name)[0]
     with wave.open(os.path.join(sys.argv[1], name)) as f:
         rate = f.getframerate()
         sound = np.frombuffer(f.readframes(f.getnframes()), np.int16).reshape(-1, f.getnchannels()).mean(axis=1) / 32768
+    if key in BLOWS:
+        sound = blow(sound, rate, *BLOWS[key])
     loud = np.flatnonzero(np.abs(sound) > 0.04 * np.abs(sound).max())
     sound = sound[max(0, loud[0] - rate // 200):loud[-1] + rate // 20]
     if key in LOOPS:

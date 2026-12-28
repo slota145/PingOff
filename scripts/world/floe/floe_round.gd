@@ -27,6 +27,8 @@ signal lifted(who: FloeFighter)
 signal spouted(who: FloeFighter, hot: bool)
 signal rode(who: FloeFighter, on: bool)
 signal rocket_started
+## Throws itself on the belly.
+signal slid(who: FloeFighter)
 signal finished
 
 ## Penguins in a team: teams.
@@ -43,6 +45,11 @@ const BOUNCE := 14.0
 const STEEP := 1.5
 const MELT := 15.0
 const HELP := 2.2
+## The slide on the belly: how fast it starts, how long it lasts, the rest after it; a run gets faster by this part.
+const SLIDE := 12.5
+const SLIDE_TIME := 0.95
+const SLIDE_REST := 0.8
+const PACE := 0.18
 ## From how far a launcher on the snow can be changed for the one in hand.
 const REACH := 2.1
 ## The sledge with a propeller: over snow and water.
@@ -336,6 +343,11 @@ func _move(who: FloeFighter, delta: float) -> void:
 		speed = DRIVE if who.human else DRIVE_OTHERS
 	if who.cold > 0.0:
 		speed *= 0.6
+	who.rest = maxf(0.0, who.rest - delta)
+	who.slip = maxf(0.0, who.slip - delta)
+	who.pace = clampf(who.pace + (delta / 1.3 if want.length() > 0.85 and not who.fire and not drives and not who.swims else -delta * 2.5), 0.0, 1.0)
+	if who.swims or drives or who.state != "play":
+		who.slide = 0.0
 	var flat := Vector2(who.move.x, who.move.z)
 	var carried := Vector2.ZERO
 	if who.swims:
@@ -357,14 +369,30 @@ func _move(who: FloeFighter, delta: float) -> void:
 	elif who.floor:
 		var slope := land.slope(here) if firm > who.at.y - 0.1 else Vector2.ZERO
 		var downhill := -slope.dot(want.normalized()) if want.length() > 0.3 else 0.0
-		who.belly = not drives and downhill > (0.22 if who.belly else 0.42) and want.length() > 0.5 and who.state == "play"
+		if who.slip > 0.0 and who.slide <= 0.0 and who.rest <= 0.0 and not drives and who.state == "play":
+			var dive := want.normalized() if want.length() > 0.2 else Vector2(sin(who.yaw), cos(who.yaw))
+			flat = dive * maxf(SLIDE * (0.7 if who.cold > 0.0 else 1.0), flat.length())
+			who.slip = 0.0
+			who.slide = SLIDE_TIME
+			slid.emit(who)
+		if who.slide > 0.0:
+			who.slide -= delta
+			if -slope.dot(flat.normalized()) > 0.18 and flat.length() > 6.0:  # downhill it goes on
+				who.slide = maxf(who.slide, 0.35)
+			if who.slide <= 0.0:
+				who.slide = 0.0
+				who.rest = SLIDE_REST
+		who.belly = who.slide > 0.0 or not drives and downhill > (0.22 if who.belly else 0.42) and want.length() > 0.5 and who.state == "play"
 		var ice := land.made_of(here) == FloeLand.Ground.ICE and firm > who.at.y - 0.1
 		if drives:
 			flat = flat.lerp(want * speed, 1.0 - exp(-(1.9 if who.human else 3.5) * delta))
+		elif who.slide > 0.0:
+			var fast := lerpf(speed, SLIDE, clampf(who.slide / SLIDE_TIME * 1.6, 0.0, 1.0)) + maxf(0.0, -slope.dot(flat.normalized())) * 7.0
+			flat = flat.normalized().lerp(want, 1.0 - exp(-2.6 * delta)).normalized() * lerpf(flat.length(), minf(fast, 15.0), 1.0 - exp(-4.0 * delta))
 		elif who.belly:
 			flat = flat.lerp(want * clampf(speed + downhill * 9.0, 7.5, 13.5), 1.0 - exp(-1.8 * delta))
 		else:
-			flat = flat.lerp(want * speed * (1.15 if ice else 1.0), 1.0 - exp(-(2.2 if ice else 11.0) * delta))
+			flat = flat.lerp(want * speed * (1.0 + PACE * smoothstep(0.0, 1.0, who.pace)) * (1.15 if ice else 1.0), 1.0 - exp(-(2.2 if ice else 11.0) * delta))
 		if slope.length() > STEEP:
 			flat -= slope.normalized() * 14.0 * delta
 	else:
@@ -392,6 +420,9 @@ func _move(who: FloeFighter, delta: float) -> void:
 		who.move.y = JUMP
 		who.floor = false
 		who.belly = false
+		if who.slide > 0.0:  # a long leap out of the slide
+			who.slide = 0.0
+			who.rest = SLIDE_REST
 		who.jumps += 1
 	who.jump = false
 	# across
@@ -417,6 +448,9 @@ func _move(who: FloeFighter, delta: float) -> void:
 	elif who.leap and high > who.at.y + 0.3:
 		to = here
 		high = land.ground(to, who.at.y)
+	if who.slide > 0.0 and who.floor and to.distance_to(here) < flat.length() * delta * 0.35:  # a wall
+		who.slide = 0.0
+		who.rest = SLIDE_REST
 	who.walked += to.distance_to(here) if who.floor else 0.0
 	who.at.x = to.x
 	who.at.z = to.y
@@ -431,7 +465,9 @@ func _move(who: FloeFighter, delta: float) -> void:
 				who.yaw = one.yaw
 		if who.human and fast.length() > 6.0:
 			_toss(who)
-	if want.length() > 0.1 and not drives and not (who.fire or who.target != null and who.human and who.fire):
+	if who.slide > 0.0:
+		who.yaw = lerp_angle(who.yaw, atan2(flat.x, flat.y), 1.0 - exp(-18.0 * delta))
+	elif want.length() > 0.1 and not drives and not (who.fire or who.target != null and who.human and who.fire):
 		who.yaw = lerp_angle(who.yaw, atan2(want.x, want.y), 1.0 - exp(-12.0 * delta))
 	elif who.fire:
 		who.yaw = lerp_angle(who.yaw, atan2(who.aim.x, who.aim.z), 1.0 - exp(-16.0 * delta))
@@ -737,6 +773,7 @@ func _lose(who: FloeFighter, by: FloeFighter, much: float, shown := true) -> voi
 	who.shield = 0.0
 	who.fire = false
 	who.belly = false
+	who.slide = 0.0
 	leave_sledge(who)
 	if by:
 		by.knocked += 1
@@ -1202,6 +1239,20 @@ func _close(i: int) -> void:
 
 
 ## Is it wise to stand here?
+## The computer slides only where the snow goes on for a while.
+func slides_well(who: FloeFighter, way: Vector2) -> bool:
+	if who.rest > 0.0 or who.slide > 0.0 or not who.floor or who.swims or who.sledge >= 0:
+		return false
+	var high := who.at.y
+	for i in range(1, 6):
+		var at := who.ground_at() + way * 1.7 * i
+		var there := land.ground(at, high)
+		if not walkable(at) or not safe(at) or absf(there - high) > 0.9:
+			return false
+		high = there
+	return true
+
+
 func safe(at: Vector2) -> bool:
 	var i := FloeLand.cell_index(at)
 	return land.sunk[i] <= 0.0 and trembles(i) <= 0.0 and at.distance_to(heart) < maxf(ring, 6.0)

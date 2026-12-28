@@ -51,7 +51,7 @@ static func _disc() -> ArrayMesh:
 func show_all(actors: Array[FloeActor], eye: Vector3) -> void:
 	var count := 0
 	for actor in actors:
-		if count >= MOST or actor.shine.a <= 0.0 or not actor.visible:
+		if count >= MOST or actor.shine.a <= 0.0 or not actor.visible or actor.who.state == "down" and actor.shine == FOE:
 			continue
 		var from := eye - actor.middle()
 		var far := from.length()
