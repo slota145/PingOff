@@ -93,8 +93,8 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
   - [x] **Przyjemniejszy ruch, rzucanie i pokonywanie, część 1** (0.33.0, prośba autora): ślizg na brzuszku na przycisk, rozpęd, przechyły, odrzut wyrzutni,
     przyklejony śnieg, finał ze zwolnieniem i monetami, wibracje, nowe dźwięki
   - [x] **część 2** (0.34.0): zderzenie ze ślizgu (wróg robi fikołka), trafienie w głowę, kopanie zamrożonych kostek, serie („Podwójnie!”)
-  - [ ] na później (decyzja autora): pieczątki pingwinów za wygraną. Supermoce odłożone, autor nie jest do nich przekonany.
-  - [ ] potem: niespodzianka w każdym meczu, beczki do chowania
+  - [x] **Porządek w oknie przed meczem** (0.35.0, prośba autora)
+  - Na razie nic nowego w tym trybie (decyzja autora). W zamrażarce: supermoce i pieczątki (autor nie jest przekonany), niespodzianka w każdym meczu, beczki do chowania
 - [ ] **Płynność** (prośba autora): pingwin ma średnio 20 tysięcy trójkątów i 37 osobnych części, więc 12 naraz to za dużo dla telefonu
   - [x] ostrość obrazu 3D sama dopasowuje się do telefonu, licznik klatek dla autora (`scripts/core/smooth.gd`)
   - [x] lekkie wersje pingwinów do patrzenia z daleka (`assets/models/light/`), na razie tylko w „Ostatnim na krze”

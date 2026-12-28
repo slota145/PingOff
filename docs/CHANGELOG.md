@@ -1,5 +1,12 @@
 # Co nowego
 
+## 0.35.0 – Porządki na krze!
+
+- **Ostatni na krze: nowe, spokojne okno przed meczem.** Mniej guzików, większe pingwiny!
+- **W co gramy?** Stuknij i wybierz z czterech dużych obrazków: Wyspa, Drużyny, Każdy sam albo Król.
+- **Łatwo, średnio, trudno:** jeden guzik, stukaj, aż będzie dobrze.
+- **Stuknij plus,** a trzeci pingwin dołączy do drużyny.
+
 ## 0.34.0 – Pingwinie kręgle!
 
 - **Ostatni na krze: wjedź na brzuszku w przeciwnika!** Bum! Robi fikołka i chwilę kręci mu się w głowie. Ciebie nikt nie przewróci.

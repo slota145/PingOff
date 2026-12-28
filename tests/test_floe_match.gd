@@ -186,6 +186,15 @@ func _whole() -> void:
 		game.close()
 
 
+## Chooses what to play in the window with the four pictures.
+func _play(hud: Node, mode: String) -> void:
+	(hud.find_child("Mode", true, false) as Button).pressed.emit()
+	await wait_frames(2)
+	(hud._window.find_child("Mode" + mode, true, false) as Button).pressed.emit()
+	await wait_frames(2)
+	check(not is_instance_valid(hud._window), "the window with the four pictures closes")
+
+
 func _on_screen() -> void:
 	save.coins = 0
 	for one: String in ["kaniek", "chick"]:
@@ -196,9 +205,9 @@ func _on_screen() -> void:
 	change_scene_to_file("res://scenes/floe.tscn")
 	await wait_frames(3)
 	var scene := current_scene
-	(scene.hud.find_child("ModeSolo", true, false) as Button).pressed.emit()
-	check(save.floe.mode == "solo" and not scene.hud._names[1].visible, "alone there is no friend to choose")
-	(scene.hud.find_child("ModeTeam", true, false) as Button).pressed.emit()
+	await _play(scene.hud, "Solo")
+	check(save.floe.mode == "solo" and not scene.hud._picks[1].visible, "alone there is no friend to choose")
+	await _play(scene.hud, "Team")
 	# the shop with gliders
 	save.coins = 90
 	(scene.hud.find_child("Glider", true, false) as Button).pressed.emit()

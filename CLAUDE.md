@@ -105,6 +105,7 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   gejzerów, windy i karuzeli są w `floe_round.gd` („what moves on the island”, „sledges”), miejsca sanek i mosty w `floe_layout.gd`. Plan z góry `tools/floe/plan.gd`, zrzuty nowości `tools/floe/fun_shots.gd -- <folder> choose2 choose3 sledge spout chute ...`.
 - Ile trwa klatka na dużej wyspie (bez rysowania): `tools/floe/speed.gd`. Tonący lód rusza tylko rzeczami ze swojego kawałka (`FloeScenery._on`), nigdy całą wyspą.
 - Poświata w ostatnim na krze: `scripts/world/floe/floe_glow.gd` (obwódka `assets/shaders/floe_glow.gdshader` przez `Penguin.overlay()`, miękki blask jako jeden MultiMesh), zrzut `tools/floe/fun_shots.gd -- <folder> glow`.
+- Okno przed meczem ostatniego na krze: `floe_hud.gd` (`_make_choice()`), tryby na dużych obrazkach `scripts/ui/floe_modes.gd`. Ma zostać spokojne: nowe rzeczy chowaj w oknach za przyciskami, nie na tym ekranie.
 - Zamiana broni w ostatnim na krze: `FloeRound.offer()` i `swap()`, przycisk w `floe_pad.gd`, zrzuty `tools/floe/swap_shots.gd`.
 - Król Bałwanów w ostatnim na krze: zasady `scripts/world/floe/floe_boss.gd` (etapy, psoty, armaty; `targets()` = pingwiny, pomocnicy i Król), komputer `floe_boss_bot.gd` i `floe_imp_brain.gd`,
   wygląd Króla `floe_king.gd` (składany z części), znaki na śniegu, fala i armaty `floe_boss_view.gd`, arena `boss` w `floe_arena.gd`. Król i pomocnicy mają numery od 99 i nie ma ich w `actors`.

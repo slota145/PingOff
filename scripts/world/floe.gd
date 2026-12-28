@@ -7,6 +7,8 @@ const TURN := 3.0
 const SONG := "floe_song"
 ## Where the two friends stand while one chooses.
 const STAGE := Vector2(-19, -31)
+## How far away one looks at them.
+const EYE := 4.7
 
 static var favourite := ""
 
@@ -358,7 +360,9 @@ func team_color(who: FloeFighter) -> Color:
 
 ## Metres to the right.
 func _stand(i: int) -> float:
-	return -1.25 + 2.5 * i if _size() == 2 else -1.62 + 1.62 * i
+	if mode == "solo":
+		return 0.0 if i == 0 else 3.0
+	return -1.35 + 2.7 * i if _size() == 2 else -2.1 + 2.1 * i
 
 
 func _pose_choice() -> void:
@@ -369,12 +373,15 @@ func _pose_choice() -> void:
 		actor.position = Vector3(at.x, game.land.snow(at), at.y)
 		actor._shadow.global_position = actor.position + Vector3(0, 0.05, 0)
 	var team: Array[String] = [species, friend, friend_2]
-	team.resize(_size())
-	hud.show_choice(team)
+	team.resize(1 if mode == "solo" else _size())
+	var places: Array[float] = []
+	for i in team.size():  # so many points on the screen are a metre there
+		places.append(_stand(i) * 360.0 / tan(deg_to_rad(camera.fov) / 2.0) / EYE)
+	hud.show_choice(team, places)
 	actors[1].visible = mode != "solo"
 	actors[1]._shadow.visible = mode != "solo"
 	actors[1].penguin.unseen = mode == "solo"
-	_eye = Vector3(STAGE.x, game.land.snow(STAGE) + 1.35, STAGE.y + 5.4)
+	_eye = Vector3(STAGE.x, game.land.snow(STAGE) + 1.35, STAGE.y + EYE)
 	camera.global_position = _eye
 	camera.look_at(Vector3(STAGE.x, game.land.snow(STAGE) + 0.75, STAGE.y))
 
@@ -538,7 +545,7 @@ func _stage_camera(delta: float) -> void:
 	hud.names_shown(_shown < 0.05)
 	var t := smoothstep(0.0, 1.0, _shown)
 	var ground := game.land.snow(STAGE)
-	camera.global_position = Vector3(STAGE.x, ground + 1.35 + 0.5 * t, STAGE.y + 5.4 + 2.1 * t)
+	camera.global_position = Vector3(STAGE.x, ground + 1.35 + 0.5 * t, STAGE.y + EYE + (7.5 - EYE) * t)
 	camera.look_at(Vector3(STAGE.x, ground + 0.75 + 0.85 * t, STAGE.y))
 
 

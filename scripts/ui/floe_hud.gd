@@ -29,11 +29,14 @@ var _root: Control
 var _area: Control
 var _bar: CoinBar
 var _choose: Control
-var _names: Array[Label] = []
+## The plates with the names, and where they are.
+var _names: Array[Button] = []
+var _places: Array[float] = []
 var _picks: Array[Control] = []
-var _levels: Array[Button] = []
-var _modes: Array[Button] = []
-var _alone := false
+## The two tiles at the bottom: {button, face, word, marks}.
+var _mode := {}
+var _level := {}
+var _playing := "last"
 ## The king: no medal for a second place, he just fell asleep.
 var sleeps := false
 var _go: Button
@@ -41,8 +44,6 @@ var _glider: TextureRect
 var _can_buy: Control
 var _now: Array[String] = []
 var _pals: Dictionary[int, Button] = {}
-var _pals_row: Control
-var _glider_button: Control
 var _window: Screen
 var _hint: TextureRect
 var _hinting := ""
@@ -82,196 +83,222 @@ func _ready() -> void:
 	_root.add_child(_hint)
 
 
+## At the top the snowy trail with its tasks, in the middle the penguins with their names (a tap: another one), at the bottom what one plays,
+## how hard, and off it goes. Everything else is behind one of these buttons.
 func _make_choice() -> void:
 	_choose = Control.new()
 	_choose.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_choose.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_area.add_child(_choose)
 	for i in 3:
-		var name_ := Label.new()
-		Hud.outlined(name_, 52)
-		name_.add_theme_constant_override("outline_size", 18)
-		name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		name_.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-		name_.size = Vector2(420, 70)
-		_choose.add_child(name_)
-		_names.append(name_)
-		var pick := PenguinPicker.opener(_choose, Vector2(0, -20), Vector2(-12, 160), open_list.bind(i), Vector2(290, 300))
-		pick.name = ["Me", "Friend", "Friend2"][i]
-		_picks.append(pick)
-	_make_levels()
-	_make_modes()
+		_make_pick(i)
 	_make_pals()
 	_make_glider()
 	_make_trail()
+	var row := HBoxContainer.new()
+	row.name = "Bottom"
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 18)
+	row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_choose.add_child(row)
+	_make_mode(row)
+	_make_level(row)
 	var go := Button.new()
 	_go = go
 	go.name = "Go"
-	go.text = "FLOE_GO" if Save.floe.mode == "last" else "FLOE_PLAY"
 	go.icon = load("res://assets/icons/play.svg")
 	go.theme_type_variation = "BigButton"
-	go.add_theme_font_size_override("font_size", 46)
-	go.add_theme_constant_override("icon_max_width", 48)
-	go.custom_minimum_size = Vector2(290, 112)
+	go.add_theme_font_size_override("font_size", 50)
+	go.add_theme_constant_override("icon_max_width", 52)
+	go.custom_minimum_size = Vector2(390, 124)
 	go.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	go.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	go.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	go.pressed.connect(go_pressed.emit)
 	_choose.add_child(go)
-
-
-## Three faces: a chick, Kaniek and a walrus; the harder, the more coins.
-func _make_levels() -> void:
-	var row := VBoxContainer.new()
-	row.name = "Levels"
-	row.add_theme_constant_override("separation", 10)
-	row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_choose.add_child(row)
-	for i in 3:
-		var one := Button.new()
-		one.name = "Level%d" % i
-		one.custom_minimum_size = Vector2(172, 148)
-		one.focus_mode = Control.FOCUS_NONE
-		row.add_child(one)
-		var box := VBoxContainer.new()
-		box.set_anchors_preset(Control.PRESET_FULL_RECT)
-		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.alignment = BoxContainer.ALIGNMENT_CENTER
-		box.add_theme_constant_override("separation", 0)
-		one.add_child(box)
-		var face := Hud.picture_of(load(Hud.ART % FACES[i]), 66)
-		face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		box.add_child(face)
-		var word := Ice.label("FLOE_HARD_%d" % i, 27)
-		word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		box.add_child(word)
-		var coins := HBoxContainer.new()
-		coins.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		coins.alignment = BoxContainer.ALIGNMENT_CENTER
-		coins.add_theme_constant_override("separation", 2)
-		box.add_child(coins)
-		for k in i + 1:
-			coins.add_child(Hud.picture_of(CoinBar.COIN, 26))
-		one.pressed.connect(func() -> void:
-			Sounds.play(self, "click", -8.0)
-			level_chosen.emit(i)
-			_show_level(i))
-		_levels.append(one)
+	_show_mode(Save.floe.mode)
 	_show_level(Save.floe.hard)
 
 
-func _show_level(hard: int) -> void:
-	for i in 3:
-		_levels[i].modulate = Color.WHITE if i == hard else Color(0.90, 0.94, 0.98, 0.92)
-		_levels[i].theme_type_variation = "OrangeButton" if i == hard else ""
+## The penguin itself and the plate with its name under it open the list.
+func _make_pick(i: int) -> void:
+	var pick := Control.new()
+	pick.name = ["Me", "Friend", "Friend2"][i]
+	pick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_choose.add_child(pick)
+	pick.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_picks.append(pick)
+	var many := Save.penguins.size() > 1
+	var body := Button.new()
+	body.name = "Body"
+	body.flat = true
+	body.focus_mode = Control.FOCUS_NONE
+	for state: String in ["normal", "hover", "pressed", "focus"]:
+		body.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	body.size = Vector2(230, 290)
+	body.position = Vector2(-115, -180)
+	body.visible = many
+	body.pressed.connect(open_list.bind(i))
+	pick.add_child(body)
+	var plate := Button.new()
+	plate.name = "List"
+	plate.focus_mode = Control.FOCUS_NONE
+	plate.add_theme_constant_override("icon_max_width", 46)
+	plate.add_theme_constant_override("h_separation", 8)
+	for state: String in ["normal", "hover", "pressed"]:
+		plate.add_theme_stylebox_override(state, Ice.wide("plate", Color.WHITE if state != "pressed" else Color(0.86, 0.88, 0.92), 24.0))
+	if many:
+		plate.icon = load(Hud.ART % "button_album")
+		plate.pressed.connect(open_list.bind(i))
+	else:
+		plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pick.add_child(plate)
+	_names.append(plate)
 
 
-## Four round pictures on the right: the island, teams, everyone alone, all against the snowman king.
-func _make_modes() -> void:
-	var row := VBoxContainer.new()
-	row.name = "Modes"
-	row.add_theme_constant_override("separation", 4)
-	row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-	row.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	row.grow_vertical = Control.GROW_DIRECTION_BOTH
-	row.offset_top = 2
-	row.offset_bottom = 2
-	_choose.add_child(row)
+## A wide tile at the bottom: a picture, a word, and under it a row of little marks: so many there are to choose from.
+func _tile(row: Control, id: String, picture: Texture2D, press: Callable) -> Dictionary:
+	var one := Button.new()
+	one.name = id
+	one.custom_minimum_size = Vector2(326, 124)
+	one.focus_mode = Control.FOCUS_NONE
+	row.add_child(one)
+	var line := HBoxContainer.new()
+	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	line.offset_left = 20
+	line.offset_right = -20
+	line.offset_top = 16
+	line.offset_bottom = -8
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_theme_constant_override("separation", 10)
+	one.add_child(line)
+	var face := Hud.picture_of(picture, 88)
+	face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(face)
+	var box := VBoxContainer.new()
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_theme_constant_override("separation", 0)
+	line.add_child(box)
+	var word := Ice.label("", 33)
+	box.add_child(word)
+	var marks := HBoxContainer.new()
+	marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	marks.alignment = BoxContainer.ALIGNMENT_CENTER
+	marks.add_theme_constant_override("separation", 6)
+	box.add_child(marks)
+	one.pressed.connect(press)
+	return {"button": one, "face": face, "word": word, "marks": marks}
+
+
+## What one plays; a tap opens the four big pictures.
+func _make_mode(row: Control) -> void:
+	_mode = _tile(row, "Mode", null, open_modes)
 	for id in MODES:
-		var one := Button.new()
-		one.name = "Mode" + id.capitalize()
-		one.custom_minimum_size = Vector2(184, 112)
-		one.focus_mode = Control.FOCUS_NONE
-		row.add_child(one)
-		var box := VBoxContainer.new()
-		box.set_anchors_preset(Control.PRESET_FULL_RECT)
-		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.alignment = BoxContainer.ALIGNMENT_CENTER
-		box.add_theme_constant_override("separation", -4)
-		one.add_child(box)
-		var face := Hud.picture_of(load("res://assets/ui/floe_mode_%s.png" % id), 62)
-		face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		box.add_child(face)
-		var word := Ice.label("FLOE_MODE_" + id.to_upper(), 24)
-		word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		box.add_child(word)
-		one.pressed.connect(func() -> void:
-			Sounds.play(self, "click", -8.0)
-			mode_chosen.emit(id)
-			_show_mode(id))
-		_modes.append(one)
-	_show_mode(Save.floe.mode)
+		var dot := Panel.new()
+		dot.custom_minimum_size = Vector2(16, 16)
+		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		(_mode.marks as Control).add_child(dot)
 
 
 func _show_mode(mode: String) -> void:
+	(_mode.face as TextureRect).texture = load("res://assets/ui/floe_mode_%s.png" % mode)
+	(_mode.word as Label).text = "FLOE_MODE_" + mode.to_upper()
 	for i in MODES.size():
-		_modes[i].theme_type_variation = "OrangeButton" if MODES[i] == mode else ""
-	_alone = mode == "solo"
-	if _pals_row:
-		_pals_row.visible = mode == "last"
-	if _go:
-		_go.text = "FLOE_GO" if mode == "last" else "FLOE_PLAY"
-	_fit_friend()
+		var look := StyleBoxFlat.new()
+		look.bg_color = Ice.ORANGE if MODES[i] == mode else Color(1, 1, 1, 0.85)
+		look.set_corner_radius_all(8)
+		((_mode.marks as Control).get_child(i) as Panel).add_theme_stylebox_override("panel", look)
+	_playing = mode
+	_go.text = "FLOE_GO" if mode == "last" else "FLOE_PLAY"
+	_fit()
 
 
-## Two little penguins or three: how many are in a team on the island.
+## A chick, Kaniek or a walrus; every tap is the next one. The harder, the more coins.
+func _make_level(row: Control) -> void:
+	_level = _tile(row, "Level", null, func() -> void:
+		var hard := posmod(int(Save.floe.hard) + 1, 3)
+		Sounds.play(self, "click", -8.0, [0.9, 1.0, 1.15][hard])
+		level_chosen.emit(hard)
+		_show_level(hard)
+		var face: Control = _level.face
+		face.pivot_offset = face.size / 2.0
+		face.scale = Vector2.ONE * 0.6
+		face.create_tween().tween_property(face, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
+	for i in 3:
+		(_level.marks as Control).add_child(Hud.picture_of(CoinBar.COIN, 34))
+
+
+func _show_level(hard: int) -> void:
+	(_level.face as TextureRect).texture = load(Hud.ART % FACES[hard])
+	(_level.word as Label).text = "FLOE_HARD_%d" % hard
+	for i in 3:
+		((_level.marks as Control).get_child(i) as Control).modulate = Color.WHITE if i <= hard else Color(0.35, 0.5, 0.68, 0.35)
+
+
+## On the island a third penguin may come along: its shadow with a plus stands there; and it may go home again.
 func _make_pals() -> void:
-	var row := HBoxContainer.new()
-	_pals_row = row
-	row.name = "Pals"
-	row.add_theme_constant_override("separation", 16)
-	row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	row.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_choose.add_child(row)
 	for count: int in FloeRound.TEAMS:
 		var one := Button.new()
 		one.name = "Pals%d" % count
-		one.custom_minimum_size = Vector2(158 if count == 2 else 196, 80)
 		one.focus_mode = Control.FOCUS_NONE
-		row.add_child(one)
-		var faces := HBoxContainer.new()
-		faces.set_anchors_preset(Control.PRESET_FULL_RECT)
-		faces.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		faces.alignment = BoxContainer.ALIGNMENT_CENTER
-		faces.add_theme_constant_override("separation", -6)
-		one.add_child(faces)
-		for i in count:
-			faces.add_child(Hud.picture_of(load(Hud.ART % ["penguin_kaniek", "penguin_chick", "penguin_king"][i]), 58))
+		_choose.add_child(one)
+		one.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		var picture := Hud.picture_of(load("res://assets/ui/floe_%s.png" % ("less" if count == 2 else "more")), 0)
+		picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		one.add_child(picture)
+		for state: String in ["normal", "hover", "pressed", "focus"]:
+			one.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 		one.pressed.connect(func() -> void:
 			Sounds.play(self, "click", -8.0)
-			_show_pals(count)
 			pals_chosen.emit(count))
 		_pals[count] = one
-	_show_pals(Save.floe.pals)
-	row.visible = Save.floe.mode == "last"
 
 
-func _show_pals(count: int) -> void:
-	for one in _pals:
-		_pals[one].theme_type_variation = "OrangeButton" if one == count else ""
-
-
-## Everybody of the team has a name and a button for the list. Alone there is no friend to choose.
-func _fit_friend() -> void:
-	var count := maxi(2, _now.size())
+## Everybody of the team has a plate under the feet. Alone there is no friend.
+func _fit() -> void:
+	var count := _now.size()
+	var wide := 250.0 if count == 3 else 310.0
 	for i in 3:
-		var there := i < count and not (_alone and i > 0)
-		var x := (-230.0 + 460.0 * i) if count == 2 else (-298.0 + 298.0 * i)
-		_names[i].visible = there
-		_names[i].add_theme_font_size_override("font_size", 52 if count == 2 else 42)
-		_names[i].offset_left = x - 210
-		_names[i].offset_right = x + 210
-		_names[i].offset_top = -246
-		_names[i].offset_bottom = _names[i].offset_top + 70
-		_picks[i].visible = there and Save.penguins.size() > 1
-		_picks[i].offset_left = x
-		_picks[i].offset_right = x
-	if _glider_button:
-		_glider_button.offset_left = -160 if count == 2 else -227
-		_glider_button.offset_right = _glider_button.offset_left + 132
-		_glider_button.offset_top = 94
-		_glider_button.offset_bottom = _glider_button.offset_top + 132
+		_picks[i].visible = i < count
+		if i >= count:
+			continue
+		_picks[i].offset_left = _places[i]
+		_picks[i].offset_right = _places[i]
+		_names[i].text = "NAME_" + _now[i].to_upper()
+		_names[i].add_theme_font_size_override("font_size", 28 if count == 3 else 36)
+		_names[i].add_theme_constant_override("icon_max_width", 36 if count == 3 else 46)
+		_names[i].size = Vector2(wide, 78)
+		_names[i].position = Vector2(-wide / 2.0, 118)
+	var island := _playing == "last"
+	_pals[3].visible = island and count == 2
+	_pals[2].visible = island and count == 3
+	if count > 1:
+		_put(_pals[3], Vector2(_places[1] + 268.0, 0), Vector2(150, 200))
+		_put(_pals[2], Vector2(_places[-1] + 166.0, 157), Vector2(70, 70))
+
+
+func _put(what: Control, middle: Vector2, big: Vector2) -> void:
+	what.offset_left = middle.x - big.x / 2.0
+	what.offset_right = middle.x + big.x / 2.0
+	what.offset_top = middle.y - big.y / 2.0
+	what.offset_bottom = middle.y + big.y / 2.0
+
+
+## The four ways to play, one big picture each.
+func open_modes() -> void:
+	if is_instance_valid(_window) and not _window.is_queued_for_deletion():
+		return
+	Sounds.play(self, "click", -8.0)
+	var window := FloeModes.new()
+	window.now = _playing
+	window.chosen.connect(func(mode: String) -> void:
+		mode_chosen.emit(mode)
+		_show_mode(mode))
+	_window = window
+	_root.add_child(window)
 
 
 ## Big pictures of the three small arenas; one touch and off it goes.
@@ -284,26 +311,26 @@ func open_maps() -> void:
 	_root.add_child(window)
 
 
-## What one glides down with, next to one's own penguin: opens the shop. A coin on it: there is enough for a new one.
+## The wardrobe on the left, with a picture of what one wears now. A coin on it: there is enough for a new one.
 func _make_glider() -> void:
 	var button := Button.new()
-	_glider_button = button
 	button.name = "Glider"
 	button.focus_mode = Control.FOCUS_NONE
-	button.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	button.size = Vector2(132, 132)
-	button.position = Vector2(-160, 94)
+	button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+	button.size = Vector2(156, 176)
+	button.position.y -= 88.0 + 20.0
 	Ice.card(button)
 	_glider = Hud.picture_of(null, 100)
 	_glider.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_glider.offset_left = 15
-	_glider.offset_right = -15
-	_glider.offset_top = 15
-	_glider.offset_bottom = -15
+	_glider.offset_left = 18
+	_glider.offset_right = -18
+	_glider.offset_top = 18
+	_glider.offset_bottom = -50
 	button.add_child(_glider)
+	_caption(button, "FLOE_CLOSET")
 	_can_buy = Hud.picture_of(CoinBar.COIN, 50)
 	_can_buy.size = Vector2(50, 50)
-	_can_buy.position = Vector2(98, -14)
+	_can_buy.position = Vector2(120, -14)
 	_can_buy.pivot_offset = Vector2(25, 25)
 	button.add_child(_can_buy)
 	var breath := _can_buy.create_tween().set_loops()
@@ -312,6 +339,15 @@ func _make_glider() -> void:
 	button.pressed.connect(open_closet)
 	_choose.add_child(button)
 	_show_glider()
+
+
+## A word at the bottom of a card.
+func _caption(card: Control, text: String) -> void:
+	var word := Ice.label(text, 28)
+	word.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	word.offset_top = -52
+	word.offset_bottom = -12
+	card.add_child(word)
 
 
 func _show_glider() -> void:
@@ -325,25 +361,25 @@ func _make_trail() -> void:
 	row.name = "TrailRow"
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 18)
-	row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	row.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	row.offset_left = -70
-	row.offset_right = -70
 	_choose.add_child(row)
 	var button := Button.new()
 	button.name = "Trail"
 	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size = Vector2(150, 118)
+	button.custom_minimum_size = Vector2(156, 134)
 	button.size = button.custom_minimum_size
 	Ice.card(button, Ice.SKY)
-	var picture := Hud.picture_of(load(Hud.ART % "trail_path"), 110)
+	var picture := Hud.picture_of(load(Hud.ART % "trail_path"), 0)
 	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side: String in ["left", "top"]:
 		picture.set("offset_" + side, 8)
 	for side: String in ["right", "bottom"]:
 		picture.set("offset_" + side, -8)
+	picture.offset_top = 14
+	picture.offset_bottom = -46
 	button.add_child(picture)
+	_caption(button, "FLOE_TRAIL")
 	button.pressed.connect(trail_pressed.emit)
 	row.add_child(button)
 	Ice.show_badge(Ice.badge(button), Save.floe.seen < Save.floe.steps, false)
@@ -381,16 +417,17 @@ func close_window() -> bool:
 	return true
 
 
-func show_choice(team: Array[String]) -> void:
+## places: where everybody stands, from the middle of the screen.
+func show_choice(team: Array[String], places: Array[float]) -> void:
 	_now = team
-	for i in team.size():
-		_names[i].text = "NAME_" + team[i].to_upper()
-	_fit_friend()
+	_places = places
+	_fit()
 
 
+## Not while the penguin shows something and the camera steps back.
 func names_shown(on: bool) -> void:
-	for name_ in _names:
-		name_.self_modulate.a = 1.0 if on else 0.0
+	for one: Control in _names + _pals.values():
+		one.modulate.a = 1.0 if on else 0.0
 
 
 func set_running(game: FloeRound, camera: Camera3D) -> void:

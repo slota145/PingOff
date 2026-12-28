@@ -442,6 +442,22 @@ func _drag(finger: int, at: Vector2, by: Vector2) -> void:
 	Input.parse_input_event(event)
 
 
+## Chooses what to play in the window with the four pictures.
+func _play(hud: Node, mode: String) -> void:
+	(hud.find_child("Mode", true, false) as Button).pressed.emit()
+	await wait_frames(2)
+	(hud._window.find_child("Mode" + mode, true, false) as Button).pressed.emit()
+	await wait_frames(2)
+	check(not is_instance_valid(hud._window), "the window with the four pictures closes")
+
+
+## Taps the tile until it is that hard.
+func _level(hud: Node, hard: int) -> void:
+	for i in 3:
+		if save.floe.hard != hard:
+			(hud.find_child("Level", true, false) as Button).pressed.emit()
+
+
 func _on_screen() -> void:
 	for one: String in ["kaniek", "chick", "king"]:
 		if not one in save.penguins:
@@ -464,15 +480,15 @@ func _on_screen() -> void:
 	check(save.floe.pals == 3 and floe.actors.size() == 3 and floe.game.teams == 7 and floe.hud._picks[2].visible, "three in a team: three stand there")
 	await pick_penguin(floe.hud, floe.hud._picks[2], floe.species)
 	check(floe.actors[2].penguin.species == floe.friend_2 and floe.friend_2 != floe.species, "the third one is chosen too")
-	(floe.hud.find_child("ModeTeam", true, false) as Button).pressed.emit()
+	await _play(floe.hud, "Team")
 	await wait_frames(3)
-	check(floe.actors.size() == 2 and not floe.hud.find_child("Pals", true, false).visible, "small arenas: one friend")
-	(floe.hud.find_child("ModeLast", true, false) as Button).pressed.emit()
+	check(floe.actors.size() == 2 and not floe.hud._pals[2].visible and not floe.hud._pals[3].visible, "small arenas: one friend")
+	await _play(floe.hud, "Last")
 	(floe.hud.find_child("Pals2", true, false) as Button).pressed.emit()
 	await wait_frames(3)
-	(floe.hud.find_child("Level2", true, false) as Button).pressed.emit()
+	_level(floe.hud, 2)
 	check(save.floe.hard == 2 and floe.game.level == 1.0, "the walrus: hard")
-	(floe.hud.find_child("Level0", true, false) as Button).pressed.emit()
+	_level(floe.hud, 0)
 	floe.hud.go_pressed.emit()
 	await wait_frames(20)
 	check(floe.state == "run" and floe.me.state == "fly" and floe.actors.size() == 20, "in the whale")

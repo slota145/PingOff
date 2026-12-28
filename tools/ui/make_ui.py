@@ -600,7 +600,52 @@ def floe():
         side = int(h * 0.80)
         x, y = (w - side) // 2, int(h * 0.05)
         cv2.imwrite(os.path.join(OUT, "floe_card_%s.jpg" % name), cv2.resize(art[y:y + side, x:x + side], (440, 440), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 90])
+    # the ways to play: a high piece of a picture each (x, y, height, all in parts of the picture)
+    for name, sheet, x, y, tall in (("last", "floe_drop", 0.585, 0.0, 1.0), ("team", "floe_team", 0.33, 0.0, 1.0), ("solo", "floe_boss", 0.075, 0.33, 0.67), ("boss", "floe_boss", 0.395, 0.0, 1.0)):
+        art = reference(sheet)
+        h, w = art.shape[:2]
+        high = int(h * tall)
+        part = art[int(h * y):int(h * y) + high, int(w * x):int(w * x) + int(high * 0.72)]
+        cv2.imwrite(os.path.join(OUT, "floe_play_%s.jpg" % name), cv2.resize(part, (374, 520), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 90])
+    one_more()
     cv2.imwrite(os.path.join(OUT, "game_floe.jpg"), (frame * (1 - a) + picture * a).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 93])
+
+
+def one_more():
+    """The shadow of a penguin with a plus (another friend may come along), and a small round minus."""
+    ghost = cv2.imread(os.path.join(OUT, "penguin_kaniek.png"), cv2.IMREAD_UNCHANGED)
+    ys, xs = np.nonzero(ghost[..., 3] > 20)
+    ghost = ghost[ys.min():ys.max() + 1, xs.min():xs.max() + 1, 3]
+    k = min(380 / ghost.shape[0], 290 / ghost.shape[1])
+    ghost = cv2.resize(ghost, (int(ghost.shape[1] * k), int(ghost.shape[0] * k)), interpolation=cv2.INTER_AREA)
+
+    def sign(size, plus, color):
+        ys, xs = np.mgrid[0:size, 0:size] - (size - 1) / 2
+        far = np.hypot(xs, ys)
+        out = np.zeros((size, size, 4), np.float32)
+        out[..., :3] = 255
+        out[..., 3] = np.clip(size / 2 - 1 - far, 0, 1) * 255
+        inner = np.clip(size * 0.43 - far, 0, 1)
+        t, l = size * 0.065, size * 0.25
+        bar = (np.abs(ys) < t) & (np.abs(xs) < l)
+        if plus:
+            bar |= (np.abs(xs) < t) & (np.abs(ys) < l)
+        inner = inner * ~bar
+        for c in range(3):
+            out[..., c] = out[..., c] * (1 - inner) + color[c] * inner
+        return out
+
+    canvas = np.zeros((400, 300, 4), np.float32)
+    canvas[..., :3] = (140, 92, 42)
+    x = (300 - ghost.shape[1]) // 2
+    canvas[390 - ghost.shape[0]:390, x:x + ghost.shape[1], 3] = ghost * 0.55
+    plus = cv2.resize(sign(560, True, (74, 190, 84)), (140, 140), interpolation=cv2.INTER_AREA)
+    a = plus[..., 3:] / 255
+    part = canvas[150:290, 80:220]
+    part[..., :3] = part[..., :3] * (1 - a) + plus[..., :3] * a
+    part[..., 3:] = np.maximum(part[..., 3:], plus[..., 3:])
+    save("floe_more", canvas.astype(np.uint8))
+    save("floe_less", cv2.resize(sign(512, False, (88, 98, 240)), (128, 128), interpolation=cv2.INTER_AREA).astype(np.uint8))
 
 
 def trail():

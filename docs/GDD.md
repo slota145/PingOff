@@ -314,7 +314,15 @@ płynnie na telefonie. Wygląd: `docs/references/floe_*.jpg`. Reszta to propozyc
 - **Głowa:** trafienie jest 1,5 raza mocniejsze (tylko u gracza). Z małą pomocą celownik robi się złoty i kulka sama leci w głowę. Król i pomocnicy nie mają tej premii.
 - **Serie:** kolejny pokonany w ciągu 9 s: „Podwójnie!”, „Potrójnie!”, „Super seria!”. Bez dodatkowych monet, sam pokaz.
 
-**Śnieżny Szlak (0.32.0; niespodzianki w planie, pieczątki na później, supermoce odłożone):**
+**Okno przed meczem (0.35.0, prośba autora: było chaotyczne):**
+
+- Na środku pingwiny, każdy na tabliczce ze swoim imieniem. Stuknięcie w pingwina albo tabliczkę otwiera listę.
+- Na dole trzy rzeczy: w co gramy (otwiera okno z czterema dużymi obrazkami), jak trudno (każde stuknięcie to następny poziom) i start.
+- Trzeci pingwin na Wyspie: cień z plusem dodaje, minus odsyła do domu. W innych trybach tego nie widać.
+- Szlak i zadania razem na górze, szafa po lewej. Nowe rzeczy mają trafiać do okien za tymi przyciskami, nie na ten ekran.
+- Decyzja autora: na razie nie dodajemy do tego trybu nic nowego.
+
+**Śnieżny Szlak (0.32.0; niespodzianki, pieczątki i supermoce odłożone do zamrażarki):**
 
 - Obrazkowa mapa ze ścieżką kamieni. Po każdym meczu pingwin idzie do przodu, także po przegranej; trafienia, wygrana i zadania dają więcej kroków.
 - Co 1-2 mecze mała nagroda (monety, smuga za śnieżkami), co kilka duża: taniec na podium, okrzyk, lotnia, przebranie wyrzutni. Na końcu krainy skarb i brama do następnej.
@@ -324,7 +332,7 @@ płynnie na telefonie. Wygląd: `docs/references/floe_*.jpg`. Reszta to propozyc
   +1 za 8 trafień, +1 za miejsce w trójce (wyspa, każdy sam), +1 za wygraną, +1 za każde zadanie. Po 80 kamieniach szlak zaczyna się od nowa i daje same monety.
 - Trzy zadania: dwa do zrobienia w każdym trybie, jedno na wyspie; licznik zostaje na następny mecz. Gdy zadaniem jest Kociorybka, daje ją pierwsza skrzynia.
 - Szafa: lotnie, wygląd wyrzutni, smugi, tańce i okrzyki. Wygląd niczego nie wzmacnia.
-- Kolejność wydań: szlak, zadania i tańce (jest); supermoce i pieczątki; niespodzianki.
+- Szlak, zadania i tańce są w grze. Na skarb na końcu szlaku czekamy na pomysł „szefa”.
 
 ### Piłka nożna (wersja 0.19.0)
 

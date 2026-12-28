@@ -197,6 +197,15 @@ func _whole() -> void:
 		boss.close()
 
 
+## Chooses what to play in the window with the four pictures.
+func _play(hud: Node, mode: String) -> void:
+	(hud.find_child("Mode", true, false) as Button).pressed.emit()
+	await wait_frames(2)
+	(hud._window.find_child("Mode" + mode, true, false) as Button).pressed.emit()
+	await wait_frames(2)
+	check(not is_instance_valid(hud._window), "the window with the four pictures closes")
+
+
 func _on_screen() -> void:
 	save.coins = 0
 	for one: String in ["kaniek", "chick"]:
@@ -206,7 +215,7 @@ func _on_screen() -> void:
 	change_scene_to_file("res://scenes/floe.tscn")
 	await wait_frames(3)
 	var scene := current_scene
-	(scene.hud.find_child("ModeBoss", true, false) as Button).pressed.emit()
+	await _play(scene.hud, "Boss")
 	scene.hud.go_pressed.emit()
 	await wait_frames(3)
 	check(scene.state == "run" and scene.boss != null and scene.hud._window == null, "the fight begins at once, without maps")
