@@ -628,5 +628,47 @@
   "back": "#37302e",
   "belly": "#f7c33b",
   "top": 1.56
+ },
+ "waldek": {
+  "body": [
+   0.37,
+   0.56,
+   -0.06
+  ],
+  "full": 0.62,
+  "head": 0.285,
+  "head_full": 0.92,
+  "head_z": 1.385,
+  "back": "#3d4a66",
+  "belly": "#fbfbfd",
+  "top": 1.76
+ },
+ "tofina": {
+  "body": [
+   0.36,
+   0.445,
+   0.22
+  ],
+  "full": 0.78,
+  "head": 0.32,
+  "head_full": 0.92,
+  "head_z": 1.185,
+  "back": "#dba561",
+  "belly": "#fae7c4",
+  "top": 1.57
+ },
+ "pug": {
+  "body": [
+   0.392,
+   0.385,
+   0.14
+  ],
+  "full": 0.72,
+  "head": 0.325,
+  "head_full": 0.92,
+  "head_z": 0.97,
+  "back": "#dcc3a0",
+  "belly": "#f6e6c9",
+  "top": 1.29
  }
 }
