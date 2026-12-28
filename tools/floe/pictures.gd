@@ -1,5 +1,5 @@
 extends SceneTree
-## Pictures of the gliders for the shop (assets/ui/<glider>.png). Run after changing the models:
+## Pictures of the gliders for the shop (assets/ui/<glider>.png), of the catfish launcher and of the sledge (assets/ui/floe_<name>.png). Run after changing the models:
 ## xvfb-run godot --path . --audio-driver Dummy -s res://tools/floe/pictures.gd [-- <folder>]   (a folder: big pictures from the front and the back)
 
 
@@ -29,13 +29,21 @@ func _go() -> void:
 	var camera := Camera3D.new()
 	camera.fov = 24
 	view.add_child(camera)
-	for id: String in load("res://scripts/core/catalog.gd").GLIDERS:
+	for id: String in load("res://scripts/core/catalog.gd").GLIDERS.keys() + ["catfish", "sledge"]:
 		var node := MeshInstance3D.new()
 		node.mesh = load("res://scripts/world/floe/floe_scenery.gd").mesh(id)
 		view.add_child(node)
+		var other := id in ["catfish", "sledge"]
+		if id == "sledge":
+			var prop := MeshInstance3D.new()
+			prop.mesh = load("res://scripts/world/floe/floe_scenery.gd").mesh("sledge_prop")
+			prop.position = Vector3(0, 1.25, -1.72)
+			node.add_child(prop)
 		var middle := node.mesh.get_aabb().get_center()
 		for back in 2 if args.size() > 0 else 1:
 			camera.position = middle + Vector3(2.6, 2.3, 6.2 if (back == 0) != (id == "glider_pizza") else -6.2)  # the pizza lies towards the one who flies
+			if other:
+				camera.position = middle + (Vector3(-2.3, 1.0, 2.6) if id == "catfish" else Vector3(-7.5, 4.0, 7.5))
 			camera.look_at(middle)
 			for i in 4:
 				await process_frame
@@ -47,6 +55,6 @@ func _go() -> void:
 				continue
 			var most := maxi(picture.get_width(), picture.get_height())
 			picture.resize(224 * picture.get_width() / most, 224 * picture.get_height() / most, Image.INTERPOLATE_LANCZOS)
-			picture.save_png("res://assets/ui/%s.png" % id)
+			picture.save_png("res://assets/ui/%s.png" % (("floe_" if other else "") + id))
 		node.queue_free()
 	quit()

@@ -9,15 +9,18 @@ func run() -> void:
 	_ways()
 	_water()
 	_friends()
+	_threes()
+	_fun()
+	_sledges()
 	_rounds()
 	_saved()
 	await _on_screen()
 
 
-func _round(level := 0.1, seed_ := 1) -> FloeRound:
+func _round(level := 0.1, seed_ := 1, pals := 2) -> FloeRound:
 	var who: Array[String] = []
-	who.assign(Catalog.RARITY.keys().slice(0, 12))
-	return FloeRound.new(who, level, seed_)
+	who.assign(Catalog.RARITY.keys().slice(0, FloeRound.TEAMS[pals] * pals))
+	return FloeRound.new(who, level, seed_, "last", "", pals)
 
 
 ## Everybody stands on the snow, nobody thinks.
@@ -67,6 +70,8 @@ func _island() -> void:
 		var to: Vector2 = FloeLand.PLACES[id][0]
 		if id == "pirate":
 			to = Vector2(-22, 32)
+		elif id == "volcano":
+			to = Vector2(66, 47)
 		var way := game.path(Vector2(-19, -31), to)
 		if way.is_empty() or way[-1].distance_to(to) > 5.0:
 			joined = false
@@ -84,7 +89,7 @@ func _guns() -> void:
 		var one := FloeGuns.roll(random)
 		kinds[one.kind] = true
 		best += int(one.rarity == 3)
-	check(kinds.size() == 8 and best > 5 and best < 60, "all eight launchers turn up, golden ones seldom")
+	check(kinds.size() == 9 and best > 5 and best < 60, "all nine launchers turn up, golden ones seldom")
 	for kind: String in FloeGuns.KINDS:
 		var game := _round()
 		_landed(game)
@@ -222,11 +227,11 @@ func _water() -> void:
 		_landed(game)
 		var me := game.me
 		var way := Vector2.from_angle(i * TAU / 12.0)
-		var at := Vector2(0, -5) + way * 90.0
+		var at := Vector2(0, -5) + way * 130.0
 		while game.land.snow(at) < -1.0:
 			at -= way
 		at += way * 4.0
-		me.at = Vector3(at.x, -0.4, at.y).clamp(Vector3(-85, -1, -61), Vector3(85, 0, 61))
+		me.at = Vector3(at.x, -0.4, at.y).clamp(Vector3(-121, -1, -69), Vector3(121, 0, 69))
 		me.want = -way
 		for k in 200:
 			game.step(1.0 / 30.0)
@@ -257,7 +262,135 @@ func _friends() -> void:
 	check(friend.state == "out", "without help it flies away")
 	game._lose(me, game.fighters[4], 500.0)
 	game.step(0.03)
-	check(me.state == "out" and me.place == FloeRound.TEAMS, "the last one of a pair is out at once")
+	check(me.state == "out" and me.place == game.teams, "the last one of a pair is out at once")
+	game.close()
+
+
+## Teams of three: everybody helps, nobody is lost while one still stands.
+func _threes() -> void:
+	var game := _round(0.1, 1, 3)
+	_landed(game)
+	var me := game.me
+	check(game.fighters.size() == 21 and game.mates(me).size() == 2 and game.teams_left() == 7, "seven teams of three")
+	var a := game.mates(me)[0]
+	var b := game.mates(me)[1]
+	check(game.friend(a) == me and game.friend(b) == me, "both follow the first one")
+	_put(game, me, Vector2(-19, -31))
+	_put(game, a, Vector2(20, 20))
+	_put(game, b, Vector2(-17.6, -31))
+	game._lose(b, game.fighters[4], 500.0)
+	game._lose(a, game.fighters[4], 500.0)
+	check(a.state == "down" and b.state == "down" and game.fallen(me) == b, "two ice cubes, the nearest first")
+	for i in 60:
+		game.step(1.0 / 30.0)
+	check(b.state == "play" and a.state == "down", "thawed")
+	game._lose(b, game.fighters[4], 500.0)
+	game._lose(me, game.fighters[4], 500.0)
+	game.step(0.03)
+	check(me.state == "out" and a.state == "out" and b.state == "out" and me.place == 7, "nobody left: all three fly away")
+	game.close()
+
+
+func _find(game: FloeRound, kind: String) -> Dictionary:
+	return game.things.filter(func(thing: Dictionary) -> bool: return thing.kind == kind)[0]
+
+
+## Geyser, volcano, warm spring, carousel, slide tower, stairs, rocket.
+func _fun() -> void:
+	var game := _round()
+	_landed(game)
+	var me := game.me
+	for kind: String in ["geyser", "crater"]:
+		var thing := _find(game, kind)
+		_put(game, me, thing.at)
+		me.at.y = game.land.ground(thing.at, float(thing.base) + 1.0)
+		me.state = "play"
+		me.move = Vector3.ZERO
+		var top := 0.0
+		for i in 400:
+			if me.state == "play" and top > 20.0:
+				break
+			me.want = Vector2.LEFT
+			game.step(1.0 / 30.0)
+			top = maxf(top, me.at.y)
+		check(top > 25.0 and me.state == "play" and me.life == 100.0, "%s throws one up (%.0f m) and one glides down unhurt" % [kind, top])
+	me.want = Vector2.ZERO
+	me.state = "play"
+	var spring := _find(game, "spring")
+	_put(game, me, spring.at)
+	me.at.y = game.land.ground(spring.at, 5.0)
+	me.move = Vector3.ZERO
+	me.life = 30.0
+	for i in 60:
+		game.step(1.0 / 30.0)
+	check(me.life > 55.0, "warm water heals")
+	var ring := _find(game, "carousel")
+	_put(game, me, ring.at + Vector2(2.6, 0))
+	me.at.y = game.land.ground(me.ground_at(), float(ring.base) + 1.0)
+	me.move = Vector3.ZERO
+	for i in 45:
+		game.step(1.0 / 30.0)
+	var away: Vector2 = me.ground_at() - ring.at
+	check(absf(away.angle()) > 0.7 and absf(away.length() - 2.6) < 0.8, "the carousel takes one round (%s)" % away)
+	var door := game.land.lifts[0]
+	var tower := _find(game, "slide_tower")
+	_put(game, me, door.at)
+	me.move = Vector3.ZERO
+	game.step(1.0 / 30.0)
+	check(me.at.y > float(tower.base) + 5.0, "through the door and up the tower")
+	var turned := 0.0
+	var before := (me.ground_at() - (tower.at as Vector2)).angle()
+	for i in 150:
+		game.step(1.0 / 30.0)
+		var now := (me.ground_at() - (tower.at as Vector2)).angle()
+		if me.belly:
+			turned += angle_difference(before, now)
+		before = now
+	check(turned > 7.5 and me.at.y < float(tower.base) + 1.0, "down the chute, one turn and a half (%.1f)" % turned)
+	var stairs := _find(game, "service_tower")
+	_put(game, me, stairs.at + Vector2(-3.4, 1.0))
+	me.move = Vector3.ZERO
+	me.want = Vector2.RIGHT
+	var up := 0.0
+	for i in 60:
+		game.step(1.0 / 30.0)
+		up = maxf(up, me.at.y)
+	check(up > float(stairs.base) + 2.4, "up the stairs of the tower")
+	me.want = Vector2.ZERO
+	check(game.rocket < 0.0, "the rocket waits")
+	game.close()
+
+
+func _sledges() -> void:
+	var game := _round()
+	_landed(game)
+	var me := game.me
+	var friend := game.friend(me)
+	friend.human = false
+	var one := game.sledges[1]
+	var at := Vector2(one.at.x, one.at.z)
+	_put(game, me, at + Vector2(1.2, 0))
+	_put(game, friend, at + Vector2(3, 2))
+	_put(game, game.fighters[2], at + Vector2(-1.5, 0))
+	check(game.ride(me, game.near_sledge(me)) and me.seat == 0 and friend.sledge == me.sledge and friend.seat == 1, "one hops on, the friend too")
+	check(game.near_sledge(game.fighters[2]) < 0, "a stranger does not")
+	var from := me.at
+	me.want = Vector2.LEFT
+	var fast := 0.0
+	for i in 60:
+		game.step(1.0 / 30.0)
+		fast = maxf(fast, Vector2(me.move.x, me.move.z).length())
+	check(fast > FloeRound.RUN * 1.5 and me.at.distance_to(from) > 8.0 and friend.at.distance_to(me.at) < 2.0, "faster than on foot, together (%.1f)" % fast)
+	game._lose(friend, game.fighters[4], 500.0)
+	check(friend.state == "down" and friend.sledge < 0 and me.sledge >= 0, "an ice cube falls off")
+	me.at = Vector3(-50, 0.05, -50)
+	me.move = Vector3.ZERO
+	me.want = Vector2.LEFT
+	for i in 30:
+		game.step(1.0 / 30.0)
+	check(me.sledge >= 0 and me.at.y > -0.2 and me.at.x < -53.0, "it drives over the water")
+	game.leave_sledge(me)
+	check(me.sledge < 0 and (game.sledges[1].riders as Array).is_empty(), "and off")
 	game.close()
 
 
@@ -265,14 +398,14 @@ func _rounds() -> void:
 	var ok := true
 	var longest := 0.0
 	for i in 4:
-		var game := _round(0.3, 20 + i)
+		var game := _round(0.3, 20 + i, 2 + i % 2)
 		game.me.human = false
 		while not game.over and game.time < 300.0:
 			game.step(1.0 / 30.0)
 		longest = maxf(longest, game.time)
 		var places := {}
 		for who in game.fighters:
-			ok = ok and who.place >= 1 and who.place <= FloeRound.TEAMS and who.place == game.friend(who).place and who.at.is_finite()
+			ok = ok and who.place >= 1 and who.place <= game.teams and who.place == game.friend(who).place and who.at.is_finite()
 			places[who.place] = true
 		ok = ok and places.has(1)
 		game.close()
@@ -282,7 +415,7 @@ func _rounds() -> void:
 
 func _saved() -> void:
 	var known: Dictionary = save._known_floe({"hard": 7, "rounds": "x", "best": 99, "friend": "nobody"})
-	check(known.hard == 2 and known.rounds == 0 and known.best == 6 and known.friend == "", "nonsense in the save is put right")
+	check(known.hard == 2 and known.rounds == 0 and known.best == 10 and known.friend == "" and known.pals == 2, "nonsense in the save is put right")
 	var before: Dictionary = save.floe.duplicate()
 	var coins: int = save.coins
 	save.floe = save._known_floe(null)
@@ -321,17 +454,28 @@ func _on_screen() -> void:
 	check(floe.species == "king" and floe.actors[0].penguin.species == "king", "another penguin from the list")
 	await pick_penguin(floe.hud, floe.hud._picks[1], "king")
 	check(floe.friend == "king" and floe.species != "king", "the friends change places")
-	floe.hud.open_list(true)
+	floe.hud.open_list(1)
 	await wait_frames(3)
 	floe.go_back()
 	await wait_frames(3)
 	check(current_scene == floe and not is_instance_valid(floe.hud._window), "back only closes the list")
+	(floe.hud.find_child("Pals3", true, false) as Button).pressed.emit()
+	await wait_frames(3)
+	check(save.floe.pals == 3 and floe.actors.size() == 3 and floe.game.teams == 7 and floe.hud._picks[2].visible, "three in a team: three stand there")
+	await pick_penguin(floe.hud, floe.hud._picks[2], floe.species)
+	check(floe.actors[2].penguin.species == floe.friend_2 and floe.friend_2 != floe.species, "the third one is chosen too")
+	(floe.hud.find_child("ModeTeam", true, false) as Button).pressed.emit()
+	await wait_frames(3)
+	check(floe.actors.size() == 2 and not floe.hud.find_child("Pals", true, false).visible, "small arenas: one friend")
+	(floe.hud.find_child("ModeLast", true, false) as Button).pressed.emit()
+	(floe.hud.find_child("Pals2", true, false) as Button).pressed.emit()
+	await wait_frames(3)
 	(floe.hud.find_child("Level2", true, false) as Button).pressed.emit()
 	check(save.floe.hard == 2 and floe.game.level == 1.0, "the walrus: hard")
 	(floe.hud.find_child("Level0", true, false) as Button).pressed.emit()
 	floe.hud.go_pressed.emit()
 	await wait_frames(20)
-	check(floe.state == "run" and floe.me.state == "fly" and floe.actors.size() == 12, "in the whale")
+	check(floe.state == "run" and floe.me.state == "fly" and floe.actors.size() == 20, "in the whale")
 	for i in 40:
 		await wait_frames(1)
 	var pad: Control = floe.hud.pad
@@ -360,6 +504,18 @@ func _on_screen() -> void:
 	check(absf(angle_difference(floe.look, look)) > 0.2, "the other thumb turns the view")
 	_touch(1, stick, false)
 	_touch(2, stick, false)
+	# on and off a sledge with one button
+	var one: Dictionary = floe.game.sledges[0]
+	floe.me.at = (one.at as Vector3) + Vector3(1.4, 0, 0)
+	floe.me.floor = true
+	await wait_frames(3)
+	check(pad.ride == 1, "a sledge stands here: the button shows it")
+	for wanted: bool in [true, false]:
+		_touch(4, pad.get_global_transform_with_canvas() * pad.ride_at(), true)
+		await wait_frames(3)
+		_touch(4, pad.get_global_transform_with_canvas() * pad.ride_at(), false)
+		await wait_frames(3)
+		check((floe.me.sledge == 0) == wanted, "hop on" if wanted else "hop off")
 	_touch(3, pad.get_global_transform_with_canvas() * pad.throw_at(), true)
 	var threw := [false]
 	floe.game.shot.connect(func(who: FloeFighter, _kind: String) -> void: threw[0] = threw[0] or who == floe.me)

@@ -20,7 +20,7 @@ func _initialize() -> void:
 			var steep := absf(h - data.heights[maxi(0, i - 1)]) + absf(h - data.heights[maxi(0, i - FloeLand.WIDE)])
 			var c := Color("#2a7fb8") if h < 0.0 else Color(0.80 + h * 0.012, 0.86 + h * 0.008, 0.95).darkened(clampf(steep * 0.3, 0.0, 0.6))
 			if h >= 0.0:
-				c = c.lerp(Color.from_hsv(data.zones[i] / 7.0, 0.6, 1.0), 0.18)
+				c = c.lerp(Color.from_hsv(data.zones[i] / float(FloeLand.PLACES.size()), 0.6, 1.0), 0.18)
 				if data.grounds[i] == FloeLand.Ground.ICE:
 					c = Color("#8fdcf5")
 				elif data.grounds[i] == FloeLand.Ground.SAND:
@@ -29,7 +29,7 @@ func _initialize() -> void:
 	ResourceSaver.save(data, "res://assets/floe/land.res", ResourceSaver.FLAG_COMPRESS)
 	# the small map in the corner of the screen
 	var small := Image.create(FloeLand.WIDE, FloeLand.LONG, false, Image.FORMAT_RGBA8)
-	var colors: Array[Color] = [Color("#b9c4d2"), Color("#ffd9a0"), Color("#9fd8a4"), Color("#ff9fc6"), Color("#ffe08a"), Color("#b9a6ff"), Color("#c3ccd6")]
+	var colors: Array[Color] = [Color("#b9c4d2"), Color("#ffd9a0"), Color("#9fd8a4"), Color("#ff9fc6"), Color("#ffe08a"), Color("#b9a6ff"), Color("#c3ccd6"), Color("#ffb3dd"), Color("#e39a6a"), Color("#a9c0dd")]
 	for y in FloeLand.LONG:
 		for x in FloeLand.WIDE:
 			var i := y * FloeLand.WIDE + x

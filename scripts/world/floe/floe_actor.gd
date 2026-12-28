@@ -161,15 +161,15 @@ func pose(delta: float, eye: Vector3, land: FloeLand) -> void:
 	if _glider.visible:
 		_glider.fly(delta, get_parent(), near < 16.0 and near > 5.0)
 	var flat := Vector2(who.move.x, who.move.z).length()
-	penguin.stance = "belly" if who.belly or who.state == "fall" and not who.glides else "swim" if who.swims else "stand"
+	penguin.stance = "sit" if who.sledge >= 0 else "belly" if who.belly or who.state == "fall" and not who.glides else "swim" if who.swims and who.sledge < 0 else "stand"
 	penguin.walked = who.walked
-	penguin.waddle = clampf(flat / 2.5, 0.0, 1.0) if who.floor and not who.belly and who.state == "play" else 0.0
+	penguin.waddle = clampf(flat / 2.5, 0.0, 1.0) if who.floor and not who.belly and who.state == "play" and who.sledge < 0 else 0.0
 	if who.jumps != _jumps:
 		_jumps = who.jumps
 		if who.move.y > 11.0:
 			create_tween().tween_method(func(t: float) -> void: penguin.rotation.x = t * TAU, 0.0, 1.0, 0.9)
-	var armed := who.bag.size() > 0 and who.hand >= 0 and who.state == "play" and not who.belly and not who.swims
-	penguin.wings = lerpf(penguin.wings, 0.85 if not who.floor or who.state == "fall" else 0.0, 1.0 - exp(-9.0 * delta))
+	var armed := who.bag.size() > 0 and who.hand >= 0 and who.state == "play" and not who.belly and (not who.swims or who.sledge >= 0)
+	penguin.wings = lerpf(penguin.wings, 0.85 if not who.floor and who.sledge < 0 or who.state == "fall" else 0.0, 1.0 - exp(-9.0 * delta))
 	penguin.carry = lerpf(penguin.carry, 1.0 if armed else 0.0, 1.0 - exp(-9.0 * delta))
 	penguin.eyes = "happy" if who.state == "fall" or who.belly else "open"
 	var slope := land.slope(who.ground_at())

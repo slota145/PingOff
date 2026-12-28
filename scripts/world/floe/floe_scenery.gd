@@ -85,7 +85,7 @@ func build(things: Array[Dictionary]) -> void:
 	var groups: Dictionary[String, PackedInt32Array] = {}
 	for i in things.size():
 		var at: Vector2 = things[i].at
-		var key := "%s %d %d" % [things[i].kind, int((at.x + 88.0) / 60.0), int((at.y + 64.0) / 66.0)]
+		var key := "%s %d %d" % [things[i].kind, int((at.x + 124.0) / 62.0), int((at.y + 72.0) / 72.0)]
 		if not groups.has(key):
 			groups[key] = PackedInt32Array()
 		groups[key].append(i)
@@ -105,6 +105,9 @@ func build(things: Array[Dictionary]) -> void:
 			many.set_instance_custom_data(k, tint(things[i], i).srgb_to_linear() if things[i].has("team") or kind in ["container", "gumdrop", "lollipop"] else Color.WHITE)
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = many
+		var tall := many.mesh.get_aabb().end.y
+		if not things[groups[key][0]].has("team") and tall < 6.4:  # small things are not seen from the other end of the island
+			node.visibility_range_end = 90.0 if tall < 4.0 else 125.0
 		if FloeLayout.about(kind).get("thin", false):
 			node.visibility_range_end = 75.0
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -133,7 +136,7 @@ func build_far(arena := false) -> void:
 		for i in many.instance_count:
 			var way := Vector2.from_angle((i + random.randf_range(0.1, 0.9)) * TAU / many.instance_count)
 			# outside of the ground one can swim in
-			var at := way * (0.72 if arena else 1.0) * (minf(94.0 / maxf(absf(way.x), 0.01), 70.0 / maxf(absf(way.y), 0.01)) + (random.randf_range(0, 25) if small else random.randf_range(12, 70)))
+			var at := way * (0.72 if arena else 1.0) * (minf((94.0 if arena else 130.0) / maxf(absf(way.x), 0.01), (70.0 if arena else 80.0) / maxf(absf(way.y), 0.01)) + (random.randf_range(0, 25) if small else random.randf_range(12, 70)))
 			many.set_instance_transform(i, Transform3D(Basis(Vector3.UP, random.randf() * TAU) * Basis.from_scale(Vector3.ONE * random.randf_range(0.8, 1.5)), Vector3(at.x, 0, at.y)))
 			many.set_instance_color(i, Color.WHITE)
 			many.set_instance_custom_data(i, Color.WHITE)

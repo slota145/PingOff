@@ -2,10 +2,10 @@ class_name FloeGround
 extends Node3D
 ## The picture of the ground: a few big pieces for the whole island (cheap for the phone), painted with vertex colours. The shader sinks the cells.
 
-const CHUNK := Vector2i(6, 5)
+const CHUNK := Vector2i(8, 5)
 const SIDE := 3.2
 const SNOW := {"mountain": Color("#eef5fc"), "town": Color("#f3f7fb"), "forest": Color("#eaf4f3"), "candy": Color("#ffd3e4"), "pirate": Color("#f1f5f6"), "crystal": Color("#e6eefd"),
-	"harbor": Color("#e6ebf0")}
+	"harbor": Color("#e6ebf0"), "park": Color("#ffe3ec"), "volcano": Color("#f1ece8"), "space": Color("#e9f1fa")}
 
 ## The floor of the blue and of the orange base.
 const BASES: Dictionary[String, Array] = {"castle": [Color("#a9ccff"), Color("#ffcba0")], "port": [Color("#dcb888"), Color("#e8b880")], "candy": [Color("#f4bdf0"), Color("#ffbcc0")]}
@@ -175,13 +175,28 @@ func _color(at: Vector2i) -> Color:
 			c = Color("#8fdcf5").lerp(Color("#c4f1fc"), 0.5 + 0.5 * sin(p.x * 0.8 + p.y * 0.5))
 		FloeLand.Ground.SAND:
 			c = Color("#f3dda2")
+		FloeLand.Ground.WARM:
+			c = Color("#c08a62").lerp(Color("#dba878"), 0.5 + 0.5 * sin(p.x * 0.45 + 2.0 * sin(p.y * 0.3))).srgb_to_linear()
 	if _land.map:
 		c = _arena_color(p)
 	if not _land.map and zone == "harbor" and p.distance_to(Vector2(55, 5)) < 11.0:
 		c = Color("#b9c2cc")
 	var up := _normal(at).y
+	if zone == "park":  # a sweeter path from the gate past everything
+		c = c.lerp(Color("#ffe9a8").srgb_to_linear(), smoothstep(3.4, 2.4, absf(p.y + 9.0 + 5.0 * sin(p.x * 0.16))))
+	elif zone == "space" and not _land.map:  # swept grey ways
+		var way := minf(absf(p.y + 39.0 + 2.0 * sin(p.x * 0.2)), absf(p.x - 90.0) if p.y < -39.0 else 99.0)
+		c = c.lerp(Color("#b4c0ce").srgb_to_linear(), smoothstep(2.6, 1.8, way))
+	var hot := p.distance_to(FloeShape.VOLCANO)
+	var peak := smoothstep(FloeShape.VOLCANO_WIDE + 0.6, FloeShape.VOLCANO_WIDE - 0.8, hot) if not _land.map else 0.0
+	if peak > 0.0:  # brown rocks and three streams of lava
+		var turn := (p - FloeShape.VOLCANO).angle()
+		var stone := Color("#7c5140").lerp(Color("#a0704f"), 0.5 + 0.5 * sin(turn * 11.0 + hot * 0.9)).srgb_to_linear()
+		var lava := absf(angle_difference(0.0, fposmod(turn * 3.0 + 0.45 * sin(hot * 0.9), TAU))) / 3.0 * hot  # metres from the nearest stream
+		stone = stone.lerp(Color("#ff7a1c").srgb_to_linear().lerp(Color("#ffd23c").srgb_to_linear(), smoothstep(0.7, 0.0, lava)), smoothstep(1.7, 0.9, lava) * smoothstep(12.5, 10.5, hot))
+		c = c.lerp(stone, peak)
 	var rock := smoothstep(0.80, 0.66, up)
-	c = c.lerp((Color("#d99a63") if zone == "candy" or _land.map == "candy" else Color("#c9a266") if _land.map == "port" else Color("#7d8794")).lerp(Color("#a9b2bd"), 0.5 + 0.5 * sin(high * 2.3 + p.x)), rock)
+	c = c.lerp((Color("#d99a63") if zone == "candy" or _land.map == "candy" else Color("#c9a266") if _land.map == "port" else Color("#8a6250") if zone == "volcano" else Color("#7d8794")).lerp(Color("#a9b2bd"), 0.5 + 0.5 * sin(high * 2.3 + p.x)), rock * (1.0 - peak))
 	if high < 0.5 and rock > 0.2:
 		c = c.lerp(Color("#9adcf4"), smoothstep(0.6, -0.2, high))
 	# soft shade in hollows

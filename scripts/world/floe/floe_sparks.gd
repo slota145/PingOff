@@ -7,11 +7,11 @@ const SHOTS := 120
 const MARKS := 48
 ## Our shots have the colour of the launcher, theirs are always red and orange.
 const OURS: Dictionary[String, Color] = {"hand": Color("#1f7bff"), "sling": Color("#1f7bff"), "crank": Color("#7a3cff"), "trumpet": Color("#ffab00"),
-	"straw": Color("#ff2f8e"), "fish": Color("#ff7a00"), "melon": Color("#16a83c"), "dryer": Color("#00b4e6"), "rod": Color("#00a88f")}
+	"straw": Color("#ff2f8e"), "fish": Color("#ff7a00"), "melon": Color("#16a83c"), "dryer": Color("#00b4e6"), "rod": Color("#00a88f"), "catfish": Color("#ff8a1f")}
 const THEIRS := Color("#ff3b1f")
 ## Size of the ball and the longest tail in metres.
 const LOOK: Dictionary[String, Vector2] = {"hand": Vector2(1.3, 6.0), "sling": Vector2(1.4, 9.0), "crank": Vector2(1.0, 6.0), "trumpet": Vector2(1.1, 4.0),
-	"straw": Vector2(1.2, 45.0), "fish": Vector2(2.4, 8.0), "melon": Vector2(2.4, 7.0), "rod": Vector2(1.0, 20.0)}
+	"straw": Vector2(1.2, 45.0), "fish": Vector2(2.4, 8.0), "melon": Vector2(2.4, 7.0), "rod": Vector2(1.0, 20.0), "catfish": Vector2(1.9, 7.0)}
 ## A tail stays in the air this long after the ball is gone.
 const FADE := 0.25
 
@@ -67,7 +67,7 @@ func _many(mesh: Mesh, most: int, look: Material) -> MultiMesh:
 	node.multimesh = many
 	node.material_override = look
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.custom_aabb = AABB(Vector3(-100, -10, -80), Vector3(200, 80, 160))
+	node.custom_aabb = AABB(Vector3(-130, -10, -80), Vector3(260, 80, 160))
 	add_child(node)
 	return many
 
@@ -159,7 +159,7 @@ func show_shots(game: FloeRound, us: int, eye: Vector3, delta: float) -> void:
 		path.left = FADE
 		var back: Vector3 = path.from - at
 		path.from = at + back.limit_length(look.y)
-		if not kind in ["fish", "melon", "rod"] and balls < SHOTS:
+		if not kind in ["fish", "melon", "rod", "catfish"] and balls < SHOTS:
 			var big := look.x * _grow(at, eye)
 			_rims.set_instance_transform(balls, Transform3D(Basis.from_scale(Vector3.ONE * big * 1.35), at))
 			_rims.set_instance_color(balls, tint)

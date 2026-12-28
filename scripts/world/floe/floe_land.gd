@@ -3,21 +3,22 @@ extends RefCounted
 ## The ground of "the last one on the floe", no pictures: heights, water, what one cannot walk through, breaking ice. The rules, the computer players
 ## and the picture all ask here. Metres; x to the right of the map, z towards the viewer, y up; the sea is at 0.
 
-enum Ground {SNOW, ICE, SAND, WOOD}
+enum Ground {SNOW, ICE, SAND, WOOD, WARM}
 
-const WIDE := 176
-const LONG := 128
+const WIDE := 248
+const LONG := 144
 ## The corner of the grid.
-const FROM := Vector2(-88, -64)
+const FROM := Vector2(-124, -72)
 const SEA := 0.0
 ## Middle and size of every place (names: FLOE_<ID> in the translations).
 const PLACES: Dictionary[String, Array] = {
 	"mountain": [Vector2(6, -13), 19.0], "town": [Vector2(-19, -37), 20.0], "forest": [Vector2(38, -29), 22.0], "candy": [Vector2(-50, -6), 20.0],
 	"pirate": [Vector2(-36, 31), 20.0], "crystal": [Vector2(25, 26), 20.0], "harbor": [Vector2(57, 5), 17.0],
+	"park": [Vector2(-97, -12), 22.0], "volcano": [Vector2(80, 42), 21.0], "space": [Vector2(90, -44), 21.0],
 }
 ## Pieces of ice that break off: a grid of cells with wavy edges.
 const CELL := 5.0
-const CELLS := Vector2i(36, 26)
+const CELLS := Vector2i(50, 30)
 const SINK := 2.6
 const SOLID_GRID := 4.0
 
@@ -27,6 +28,8 @@ var data: FloeData
 ## What stands around: {at: Vector2, turn, half: Vector2 (a box) or r (round), low, top}. A ramp also has lean (how much the top rises for every metre
 ## along its own x; top is then the height of the middle) and perhaps thick (a plank: free under it). push: Vector2, metres a second for who stands on it.
 var solids: Array[Dictionary] = []
+## Doors that lift one up: {at: Vector2, base: height of the sill, to: Vector3}.
+var lifts: Array[Dictionary] = []
 var _near: Dictionary[Vector2i, PackedInt32Array] = {}
 ## 0 = firm, up to 1 = under water; and cells which tremble already (-1..0).
 var sunk := PackedFloat32Array()

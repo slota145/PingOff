@@ -45,7 +45,7 @@ var finds: Array[String] = []
 var battle: Dictionary = _known_battle(null)
 ## The belly race, see _known_race().
 var race: Dictionary = _known_race(null)
-## The last one on the floe: {hard: chosen level, 0..2; rounds; wins; best: best place; friend: who came along last time; mode: last, team or solo;
+## The last one on the floe: {hard: chosen level, 0..2; rounds; wins; best: best place; friend, friend_2: who came along last time; pals: 2 or 3 in a team; mode: last, team or solo;
 ## gliders: the bought ones, glider: the one used now}.
 var floe: Dictionary = _known_floe(null)
 ## Football: {level: how good the others are, 0..1; matches; wins; goals; cup: wins towards the next cup; cups; fields: bought ones; mates: the two who
@@ -461,7 +461,8 @@ static func _known_floe(saved: Variant) -> Dictionary:
 	var data: Dictionary = saved if saved is Dictionary else {}
 	var played := int(_number(data.get("rounds"))) > 0  # who has played already found it too easy
 	return {"hard": clampi(int(_number(data.get("hard", 1 if played else 0))), 0, 2), "swapped": data.get("swapped") is bool and data.swapped, "rounds": maxi(0, int(_number(data.get("rounds")))), "wins": maxi(0, int(_number(data.get("wins")))),
-		"best": clampi(int(_number(data.get("best"))), 0, 6), "friend": data.friend if data.get("friend") is String and Catalog.RARITY.has(data.friend) else "",
+		"best": clampi(int(_number(data.get("best"))), 0, 10), "pals": 3 if int(_number(data.get("pals"))) == 3 else 2, "rode": data.get("rode") is bool and data.rode,
+		"friend_2": data.friend_2 if data.get("friend_2") is String and Catalog.RARITY.has(data.friend_2) else "", "friend": data.friend if data.get("friend") is String and Catalog.RARITY.has(data.friend) else "",
 		"mode": data.mode if data.get("mode") in ["last", "team", "solo", "boss"] else "last"}.merged(_known_gliders(data))
 
 

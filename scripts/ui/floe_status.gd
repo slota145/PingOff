@@ -5,7 +5,7 @@ extends Control
 
 signal slot_pressed(i: int)
 
-const MAP := Vector2(216, 157)
+const MAP := Vector2(248, 144)
 const SLOT := 104.0
 ## The small arenas are wider than the island map is.
 const ARENA := Vector2(236, 144)
@@ -14,7 +14,8 @@ var game: FloeRound
 var camera: Camera3D
 ## With a cross to aim (FloeAim).
 var aiming := "help"
-var _faces: Array[Texture2D] = []
+## Of the own team: the number of the penguin -> its picture.
+var _faces: Dictionary[int, Texture2D] = {}
 var _guns: Dictionary[String, Texture2D] = {}
 var _cube: Texture2D = load("res://assets/ui/floe_cube.png")
 var _map := Image.new()
@@ -47,8 +48,10 @@ func _ready() -> void:
 func set_up(round_: FloeRound, view: Camera3D) -> void:
 	game = round_
 	camera = view
-	_faces = [load("res://assets/ui/penguin_%s.png" % game.me.species), load("res://assets/ui/penguin_%s.png" % game.friend(game.me).species)]
-	_left = FloeRound.TEAMS
+	_faces = {}
+	for who: FloeFighter in [game.me] + game.mates(game.me):
+		_faces[who.index] = load("res://assets/ui/penguin_%s.png" % who.species)
+	_left = game.teams
 	if not round_ is FloeMatch:
 		for y in FloeLand.LONG:
 			for x in FloeLand.WIDE:
@@ -128,14 +131,17 @@ func _draw() -> void:
 		for i in 6:
 			draw_rect(Rect2(Vector2.ONE * (i * 14.0 - 40.0), size - Vector2.ONE * (i * 28.0 - 80.0)), Color(0.75, 0.93, 1.0, 0.16 * _hurt), false, 16.0)
 	var me := game.me
-	_person(Vector2(0, 0), me, _faces[0], 1.0)
+	_person(Vector2(0, 0), me, _faces[me.index], 1.0)
 	if boss:
 		_king_bar()
 		_king_marks(me)
 	elif match_:
 		_score()
 	else:
-		_person(Vector2(4, 112), game.friend(me), _faces[1], 0.72)
+		var low := 112.0
+		for one in game.mates(me):
+			_person(Vector2(4, low), one, _faces[one.index], 0.72)
+			low += 82.0
 		_pairs()
 	_small_map()
 	if me.state == "play" or me.state == "fall":
@@ -173,21 +179,22 @@ func _pill(box: Rect2, color: Color) -> void:
 		draw_rect(Rect2(box.position + Vector2(r, 0), box.size - Vector2(r * 2.0, 0)), color)
 
 
-## A row of little penguins, two for every pair still there.
+## A row of little penguins, two or three for every team still there.
 func _pairs() -> void:
-	var step := 62.0
-	var at := Vector2(size.x / 2.0 - step * (FloeRound.TEAMS - 1) / 2.0, 30)
-	_pill(Rect2(at - Vector2(42, 30), Vector2(step * (FloeRound.TEAMS - 1) + 84, 60)), Color(0.10, 0.25, 0.44, 0.55))
-	for i in FloeRound.TEAMS:
+	var three := game.pals == 3
+	var step := 62.0 if three else 46.0
+	var at := Vector2(size.x / 2.0 - step * (game.teams - 1) / 2.0 - 4.0, 30)
+	_pill(Rect2(at - Vector2(32, 27), Vector2(step * (game.teams - 1) + 64, 54)), Color(0.10, 0.25, 0.44, 0.55))
+	for i in game.teams:
 		var there := i < _left
 		var color := Color("#ffd23c") if i == 0 else Color.WHITE
 		if not there:
 			color = Color(1, 1, 1, 0.22)
 		var jump := absf(sin(_pop * PI)) * 8.0 if there else 0.0
-		for side: float in [-1.0, 1.0]:
-			var p := at + Vector2(i * step + side * 11.0, -jump)
-			draw_circle(p + Vector2(0, -8), 9.0, color, true, -1.0, true)
-			draw_circle(p + Vector2(0, 7), 12.0, color, true, -1.0, true)
+		for k in game.pals:
+			var p := at + Vector2(i * step + (k - (game.pals - 1) / 2.0) * 18.0, -jump)
+			draw_circle(p + Vector2(0, -7), 7.0, color, true, -1.0, true)
+			draw_circle(p + Vector2(0, 6), 9.5, color, true, -1.0, true)
 
 
 ## Two big numbers for teams; faces in a row, the best first, for everyone alone. And how much time is left.
@@ -315,11 +322,12 @@ func _small_map() -> void:
 		draw_polyline(line, Color("#ff7a2e", 0.7 + 0.3 * sin(_time * 5.0)), 4.0, true)
 	if game.me.state == "fly":
 		var from := _on_map(box, game.whale_from + game.whale_way * maxf(game.whale, 10.0)).clamp(box.position, box.end)
-		draw_line(from, _on_map(box, game.whale_from + game.whale_way * 156.0).clamp(box.position, box.end), Color(1, 1, 1, 0.8), 3.0)
+		draw_line(from, _on_map(box, game.whale_from + game.whale_way * game.whale_long).clamp(box.position, box.end), Color(1, 1, 1, 0.8), 3.0)
 	for crate in game.crates:
 		if not crate.open:
 			draw_circle(_on_map(box, crate.at), 6.0, Color("#ffc52e"))
-	var shown: Array[FloeFighter] = [game.friend(game.me), game.me]
+	var shown := game.mates(game.me)
+	shown.append(game.me)
 	if match_:
 		shown = game.fighters.filter(func(one: FloeFighter) -> bool: return one != game.me and one.team == game.me.team)
 		shown.append(game.me)
@@ -394,9 +402,14 @@ func _marks(me: FloeFighter) -> void:
 	if match_:
 		_mates(me)
 		return
-	var friend := game.friend(me)
-	if friend.state == "out" or friend.state == "fly":
+	for friend in game.mates(me):
+		_friend_mark(me, friend)
+
+
+func _friend_mark(me: FloeFighter, friend: FloeFighter) -> void:
+	if friend.state == "out" or friend.state == "fly" or friend.sledge >= 0 and friend.sledge == me.sledge:
 		return
+	var middle := size / 2.0
 	var spot := friend.at + Vector3(0, 1.9, 0)
 	var behind := camera.is_position_behind(spot)
 	var at := _screen(spot)
@@ -463,6 +476,6 @@ func _melting(me: FloeFighter) -> void:
 	draw_arc(at, 62.0, -PI / 2.0, -PI / 2.0 + TAU * (1.0 - me.melt / FloeRound.MELT), 48, Color("#8fe3ff"), 12.0, true)
 	if me.helped > 0.0:
 		draw_arc(at, 80.0, -PI / 2.0, -PI / 2.0 + TAU * me.helped / FloeRound.HELP, 48, Color("#6fdc6a"), 14.0, true)
-	var face := _faces[1]
+	var face := _faces[game.friend(me).index]
 	var box := face.get_size() * 96.0 / maxf(face.get_size().x, face.get_size().y)
 	draw_texture_rect(face, Rect2(at - box / 2.0, box), false)

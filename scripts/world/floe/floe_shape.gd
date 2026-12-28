@@ -1,6 +1,6 @@
 class_name FloeShape
 extends RefCounted
-## Formulas of the island after the author's map (docs/references/floe_map.jpg): x to the right, z towards the viewer, metres. Only the bake tool
+## Formulas of the island after the author's maps (docs/references/floe_map.jpg, floe_big_map.jpg): x to the right, z towards the viewer, metres. Only the bake tool
 ## uses it; the game reads the finished grid.
 
 ## Pieces of land: middle, half sizes, height of the ground.
@@ -16,15 +16,23 @@ const LANDS: Array[Array] = [
 	[Vector2(55, 5), Vector2(18, 15), 1.5],  # harbour
 	[Vector2(67, 9), Vector2(7, 7), 1.6],  # lighthouse
 	[Vector2(37, 2), Vector2(16, 12), 2.6],  # stairs to the harbour
+	[Vector2(-97, -12), Vector2(23, 23), 2.4],  # amusement park
+	[Vector2(81, 42), Vector2(24, 20), 2.0],  # volcano
+	[Vector2(91, -44), Vector2(23, 20), 3.2],  # space base
 ]
 const PEAK := Vector2(6, -13)
 const PEAK_HIGH := 17.0
+## The small volcano: middle, radius of its foot, how high; its top is flat, the crater lies in it.
+const VOLCANO := Vector2(88, 38)
+const VOLCANO_WIDE := 13.5
+const VOLCANO_HIGH := 9.0
 const LAKE := Vector2(38, -29)
 const LAKE_WIDE := Vector2(11.5, 7.5)
 const LAGOON := Vector2(-36, 30)
 const LAGOON_WIDE := Vector2(12, 7.5)
 ## Rough snow, but flat where houses stand: middle, radius, height.
-const FLATS: Array[Vector4] = [Vector4(-19, -37, 14, 3.4), Vector4(55, 5, 13, 1.5), Vector4(-52, -10, 9, 2.6), Vector4(27, 25, 11, 2.4), Vector4(50, -40, 6, 3.8), Vector4(-7, 6, 6, 3.0)]
+const FLATS: Array[Vector4] = [Vector4(-19, -37, 14, 3.4), Vector4(55, 5, 13, 1.5), Vector4(-52, -10, 9, 2.6), Vector4(27, 25, 11, 2.4), Vector4(50, -40, 6, 3.8), Vector4(-7, 6, 6, 3.0),
+	Vector4(-97, -12, 19, 2.4), Vector4(66, 43, 9, 2.0), Vector4(81, 56, 6, 2.0), Vector4(91, -44, 17, 3.2)]
 
 
 static func smooth_max(a: float, b: float, k: float) -> float:
@@ -77,6 +85,15 @@ static func at(p: Vector2) -> Array:
 		var w := 1.0 - smoothstep(flat.z * 0.75, flat.z * 1.25, d)
 		rough *= 1.0 - w * 0.95
 		base = lerpf(base, flat.w, w)
+	var hot := p.distance_to(VOLCANO)
+	if hot < VOLCANO_WIDE + 1.0:
+		var a := (p - VOLCANO).angle()
+		var wide := VOLCANO_WIDE * (1.0 + 0.05 * sin(a * 5.0 + 0.6))
+		var t := clampf((wide - hot) / (wide - 4.2), 0.0, 1.0)
+		mountain = VOLCANO_HIGH * (t * 0.7 + smoothstep(0.0, 1.0, t) * 0.3)
+		rough *= 1.0 - smoothstep(0.0, 0.3, t)
+	if p.distance_to(Vector2(80, 42)) < 21.0 + 2.0 * sin(p.angle_to_point(Vector2(80, 42)) * 4.0) and land > 2.6 + 1.4 * sin(p.x * 0.4 + p.y * 0.3):
+		ground = FloeLand.Ground.WARM
 	var high := base + rough + mountain
 	var lake := _lake(p, LAKE, LAKE_WIDE)
 	if lake > -3.0:

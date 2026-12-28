@@ -11,10 +11,11 @@ const KINDS: Dictionary[String, Dictionary] = {
 	"fish": {"way": "ball", "hurt": 42.0, "wait": 1.7, "load": 2, "fill": 2.2, "speed": 18.0, "drop": 0.0, "range": 34.0, "spread": 0.0, "near": 13.0, "blast": 3.2},
 	"melon": {"way": "ball", "hurt": 34.0, "wait": 1.3, "load": 3, "fill": 2.0, "speed": 17.0, "drop": 13.0, "range": 21.0, "spread": 0.0, "near": 12.0, "blast": 3.4, "bounce": 1},
 	"dryer": {"way": "wind", "hurt": 24.0, "wait": 0.0, "load": 4, "fill": 1.6, "speed": 0.0, "drop": 0.0, "range": 8.0, "spread": 0.35, "near": 4.5},
+	"catfish": {"way": "ball", "hurt": 21.0, "wait": 0.85, "load": 5, "fill": 1.8, "speed": 17.0, "drop": 0.0, "range": 27.0, "spread": 0.0, "near": 12.0, "seeks": 2.6},
 	"rod": {"way": "hook", "hurt": 20.0, "wait": 1.5, "load": 0, "fill": 0.0, "speed": 32.0, "drop": 0.0, "range": 20.0, "spread": 0.0, "near": 10.0},
 }
 ## How often each lies on the island.
-const CHANCE: Dictionary[String, int] = {"sling": 22, "crank": 22, "trumpet": 18, "straw": 11, "fish": 9, "melon": 10, "dryer": 10, "rod": 8}
+const CHANCE: Dictionary[String, int] = {"sling": 22, "crank": 22, "trumpet": 18, "straw": 11, "fish": 9, "melon": 10, "dryer": 10, "rod": 8, "catfish": 14}
 ## Rarities have the colours of the eggs (Catalog.COLORS).
 const MORE: Array[float] = [1.0, 1.15, 1.3, 1.5]
 const RARE: Array[int] = [52, 28, 14, 6]

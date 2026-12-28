@@ -238,9 +238,9 @@ Ustalone z autorem: widok zza pleców pingwina, zrzut na wyspę, kilka rodzajów
 płynnie na telefonie. Wygląd: `docs/references/floe_*.jpg`. Reszta to propozycje:
 
 - Pingwina wybiera się z listy, tej samej we wszystkich grach (decyzja autora): stuknięcie w pingwina albo w album obok.
-- Sześć par (12 pingwinów). Drugi w parze to pingwin z albumu gracza. Wszystkimi oprócz gracza steruje komputer.
+- Dziesięć par albo siedem trójek (do 0.29 sześć par). Przyjaciele to pingwiny z albumu gracza. Wszystkimi oprócz gracza steruje komputer.
 - Wielorybi sterowiec leci nad wyspą, wielki przycisk wyskakuje. Nad ziemią otwiera się parasol, balony albo papierowe skrzydła.
-- Osiem śmiesznych wyrzutni śniegu: proca, śnieżkomat na korbkę, trąbka, słomka z lunetą, rybia bazuka, arbuzowy moździerz, suszarka, wędka
+- Dziewięć śmiesznych wyrzutni śniegu: Kociorybka (nazwę wymyślił szef), proca, śnieżkomat na korbkę, trąbka, słomka z lunetą, rybia bazuka, arbuzowy moździerz, suszarka, wędka
   z przyssawką. Kolory rzadkości jak w jajkach. W torbie mieszczą się dwie, lepsza sama zastępuje gorszą.
 - Kakao leczy, buteleczka daje bańkę ochronną, kosz śnieżek to szybkie rzucanie. Wszystko działa od razu po podniesieniu.
 - **Celowanie (decyzja autora, od 0.26.0):** domyślnie gracz celuje sam celownikiem na środku ekranu, z małą pomocą: przy przeciwniku widok zwalnia, lekko
@@ -250,7 +250,7 @@ płynnie na telefonie. Wygląd: `docs/references/floe_*.jpg`. Reszta to propozyc
 - Obsypany pingwin zamienia się w kostkę lodu. Przyjaciel obok ją rozmraża, a bez pomocy kostka odlatuje na balonach.
 - Zamiast burzy pęka kra, od brzegów do środka. Z wody pingwin sam wyskakuje na brzeg. Z góry zjeżdża się na brzuchu, meduzy podrzucają.
 - Mecz trwa 2–3 minuty. Tuż po lądowaniu przeciwnicy dają graczowi chwilę spokoju, tym krótszą, im trudniejszy poziom.
-- Monety: za miejsce pary od 25 do 90 i 5 za każdą kostkę lodu, razy poziom.
+- Monety: za miejsce drużyny od 25 do 90 i 5 za każdą kostkę lodu, razy poziom.
 
 **Dopieszczanie, plan ustalony z autorem** (najpierw ta gra, potem pozostałe):
 
@@ -275,10 +275,16 @@ płynnie na telefonie. Wygląd: `docs/references/floe_*.jpg`. Reszta to propozyc
   - Rozbity mały pomocnik to dodatkowe monety. Pomocnicy gracza trafiają słabiej, żeby liczył się gracz, ale wygrywają nawet, gdy on tylko patrzy.
   - Walka trwa ok. 1,5–3 minuty. Gdy zabraknie czasu, Król zasypia i też są monety, tylko mniej.
 - **Większa wyspa i więcej par (zatwierdzone).** Pomiar zrobiony: 20 pingwinów naraz kosztuje ok. 1 ms na klatkę więcej i kilka procent więcej rysowania, więc się zmieszczą.
-  Przycinał za to pękający lód (4 razy dłuższa klatka), poprawione w 0.29.1. Propozycje, czekają na obrazki i opinię autora:
-  - Dziesięć par (20 pingwinów) zamiast sześciu. Mecz ma nadal trwać 2–3 minuty.
+  Przycinał za to pękający lód (4 razy dłuższa klatka), poprawione w 0.29.1. **Gotowe (0.30.0), szef zaakceptował cały pomysł.** Wygląd: `docs/references/floe_{big_map,park,volcano,space,sledge}.jpg`.
+  - Dziesięć par (20 pingwinów) zamiast sześciu. Mecz nadal trwa ok. 2 minut.
+  - **Drużyny po trzy pingwiny (życzenie szefa):** siedem trójek, wybór dwoma obrazkami na górze ekranu, tylko na wyspie. Trójka odpada dopiero, gdy nikt w niej nie stoi.
   - Stara wyspa zostaje w środku, dochodzą trzy miejsca: wesołe miasteczko, wulkan z gejzerami, które wyrzucają pingwina w górę, i kosmiczna baza z rakietą.
-  - Sanki ze śmigłem dla dwóch, żeby na większej wyspie nie trzeba było długo chodzić.
+  - Sanki ze śmigłem dla całej drużyny: dziesięć stoi na wyspie w żółtych kółkach. Kto siedzi, może rzucać. Jeżdżą też po wodzie, ale poza bezpiecznym lodem nadal robi się zimno.
+  - Gejzery i krater podrzucają na 30–45 m i dalej leci się na lotni. Ciepłe źródła leczą. Rakieta startuje, zanim pęknie jej lód (tylko widowisko).
+  - Lunapark: winda i kręta zjeżdżalnia w wieży, karuzela, która wozi pingwina, dmuchany zamek do skakania, diabelski młyn do oglądania.
+  - **Kociorybka (nazwa i życzenie szefa):** jej małe kociorybki lekko skręcają do celu i miauczą. Model na razie według mojego pomysłu; gdy przyjdzie obrazek (prompt 33a), dopasować wygląd.
+  - „Każdy sam” dostał obrazek z trzema osobnymi pingwinami, bo starego nie było widać (uwaga autora).
+  - Próby komputera: średni wygrywa ok. 1 na 4, trudny ok. 1 na 5 meczów, trójkami trochę łatwiej.
 - Dalsze rzeczy do kupienia (propozycje): kolory i ślady śnieżek, malowania wyrzutni, tańce po wygranej, sterowce. *Bez ulepszeń siły: gra znów byłaby za łatwa.*
 
 ### Piłka nożna (wersja 0.19.0)

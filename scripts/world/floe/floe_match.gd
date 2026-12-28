@@ -79,6 +79,10 @@ func friend(who: FloeFighter) -> FloeFighter:
 	return who
 
 
+func mates(_who: FloeFighter) -> Array[FloeFighter]:
+	return []
+
+
 func grace() -> float:
 	return lerpf(5.0, 1.0, level)
 

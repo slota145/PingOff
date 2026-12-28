@@ -25,7 +25,7 @@ void vertex() {
 
 vec2 cell_at(vec2 at) {
 	vec2 p = at + vec2(1.1 * sin(at.y * 0.9 + 0.3 * at.x) + 0.6 * sin(at.y * 2.1), 1.1 * sin(at.x * 0.8 - 0.35 * at.y) + 0.6 * sin(at.x * 1.9));
-	p = (p - vec2(-88.0, -64.0)) / 5.0;
+	p = (p - vec2(-124.0, -72.0)) / 5.0;
 	float row = floor(p.y);
 	p.x += 0.5 * mod(row, 2.0);
 	return p;

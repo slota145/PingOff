@@ -4,8 +4,10 @@ extends CanvasLayer
 
 signal back_pressed
 signal go_pressed
-## Another penguin from the list, for oneself or as the friend.
-signal chosen(friend: bool, species: String)
+## Another penguin from the list, for oneself (0) or as a friend.
+signal chosen(which: int, species: String)
+## Two or three in a team.
+signal pals_chosen(count: int)
 signal again_pressed
 ## 0 easy, 1 middling, 2 hard.
 signal level_chosen(hard: int)
@@ -36,7 +38,10 @@ var sleeps := false
 var _go: Button
 var _glider: TextureRect
 var _can_buy: Control
-var _now: Array[String] = ["", ""]
+var _now: Array[String] = []
+var _pals: Dictionary[int, Button] = {}
+var _pals_row: Control
+var _glider_button: Control
 var _window: Screen
 var _hint: TextureRect
 var _hinting := ""
@@ -81,22 +86,21 @@ func _make_choice() -> void:
 	_choose.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_choose.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_area.add_child(_choose)
-	for i in 2:
-		var side := -1.0 if i == 0 else 1.0
+	for i in 3:
 		var name_ := Label.new()
 		Hud.outlined(name_, 52)
 		name_.add_theme_constant_override("outline_size", 18)
 		name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		name_.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 		name_.size = Vector2(420, 70)
-		name_.position = Vector2(side * 230 - 210, -262)
 		_choose.add_child(name_)
 		_names.append(name_)
-		var pick := PenguinPicker.opener(_choose, Vector2(side * 230, -20), Vector2(side * 230 - 12, 160), open_list.bind(i == 1), Vector2(340, 300))
-		pick.name = "Friend" if i == 1 else "Me"
+		var pick := PenguinPicker.opener(_choose, Vector2(0, -20), Vector2(-12, 160), open_list.bind(i), Vector2(290, 300))
+		pick.name = ["Me", "Friend", "Friend2"][i]
 		_picks.append(pick)
 	_make_levels()
 	_make_modes()
+	_make_pals()
 	_make_glider()
 	var go := Button.new()
 	_go = go
@@ -202,15 +206,70 @@ func _show_mode(mode: String) -> void:
 	for i in MODES.size():
 		_modes[i].theme_type_variation = "OrangeButton" if MODES[i] == mode else ""
 	_alone = mode == "solo"
+	if _pals_row:
+		_pals_row.visible = mode == "last"
 	if _go:
 		_go.text = "FLOE_GO" if mode == "last" else "FLOE_PLAY"
 	_fit_friend()
 
 
-## Alone there is no friend to choose.
+## Two little penguins or three: how many are in a team on the island.
+func _make_pals() -> void:
+	var row := HBoxContainer.new()
+	_pals_row = row
+	row.name = "Pals"
+	row.add_theme_constant_override("separation", 16)
+	row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	row.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_choose.add_child(row)
+	for count: int in FloeRound.TEAMS:
+		var one := Button.new()
+		one.name = "Pals%d" % count
+		one.custom_minimum_size = Vector2(158 if count == 2 else 196, 80)
+		one.focus_mode = Control.FOCUS_NONE
+		row.add_child(one)
+		var faces := HBoxContainer.new()
+		faces.set_anchors_preset(Control.PRESET_FULL_RECT)
+		faces.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		faces.alignment = BoxContainer.ALIGNMENT_CENTER
+		faces.add_theme_constant_override("separation", -6)
+		one.add_child(faces)
+		for i in count:
+			faces.add_child(Hud.picture_of(load(Hud.ART % ["penguin_kaniek", "penguin_chick", "penguin_king"][i]), 58))
+		one.pressed.connect(func() -> void:
+			Sounds.play(self, "click", -8.0)
+			_show_pals(count)
+			pals_chosen.emit(count))
+		_pals[count] = one
+	_show_pals(Save.floe.pals)
+	row.visible = Save.floe.mode == "last"
+
+
+func _show_pals(count: int) -> void:
+	for one in _pals:
+		_pals[one].theme_type_variation = "OrangeButton" if one == count else ""
+
+
+## Everybody of the team has a name and a button for the list. Alone there is no friend to choose.
 func _fit_friend() -> void:
-	_names[1].visible = not _alone
-	_picks[1].visible = not _alone and Save.penguins.size() > 1
+	var count := maxi(2, _now.size())
+	for i in 3:
+		var there := i < count and not (_alone and i > 0)
+		var x := (-230.0 + 460.0 * i) if count == 2 else (-298.0 + 298.0 * i)
+		_names[i].visible = there
+		_names[i].add_theme_font_size_override("font_size", 52 if count == 2 else 42)
+		_names[i].offset_left = x - 210
+		_names[i].offset_right = x + 210
+		_names[i].offset_top = -246
+		_names[i].offset_bottom = _names[i].offset_top + 70
+		_picks[i].visible = there and Save.penguins.size() > 1
+		_picks[i].offset_left = x
+		_picks[i].offset_right = x
+	if _glider_button:
+		_glider_button.offset_left = -160 if count == 2 else -227
+		_glider_button.offset_right = _glider_button.offset_left + 132
+		_glider_button.offset_top = 94
+		_glider_button.offset_bottom = _glider_button.offset_top + 132
 
 
 ## Big pictures of the three small arenas; one touch and off it goes.
@@ -226,6 +285,7 @@ func open_maps() -> void:
 ## What one glides down with, next to one's own penguin: opens the shop. A coin on it: there is enough for a new one.
 func _make_glider() -> void:
 	var button := Button.new()
+	_glider_button = button
 	button.name = "Glider"
 	button.focus_mode = Control.FOCUS_NONE
 	button.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
@@ -269,12 +329,12 @@ func open_gliders() -> void:
 	_root.add_child(window)
 
 
-func open_list(friend: bool) -> void:
+func open_list(which: int) -> void:
 	if is_instance_valid(_window):
 		return
 	var list := PenguinPicker.new()
-	list.now = _now[int(friend)]
-	list.chosen.connect(func(species: String) -> void: chosen.emit(friend, species))
+	list.now = _now[which]
+	list.chosen.connect(func(species: String) -> void: chosen.emit(which, species))
 	_window = list
 	_root.add_child(list)
 
@@ -287,18 +347,16 @@ func close_window() -> bool:
 	return true
 
 
-func show_choice(me: String, friend: String) -> void:
-	_now = [me, friend]
-	for pick in _picks:
-		pick.visible = Save.penguins.size() > 1
-	_names[0].text = "NAME_" + me.to_upper()
-	_names[1].text = "NAME_" + friend.to_upper()
+func show_choice(team: Array[String]) -> void:
+	_now = team
+	for i in team.size():
+		_names[i].text = "NAME_" + team[i].to_upper()
 	_fit_friend()
 
 
 func names_shown(on: bool) -> void:
-	_names[0].self_modulate.a = 1.0 if on else 0.0
-	_names[1].self_modulate.a = 1.0 if on else 0.0
+	for name_ in _names:
+		name_.self_modulate.a = 1.0 if on else 0.0
 
 
 func set_running(game: FloeRound, camera: Camera3D) -> void:
@@ -327,6 +385,8 @@ func _process(delta: float) -> void:
 				at = pad.throw_at()
 			"swap":
 				at = pad.swap_at()
+			"ride":
+				at = pad.ride_at()
 		_hint.position = pad.get_global_transform_with_canvas() * at + Vector2(-20, 8 + (26.0 * absf(sin(_time * 4.5)) if _hinting != "stick" else 0.0))
 
 

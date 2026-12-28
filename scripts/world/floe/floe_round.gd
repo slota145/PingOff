@@ -1,6 +1,6 @@
 class_name FloeRound
 extends RefCounted
-## The rules of "the last one on the floe" without any pictures: six pairs of friends jump out of the whale, look for launchers and throw snow at each
+## The rules of "the last one on the floe" without any pictures: ten pairs (or seven teams of three) of friends jump out of the whale, look for launchers and throw snow at each
 ## other while the ice breaks away from the edges. A penguin full of snow becomes an ice cube; the friend can thaw it. The last pair wins.
 
 signal jumped_out(who: FloeFighter)
@@ -22,11 +22,17 @@ signal crate_coming(at: Vector2)
 signal hooked(who: FloeFighter, victim: FloeFighter)
 ## The small arenas (FloeMatch): somebody is back.
 signal returned(who: FloeFighter)
+## Up through the door of the slide tower, or thrown up by a geyser (hot = by the volcano).
+signal lifted(who: FloeFighter)
+signal spouted(who: FloeFighter, hot: bool)
+signal rode(who: FloeFighter, on: bool)
+signal rocket_started
 signal finished
 
-const TEAMS := 6
+## Penguins in a team: teams.
+const TEAMS: Dictionary[int, int] = {2: 10, 3: 7}
 const SKY := 46.0
-const WHALE_SPEED := 11.0
+const WHALE_SPEED := 14.0
 const GLIDE_FROM := 19.0
 const RUN := 5.6
 const RUN_OTHERS := 4.7
@@ -39,8 +45,17 @@ const MELT := 15.0
 const HELP := 2.2
 ## From how far a launcher on the snow can be changed for the one in hand.
 const REACH := 2.1
+## The sledge with a propeller: over snow and water.
+const DRIVE := 12.5
+const DRIVE_OTHERS := 9.5
+const BOARD := 2.8
+const SEATS: Array[Vector2] = [Vector2(0.25, 0.42), Vector2(-0.65, 0.42), Vector2(-1.45, 1.1)]
+const SPOUT := 36.0
+## The rocket flies away before its ice breaks.
+const ROCKET := Vector2(90, -52)
 ## The whole ice: [second at which it starts to break, radius that stays].
-const STAGES: Array[Vector2] = [Vector2(0, 110), Vector2(45, 66), Vector2(80, 45), Vector2(115, 29), Vector2(145, 17), Vector2(170, 9), Vector2(195, 0)]
+const STAGES: Array[Vector2] = [Vector2(0, WHOLE), Vector2(50, 86), Vector2(85, 56), Vector2(118, 34), Vector2(146, 19), Vector2(170, 10), Vector2(195, 0)]
+const WHOLE := 170.0
 const TREMBLE := 4.0
 const SINKING := 2.2
 
@@ -57,10 +72,19 @@ var over := false
 var whale_from := Vector2.ZERO
 var whale_way := Vector2.RIGHT
 var whale := 0.0
+## How far it flies over the island.
+var whale_long := 158.0
+## Penguins in a team, and teams.
+var pals := 2
+var teams := 10
+## {at: Vector3, yaw, riders: [numbers of penguins]}.
+var sledges: Array[Dictionary] = []
+## Seconds since the rocket has started, -1 = it stands there.
+var rocket := -1.0
 ## Where the last firm ice will be.
 var heart := Vector2.ZERO
 var stage := 0
-var ring := 110.0
+var ring := WHOLE
 ## Cells: seconds until they tremble (or INF), sinking.
 var _until: Dictionary[int, float] = {}
 var sinking: Array[int] = []
@@ -79,7 +103,9 @@ var wide := 0.80
 var grid: AStarGrid2D
 
 
-func _init(species: Array[String], how_hard: float, seed_ := randi(), mode_ := "last", map := "") -> void:
+func _init(species: Array[String], how_hard: float, seed_ := randi(), mode_ := "last", map := "", pals_ := 2) -> void:
+	pals = pals_
+	teams = TEAMS[pals]
 	random.seed = seed_
 	level = how_hard
 	mode = mode_
@@ -92,18 +118,22 @@ func _set_up(species: Array[String]) -> void:
 	heart = [Vector2(-19, -33), Vector2(-5, 18), Vector2(20, 14), Vector2(28, -17), Vector2(18, 24), Vector2(-12, 5), Vector2(-20, 26)][random.randi() % 7]
 	var a := random.randf() * TAU
 	whale_way = Vector2.from_angle(a)
-	whale_from = Vector2(0, -2) - whale_way * 82.0 + whale_way.orthogonal() * random.randf_range(-14, 14)
-	for i in TEAMS * 2:
-		_add(species[i], i / 2, FloeBot)
+	var half := 1.0 / sqrt(pow(whale_way.x / 112.0, 2.0) + pow(whale_way.y / 68.0, 2.0))
+	whale_long = half * 2.0 - 4.0
+	whale_from = Vector2(0, -2) - whale_way * half + whale_way.orthogonal() * random.randf_range(-14, 14)
+	for i in teams * pals:
+		_add(species[i], i / pals, FloeBot)
 	_make_grid()
 	var places: Array[Vector2] = FloeLayout.CHESTS.duplicate()
 	for i in places.size():
 		chests.append({"at": Vector3(places[i].x, land.ground(places[i], land.snow(places[i]) + 3.0), places[i].y), "open": false,
 			"easy": not grid.is_point_solid(grid_cell(places[i])) or _walk_near(places[i])})
-	for i in 34:  # things lying about
+	for one in FloeLayout.SLEDGES:
+		sledges.append({"at": Vector3(one.x, land.ground(Vector2(one.x, one.y), 99.0 if land.snow(Vector2(one.x, one.y)) < 0.0 else land.snow(Vector2(one.x, one.y)) + 0.3), one.y), "yaw": one.z, "riders": []})
+	for i in 58:  # things lying about
 		var at := Vector2.ZERO
-		for k in 60:
-			at = Vector2(random.randf_range(-70, 70), random.randf_range(-54, 48))
+		for k in 90:
+			at = Vector2(random.randf_range(-117, 111), random.randf_range(-62, 60))
 			if walkable(at) and land.snow(at) > 0.8 and FloeLayout._free(land, at, 0.7):
 				break
 		drop_loot(FloeGuns.roll(random) if i % 3 != 2 else _treat(), at)
@@ -135,8 +165,41 @@ func _walk_near(at: Vector2) -> bool:
 	return [Vector2(1.3, 0), Vector2(-1.3, 0), Vector2(0, 1.3), Vector2(0, -1.3)].any(func(step_: Vector2) -> bool: return walkable(at + step_))
 
 
+## The one of the team that counts most: for the others the first of the team, for that one the nearest who is still there.
 func friend(who: FloeFighter) -> FloeFighter:
-	return fighters[who.index ^ 1]
+	if pals == 2:
+		return fighters[who.index ^ 1]
+	var lead := fighters[who.team * pals]
+	if who != lead and lead.state != "out":
+		return lead
+	var best: FloeFighter = null
+	for one in mates(who):
+		if best == null or _worth(one, who) < _worth(best, who):
+			best = one
+	return best
+
+
+func _worth(one: FloeFighter, for_: FloeFighter) -> float:
+	return one.at.distance_to(for_.at) + (1000.0 if one.state == "out" else 0.0)
+
+
+## The others of the team.
+func mates(who: FloeFighter) -> Array[FloeFighter]:
+	var out_: Array[FloeFighter] = []
+	for i in pals:
+		var one := fighters[who.team * pals + i]
+		if one != who:
+			out_.append(one)
+	return out_
+
+
+## The nearest ice cube of the team (or null).
+func fallen(who: FloeFighter) -> FloeFighter:
+	var best: FloeFighter = null
+	for one in mates(who):
+		if one.state == "down" and (best == null or one.at.distance_squared_to(who.at) < best.at.distance_squared_to(who.at)):
+			best = one
+	return best
 
 
 func teams_left() -> int:
@@ -161,11 +224,14 @@ func _make_grid() -> void:
 	for y in grid.region.size.y:
 		for x in grid.region.size.x:
 			var at := FloeLand.FROM + Vector2(x * 2 + 1, y * 2 + 1)
-			var high := land.ground(at, land.snow(at) + 6.0) if land.snow(at) < 0.2 or land.slope(at).length() > 1.0 else land.snow(at)
+			var high := land.ground(at, maxf(land.snow(at), 0.0) + 6.0) if land.snow(at) < 0.2 or land.slope(at).length() > 1.0 else land.snow(at)
+			for i in land.near(at):  # on the boards, also where they lie over the shore
+				if land.solids[i].kind == "bridge" and FloeLand._within(land.solids[i], at, 0.0):
+					high = maxf(high, land.solids[i].top)
 			var shut := high < -0.3 or (land.slope(at).length() > 1.25 and high < land.snow(at) + 0.1)
 			for i in land.near(at):
 				var solid := land.solids[i]
-				if float(solid.top) > high + 0.6 and float(solid.low) < high + 1.2 and FloeLand._within(solid, at, 0.55):
+				if float(solid.top) > high + 0.6 and float(solid.low) < high + 1.2 and FloeLand._within(solid, at, 0.2 if solid.kind == "bridge" else 0.55):
 					shut = true
 			grid.set_point_solid(Vector2i(x, y), shut)
 
@@ -206,10 +272,12 @@ func step(delta: float) -> void:
 	if over:
 		return
 	time += delta
-	if whale < 200.0:
+	if whale < whale_long + 42.0:
 		whale += WHALE_SPEED * delta
 	_break_ice(delta)
 	_bring_crates(delta)
+	if rocket >= 0.0:
+		rocket += delta
 	for who in fighters:
 		if who.state == "out":
 			continue
@@ -222,6 +290,7 @@ func step(delta: float) -> void:
 			_collect(who)
 		elif who.state == "down":
 			_frozen(who, delta)
+	_wait_sledges()
 	_fly_shots(delta)
 	_count()
 
@@ -247,23 +316,28 @@ func _move(who: FloeFighter, delta: float) -> void:
 	match who.state:
 		"fly":
 			who.at = whale_at()
-			if who.jump and whale > 14.0 or whale > 158.0:
+			if who.jump and whale > 14.0 or whale > whale_long:
 				leave_whale(who)
 			who.jump = false
 			return
 		"fall":
 			_fall(who, delta)
 			return
+	if who.sledge >= 0 and who.seat > 0:
+		return  # the driver takes it along
+	var drives := who.sledge >= 0
 	var here := who.ground_at()
 	var firm := land.snow(here)
 	var want := who.want.limit_length() if who.state == "play" else Vector2.ZERO
 	var speed := RUN if who.human else lerpf(RUN_OTHERS, 5.4, level)
+	if drives:
+		speed = DRIVE if who.human else DRIVE_OTHERS
 	if who.cold > 0.0:
 		speed *= 0.6
 	var flat := Vector2(who.move.x, who.move.z)
 	var carried := Vector2.ZERO
 	if who.swims:
-		flat = flat.lerp(want * SWIM, 1.0 - exp(-5.0 * delta))
+		flat = flat.lerp(want * (speed * 0.8 if drives else SWIM), 1.0 - exp(-(2.0 if drives else 5.0) * delta))
 		who.belly = false
 		if want.length() > 0.3 or who.jump:  # penguins shoot out of the water
 			var way := want.normalized() if want.length() > 0.3 else Vector2(sin(who.yaw), cos(who.yaw))
@@ -281,9 +355,11 @@ func _move(who: FloeFighter, delta: float) -> void:
 	elif who.floor:
 		var slope := land.slope(here) if firm > who.at.y - 0.1 else Vector2.ZERO
 		var downhill := -slope.dot(want.normalized()) if want.length() > 0.3 else 0.0
-		who.belly = downhill > (0.22 if who.belly else 0.42) and want.length() > 0.5 and who.state == "play"
+		who.belly = not drives and downhill > (0.22 if who.belly else 0.42) and want.length() > 0.5 and who.state == "play"
 		var ice := land.made_of(here) == FloeLand.Ground.ICE and firm > who.at.y - 0.1
-		if who.belly:
+		if drives:
+			flat = flat.lerp(want * speed, 1.0 - exp(-(1.9 if who.human else 3.5) * delta))
+		elif who.belly:
 			flat = flat.lerp(want * clampf(speed + downhill * 9.0, 7.5, 13.5), 1.0 - exp(-1.8 * delta))
 		else:
 			flat = flat.lerp(want * speed * (1.15 if ice else 1.0), 1.0 - exp(-(2.2 if ice else 11.0) * delta))
@@ -291,10 +367,22 @@ func _move(who: FloeFighter, delta: float) -> void:
 			flat -= slope.normalized() * 14.0 * delta
 	else:
 		flat = flat.lerp(want * maxf(speed, flat.length()), 1.0 - exp(-(0.6 if who.leap else 2.6) * delta))
-	if who.floor and land.map:  # belts carry along, slides make one slide
+	if who.floor:  # belts carry along, slides make one slide, geysers throw one up
 		var under := land.under(here, who.at.y)
+		if not under.is_empty() and not land.map:
+			if _special(who, under, delta):
+				return
+			if under.kind == "carousel":
+				carried = (here - (under.at as Vector2)).orthogonal() * -CAROUSEL
+				who.yaw -= CAROUSEL * delta
+				if who.human:
+					turned += CAROUSEL * delta
 		if under.has("push"):
 			carried = under.push
+			if under.has("hub"):  # keeps to the middle of the chute
+				var out_ := here - (under.hub as Vector2)
+				carried += out_.normalized() * (FloeLayout.CHUTE - out_.length()) * 5.0
+				flat *= exp(-6.0 * delta)
 			if under.kind == "slide":
 				who.belly = true
 				who.yaw = lerp_angle(who.yaw, atan2(carried.x, carried.y), 1.0 - exp(-9.0 * delta))
@@ -312,7 +400,7 @@ func _move(who: FloeFighter, delta: float) -> void:
 				var away := to - other.ground_at()
 				if away.length() < 1.05 and absf(other.at.y - who.at.y) < 1.4:
 					to += (away.normalized() if away.length() > 0.02 else Vector2.RIGHT) * minf(1.05 - away.length(), 3.0 * delta)
-	to = land.keep_out(to, who.at.y, FloeFighter.RADIUS)
+	to = land.keep_out(to, who.at.y, 0.95 if drives else FloeFighter.RADIUS)
 	to = to.clamp(FloeLand.FROM + Vector2.ONE * 2.0, -FloeLand.FROM - Vector2.ONE * 2.0)
 	var high := land.ground(to, who.at.y)
 	if not who.swims and not who.leap and high > who.at.y + 0.02:
@@ -332,19 +420,30 @@ func _move(who: FloeFighter, delta: float) -> void:
 	who.at.z = to.y
 	who.move.x = flat.x
 	who.move.z = flat.y
-	if want.length() > 0.1 and not (who.fire or who.target != null and who.human and who.fire):
+	if drives:
+		var fast := Vector2(flat.x, flat.y)
+		if fast.length() > 1.0:
+			var one := sledges[who.sledge]
+			one.yaw = lerp_angle(one.yaw, atan2(fast.x, fast.y), 1.0 - exp(-7.0 * delta))
+			if not who.fire:
+				who.yaw = one.yaw
+		if who.human and fast.length() > 6.0:
+			_toss(who)
+	if want.length() > 0.1 and not drives and not (who.fire or who.target != null and who.human and who.fire):
 		who.yaw = lerp_angle(who.yaw, atan2(want.x, want.y), 1.0 - exp(-12.0 * delta))
 	elif who.fire:
 		who.yaw = lerp_angle(who.yaw, atan2(who.aim.x, who.aim.z), 1.0 - exp(-16.0 * delta))
 	# up and down
-	if high < FloeLand.SEA - 0.45 and who.at.y <= -0.33 and who.move.y <= 0.0:
+	if high < FloeLand.SEA - 0.45 and who.at.y <= (0.12 if drives else -0.33) and who.move.y <= 0.0:
 		if not who.swims:
 			who.swims = true
 			who.floor = false
 			who.leap = false
 			splashed.emit(who)
-		who.at.y = lerpf(who.at.y, -0.40, 1.0 - exp(-6.0 * delta))
+		who.at.y = lerpf(who.at.y, -0.40 if not drives else 0.05, 1.0 - exp(-6.0 * delta))
 		who.move.y = 0.0
+		if drives:
+			_carry(who)
 		return
 	who.swims = false
 	if who.floor and high > who.at.y - 0.55:
@@ -356,13 +455,166 @@ func _move(who: FloeFighter, delta: float) -> void:
 		who.at.y += who.move.y * delta
 		if who.at.y <= high:
 			_touch(who, high)
+	if drives and who.sledge >= 0:
+		_carry(who)
+
+
+# --- what moves on the island ---
+
+## How fast the carousel turns, and by how much it has turned the player since the view was turned along.
+const CAROUSEL := -0.9
+var turned := 0.0
+
+
+## Geysers, warm springs, the volcano. true = it flies already.
+func _special(who: FloeFighter, under: Dictionary, delta: float) -> bool:
+	match under.kind:
+		"geyser", "crater":
+			if who.state != "play":
+				return false
+			if who.sledge >= 0:
+				who.move.y = BOUNCE
+				who.floor = false
+				who.jumps += 1
+				spouted.emit(who, under.kind == "crater")
+				return false
+			who.state = "fall"
+			who.move = Vector3(who.move.x, SPOUT * (1.12 if under.kind == "crater" else 1.0), who.move.z)
+			who.at.y += 0.1
+			who.floor = false
+			who.belly = false
+			who.glides = false
+			who.fire = false
+			who.jumps += 1
+			spouted.emit(who, under.kind == "crater")
+			return true
+		"spring":
+			if who.state == "play":
+				who.life = minf(FloeFighter.LIFE, who.life + 16.0 * delta)
+	return false
+
+
+## Through the door of the slide tower and out at the top.
+func _lift(who: FloeFighter) -> void:
+	for one in land.lifts:
+		if who.sledge < 0 and who.ground_at().distance_to(one.at) < 0.95 and absf(who.at.y - float(one.base)) < 1.0:
+			who.at = one.to
+			who.move = Vector3(1.0, 0, 0)
+			who.yaw = PI / 2.0
+			who.floor = true
+			who.jumps += 1
+			lifted.emit(who)
+
+
+# --- sledges ---
+
+## The sledge one can get on now, or -1.
+func near_sledge(who: FloeFighter) -> int:
+	if who.state != "play" or who.sledge >= 0:
+		return -1
+	var best := -1
+	var near := BOARD
+	for i in sledges.size():
+		var one := sledges[i]
+		var riders: Array = one.riders
+		if riders.size() >= pals or not riders.is_empty() and fighters[riders[0]].team != who.team:
+			continue
+		var far := (one.at as Vector3).distance_to(who.at)
+		if far < near:
+			near = far
+			best = i
+	return best
+
+
+func ride(who: FloeFighter, i: int) -> bool:
+	if i < 0 or i != near_sledge(who):
+		return false
+	_sit(who, i)
+	if who.seat == 0:  # friends near by jump on as well
+		for one in mates(who):
+			if one.state == "play" and one.sledge < 0 and not one.human and one.at.distance_to(who.at) < 12.0 and (sledges[i].riders as Array).size() < pals:
+				_sit(one, i)
+	return true
+
+
+func _sit(who: FloeFighter, i: int) -> void:
+	var one := sledges[i]
+	who.sledge = i
+	who.seat = (one.riders as Array).size()
+	(one.riders as Array).append(who.index)
+	who.belly = false
+	who.swims = false
+	who.leap = false
+	who.move = Vector3.ZERO
+	if who.seat == 0:
+		who.at = one.at
+		who.yaw = one.yaw
+		who.floor = false
+	_carry(fighters[one.riders[0]])
+	rode.emit(who, true)
+
+
+## When the driver leaves, everybody does.
+func leave_sledge(who: FloeFighter) -> void:
+	if who.sledge < 0:
+		return
+	var one := sledges[who.sledge]
+	var leaving: Array = (one.riders as Array).duplicate() if who.seat == 0 else [who.index]
+	for n: int in leaving:
+		var rider := fighters[n]
+		var way := Vector2(cos(float(one.yaw)), -sin(float(one.yaw))) * (1.0 if rider.seat % 2 == 0 else -1.0)
+		var to := land.keep_out(rider.ground_at() + way * 1.7, rider.at.y, FloeFighter.RADIUS)
+		(one.riders as Array).erase(n)
+		rider.sledge = -1
+		rider.seat = 0
+		rider.at = Vector3(to.x, maxf(rider.at.y, land.ground(to, rider.at.y + 0.6)), to.y)
+		rider.move = Vector3(way.x * 1.5, 3.5, way.y * 1.5) if rider.state == "play" else Vector3.ZERO
+		rider.floor = false
+		rode.emit(rider, false)
+
+
+## Everybody on it sits where the seats are.
+func _carry(driver: FloeFighter) -> void:
+	var one := sledges[driver.sledge]
+	one.at = driver.at
+	var ahead := Vector3(sin(float(one.yaw)), 0, cos(float(one.yaw)))
+	for n: int in one.riders:
+		var rider := fighters[n]
+		if rider != driver:
+			rider.at = driver.at + ahead * SEATS[rider.seat].x + Vector3(0, SEATS[rider.seat].y, 0)
+			rider.move = driver.move
+			rider.floor = true
+			rider.swims = false
+			if not rider.fire:
+				rider.yaw = one.yaw
+
+
+## The others hop out of the way of the player.
+func _toss(driver: FloeFighter) -> void:
+	for other in fighters:
+		if other.state == "play" and other.team != driver.team and other.sledge < 0 and other.floor and other.at.distance_to(driver.at) < 1.7:
+			var way := (other.ground_at() - driver.ground_at()).normalized()
+			other.move = Vector3(driver.move.x * 0.5 + way.x * 5.0, 6.5, driver.move.z * 0.5 + way.y * 5.0)
+			other.floor = false
+			other.leap = true
+			other.jumps += 1
+			bounced.emit(other)
+
+
+## Empty ones stand on the snow or float.
+func _wait_sledges() -> void:
+	for one in sledges:
+		if (one.riders as Array).is_empty():
+			var at: Vector3 = one.at
+			var high := maxf(land.ground(Vector2(at.x, at.z), at.y), 0.05)
+			one.at = Vector3(at.x, high if high > at.y else move_toward(at.y, high, 0.25), at.z)
 
 
 func _touch(who: FloeFighter, high: float) -> void:
 	var hard := -who.move.y
 	who.at.y = high
 	for i in land.near(who.ground_at()):
-		if (land.solids[i].kind as String).begins_with("jelly") and FloeLand._within(land.solids[i], who.ground_at(), 0.2) and absf(float(land.solids[i].top) - high) < 0.2 and who.state != "down":
+		if ((land.solids[i].kind as String).begins_with("jelly") or land.solids[i].kind == "bouncy" and high < float(land.solids[i].low) + 0.6) and FloeLand._within(land.solids[i], who.ground_at(), 0.2) and absf(float(land.solids[i].top) - high) < 0.2 and who.state != "down":
 			who.move.y = BOUNCE
 			who.leap = false
 			who.jumps += 1
@@ -383,11 +635,12 @@ func _fall(who: FloeFighter, delta: float) -> void:
 	var high := maxf(land.ground(here, who.at.y), 0.0)
 	var over_ := who.at.y - high
 	if not who.glides and over_ < GLIDE_FROM:
-		who.glides = true
-		opened.emit(who)
+		if who.move.y < 4.0:
+			who.glides = true
+			opened.emit(who)
 	var want := who.want.limit_length()
 	var flat := Vector2(who.move.x, who.move.z).lerp(want * (9.0 if who.glides else 12.0), 1.0 - exp(-2.2 * delta))
-	who.move = Vector3(flat.x, lerpf(who.move.y, -4.2 if who.glides else -11.0, 1.0 - exp(-3.0 * delta)), flat.y)
+	who.move = Vector3(flat.x, who.move.y - 22.0 * delta if who.move.y > 0.0 else lerpf(who.move.y, -4.2 if who.glides else -11.0, 1.0 - exp(-3.0 * delta)), flat.y)
 	who.at += who.move * delta
 	var kept := land.keep_out(who.ground_at(), who.at.y, FloeFighter.RADIUS).clamp(FloeLand.FROM + Vector2.ONE * 2.0, -FloeLand.FROM - Vector2.ONE * 2.0)
 	who.at.x = kept.x
@@ -423,10 +676,12 @@ func _feel(who: FloeFighter, delta: float) -> void:
 	if who.since_hit > 6.0 and who.life < FloeFighter.LIFE and not who.swims:
 		who.life = minf(FloeFighter.LIFE, who.life + 5.0 * delta)
 	var here := who.ground_at()
+	if not land.lifts.is_empty() and who.floor:
+		_lift(who)
 	if who.swims and (land.sunk[FloeLand.cell_index(here)] > 0.5 or here.distance_to(heart) > ring + 14.0) and time > STAGES[1].x:
 		_lose(who, null, (5.0 if who.human else 9.0) * delta, false)
-	var other := friend(who)
-	if other != who and other.state == "down" and other.at.distance_to(who.at) < 2.3 and who.state == "play":
+	var other := fallen(who)
+	if other and ring > 0.0 and other.at.distance_to(who.at) < 2.3 + (0.7 if who.sledge >= 0 else 0.0) and who.state == "play":
 		other.helped += delta * (1.5 if who.human else 1.0)
 		if other.helped >= HELP:
 			other.state = "play"
@@ -439,10 +694,10 @@ func _feel(who: FloeFighter, delta: float) -> void:
 
 func _frozen(who: FloeFighter, delta: float) -> void:
 	who.melt += delta
-	var other := friend(who)
-	if not (other.state == "play" and other.at.distance_to(who.at) < 2.3):
+	var team := mates(who)
+	if not team.any(func(one: FloeFighter) -> bool: return one.state == "play" and one.at.distance_to(who.at) < 3.0):
 		who.helped = maxf(0.0, who.helped - delta)
-	if who.melt > MELT and who.helped <= 0.0 or not other.active() and other.state != "fly":
+	if who.melt > MELT and who.helped <= 0.0 or not team.any(func(one: FloeFighter) -> bool: return one.active() or one.state == "fly"):
 		_leave(who)
 
 
@@ -464,7 +719,7 @@ func _lose(who: FloeFighter, by: FloeFighter, much: float, shown := true) -> voi
 	who.since_hit = 0.0
 	if by:
 		if not by.human:
-			much *= lerpf(0.42, 1.1, level) if who.human else (0.75 if who == friend(me) else 1.0)
+			much *= lerpf(0.42, 1.1, level) if who.human else (0.75 if who in mates(me) else 1.0)
 		by.hits += 1
 		var soaked := minf(who.shield, much)
 		who.shield -= soaked
@@ -480,6 +735,7 @@ func _lose(who: FloeFighter, by: FloeFighter, much: float, shown := true) -> voi
 	who.shield = 0.0
 	who.fire = false
 	who.belly = false
+	leave_sledge(who)
 	if by:
 		by.knocked += 1
 	_full(who, by)
@@ -487,8 +743,8 @@ func _lose(who: FloeFighter, by: FloeFighter, much: float, shown := true) -> voi
 
 ## Full of snow: an ice cube.
 func _full(who: FloeFighter, by: FloeFighter) -> void:
-	var other := friend(who)
-	if other.active() or other.state == "fly":
+	var team := mates(who)
+	if team.any(func(one: FloeFighter) -> bool: return one.active() or one.state == "fly"):
 		who.state = "down"
 		who.melt = 0.0
 		who.helped = 0.0
@@ -496,8 +752,9 @@ func _full(who: FloeFighter, by: FloeFighter) -> void:
 	else:
 		downed.emit(who, by)
 		_leave(who)
-		if other.state == "down":
-			_leave(other)
+		for other in team:
+			if other.state == "down":
+				_leave(other)
 
 
 func _count() -> void:
@@ -506,7 +763,7 @@ func _count() -> void:
 		if who.state != "out" and who.state != "down":
 			alive[who.team] = true
 	for who in fighters:
-		if who.place == 0 and not alive.has(who.team) and friend(who).state != "play":
+		if who.place == 0 and not alive.has(who.team):
 			who.place = alive.size() + 1
 	if alive.size() <= 1:
 		for who in fighters:
@@ -586,7 +843,7 @@ func _throwing(who: FloeFighter, delta: float) -> void:
 		who.reload = gun.fill
 	elif mine and not who.fire and who.wait <= 0.0 and mine.load < gun.load:  # fills up quietly
 		mine.load = minf(gun.load, mine.load + float(gun.load) * delta / 3.5)
-	if not who.fire or who.wait > 0.0 or who.reload > 0.0 or who.swims:
+	if not who.fire or who.wait > 0.0 or who.reload > 0.0 or who.swims and who.sledge < 0:
 		return
 	var more: float = FloeGuns.MORE[who.rarity()]
 	if gun.way == "wind":
@@ -606,12 +863,12 @@ func _throwing(who: FloeFighter, delta: float) -> void:
 			way = (way + Vector3(random.randf_range(-1, 1), random.randf_range(-0.6, 0.6), random.randf_range(-1, 1)) * wild).normalized()
 		_shot_id += 1
 		shots.append({"id": _shot_id, "by": who, "kind": who.launcher(), "at": from, "from": from, "move": way * float(gun.speed), "drop": gun.drop, "hurt": float(gun.hurt) * more,
-			"left": float(gun.range) * 1.25 / float(gun.speed), "blast": float(gun.get("blast", 0.0)), "bounce": int(gun.get("bounce", 0)), "rarity": who.rarity()})
+			"left": float(gun.range) * 1.25 / float(gun.speed), "blast": float(gun.get("blast", 0.0)), "bounce": int(gun.get("bounce", 0)), "rarity": who.rarity(), "seeks": float(gun.get("seeks", 0.0))})
 
 
 ## Does the wind of a hair dryer blow now?
 func blows(who: FloeFighter) -> bool:
-	return who.state == "play" and who.fire and who.wait <= 0.0 and who.reload <= 0.0 and not who.swims and who.launcher() == "dryer"
+	return who.state == "play" and who.fire and who.wait <= 0.0 and who.reload <= 0.0 and not (who.swims and who.sledge < 0) and who.launcher() == "dryer"
 
 
 func _blow(who: FloeFighter, gun: Dictionary, more: float, delta: float) -> void:
@@ -636,6 +893,8 @@ func _fly_shots(delta: float) -> void:
 		var stays: bool = one.left > 0.0
 		var speed: Vector3 = one.move
 		speed.y -= float(one.drop) * delta
+		if one.seeks > 0.0:
+			speed = _sniff(one, speed, delta)
 		one.move = speed
 		var way := speed * delta
 		var parts := maxi(1, ceili(way.length() / 0.7))
@@ -677,6 +936,24 @@ func _fly_shots(delta: float) -> void:
 		elif one.left <= 0.0 and one.blast > 0.0:
 			_blast(one, one.at)
 	shots = left
+
+
+## A little catfish turns towards somebody it nearly flies at.
+func _sniff(one: Dictionary, speed: Vector3, delta: float) -> Vector3:
+	var by: FloeFighter = one.by
+	var best := Vector3.ZERO
+	var near := 11.0
+	for other in targets():
+		if other.state != "play" or other.team == by.team:
+			continue
+		var to := other.seen_from(by.at) - (one.at as Vector3)
+		if to.length() < near and speed.angle_to(to) < 0.9:
+			near = to.length()
+			best = to
+	if best == Vector3.ZERO:
+		return speed
+	var turn := minf(1.0, float(one.seeks) * delta * (1.0 if by.human else 0.4) / maxf(0.01, speed.angle_to(best)))
+	return speed.normalized().slerp(best.normalized(), turn) * speed.length()
 
 
 func _touched(one: Dictionary, at: Vector3) -> FloeFighter:
@@ -866,6 +1143,12 @@ func _bring_crates(delta: float) -> void:
 func _break_ice(delta: float) -> void:
 	if stage + 1 < STAGES.size() and time > STAGES[stage + 1].x - 8.0 and ring == STAGES[stage].y:
 		ring = STAGES[stage + 1].y
+		if rocket < 0.0 and not land.map and ROCKET.distance_to(heart) > ring - 4.0:
+			rocket = 0.0
+			rocket_started.emit()
+			for solid in land.solids:
+				if solid.kind == "launch_pad":
+					solid.top = minf(solid.top, float(solid.low) + 1.0) if solid.r > 3.0 else solid.low
 		warned.emit(stage + 1)
 	if stage + 1 < STAGES.size() and time > STAGES[stage + 1].x:
 		stage += 1

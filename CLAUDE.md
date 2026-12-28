@@ -101,6 +101,8 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   jest obrócona), drogi na kilku piętrach `floe_nav.gd`; po zmianie `tools/floe/bake.gd` (piecze też `floe_map_<mapa>.png`; `land.res` wyspy się nie zmienia). Opaski, kółka i bałwanek `floe_team.gd`, taśmy i para
   `floe_sweets.gd`, wybór mapy `scripts/ui/floe_maps.gd`. Modele `tools/blender/floe_{castle,port,candy}.py`. Zrzuty `tools/floe/match_shots.gd -- <folder> <team|solo> <castle|port|candy> [tour | co ile klatek] [ile]`,
   wyrównanie sił `tools/floe/match_balance.gd -- <team|solo> <mapa> [ile] [poziom]`, test `tests/test_floe_match.gd`.
+- Duża wyspa ostatniego na krze: drużyny `FloeRound.TEAMS` (po 2 albo 3, `mates()`, wybór w `Save.floe.pals`), to, co się rusza (młyn, karuzela, gejzery, rakieta, sanki), rysuje `floe_fun.gd`, zasady sanek,
+  gejzerów, windy i karuzeli są w `floe_round.gd` („what moves on the island”, „sledges”), miejsca sanek i mosty w `floe_layout.gd`. Plan z góry `tools/floe/plan.gd`, zrzuty nowości `tools/floe/fun_shots.gd -- <folder> choose2 choose3 sledge spout chute ...`.
 - Ile trwa klatka na dużej wyspie (bez rysowania): `tools/floe/speed.gd`. Tonący lód rusza tylko rzeczami ze swojego kawałka (`FloeScenery._on`), nigdy całą wyspą.
 - Zamiana broni w ostatnim na krze: `FloeRound.offer()` i `swap()`, przycisk w `floe_pad.gd`, zrzuty `tools/floe/swap_shots.gd`.
 - Król Bałwanów w ostatnim na krze: zasady `scripts/world/floe/floe_boss.gd` (etapy, psoty, armaty; `targets()` = pingwiny, pomocnicy i Król), komputer `floe_boss_bot.gd` i `floe_imp_brain.gd`,

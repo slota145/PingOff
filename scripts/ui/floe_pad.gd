@@ -7,11 +7,13 @@ extends Control
 signal turned(by: Vector2)
 signal jump_pressed
 signal swap_pressed
+signal ride_pressed
 
 const STICK := 92.0
 const THROW := 104.0
 const JUMP := 72.0
 const SWAP := 70.0
+const RIDE := 78.0
 
 var stick := Vector2.ZERO
 var firing := false
@@ -43,6 +45,13 @@ var offer: Texture2D:
 var offer_color := Color.WHITE
 var mine: Texture2D
 var mine_color := Color.WHITE
+## 1 = a sledge stands here, 2 = one sits on it.
+var ride := 0:
+	set(value):
+		if value != ride:
+			ride = value
+			queue_redraw()
+var _sledge: Texture2D = load("res://assets/ui/floe_sledge.png")
 var _offered := 0.0
 var _stick_finger := -1
 var _stick_from := Vector2.ZERO
@@ -70,13 +79,17 @@ func swap_at() -> Vector2:
 	return size - Vector2(356, 274)
 
 
+func ride_at() -> Vector2:
+	return size - Vector2(118, 356)
+
+
 func _process(delta: float) -> void:
 	_offered = minf(1.0, _offered + delta * 5.0)
 	_time += delta
 	idle = 0.0 if _look_finger >= 0 else idle + delta
 	_jump_time = maxf(0.0, _jump_time - delta * 5.0)
 	var now := Vector3(load_, float(locked) + float(filling) * 2.0, _jump_time)
-	if now != _drawn or plain or offer:
+	if now != _drawn or plain or offer or ride == 1:
 		_drawn = now
 		queue_redraw()
 
@@ -124,7 +137,11 @@ func _input(event: InputEvent) -> void:
 func _press(finger: int, at: Vector2) -> void:
 	if at.y < size.y * 0.2 and at.x > size.x * 0.86:
 		return  # the home button
-	if offer and at.distance_to(swap_at()) < SWAP * 1.25:
+	if ride > 0 and at.distance_to(ride_at()) < RIDE * 1.2:
+		ride_pressed.emit()
+		if _look_finger < 0:
+			_look_finger = finger
+	elif offer and at.distance_to(swap_at()) < SWAP * 1.25:
 		swap_pressed.emit()
 		if _look_finger < 0:
 			_look_finger = finger
@@ -190,6 +207,28 @@ func _draw() -> void:
 	draw_colored_polygon(arrow, Color.WHITE)
 	if offer:
 		_draw_swap()
+	if ride > 0:
+		_draw_ride()
+
+
+## The sledge: hop on; when one sits on it small, with an arrow down: hop off.
+func _draw_ride() -> void:
+	var at := ride_at()
+	var on := ride == 1
+	var r := RIDE * ((1.0 + 0.06 * sin(_time * 7.0)) if on else 0.8)
+	draw_circle(at, r + 9.0, Color("#ffd23c") if on else Color(0.10, 0.27, 0.48, 0.4), true, -1.0, true)
+	draw_circle(at, r, Color.WHITE, true, -1.0, true)
+	draw_circle(at, r - 6.0, Color("#8fd3f7"), true, -1.0, true)
+	_put(_sledge, at, r * 1.8, Color.WHITE)
+	if on:
+		return
+	var tip := at + Vector2(-r * 0.86, r * 0.42)
+	draw_circle(tip, 30.0, Color.WHITE, true, -1.0, true)
+	draw_circle(tip, 26.0, Color("#ff7a5c"), true, -1.0, true)
+	var arrow := PackedVector2Array()
+	for p: Vector2 in [Vector2(0, 0.62), Vector2(0.56, 0.02), Vector2(0.22, 0.02), Vector2(0.22, -0.52), Vector2(-0.22, -0.52), Vector2(-0.22, 0.02), Vector2(-0.56, 0.02)]:
+		arrow.append(tip + p * 26.0)
+	draw_colored_polygon(arrow, Color.WHITE)
 
 
 ## What lies on the snow, big; what is in the hand, small; and two arrows: one for the other.

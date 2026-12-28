@@ -1,5 +1,15 @@
 # Co nowego
 
+## 0.30.0 – Wielka wyspa i Kociorybka!
+
+- **„Ostatni na krze” ma dużo większą wyspę!** Są trzy nowe krainy: lunapark, wulkan i kosmiczna baza.
+- **Kociorybka!** Nowa wyrzutnia: pół kot, pół ryba. Jej małe kociorybki same skręcają do celu. Miau!
+- **Drużyny po trzy pingwiny!** Na górze ekranu stuknij obrazek z trzema pingwinami i wybierz dwóch przyjaciół.
+- **Sanki ze śmigłem!** Podejdź do sanek i stuknij ich obrazek. Jeżdżą po śniegu i po wodzie, a przyjaciele jadą z tobą.
+- **Wskocz w gejzer albo do wulkanu:** fruuu, wysoko w górę! A w ciepłej wodzie wracają siły.
+- **W lunaparku** wejdź w drzwi ze strzałką i zjedź wielką zjeżdżalnią. Karuzela też się kręci!
+- Teraz gra aż 20 pingwinów. Obrazek „Każdy sam” łatwiej znaleźć.
+
 ## 0.29.1 – Płynniejsza kra
 
 - **Ostatni na krze:** gdy lód pęka i tonie, gra już tak nie przycina.

@@ -372,7 +372,7 @@ const RACE_START := 0.05
 ## The last one on the floe: coins for the place of the pair, and for every penguin made an ice cube.
 ## Three levels to choose from (easy, middling, hard): how good the others are, 0..1, and how many times the coins.
 ## last: the big island; team, solo: the small arenas, where a match is shorter and snowmen come quicker.
-const FLOE_PRIZES: Dictionary[String, Array] = {"last": [90, 65, 50, 40, 32, 25], "team": [60, 40], "solo": [60, 50, 42, 36, 32, 28, 25, 25], "boss": [100, 50]}
+const FLOE_PRIZES: Dictionary[String, Array] = {"last": [90, 70, 58, 50, 44, 38, 34, 30, 27, 25], "team": [60, 40], "solo": [60, 50, 42, 36, 32, 28, 25, 25], "boss": [100, 50]}
 const FLOE_CUBE: Dictionary[String, int] = {"last": 5, "team": 3, "solo": 3, "boss": 2}
 ## What one glides down with: price (0 = everybody has it). Models: assets/models/floe/<id>.glb.
 const GLIDERS: Dictionary[String, int] = {"umbrella": 0, "balloons": 0, "paper_wings": 0, "glider_pizza": 80, "glider_lolly": 100, "glider_carpet": 130, "glider_goldfish": 160,

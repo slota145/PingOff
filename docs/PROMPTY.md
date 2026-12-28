@@ -942,3 +942,15 @@ Dołącz obrazek 32a.
 ```text
 3D model reference sheet of funny snow vehicles for two for a cute penguin snowball game for small children, landscape 4:3, a clean grid of exactly 2 columns and 2 rows, 4 separate pictures, clearly separated, nothing overlapping, the same style as in the attached picture. Picture 1: a chubby open sledge with a big colorful propeller at the back, two seats one behind the other and a round headlight like an eye, empty, front three-quarter view. Picture 2: the same sledge from the back, the propeller clearly visible. Picture 3: the same sledge racing over the snow with a chubby penguin with a red scarf driving and a small round penguin with a yellow beanie sitting behind and holding a toy snow launcher, snow flying up behind. Picture 4: the same sledge parked in the snow with a soft yellow glowing circle around it. Exactly the same sledge in every picture. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors, easy to model. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
 ```
+
+## 33. Kociorybka (wyrzutnia, nazwę wymyślił szef)
+
+W grze jest już wersja z głowy; obrazek posłuży do dopieszczenia modelu i ikonki.
+
+### 33a. Kociorybka
+
+Dołącz `docs/references/floe_launchers.jpg`.
+
+```text
+3D model reference sheet of one funny toy snow launcher for a cute penguin snowball game for small children, landscape 4:3, a clean grid of exactly 2 columns and 2 rows, 4 separate pictures, clearly separated, nothing overlapping, exactly the same style as the toy launchers in the attached picture. The launcher is a "cat fish": a chubby orange tabby fish with cat ears, a cat face with big friendly eyes, a pink nose, long whiskers, striped fins and a fluffy striped cat tail instead of a fish tail; its wide open smiling mouth is the round barrel at the front, a chunky blue grip with a big yellow trigger below, a small golden bell on a red collar. Picture 1: the launcher from the front three-quarter view. Picture 2: exactly the same launcher from the side, the barrel pointing right. Picture 3: exactly the same launcher from the back three-quarter view. Picture 4: the thing it shoots: one tiny round flying kitten fish made of snow and orange stripes with small ears, whiskers and a happy face, leaving a short trail of snowflakes and tiny paw prints. Cute and silly, clearly a toy, no realistic weapon. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors, easy to model. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```

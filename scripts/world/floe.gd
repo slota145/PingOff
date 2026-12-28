@@ -27,6 +27,9 @@ var species := "kaniek"
 ## help, auto or hand (FloeAim).
 var aiming := "help"
 var friend := ""
+## In a team of three (pals == 3) the third one.
+var friend_2 := ""
+var pals := 2
 ## last = the big island; team, solo = a small arena (FloeMatch) on this map.
 var mode := "last"
 var map := ""
@@ -37,6 +40,7 @@ var lift := -0.12
 var _age := 0.0
 var _ground: FloeGround
 var _scenery: FloeScenery
+var _fun: FloeFun
 var _whale: Node3D
 var _sparks: FloeSparks
 var _flying: Dictionary[int, MeshInstance3D] = {}
@@ -55,6 +59,8 @@ var _steps := 0.0
 var _hinted := 0
 ## The launcher on the snow that one can take now (its number in game.loot).
 var _offered := 0
+## The sledge one can get on now, or -1.
+var _sledge := -1
 var _banked := false
 ## For tests and pictures: the computer plays for the player.
 var robot := false
@@ -75,6 +81,8 @@ func _ready() -> void:
 	hud.pad.turned.connect(turn)
 	hud.pad.jump_pressed.connect(func() -> void: _jumped = true)
 	hud.pad.swap_pressed.connect(_on_swap)
+	hud.pad.ride_pressed.connect(_on_ride)
+	hud.pals_chosen.connect(_on_pals)
 	hud.status.slot_pressed.connect(func(i: int) -> void: game.change(me, i))
 	aiming = Game.floe_aim()
 	hud.status.aiming = aiming
@@ -90,7 +98,11 @@ func _ready() -> void:
 	species = favourite
 	friend = Save.floe.friend
 	if not friend in Save.penguins or friend == species:
-		friend = _next(species, 1, species)
+		friend = _next(species, 1, [species])
+	pals = Save.floe.pals
+	friend_2 = Save.floe.friend_2
+	if not friend_2 in Save.penguins or friend_2 in [species, friend]:
+		friend_2 = _next(friend, 1, [species, friend])
 	_make_round(randi())
 	_build_world()
 	_sparks = FloeSparks.new()
@@ -100,8 +112,8 @@ func _ready() -> void:
 
 ## The ground and what stands on it, for the round there is now.
 func _build_world() -> void:
-	for old: Node in [_ground, _scenery]:
-		if old:
+	for old: Node in [_ground, _scenery, _fun]:
+		if is_instance_valid(old):
 			old.queue_free()
 	_ground = FloeGround.new()
 	add_child(_ground)
@@ -110,6 +122,12 @@ func _build_world() -> void:
 	add_child(_scenery)
 	_scenery.build(game.things)
 	_scenery.build_far(map != "")
+	if map.is_empty():
+		_fun = FloeFun.new()
+		add_child(_fun)
+		_fun.set_up(self, game.things)
+	else:
+		_fun = null
 	if map == "candy":
 		_scenery.add_child(FloeSweets.new())
 
@@ -120,15 +138,15 @@ func _on_quality_changed() -> void:
 
 # --- choosing ---
 
-## The next penguin of the album; not = the one who is taken already.
-func _next(from: String, step: int, not_: String) -> String:
+## The next penguin of the album; not = those who are taken already.
+func _next(from: String, step: int, not_: Array[String]) -> String:
 	var all := Save.penguins
 	for i in range(1, all.size() + 1):
 		var one: String = all[posmod(all.find(from) + step * i, all.size())]
-		if one != not_:
+		if not one in not_:
 			return one
 	for one: String in Catalog.RARITY:  # only one penguin in the album: a borrowed friend
-		if one != not_:
+		if not one in not_:
 			return one
 	return from
 
@@ -138,12 +156,14 @@ func _make_round(seed_: int) -> void:
 		actor.queue_free()
 	actors.clear()
 	var others: Array[String] = []
+	var who: Array[String] = [species, friend]
+	if _size() == 3:
+		who.append(friend_2)
 	for one: String in Catalog.RARITY:
-		if one != species and one != friend:
+		if not one in who:
 			others.append(one)
 	others.shuffle()
-	var who: Array[String] = [species, friend]
-	who.append_array(others.slice(0, (FloeRound.TEAMS * 2 if map.is_empty() else FloeMatch.SOLO) - 2))
+	who.append_array(others.slice(0, (FloeRound.TEAMS[_size()] * _size() if map.is_empty() else FloeMatch.SOLO) - who.size()))
 	if game:
 		game.close()
 	boss = null
@@ -153,7 +173,7 @@ func _make_round(seed_: int) -> void:
 	elif map:
 		game = FloeMatch.new(who, Catalog.FLOE_HARD[Save.floe.hard], seed_, mode, map)
 	else:
-		game = FloeRound.new(who, Catalog.FLOE_HARD[Save.floe.hard], seed_)
+		game = FloeRound.new(who, Catalog.FLOE_HARD[Save.floe.hard], seed_, "last", "", _size())
 	game.wide = FloeAim.WIDE[aiming]
 	me = game.me
 
@@ -167,10 +187,32 @@ func _on_level(hard: int) -> void:
 
 func _on_mode(which: String) -> void:
 	mode = which
-	actors[1].visible = mode != "solo"
-	actors[1]._shadow.visible = mode != "solo"
 	Save.floe.mode = which
 	Save.save_game()
+	_again()
+
+
+## Two or three in a team.
+func _on_pals(count: int) -> void:
+	pals = count
+	Save.floe.pals = count
+	Save.save_game()
+	_again()
+	for i in _size():
+		Puff.burst(self, actors[i].position + Vector3(0, 0.6, 0), 14)
+	actors[_size() - 1].penguin.trick("hop")
+
+
+## Teams of three only on the island.
+func _size() -> int:
+	return pals if mode == "last" else 2
+
+
+## Everybody who plays along stands there anew.
+func _again() -> void:
+	map = ""
+	_make_round(randi())
+	_pose_choice()
 
 
 ## The island starts at once, the small arenas ask where to play.
@@ -183,26 +225,26 @@ func _on_go() -> void:
 		hud.open_maps()
 
 
-## Another penguin for the player or as the friend. Who takes the other one of the pair, changes places with it.
-func choose(friend_: bool, one: String) -> void:
-	if state != "choose" or not one in Save.penguins or one == (friend if friend_ else species):
+## Another penguin for the player (0) or as a friend (1, 2). Who takes another one of the team, changes places with it.
+func choose(which: int, one: String) -> void:
+	var team: Array[String] = [species, friend, friend_2]
+	if state != "choose" or not one in Save.penguins or one == team[which]:
 		return
-	if one == (species if friend_ else friend):
-		var both := [friend, species]
-		species = both[0]
-		friend = both[1]
-	elif friend_:
-		friend = one
-	else:
-		species = one
+	var other := team.find(one)
+	if other >= 0:
+		team[other] = team[which]
+	team[which] = one
+	species = team[0]
+	friend = team[1]
+	friend_2 = team[2]
 	favourite = species
-	for i in 2:
-		game.fighters[i].species = [species, friend][i]
+	for i in _size():
+		game.fighters[i].species = team[i]
 	for actor in actors:
 		actor.queue_free()
 	actors.clear()
 	_pose_choice()
-	var changed := actors[1 if friend_ else 0]
+	var changed := actors[mini(which, actors.size() - 1)]
 	Puff.burst(self, changed.position + Vector3(0, 0.6, 0), 24)
 	changed.penguin.trick("hop")
 	changed.penguin.quack()
@@ -222,7 +264,7 @@ func _on_glider(id: String) -> void:
 	var actor := actors[0]
 	actor.stop_show()
 	actor.take_glider(id)
-	actor.show_glider(game.land.snow(STAGE + Vector2(-1.25, 0)))
+	actor.show_glider(game.land.snow(STAGE + Vector2(_stand(0), 0)))
 	Sounds.play(self, actor.glider_sound(), -6.0)
 
 
@@ -231,16 +273,24 @@ func team_color(who: FloeFighter) -> Color:
 	return FloeScenery.TEAMS[0 if who.team == me.team else 1]
 
 
+## Metres to the right.
+func _stand(i: int) -> float:
+	return -1.25 + 2.5 * i if _size() == 2 else -1.62 + 1.62 * i
+
+
 func _pose_choice() -> void:
-	for i in 2:
+	for i in _size():
 		var actor := _actor(i)
 		actors.append(actor)
-		var at := STAGE + Vector2(-1.25 if i == 0 else 1.25, 0)
+		var at := STAGE + Vector2(_stand(i), 0)
 		actor.position = Vector3(at.x, game.land.snow(at), at.y)
 		actor._shadow.global_position = actor.position + Vector3(0, 0.05, 0)
-	hud.show_choice(species, friend)
+	var team: Array[String] = [species, friend, friend_2]
+	team.resize(_size())
+	hud.show_choice(team)
 	actors[1].visible = mode != "solo"
 	actors[1]._shadow.visible = mode != "solo"
+	actors[1].penguin.unseen = mode == "solo"
 	_eye = Vector3(STAGE.x, game.land.snow(STAGE) + 1.35, STAGE.y + 5.4)
 	camera.global_position = _eye
 	camera.look_at(Vector3(STAGE.x, game.land.snow(STAGE) + 0.75, STAGE.y))
@@ -259,6 +309,7 @@ func start(seed_ := -1) -> void:
 		map = FloeArena.BOSS
 	actors[0].stop_show()
 	Save.floe.friend = friend
+	Save.floe.friend_2 = friend_2
 	if seed_ >= 0 or map:
 		_make_round(seed_ if seed_ >= 0 else randi())
 		if map:
@@ -289,6 +340,10 @@ func start(seed_ := -1) -> void:
 	game.crate_coming.connect(_on_crate)
 	game.finished.connect(_on_finished)
 	game.returned.connect(_on_returned)
+	game.lifted.connect(_on_lifted)
+	game.spouted.connect(_on_spouted)
+	game.rode.connect(_on_rode)
+	game.rocket_started.connect(_on_rocket)
 	for chest in game.chests:
 		var node := MeshInstance3D.new()
 		node.mesh = FloeKit.mesh("chest")
@@ -336,6 +391,8 @@ func _process(delta: float) -> void:
 	if state == "choose":
 		actors[0].fly_shown(delta)
 		_stage_camera(delta)
+		if _fun:
+			_fun.pose(delta)
 		return
 	_thumbs(delta)
 	game.step(delta)
@@ -358,6 +415,8 @@ func _thumbs(delta: float) -> void:
 	var pad := hud.pad
 	me.asks = not robot
 	_offer(pad)
+	_sledge = game.near_sledge(me) if me.asks else -1
+	pad.ride = 2 if me.sledge >= 0 else 1 if _sledge >= 0 else 0
 	if robot:
 		me.brain.think(delta)
 		pad.plain = not map and me.state in ["fly", "fall"]
@@ -437,7 +496,20 @@ func _on_swap() -> void:
 		Save.save_game()
 
 
+func _on_ride() -> void:
+	if me.sledge >= 0:
+		game.leave_sledge(me)
+	elif game.ride(me, game.near_sledge(me)) and not Save.floe.rode:
+		Save.floe.rode = true
+		Save.save_game()
+
+
 func _show(delta: float) -> void:
+	if game.turned != 0.0:  # on the carousel one looks along with it
+		look -= game.turned
+		game.turned = 0.0
+	if _fun:
+		_fun.pose(delta)
 	_ground.material.set_shader_parameter("ring", move_toward(float(_ground.material.get_shader_parameter("ring")), game.ring, delta * 14.0) if game.ring < 100.0 else 200.0)
 	_ground.material.set_shader_parameter("heart", game.heart)
 	if game.stage > 0:
@@ -459,7 +531,7 @@ func _show(delta: float) -> void:
 	_show_loot()
 	if _whale:
 		_whale.position = game.whale_at() + Vector3(0, 0.6 * sin(_age * 0.9), 0)
-		if game.whale > 199.0:
+		if game.whale > game.whale_long + 41.0:
 			_whale.queue_free()
 			_whale = null
 	for i in _crates.size():
@@ -475,7 +547,7 @@ func _show(delta: float) -> void:
 	var flat := Vector2(me.move.x, me.move.z).length()
 	_wind.volume_db = lerpf(_wind.volume_db, -14.0 if me.belly or me.state == "fall" else -60.0, 1.0 - exp(-5.0 * delta))
 	_blow.volume_db = lerpf(_blow.volume_db, -10.0 if me.fire and me.launcher() == "dryer" and me.reload <= 0.0 else -60.0, 1.0 - exp(-12.0 * delta))
-	if me.floor and not me.belly and me.state == "play":
+	if me.floor and not me.belly and me.state == "play" and me.sledge < 0:
 		_steps += flat * delta
 		if _steps > 1.5:
 			_steps = 0.0
@@ -497,6 +569,8 @@ func _hints() -> void:
 		want = "jump"
 	elif _offered and not Save.floe.swapped:
 		want = "swap"
+	elif _sledge >= 0 and not Save.floe.rode:
+		want = "ride"
 	elif me.state == "fly" and game.whale > 22.0:
 		want = "jump"
 	elif Save.floe.rounds < 2 and me.state == "play":
@@ -513,7 +587,7 @@ func _show_shots() -> void:
 	_sparks.show_shots(game, me.team, camera.global_position, get_process_delta_time())
 	for one in game.shots:
 		var kind: String = one.kind
-		if kind in ["fish", "melon", "rod"]:
+		if kind in ["fish", "melon", "rod", "catfish"]:
 			var id: int = one.id
 			seen[id] = true
 			if not _flying.has(id):
@@ -526,6 +600,10 @@ func _show_shots() -> void:
 			var way: Vector3 = one.move
 			if way.length() > 0.1 and absf(way.normalized().y) < 0.99:
 				_flying[id].basis = Basis.looking_at(-way.normalized())
+				if kind == "catfish":  # it wriggles, and is big enough to be seen
+					_flying[id].rotate_object_local(Vector3.FORWARD, 0.25 * sin(_age * 11.0 + id))
+					_flying[id].rotate_object_local(Vector3.UP, 0.45 * sin(_age * 16.0 + id))
+					_flying[id].scale = Vector3.ONE * 1.8
 				if kind == "melon":
 					_flying[id].rotate_object_local(Vector3.RIGHT, _age * 9.0)
 	for id: int in _flying.keys():
@@ -591,6 +669,9 @@ func _camera(delta: float) -> void:
 		"play":
 			if whom.belly:
 				far = 5.8
+			if whom.sledge >= 0:
+				far = 7.2
+				high = 2.7
 		"down":
 			far = 5.5
 	if state == "card" or me.place == 1:  # the winner from the front
@@ -627,7 +708,7 @@ func _camera(delta: float) -> void:
 	if whom.state == "fly":
 		aim = at + Vector3(0, -4, 0)
 	camera.look_at(aim)
-	camera.fov = lerpf(camera.fov, 46.0 if whom == me and me.fire and me.launcher() == "straw" else 70.0 if whom.belly or whom.state == "fall" else 62.0, 1.0 - exp(-6.0 * delta))
+	camera.fov = lerpf(camera.fov, 46.0 if whom == me and me.fire and me.launcher() == "straw" else 72.0 if whom.belly or whom.sledge >= 0 or whom.state == "fall" else 62.0, 1.0 - exp(-6.0 * delta))
 	_sea.position = Vector3(camera.position.x, 0, camera.position.z)
 
 
@@ -726,7 +807,7 @@ func _on_downed(who: FloeFighter, by: FloeFighter) -> void:
 	if by == me:
 		hud.shout("FLOE_CUBE", Color("#8fe8ff"))
 		Sounds.play(self, "success", -6.0)
-	elif who == game.friend(me) and me.active():
+	elif who in game.mates(me) and me.active():
 		hud.shout("FLOE_HELP", Color("#ff8f9c"))
 	if who == me:
 		actors[0].penguin.quack()
@@ -757,10 +838,47 @@ func _on_helped(who: FloeFighter, _by: FloeFighter) -> void:
 func _on_gone(who: FloeFighter) -> void:
 	actors[who.index].fly_away(self)
 	_sound_at("rise", who.at, -8.0)
-	if state == "run" and me.state == "out" and game.friend(me).state == "out":
+	if state == "run" and me.state == "out" and not game.mates(me).any(func(one: FloeFighter) -> bool: return one.state != "out"):
 		state = "watch"
 		if not game.over:
 			_lose()
+
+
+func _on_lifted(who: FloeFighter) -> void:
+	_sound_at("lift_up", who.at, -5.0)
+	Puff.burst(self, who.at + Vector3(0, 0.6, 0), 20, 80.0, 3.5, Color("#ffe14d"), 0.09, 0.7)
+	if who == me:
+		look = PI / 2.0
+		lift = -0.25
+		_eye = me.at + Vector3(-3, 2.0, 0)
+
+
+func _on_spouted(who: FloeFighter, hot: bool) -> void:
+	_sound_at("floe_spout", who.at, -3.0)
+	if _fun:
+		_fun.spout(who.at)
+	if _near(who.at) < 45.0:
+		for color: Color in [Color("#ffffff"), Color("#ff8a2a") if hot else Color("#7fe3f5")]:
+			Puff.burst(self, who.at + Vector3(0, 0.4, 0), 26, 24.0, 15.0, color, 0.17, 1.1)
+	if who == me:
+		_shake = 0.8
+		actors[0].penguin.quack()
+		if me.sledge < 0:
+			hud.shout("FLOE_UP", Color("#8fe8ff"))
+
+
+func _on_rode(who: FloeFighter, on: bool) -> void:
+	_sound_at("boing" if on else "jump", who.at, -9.0)
+	if who == me and on:
+		look = me.yaw
+		lift = -0.16
+
+
+func _on_rocket() -> void:
+	if state == "run":
+		hud.shout("FLOE_ROCKET", Color("#ffe14d"))
+	var far := camera.global_position.distance_to(Vector3(FloeRound.ROCKET.x, 5, FloeRound.ROCKET.y))
+	Sounds.play(self, "rocket_start", -4.0 - minf(18.0, far * 0.12))
 
 
 func _on_chest(i: int) -> void:
@@ -781,6 +899,9 @@ func _on_got(who: FloeFighter, what: Dictionary) -> void:
 			Sounds.play(self, "power", -7.0, 1.0 + 0.1 * int(what.rarity))
 			if what.rarity == 3:
 				Sounds.play(self, "gold_ting", -7.0)
+			if what.kind == "catfish":
+				hud.shout("FLOE_CATFISH", Color("#ffb03a"))
+				Sounds.play(self, "floe_catfish", -5.0)
 		"cocoa":
 			Sounds.play(self, "munch", -7.0)
 		"shield":

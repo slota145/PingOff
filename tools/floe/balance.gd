@@ -1,6 +1,6 @@
 extends SceneTree
 ## Whole matches without a picture: how long, who wins, how often the "player" (a computer with the skill of a beginner) comes where, how much time one
-## step takes. godot --headless --path . -s res://tools/floe/balance.gd -- [matches] [level]
+## step takes. godot --headless --path . -s res://tools/floe/balance.gd -- [matches] [level] [penguins in a team: 2 or 3] [first seed]
 
 
 func _initialize() -> void:
@@ -10,12 +10,18 @@ func _initialize() -> void:
 	var species: Array[String] = []
 	for one: String in Catalog.RARITY:
 		species.append(one)
-	var places := [0, 0, 0, 0, 0, 0]
+	var pals := int(args[2]) if args.size() > 2 else 2
+	var first := int(args[3]) if args.size() > 3 else 1
+	var places: Array[int] = []
+	places.resize(FloeRound.TEAMS[pals])
 	for i in many:
 		var begun := Time.get_ticks_msec()
-		var game := FloeRound.new(species.slice(0, 12), level, i + 1)
+		var game := FloeRound.new(species.slice(0, FloeRound.TEAMS[pals] * pals), level, i + first, "last", "", pals)
 		var built := Time.get_ticks_msec() - begun
-		var counts := {"downed": 0, "helped": 0, "splashed": 0, "bounced": 0, "chests": 0, "shots": 0}
+		var counts := {"downed": 0, "helped": 0, "splashed": 0, "bounced": 0, "chests": 0, "shots": 0, "rides": 0, "spouts": 0, "lifts": 0}
+		game.rode.connect(func(_a: FloeFighter, on: bool) -> void: counts.rides += int(on))
+		game.spouted.connect(func(_a: FloeFighter, _b: bool) -> void: counts.spouts += 1)
+		game.lifted.connect(func(_a: FloeFighter) -> void: counts.lifts += 1)
 		game.downed.connect(func(_a: FloeFighter, _b: FloeFighter) -> void: counts.downed += 1)
 		game.helped.connect(func(_a: FloeFighter, _b: FloeFighter) -> void: counts.helped += 1)
 		game.splashed.connect(func(_a: FloeFighter) -> void: counts.splashed += 1)
@@ -33,7 +39,7 @@ func _initialize() -> void:
 			if steps % 900 == 0:
 				left.append(game.people_left())
 		game.close()
-		places[clampi(game.me.place - 1, 0, 5)] += 1
+		places[clampi(game.me.place - 1, 0, places.size() - 1)] += 1
 		print("match %d: built %d ms, %d s, place %d, cubes %d, %d us per step, left every 30 s %s, %s" % [i, built, game.time, game.me.place, game.me.knocked, (Time.get_ticks_usec() - begun) / steps, left, counts])
 	print("places ", places)
 	quit()

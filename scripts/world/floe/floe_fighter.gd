@@ -27,6 +27,10 @@ var bounced := 0
 var jumps := 0
 var walked := 0.0
 
+## The sledge it sits on (its number in FloeRound.sledges) and the seat: 0 drives. -1 = on foot.
+var sledge := -1
+var seat := 0
+
 var life := LIFE
 var shield := 0.0
 ## Launchers: {kind, rarity, load (snowballs left)}.

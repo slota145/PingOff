@@ -52,14 +52,14 @@ func think(delta: float) -> void:
 ## Pairs land together; the friend of the player jumps right after the player.
 func _fly(game: FloeRound) -> void:
 	var friend := game.friend(who)
-	if friend.human or who.index % 2 == 1:
+	if friend.human or who.index % game.pals > 0:
 		if friend.state != "fly":
 			who.jump = true
 			_wish = Vector2.INF
 		return
 	if _wish == Vector2.INF:
 		_wish = FloeLayout.CHESTS[game.random.randi() % FloeLayout.CHESTS.size()]
-		_out_at = clampf((_wish - game.whale_from).dot(game.whale_way) - game.random.randf_range(8, 22), 20.0, 150.0)
+		_out_at = clampf((_wish - game.whale_from).dot(game.whale_way) - game.random.randf_range(8, 22), 20.0, game.whale_long - 8.0)
 	if game.whale > _out_at:
 		who.jump = true
 
@@ -67,11 +67,12 @@ func _fly(game: FloeRound) -> void:
 func _fall(game: FloeRound) -> void:
 	var friend := game.friend(who)
 	var to := _wish if _wish != Vector2.INF else game.heart
-	if friend.human or who.index % 2 == 1:
-		to = friend.ground_at() + Vector2(2.5, 1.5) if friend.state != "fly" else game.heart
+	var side := 1.0 if who.index % game.pals < 2 else -1.0  # a third one on the other side
+	if friend.human or who.index % game.pals > 0:
+		to = friend.ground_at() + Vector2(2.5, 1.5) * side if friend.state != "fly" else game.heart
 		if friend.human and friend.state == "play":  # a chest next to the player
 			to = _near_chest(game, friend.ground_at(), 14.0)
-			to = to if to != Vector2.INF else friend.ground_at() + Vector2(2.4, 1.2)
+			to = to if to != Vector2.INF else friend.ground_at() + Vector2(2.4, 1.2) * side
 		if to.distance_to(friend.ground_at()) < 2.0:
 			to = friend.ground_at() + (who.ground_at() - friend.ground_at()).normalized() * 2.4
 	who.want = ((to - who.ground_at()) / 4.0).limit_length()
@@ -105,7 +106,7 @@ func _tired(to: Vector2) -> bool:
 func _go(game: FloeRound, to: Vector2) -> void:
 	if to.distance_to(_goal) > 0.3:
 		_since = game.time
-	elif game.time - _since > 9.0 and to.distance_to(who.ground_at()) < 12.0:
+	elif who.sledge < 0 and game.time - _since > 9.0 and to.distance_to(who.ground_at()) < 12.0:
 		_bored.append(to)
 		_since = game.time
 	if to.distance_to(_goal) < 1.5 and not _way.is_empty():
@@ -119,7 +120,12 @@ func _go(game: FloeRound, to: Vector2) -> void:
 func _decide(game: FloeRound) -> void:
 	var here := who.ground_at()
 	var friend := game.friend(who)
+	var fallen := game.fallen(who)
 	_look_for(game)
+	if who.sledge >= 0 and who.seat > 0:
+		return  # somebody else drives; it only throws
+	if _drive(game, here):
+		return
 	if here.distance_to(_was) < 0.35 and who.want.length() > 0.5:
 		_stuck += 1.0
 		if _stuck > 3.0:
@@ -134,8 +140,8 @@ func _decide(game: FloeRound) -> void:
 	if not game.safe(here):
 		_go(game, _firm(game))
 		return
-	if friend.state == "down" and friend.ground_at().distance_to(here) < (60.0 if friend.human else 30.0) and (_enemy == null or friend.human or _enemy.at.distance_to(who.at) > 9.0):
-		_go(game, friend.ground_at())
+	if fallen and fallen.ground_at().distance_to(here) < (60.0 if fallen.human else 30.0) and (_enemy == null or fallen.human or _enemy.at.distance_to(who.at) > 9.0):
+		_go(game, fallen.ground_at())
 		return
 	if _hides > game.time:
 		return
@@ -162,12 +168,24 @@ func _decide(game: FloeRound) -> void:
 		find = _near_chest(game, here, 20.0)
 	if find != Vector2.INF and (not friend.human or find.distance_to(friend.ground_at()) < 14.0):
 		_go(game, find)
-	elif who.index % 2 == 1 and friend.active() and friend.ground_at().distance_to(here) > 6.0:
+	elif who.index % game.pals > 0 and friend.active() and friend.ground_at().distance_to(here) > 6.0:
 		_go(game, friend.ground_at())
 	elif _way.is_empty() and not friend.human:
 		_go(game, _firm(game))
 	elif friend.human and _way.is_empty() and friend.want.length() < 0.1 and game.random.randf() < 0.08:
 		_go(game, friend.ground_at() + Vector2.from_angle(game.random.randf() * TAU) * 3.5)
+
+
+## Long ways on a sledge that stands near; off again when it is there or somebody throws. true = nothing else to think about.
+func _drive(game: FloeRound, here: Vector2) -> bool:
+	if who.sledge >= 0:
+		if _goal == Vector2.INF or _way.is_empty() or _goal.distance_to(here) < 6.0 or _enemy or game.fallen(who):
+			game.leave_sledge(who)
+			return false
+		return game.safe(_goal)
+	if _enemy or game.sledges.is_empty() or _goal == Vector2.INF or _way.is_empty() or _goal.distance_to(here) < 32.0 or game.friend(who).human:
+		return false
+	return game.ride(who, game.near_sledge(who))
 
 
 func _firm(game: FloeRound) -> Vector2:
@@ -202,7 +220,7 @@ func _look_for(game: FloeRound) -> void:
 		if other.state != "play" or other.team == who.team:
 			continue
 		var far := other.at.distance_to(who.at)
-		if other.human or game.friend(other).human:
+		if other.human or other in game.mates(game.me):
 			# nobody hunts the player right after the landing, and never three at once
 			if other.human and (other.landed < game.grace() or _hunters(game, other) >= (1 if game.level < 0.35 else 2 if game.level < 0.8 else 3)) and _angry != other:
 				continue
@@ -238,7 +256,7 @@ func _keeps(gun: Dictionary) -> float:
 func _act(game: FloeRound, delta: float) -> void:
 	var here := who.ground_at()
 	var want := Vector2.ZERO
-	while not _way.is_empty() and here.distance_to(_way[0]) < 1.1:
+	while not _way.is_empty() and here.distance_to(_way[0]) < (1.1 if who.sledge < 0 else 2.6):
 		_way.remove_at(0)
 	if not _way.is_empty():
 		want = (_way[0] - here).normalized()
@@ -250,7 +268,7 @@ func _act(game: FloeRound, delta: float) -> void:
 		var gun: Dictionary = FloeGuns.KINDS[who.launcher()]
 		var to := _enemy.ground_at() - here
 		var far := to.length()
-		if _hides < game.time and (_way.is_empty() or game.safe(here) and not who.bag.is_empty() and game.friend(who).state != "down"):
+		if _hides < game.time and (_way.is_empty() or game.safe(here) and not who.bag.is_empty() and game.fallen(who) == null):
 			var near := _keeps(gun)
 			var way := to.normalized()
 			want = way.orthogonal() * _side * 0.75 + way * clampf((far - near) * 0.35, -0.8, 1.0)
