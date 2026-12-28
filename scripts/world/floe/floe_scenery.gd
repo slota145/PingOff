@@ -13,7 +13,9 @@ static var _meshes: Dictionary[String, Mesh] = {}
 ## For every thing: [MultiMesh, number in it].
 var _where: Array[Array] = []
 var _things: Array[Dictionary] = []
-var _gone: Dictionary[int, bool] = {}
+## The things on every piece of ice, and the pieces that go down now.
+var _on: Dictionary[int, PackedInt32Array] = {}
+var _sinks: Array[int] = []
 var _cable: MeshInstance3D
 
 
@@ -75,6 +77,11 @@ static func _block(kind: String) -> Mesh:
 func build(things: Array[Dictionary]) -> void:
 	_things = things
 	_where.resize(things.size())
+	for i in things.size():
+		var cell := FloeLand.cell_index(things[i].at)
+		if not _on.has(cell):
+			_on[cell] = PackedInt32Array()
+		_on[cell].append(i)
 	var groups: Dictionary[String, PackedInt32Array] = {}
 	for i in things.size():
 		var at: Vector2 = things[i].at
@@ -148,16 +155,18 @@ static func _place(thing: Dictionary, sunk: float) -> Transform3D:
 
 
 ## Goes down with the ice under it.
-func sink(land: FloeLand) -> void:
+func sink(land: FloeLand, cells: Array[int]) -> void:
+	for cell in cells:
+		if not cell in _sinks:
+			_sinks.append(cell)
+	if _sinks.is_empty():
+		return
 	if _cable:
 		for foot: Vector2 in FloeLayout.CABLE:
 			_cable.position.y = minf(_cable.position.y, -30.0 * land.sunk[FloeLand.cell_index(foot)])
 		_cable.visible = _cable.position.y > -29.0
-	for i in _things.size():
-		if _gone.has(i):
-			continue
-		var sunk := land.sunk[FloeLand.cell_index(_things[i].at)]
-		if sunk > 0.0:
-			(_where[i][0] as MultiMesh).set_instance_transform(_where[i][1], _place(_things[i], sunk))
-			if sunk >= 1.0:
-				_gone[i] = true
+	for cell: int in _sinks.duplicate():
+		for i in _on.get(cell, PackedInt32Array()):
+			(_where[i][0] as MultiMesh).set_instance_transform(_where[i][1], _place(_things[i], land.sunk[cell]))
+		if land.sunk[cell] >= 1.0:  # shown for the last time
+			_sinks.erase(cell)

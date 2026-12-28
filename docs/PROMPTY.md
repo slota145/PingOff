@@ -897,3 +897,48 @@ Dołącz `docs/references/floe_things.jpg` i obrazek 31a.
 ```text
 3D model reference sheet of funny things for a snowman king boss fight in a cute penguin snowball game for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 separate objects, all about the same size, clearly separated, nothing overlapping, all seen from the same front three-quarter view, the same style as in the attached pictures. Row 1: a giant snowball with a silly grumpy face; a small cheeky snowman helper with a bucket on his head; another small snowman helper who hides behind a big snowflake shield; a giant carrot stuck in the snow like a rocket. Row 2: a round wave ring of snow and ice pieces rolling outwards; a big snow cannon for two penguins, blue with golden rings and a wide barrel; a steaming cup of hot cocoa with marshmallows and a red heart; a huge open royal treasure chest full of golden coins with a fish symbol. Friendly and silly, nothing scary. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors, very different silhouettes, easy to model. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
 ```
+
+## 32. Ostatni na krze: większa wyspa
+
+Życzenie młodego: większa mapa i więcej drużyn. Stara wyspa zostaje w środku, dookoła dochodzą trzy nowe miejsca: wesołe miasteczko,
+wulkan z gejzerami i kosmiczna baza. Najpierw 32a, reszta ma pasować do niego.
+
+### 32a. Mapa całej wyspy
+
+Dołącz `docs/references/floe_map.jpg`.
+
+```text
+Map of one very large snowy island for a cute penguin adventure game for small children, landscape 16:9, seen from high above at a three-quarter angle, the whole island visible, surrounded by a bright blue sea with ice floes. Exactly the same style, camera angle and colors as the attached picture. The whole island from the attached picture stays in the middle with all its seven places, drawn smaller, and three new big pieces of land grow around it, joined with it by wide snowy land bridges and short wooden bridges. Far left: a snowy amusement park with a big colorful ferris wheel, a carousel, a tall striped spiral slide and a bouncy castle. Bottom right: a small round friendly volcano with warm orange glow, steaming turquoise hot spring pools with stone edges and three geysers shooting up columns of water. Top right: a polar space base with one big red and white toy rocket on a launch pad, two white domes, a big round dish antenna and a landing place with lights. Wide flat open ground between the big objects, wide paths, nothing tiny, every place easy to recognize from its silhouette and its own color of snow. No characters. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 32b. Rzeczy: wesołe miasteczko
+
+Dołącz obrazek 32a.
+
+```text
+3D model reference sheet of amusement park buildings for a cute penguin snowball game for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 separate objects, clearly separated, nothing overlapping, all seen from the same front three-quarter view, the same style as in the attached picture. Row 1: a big colorful ferris wheel with round gondolas on a sturdy wide base; a round carousel with a striped roof and wooden fish and seals to ride on; a tall tower with a wide spiral slide around it and stairs inside; a bouncy castle made of soft inflatable walls with a wide open entrance. Row 2: a small food stall with a striped awning and a giant ice cream cone on the roof; a wide entrance arch with light bulbs and flags; a round ticket booth with a snowy roof; a stack of three big colorful prize boxes with a fluffy toy seal on top. Everything a little covered with snow. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors, very different silhouettes, easy to model. Plain flat light grey background. Original design, no penguins, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 32c. Rzeczy: wulkan i gejzery
+
+Dołącz obrazek 32a.
+
+```text
+3D model reference sheet of warm volcano land objects for a cute penguin snowball game for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 separate objects, clearly separated, nothing overlapping, all seen from the same front three-quarter view, the same style as in the attached picture. Row 1: a small round friendly volcano with a wide gentle path spiralling up to the open crater with softly glowing orange lava; a geyser shooting up one thick column of water and steam from a round stone ring; a round steaming turquoise hot spring pool with smooth stone edges; a natural stone arch, wide enough to walk through, with a little snow on top. Row 2: a group of three tall dark hexagonal rock pillars of different heights; a wooden bath hut with a steaming chimney and round windows; a big round boulder with glowing orange cracks; a pile of warm smooth stones with a yellow rubber duck on top. Friendly and warm, nothing scary. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors, very different silhouettes, easy to model. Plain flat light grey background. Original design, no penguins, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 32d. Rzeczy: kosmiczna baza
+
+Dołącz obrazek 32a.
+
+```text
+3D model reference sheet of polar space base objects for a cute penguin snowball game for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 separate objects, clearly separated, nothing overlapping, all seen from the same front three-quarter view, the same style as in the attached picture. Row 1: a big chubby red and white toy rocket with three fins and a round window, standing on a low round launch pad; a service tower with stairs and two platforms that belongs next to the rocket; a big white dome building with round glowing blue windows and an open door; a huge round dish antenna on a sturdy base. Row 2: a wide see-through tunnel made of glass and white rings, open at both ends, to walk through; a small chubby moon rover with six big wheels; two stacked white supply boxes with orange stripes and a fish symbol; a round landing pad with colorful lights and a windsock. Everything a little covered with snow. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors, very different silhouettes, easy to model. Plain flat light grey background. Original design, no penguins, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 32e. Sanki ze śmigłem
+
+Żeby na większej wyspie nie trzeba było długo chodzić. Dołącz `docs/references/floe_scene.jpg`.
+
+```text
+3D model reference sheet of funny snow vehicles for two for a cute penguin snowball game for small children, landscape 4:3, a clean grid of exactly 2 columns and 2 rows, 4 separate pictures, clearly separated, nothing overlapping, the same style as in the attached picture. Picture 1: a chubby open sledge with a big colorful propeller at the back, two seats one behind the other and a round headlight like an eye, empty, front three-quarter view. Picture 2: the same sledge from the back, the propeller clearly visible. Picture 3: the same sledge racing over the snow with a chubby penguin with a red scarf driving and a small round penguin with a yellow beanie sitting behind and holding a toy snow launcher, snow flying up behind. Picture 4: the same sledge parked in the snow with a soft yellow glowing circle around it. Exactly the same sledge in every picture. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors, easy to model. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```

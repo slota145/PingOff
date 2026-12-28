@@ -20,6 +20,8 @@ var _cube: Texture2D = load("res://assets/ui/floe_cube.png")
 var _map := Image.new()
 var _map_texture: ImageTexture
 var _drowned: Dictionary[int, bool] = {}
+## The points of the small map on every piece of ice.
+var _spots: Dictionary[int, PackedInt32Array] = {}
 var _time := 0.0
 var _hurt := 0.0
 var _hit := 0.0
@@ -47,6 +49,13 @@ func set_up(round_: FloeRound, view: Camera3D) -> void:
 	camera = view
 	_faces = [load("res://assets/ui/penguin_%s.png" % game.me.species), load("res://assets/ui/penguin_%s.png" % game.friend(game.me).species)]
 	_left = FloeRound.TEAMS
+	if not round_ is FloeMatch:
+		for y in FloeLand.LONG:
+			for x in FloeLand.WIDE:
+				var cell := FloeLand.cell_index(FloeLand.FROM + Vector2(x, y))
+				if not _spots.has(cell):
+					_spots[cell] = PackedInt32Array()
+				_spots[cell].append(y * FloeLand.WIDE + x)
 	match_ = round_ as FloeMatch
 	boss = round_ as FloeBoss
 	if boss:
@@ -90,11 +99,9 @@ func _process(delta: float) -> void:
 		if not _drowned.has(i):
 			_drowned[i] = true
 			changed = true
+			for spot in _spots.get(i, PackedInt32Array()):
+				_map.set_pixel(spot % FloeLand.WIDE, spot / FloeLand.WIDE, Color(0, 0, 0, 0))
 	if changed:
-		for y in FloeLand.LONG:
-			for x in FloeLand.WIDE:
-				if _map.get_pixel(x, y).a > 0.5 and _drowned.has(FloeLand.cell_index(FloeLand.FROM + Vector2(x, y))):
-					_map.set_pixel(x, y, Color(0, 0, 0, 0))
 		_map_texture.update(_map)
 	queue_redraw()
 

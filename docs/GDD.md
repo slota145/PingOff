@@ -274,7 +274,11 @@ płynnie na telefonie. Wygląd: `docs/references/floe_*.jpg`. Reszta to propozyc
   - Trafiony zamienia się w bałwanka i po 3 sekundach wraca, jak na małych mapach. Wielka armata na dwóch pingwinów robi największe bum.
   - Rozbity mały pomocnik to dodatkowe monety. Pomocnicy gracza trafiają słabiej, żeby liczył się gracz, ale wygrywają nawet, gdy on tylko patrzy.
   - Walka trwa ok. 1,5–3 minuty. Gdy zabraknie czasu, Król zasypia i też są monety, tylko mniej.
-- Większa wyspa: najpierw pomiar płynności z 20 pingwinami.
+- **Większa wyspa i więcej par (zatwierdzone).** Pomiar zrobiony: 20 pingwinów naraz kosztuje ok. 1 ms na klatkę więcej i kilka procent więcej rysowania, więc się zmieszczą.
+  Przycinał za to pękający lód (4 razy dłuższa klatka), poprawione w 0.29.1. Propozycje, czekają na obrazki i opinię autora:
+  - Dziesięć par (20 pingwinów) zamiast sześciu. Mecz ma nadal trwać 2–3 minuty.
+  - Stara wyspa zostaje w środku, dochodzą trzy miejsca: wesołe miasteczko, wulkan z gejzerami, które wyrzucają pingwina w górę, i kosmiczna baza z rakietą.
+  - Sanki ze śmigłem dla dwóch, żeby na większej wyspie nie trzeba było długo chodzić.
 - Dalsze rzeczy do kupienia (propozycje): kolory i ślady śnieżek, malowania wyrzutni, tańce po wygranej, sterowce. *Bez ulepszeń siły: gra znów byłaby za łatwa.*
 
 ### Piłka nożna (wersja 0.19.0)

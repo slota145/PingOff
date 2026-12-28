@@ -41,6 +41,7 @@ var _whale: Node3D
 var _sparks: FloeSparks
 var _flying: Dictionary[int, MeshInstance3D] = {}
 var _chests: Array[MeshInstance3D] = []
+var _chest_cells: Array[int] = []
 var _loot: Dictionary[int, Node3D] = {}
 var _crates: Array[Node3D] = []
 var _eye := Vector3.ZERO
@@ -296,6 +297,7 @@ func start(seed_ := -1) -> void:
 		node.visibility_range_end = 46.0
 		add_child(node)
 		_chests.append(node)
+		_chest_cells.append(FloeLand.cell_index(Vector2(chest.at.x, chest.at.z)))
 	hud.set_running(game, camera)
 	if boss:
 		Game.music.play("boss_song" if Music.SONGS.has("boss_song") else SONG)
@@ -440,12 +442,14 @@ func _show(delta: float) -> void:
 	_ground.material.set_shader_parameter("heart", game.heart)
 	if game.stage > 0:
 		_ground.show_ice(game)
+	_scenery.sink(game.land, game.sinking)
 	if not game.sinking.is_empty():
-		_scenery.sink(game.land)
 		for i in _chests.size():
+			if not _chest_cells[i] in game.sinking:
+				continue
 			var chest := _chests[i]
 			if chest.visible:
-				chest.position.y = game.land.snow(Vector2(chest.position.x, chest.position.z)) if game.land.sunk[FloeLand.cell_index(Vector2(chest.position.x, chest.position.z))] > 0.0 else chest.position.y
+				chest.position.y = game.land.snow(Vector2(chest.position.x, chest.position.z))
 				chest.visible = chest.position.y > -1.5
 	for actor in actors:
 		actor.pose(delta, camera.global_position, game.land)

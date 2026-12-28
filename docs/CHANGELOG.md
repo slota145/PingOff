@@ -1,5 +1,9 @@
 # Co nowego
 
+## 0.29.1 – Płynniejsza kra
+
+- **Ostatni na krze:** gdy lód pęka i tonie, gra już tak nie przycina.
+
 ## 0.29.0 – Król Bałwanów!
 
 - **Wielki boss w „Ostatnim na krze”!** Stuknij obrazek „Król” i walczcie razem: osiem pingwinów na jednego wielkiego bałwana.

@@ -84,7 +84,7 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
   - [x] celownik i trzy poziomy (0.26.0), drużyny i każdy sam na trzech małych mapach (0.27.0)
   - [x] sklepik z lotniami (0.28.0)
   - [x] wielki boss: Król Bałwanów (0.29.0)
-  - [ ] większa wyspa i więcej par (kolejność zatwierdzona przez autora)
+  - [ ] większa wyspa i więcej par (kolejność zatwierdzona przez autora); pomiar płynności zrobiony, prompty 32a–32e czekają na obrazki
   - [ ] propozycje do sklepiku: ślady na śniegu, malowanie wyrzutni, tańce, sterowce
   - [ ] potem: sanki ze śmigłem, supermoce z bitwy, beczki do chowania
 - [ ] **Płynność** (prośba autora): pingwin ma średnio 20 tysięcy trójkątów i 37 osobnych części, więc 12 naraz to za dużo dla telefonu
