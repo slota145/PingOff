@@ -183,7 +183,7 @@ func top_speed(who: KartRacer) -> float:
 	if who.human:
 		speed += 0.35 * (who.place - 1)
 	else:
-		speed += -2.3 + 3.2 * who.skill + clampf((me.s - who.s) * BAND, -BAND_MOST * (1.2 - 0.7 * level), BAND_MOST * 0.7)
+		speed += -2.3 + 3.2 * who.skill + clampf((me.s - who.s) * lerpf(0.30, BAND, sqrt(level)), -BAND_MOST * lerpf(2.4, 0.5, sqrt(level)), BAND_MOST * 0.7)
 	if who.snowed > 0.0 and not who.strong():
 		speed *= 0.76
 	if who.spun > 0.0:
@@ -194,7 +194,7 @@ func top_speed(who: KartRacer) -> float:
 
 
 func _move(who: KartRacer, delta: float) -> void:
-	for what: String in ["boost", "chili", "bubble", "magnet", "rainbow", "giant", "snowed", "spun", "safe", "polite", "bumped"]:
+	for what: String in ["boost", "chili", "bubble", "magnet", "rainbow", "giant", "snowed", "spun", "safe", "polite", "bumped", "loose"]:
 		who.set(what, maxf(0.0, float(who.get(what)) - delta))
 	if who.rolling > 0.0:
 		who.rolling -= delta
@@ -220,6 +220,8 @@ func _move(who: KartRacer, delta: float) -> void:
 	who.way -= by
 	_fork(who, before, delta)
 	var most := track.room_at(who.s, signf(who.u), who.cut) - WIDE
+	if who.loose > 0.0:  # just off the shortcut: the wall is behind it
+		most = maxf(most, absf(who.u))
 	var rub := absf(who.u) > most
 	if rub:
 		who.u = clampf(who.u, -most, most)
@@ -235,11 +237,11 @@ func _move(who: KartRacer, delta: float) -> void:
 	who.rubbing = rub
 	_height(who, before, delta)
 	if not who.done():
+		if who == me and not last and lap_of(who) == LAPS:
+			last = true
+			finale.emit()
 		if int(floorf(who.s / track.long)) > int(floorf(before / track.long)) and before > 0.0 and who.s < finish():
 			lapped.emit(who, lap_of(who))
-			if who == me and lap_of(who) == LAPS:
-				last = true
-				finale.emit()
 		if who.s >= finish():
 			_done += 1
 			who.time = maxf(time, 0.01)
@@ -264,8 +266,9 @@ func _fork(who: KartRacer, before: float, delta: float) -> void:
 		var by := who.u * track.side - wall
 		if absf(by) < WIDE + 0.4:
 			who.u += (6.0 if by > 0.0 else -6.0) * delta * track.side
-		if on >= track.split and by > 0.0:
+		if on >= track.split - 1.5 and by > 0.0:
 			_change(who)
+			who.boost = maxf(who.boost, 0.8)
 			turned_off.emit(who)
 
 
@@ -279,6 +282,7 @@ func _change(who: KartRacer) -> void:
 	who.turn += by
 	who.way += by
 	who.cut = not who.cut
+	who.loose = 0.0 if who.cut else 0.4
 	who.lane = 0.0 if who.cut else clampf(who.u, -5.0, 5.0)
 
 

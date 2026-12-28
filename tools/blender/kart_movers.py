@@ -1,0 +1,456 @@
+"""The big things that move on the roads of the kart race (docs/references/kart_movers.jpg): assets/models/kart/mover_<kind>.glb, moved by scripts/world/kart/kart_mover_actor.gd.
+Metres, Z up, the front is -Y (in the game +Z). The origin is on the road; parts called Ball*, Wheel*, Leg*, Arm*, Key*, Beam*, Puff* move and have their pivots in their joints.
+Usage: tools/blender/build.sh "kart_movers.py [kind ...]" """
+import math
+import os
+import sys
+
+import bpy
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from kart_beasts import body_, eyes, smile, smooth_, spots, way  # noqa: E402
+from kart_soft import A, TAU, Heap, ball, cone, cut, ell, lathe, lin, melt, mix, node, rope, skin, star  # noqa: E402
+from shapes import reset  # noqa: E402
+from stadium_snow import OUT  # noqa: E402
+
+INK, RED, GOLD, BLUE = "#26344f", "#e8483f", "#ffc23c", "#3f8fe0"
+
+
+def boxy(size, at, color, soft=0.12, taper=1.0, kind="paint", front=None):
+    """A box with broken edges (Blender axes); taper: how wide its top is; front: another colour of the side that looks at -Y."""
+    x, y, z = (q / 2 for q in size)
+    b = min(soft, x * 0.9, y * 0.9, z * 0.9)
+    v, f = [], []
+    ids = {}
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            for sz in (-1, 1):
+                k = taper if sz > 0 else 1.0
+                for axis in range(3):
+                    p = [sx * (x - b), sy * (y - b), sz * (z - b)]
+                    p[axis] += (sx, sy, sz)[axis] * b
+                    ids[sx, sy, sz, axis] = len(v)
+                    v.append((p[0] * k + at[0], p[1] * k + at[1], p[2] + at[2]))
+    for axis in range(3):
+        o = [q for q in range(3) if q != axis]
+        for s in (-1, 1):
+            quad = []
+            for a, c in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                key = [0, 0, 0]
+                key[axis], key[o[0]], key[o[1]] = s, a, c
+                quad.append(ids[(*key, axis)])
+            f.append(quad)
+        for a in (-1, 1):  # the edges along this axis
+            for c in (-1, 1):
+                quad = []
+                for s, w in ((-1, o[0]), (1, o[0]), (1, o[1]), (-1, o[1])):
+                    key = [0, 0, 0]
+                    key[axis], key[o[0]], key[o[1]] = s, a, c
+                    quad.append(ids[(*key, w)])
+                f.append(quad)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            for sz in (-1, 1):
+                f.append([ids[sx, sy, sz, k] for k in range(3)])
+    pts, middle = A(v), A(at, float)
+    for i, q in enumerate(f):  # all look out
+        n = sum((lambda a, b_, c: np.cross(pts[b_] - pts[a], pts[c] - pts[a]))(q[0], q[k], q[k + 1]) for k in range(1, len(q) - 1))
+        if n @ (pts[q].mean(0) - middle) < 0:
+            f[i] = q[::-1]
+    colors = [front if front and len(q) == 4 and pts[q][:, 1].max() < at[1] - y * 0.9 * min(1, taper) + 0.01 else color for q in f]
+    return Heap().faces(pts, f, colors, kind, flat=True, shade=0.0 if kind == "glow" else 0.75)
+
+
+def drum(profile, colors, at, axis="z", around=14, kind="paint"):
+    """Something turned: axis z up, x to +x, y to the front (-y). at in Blender axes."""
+    h = lathe(profile, colors, around, kind=kind)
+    return Heap().set(h, (at[0], at[2], -at[1]), tilt=math.pi / 2 if axis == "y" else 0.0, roll=math.pi / 2 if axis == "x" else 0.0)
+
+
+def wheel(r, wide, tyre, rim, hub):
+    """Round X, its middle in the origin."""
+    w = wide / 2
+    return drum([(0.0, -w * 1.08), (r * 0.22, -w * 1.08), (r * 0.24, -w * 0.8), (r * 0.62, -w * 0.72), (r * 0.66, -w), (r * 0.92, -w), (r, -w * 0.6), (r, w * 0.6), (r * 0.92, w), (r * 0.66, w), (r * 0.62, w * 0.72), (r * 0.24, w * 0.8), (r * 0.22, w * 1.08), (0.0, w * 1.08)],
+                [hub, hub, rim, rim, tyre, tyre, tyre, tyre, tyre, tyre, rim, rim, hub, hub], (0, 0, 0), "x", 14)
+
+
+def lamp(at, r, color="#fff3a8"):
+    return Heap().pieces(ball(at, (r, r * 0.5, r), color, None, 10, 5), kind="glow")
+
+
+def happy(heap, y, z, wide, size, open_=True, ink=INK):
+    """A laughing face looking at -Y: closed eyes like bows, a wide open mouth, blush. y: how far in front (a function of x, z)."""
+    for s in (-1, 1):
+        pts = [(s * wide + size * 0.5 * math.cos(a), 0, z + size * 0.42 * math.sin(a)) for a in (0.15, 0.9, 1.57, 2.24, 2.99)]
+        heap.pieces(rope([(x, y(x, q), q) for x, _, q in pts], [size * 0.09, size * 0.13, size * 0.13, size * 0.13, size * 0.09], ink, 8, 5, (0, 1, 0)))
+        heap.pieces(ball((s * wide * 1.55, y(s * wide * 1.55, z - size * 0.75) + 0.02, z - size * 0.75), (size * 0.42, size * 0.07, size * 0.26), "#ffb0ae", None, 10, 5))
+    if open_:
+        w, h = size * 0.75, size * 0.8
+        v = [(0, 0, -h * 0.4)] + [(w * math.cos(a), 0, (h * math.sin(a) if a > math.pi else h * 0.10 * math.sin(a))) for a in [TAU * k / 16 for k in range(16)]]
+        for color, k, out in ((ink, 1.0, 0.03), ("#b8384a", 0.84, 0.045)):
+            pts = [(x * k, y(x * k, z - size * 0.65 + q * k) - out, z - size * 0.65 + (q + h * 0.4) * k - h * 0.4) for x, _, q in v]
+            heap.faces(pts, [(0, 1 + i, 1 + (i + 1) % 16) for i in range(16)], [color] * len(pts), "paint_both")
+        heap.pieces(ball((0, y(0, z - size * 1.15) - 0.05, z - size * 1.17), (w * 0.5, 0.03, h * 0.24), "#ff8f98", None, 8, 4))
+
+
+def round_eyes(heap, y, z, wide, r, mouth=True, ink=INK):
+    for s in (-1, 1):
+        at = (s * wide, y(s * wide, z), z)
+        heap.pieces(ball(at, (r, r * 0.45, r * 1.35), ink, None, 10, 6), ball((at[0] - r * 0.25, at[1] - r * 0.42, z + r * 0.5), (r * 0.36, r * 0.15, r * 0.42), "#ffffff", None, 6, 4))
+        heap.pieces(ball((s * wide * 1.7, y(s * wide * 1.7, z - r * 2.0) + 0.02, z - r * 2.0), (r * 1.1, r * 0.2, r * 0.7), "#ffa99a", None, 8, 4))
+    if mouth:
+        pts = [(wide * 0.62 * x, z - r * 1.7 - r * 1.1 * (1 - x * x)) for x in (-1, -0.5, 0, 0.5, 1)]
+        heap.pieces(rope([(x, y(x, q), q) for x, q in pts], [r * 0.16, r * 0.24, r * 0.24, r * 0.24, r * 0.16], ink, 9, 5, (0, 1, 0)))
+
+
+def joint(name, heap, at):
+    """A part that was built in its place; at = its joint (Godot axes)."""
+    return node(name, Heap().set(heap, (-at[0], -at[1], -at[2])), at)
+
+
+# --- one after the other ---
+
+def snowball():
+    """1.65 m high in the middle. Ball rolls, the face and the cap stay."""
+    r = 1.6
+    lumps = [(math.sin(k * 2.4) * math.sin(0.4 + k * 0.32), math.cos(k * 2.4) * math.sin(0.4 + k * 0.32), math.cos(0.4 + k * 0.32)) for k in range(9)]
+    f = melt(0.25, ell((0, 0, 0), (r * 0.97,) * 3), *[ell(tuple(q * r * 0.60 for q in p), (r * 0.40,) * 3) for p in lumps])
+    skin_ = Heap().pieces(skin(f, (-1.8,) * 3, (1.8,) * 3, 0.14, 900, "#f3f9ff"), field=f)
+    skin_.set(spots(f, [(p[1] * r, p[2] * r, p[0] * r, 0.13 + 0.05 * (k % 3)) for k, p in enumerate(lumps)], "#c3dcf5", 0.02, 9))
+    skin_.set(spots(f, [(p[2] * r, -p[0] * r, p[1] * r, 0.10 + 0.05 * (k % 2)) for k, p in enumerate(lumps)], "#d3e6f9", 0.02, 9))
+    node("Ball", skin_, (0, r, 0))
+    face = Heap()
+    happy(face, lambda x, z: -math.sqrt(max(0.05, (r * 1.03) ** 2 - x * x - (z - r) ** 2)) - 0.02, 1.95, 0.52, 0.62)
+    cap = Heap()  # tilted to one side
+    for k in range(1):
+        cap.set(lathe([(0.98, 0.92), (1.12, 0.98), (1.14, 1.18), (1.0, 1.26)], ["#e0912c", GOLD, GOLD, "#e0912c"], 18))
+    cap.set(lathe([(1.0, 1.24), (0.94, 1.62), (0.70, 2.0), (0.34, 2.22), (0.0, 2.28)], ["#d23a3f", "#e8483f", "#e8483f", "#ee5a4d", "#ee5a4d"], 18))
+    zig = [(0.985 * math.cos(TAU * i / 18), 0.985 * math.sin(TAU * i / 18), 1.46 + (0.09 if i % 2 else -0.09)) for i in range(19)]
+    cap.pieces(rope(zig, [0.04, 0.04], GOLD, 37, 4, (0, 0, 1)))
+    cap.pieces(ball((0, 0, 2.45), (0.34, 0.34, 0.32), "#ffd35c", None, 10, 7))
+    face.set(cap, (-0.30, r + 0.12, 0), 0.0, 0.98, tilt=0.06, roll=-0.40)
+    node("Face", face)
+
+
+def plow():
+    """5 m long, 3.3 m wide, 3.2 m high."""
+    h = Heap()
+    h.set(boxy((1.5, 4.4, 0.35), (0, 0.25, 0.95), "#55627c", 0.08))
+    h.set(boxy((2.2, 1.35, 1.75), (0, -0.55, 1.95), BLUE, 0.2, 0.86))                                # the cabin
+    h.set(boxy((2.05, 1.1, 0.85), (0, -1.55, 1.45), "#4b9bea", 0.2, 0.92))                           # the bonnet
+    h.set(boxy((1.62, 0.1, 0.72), (0, -1.20, 2.22), "#d9f1ff", 0.04, 0.9))                           # the windscreen with eyes
+    round_eyes(h, lambda x, z: -1.27, 2.28, 0.36, 0.14, False)
+    for s in (-1, 1):
+        h.set(boxy((0.06, 0.8, 0.62), (s * 1.06, -0.55, 2.2), "#d9f1ff", 0.03, 0.96))
+        h.set(boxy((0.16, 0.12, 0.42), (s * 1.28, -1.1, 2.2), "#7b879e", 0.04))
+        h.set(lamp((s * 0.74, -2.12, 1.5), 0.22))
+        h.set(lamp((s * 0.6, -0.95, 2.95), 0.16, "#ffc95c"))
+        for y in (-1.5, 1.45):                                                                       # the mudguards
+            arc = [(y - 0.92 * math.cos(math.pi * k / 7), 0.78 + 0.92 * math.sin(math.pi * k / 7)) for k in range(8)]
+            v = [(s * 1.18 + d, a, b) for d in (-0.36, 0.36) for a, b in arc]
+            h.faces(v, [(k, k + 1, 9 + k, 8 + k) for k in range(7)], [BLUE] * 16, "paint_both", shade=0.4)
+            h.pieces(ball((s * 1.2, y, 1.72), (0.36, 0.52, 0.12), "#ffffff", None, 10, 5))
+    h.set(boxy((0.95, 0.08, 0.46), (0, -2.10, 1.42), "#6b7690", 0.03))
+    for k in range(4):
+        h.set(boxy((0.8, 0.05, 0.05), (0, -2.16, 1.27 + 0.1 * k), "#cfd8e8", 0.01))
+    h.set(boxy((2.6, 2.7, 0.2), (0, 1.25, 1.55), "#d98518", 0.06))                                   # the box
+    box = Heap().set(boxy((2.35, 2.45, 1.05), (0, 1.25, 2.12), "#ffab2e", 0.10, 1.13, front="#f29a1f"))
+    h.set(box)
+    for s in (-1, 1):
+        for k in range(4):
+            h.set(boxy((0.12, 0.14, 0.9), (s * 1.27, 0.4 + 0.58 * k, 2.12), "#e88f1c", 0.04))
+    for k in range(3):
+        h.set(boxy((0.14, 0.12, 0.9), (-0.7 + 0.7 * k, 2.58, 2.12), "#e88f1c", 0.04))
+    h.set(boxy((2.9, 3.0, 0.16), (0, 1.25, 2.72), "#ffbd4a", 0.06))
+    f = melt(0.5, ell((0, 1.25, 2.75), (1.22, 1.3, 0.42)), ell((-0.4, 1.6, 3.0), (0.7, 0.7, 0.45)), ell((0.45, 0.8, 2.95), (0.65, 0.6, 0.42)))
+    h.pieces(skin(f, (-1.5, -0.2, 2.2), (1.5, 2.8, 3.6), 0.13, 360, "#ffffff"), field=f)
+    n, wide = 8, 1.72                                                                                # the blade
+    v, c, q = [], [], []
+    for back in (0, 0.14):
+        for k in range(n + 1):
+            t = k / n
+            for x in (-wide, wide):
+                v.append((x, -2.75 + 0.42 * math.sin(math.pi * t) + back - 0.25 * t, 0.10 + 1.35 * t))
+                c.append(lin("#aeb9cc") if t < 0.13 else mix("#f07c1e", "#ffb347", math.sin(math.pi * t)) if not back else lin("#d06a14"))
+    for k in range(n):
+        q += [(k * 2, k * 2 + 1, k * 2 + 3, k * 2 + 2), tuple(2 * (n + 1) + i for i in (k * 2 + 1, k * 2, k * 2 + 2, k * 2 + 3))]
+    h.faces(v, q, A(c), "paint_both", shade=0.3)
+    h.pieces(rope([(-wide, -2.93, 1.47), (0, -2.93, 1.47), (wide, -2.93, 1.47)], [0.09, 0.09], "#ffd27a", 4, 6, (0, 1, 0)))
+    for s in (-1, 1):
+        h.set(boxy((0.18, 0.9, 0.18), (s * 0.6, -2.25, 0.75), "#55627c", 0.04))
+    for k, (x, z, r) in enumerate(((-1.3, 0.12, 0.34), (-0.6, 0.1, 0.42), (0.1, 0.12, 0.36), (0.8, 0.1, 0.44), (1.4, 0.1, 0.32))):
+        h.pieces(ball((x, -3.05 + 0.1 * (k % 2), z), (r * 1.2, r, r * 0.8), "#ffffff", None, 9, 6))
+    node("Body", h)
+    for i, (x, y) in enumerate(((-1.18, -1.5), (1.18, -1.5), (-1.18, 1.45), (1.18, 1.45))):
+        node("Wheel%d" % i, wheel(0.74, 0.62, "#39435a", "#ffab2e", "#ffd27a"), (x, 0.74, -y))
+
+
+def train():
+    """6.6 m long, goes along -Y; 3.6 m high."""
+    h = Heap()
+    h.set(boxy((1.7, 5.4, 0.35), (0, 0.2, 1.05), "#55627c", 0.08))
+    h.set(boxy((2.1, 5.2, 0.16), (0, 0.3, 1.3), GOLD, 0.05))
+    h.set(drum([(0.0, -1.0), (0.92, -1.0), (0.92, -0.55), (0.98, -0.55), (0.98, -0.38), (0.92, -0.38), (0.92, 0.35), (0.98, 0.35), (0.98, 0.52), (0.92, 0.52), (0.92, 1.35), (1.06, 1.35), (1.06, 1.62), (0.94, 1.68), (0.94, 1.70), (0.0, 1.74)],
+               [RED, RED, RED, GOLD, GOLD, BLUE, BLUE, GOLD, GOLD, RED, RED, GOLD, GOLD, "#ffd75e", "#ffe27a", "#ffe27a"], (0, -0.75, 2.2), "y", 18))
+    round_eyes(h, lambda x, z: -2.50, 2.42, 0.32, 0.13, False)
+    happy_mouth = Heap()
+    happy(happy_mouth, lambda x, z: -2.50, 2.50, 30, 0.62)                                            # only the mouth: the rest far away is thrown out
+    for kind, parts in happy_mouth.parts.items():
+        h.parts.setdefault(kind, []).extend(p for p in parts if abs(p[0][:, 0].mean()) < 5)
+    h.set(drum([(0.30, 0.0), (0.26, 0.7), (0.42, 0.95), (0.55, 1.2), (0.50, 1.28), (0.34, 1.28)], [BLUE, BLUE, BLUE, GOLD, GOLD, INK], (0, -1.85, 3.0), "z", 12))
+    h.pieces(ball((0, -0.65, 3.12), (0.36, 0.36, 0.42), GOLD, None, 12, 7))
+    h.set(lamp((0, -2.35, 3.18), 0.24))
+    h.set(boxy((0.4, 0.35, 0.2), (0, -2.2, 3.05), GOLD, 0.05))
+    h.set(boxy((2.1, 1.75, 1.0), (0, 1.75, 1.85), RED, 0.12))                                        # the cabin
+    for x in (-0.93, 0.93):
+        for y in (0.98, 2.52):
+            h.set(boxy((0.2, 0.2, 1.15), (x, y, 2.85), RED, 0.05))
+    h.set(boxy((1.9, 0.08, 1.0), (0, 2.5, 2.85), "#cfeaff", 0.02))
+    h.set(boxy((1.8, 0.08, 1.0), (0, 0.98, 2.85), "#cfeaff", 0.02))
+    roof = [(1.42 * math.cos(a), 3.35 + 0.42 * math.sin(a)) for a in [math.pi * k / 8 for k in range(9)]]
+    v = [(x, y, z) for y in (0.6, 2.9) for x, z in roof]
+    q = [(k + 1, k, 9 + k, 10 + k) for k in range(8)] + [tuple(range(9)), tuple(range(17, 8, -1)), (0, 8, 17, 9)]
+    h.faces(v, q, ["#ffce4d"] * 8 + ["#e8a22c"] * 3, "paint_both", flat=True, shade=0.4)
+    for s in (-1, 1):  # the driver looks out on both sides: a little penguin with a cap
+        x = s * 0.72
+        h.pieces(ball((x, 1.72, 2.62), (0.42, 0.42, 0.52), "#2b3350", None, 10, 7), ball((x + s * 0.12, 1.66, 2.55), (0.34, 0.34, 0.42), "#ffffff", None, 9, 6), ball((x, 1.72, 3.05), (0.36, 0.36, 0.30), "#2b3350", None, 10, 6),
+                 ball((x + s * 0.12, 1.66, 3.0), (0.28, 0.27, 0.21), "#ffffff", None, 8, 5), ball((x + s * 0.40, 1.62, 2.98), (0.14, 0.10, 0.06), "#ffa02e", None, 6, 4))
+        for d in (-0.13, 0.11):
+            h.pieces(ball((x + s * 0.37, 1.62 + d, 3.08), (0.04, 0.05, 0.065), INK, None, 6, 4))
+        h.set(drum([(0.36, 0.0), (0.40, 0.14), (0.0, 0.2)], ["#2f6fc0", "#3f8fe0", "#3f8fe0"], (x, 1.72, 3.2), "z", 10))
+        h.pieces(rope([(x + s * 0.3, 1.35, 2.7), (x + s * 0.62, 1.1, 2.85), (x + s * 0.72, 0.95, 3.1)], [0.12, 0.11, 0.05], "#2b3350", 5, 6, (0, 1, 0)))
+        h.set(drum([(0.0, -0.75), (0.3, -0.75), (0.3, 0.55), (0.0, 0.6)], [BLUE, BLUE, GOLD, GOLD], (s * 0.95, -1.55, 1.62), "y", 10))
+        h.set(lamp((s * 0.95, -2.17, 1.62), 0.2))
+    v = [(-1.15, -2.5, 1.0), (1.15, -2.5, 1.0), (1.35, -3.35, 0.14), (-1.35, -3.35, 0.14), (-1.35, -2.5, 0.14), (1.35, -2.5, 0.14)]     # the grate in front
+    h.faces(v, [(0, 3, 2, 1), (0, 4, 3), (1, 2, 5), (0, 1, 5, 4)], [RED] * 6, "paint_both", flat=True, shade=0.5)
+    for k in range(5):
+        x = -0.92 + 0.46 * k
+        h.pieces(rope([(x * 0.85, -2.52, 1.02), (x * 1.13, -3.4, 0.18)], [0.08, 0.08], "#ff8d7a", 2, 5))
+    node("Body", h)
+    for i, (y, r) in enumerate(((-1.75, 0.55), (-0.35, 0.55), (1.65, 0.85))):
+        for s in (-1, 1):
+            w = wheel(r, 0.26, BLUE, RED, GOLD)
+            for k in range(5):
+                a = TAU * k / 5
+                w.pieces(rope([(s * 0.12, 0.2 * r * math.cos(a), 0.2 * r * math.sin(a)), (s * 0.12, 0.7 * r * math.cos(a), 0.7 * r * math.sin(a))], [0.06 * (1 + r)] * 2, GOLD, 2, 4, (1, 0, 0)))
+            node("Wheel%d%s" % (i, "LR"[s > 0]), w, (s * 1.02, r, -y))
+    puff = Heap()
+    for x, y, z, r in ((0, 0, 0, 0.42), (0.25, 0.4, 0.4, 0.5), (-0.15, 0.95, 0.75, 0.6), (0.2, 1.5, 0.95, 0.45)):
+        puff.pieces(ball((x, y, z), (r, r, r * 0.9), "#ffffff", None, 10, 7))
+    node("Puff", puff, (0, 4.6, 1.85))
+
+
+def robot():
+    """3.5 m high, wound up with a key in its back."""
+    teal, dark = "#6fd0c4", "#4fb3a8"
+    h = Heap()
+    h.set(boxy((1.5, 1.05, 1.4), (0, 0, 1.75), teal, 0.12))
+    h.set(boxy((1.3, 0.9, 0.3), (0, 0, 0.98), RED, 0.08))
+    h.set(boxy((1.02, 0.08, 0.6), (0, -0.55, 1.98), GOLD, 0.03))
+    h.set(boxy((0.86, 0.06, 0.44), (0, -0.6, 1.98), "#fff0c9", 0.02))
+    h.faces([(0.0, -0.645, 1.80)] + [(0.34 * math.cos(a), -0.645, 1.80 + 0.32 * math.sin(a)) for a in [math.pi * k / 6 for k in range(7)]], [(0, 1 + k, 2 + k) for k in range(6)], ["#6fd38a", "#6fd38a", "#ffd35c", "#ffd35c", "#ff8a5c", "#ff8a5c"], "paint_both")
+    h.pieces(rope([(0, -0.66, 1.8), (0.16, -0.66, 2.08)], [0.03, 0.02], INK, 2, 4, (0, 1, 0)))
+    for k, c in enumerate((RED, GOLD, "#ff9a3c", BLUE)):
+        h.pieces(ball((-0.42 + 0.28 * k, -0.55, 1.38), (0.09, 0.07, 0.09), c, None, 8, 5))
+    h.set(drum([(0.3, 0), (0.3, 0.2)], [RED, RED], (0, 0, 2.42), "z", 10))
+    head = Heap().set(boxy((1.32, 1.0, 0.95), (0, 0, 3.02), teal, 0.12))
+    for s in (-1, 1):
+        head.set(drum([(0.0, 0.0), (0.25, 0.0), (0.25, 0.12), (0.19, 0.13), (0.0, 0.13)], [GOLD, GOLD, GOLD, "#ffffff", "#ffffff"], (s * 0.32, -0.48, 3.14), "y", 14))
+        head.pieces(ball((s * 0.31, -0.62, 3.14), (0.13, 0.04, 0.14), "#3a87a8", None, 9, 4), ball((s * 0.31, -0.65, 3.14), (0.08, 0.04, 0.09), INK, None, 8, 4), ball((s * 0.31 - 0.04, -0.69, 3.19), (0.035, 0.02, 0.035), "#ffffff", None, 6, 3))
+        head.set(drum([(0.0, 0.0), (0.28, 0.0), (0.24, 0.12), (0.14, 0.14), (0.12, 0.22), (0.0, 0.24)], [RED, RED, RED, GOLD, GOLD, GOLD], (s * 0.66, 0, 3.05), "x", 12) if s > 0 else Heap().set(drum([(0.0, 0.0), (0.28, 0.0), (0.24, 0.12), (0.14, 0.14), (0.12, 0.22), (0.0, 0.24)], [RED, RED, RED, GOLD, GOLD, GOLD], (0.66, 0, 3.05), "x", 12), (0, 0, 0), math.pi))
+    head.set(boxy((0.66, 0.06, 0.2), (0, -0.51, 2.74), "#ffffff", 0.06))
+    for k in range(4):
+        head.set(boxy((0.02, 0.02, 0.2), (-0.21 + 0.14 * k, -0.55, 2.74), "#8fa3b8", 0.005))
+    head.pieces(rope([(-0.33, -0.56, 2.84), (0, -0.57, 2.62), (0.33, -0.56, 2.84)], [0.025, 0.03, 0.025], INK, 7, 4, (0, 1, 0)))
+    head.set(drum([(0.3, 0.0), (0.24, 0.14), (0.0, 0.18)], [RED, RED, RED], (0, 0, 3.48), "z", 12))
+    head.pieces(rope([(0, 0, 3.6), (0, 0, 3.9)], [0.04, 0.04], GOLD, 2, 5))
+    head.pieces(ball((0, 0, 3.98), (0.12, 0.12, 0.12), "#ffd23c", None, 8, 6), kind="glow")
+    node("Body", h)
+    joint("Head", head, (0, 2.5, 0))
+    for s, name in ((-1, "L"), (1, "R")):
+        leg = Heap().set(boxy((0.38, 0.4, 0.75), (s * 0.4, 0, 0.62), dark, 0.07))
+        leg.set(drum([(0.0, -0.24), (0.16, -0.24), (0.16, 0.24), (0.0, 0.24)], [GOLD] * 4, (s * 0.4, 0, 0.62), "x", 10))
+        leg.set(boxy((0.56, 0.95, 0.3), (s * 0.4, -0.16, 0.22), RED, 0.1, 0.84)).set(boxy((0.6, 1.0, 0.08), (s * 0.4, -0.16, 0.05), GOLD, 0.02))
+        joint("Leg" + name, leg, (s * 0.4, 0.95, 0))
+        arm = Heap().pieces(ball((s * 0.9, 0, 2.18), (0.24, 0.24, 0.24), RED, None, 10, 7))
+        arm.pieces(rope([(s * 0.92, 0, 2.15), (s * 1.08, -0.05, 1.68)], [0.13, 0.13], teal, 2, 8, (0, 1, 0)), rope([(s * 1.08, -0.05, 1.68), (s * 1.08, -0.5, 1.5)], [0.13, 0.12], teal, 2, 8, (1, 0, 0)))
+        arm.pieces(ball((s * 1.08, -0.05, 1.67), (0.18, 0.16, 0.16), GOLD, None, 8, 6))
+        claw = [(s * 1.08 + 0.2 * math.cos(a), -0.72 - 0.2 * math.sin(a), 1.44) for a in [-1.1 + (math.pi + 2.2 - 0.9 * 2) * k / 7 + 0.0 for k in range(8)]]
+        arm.pieces(rope([(x, y, z) for x, y, z in claw], [0.09, 0.11, 0.11, 0.08], RED, 10, 6, (0, 0, 1)))
+        joint("Arm" + name, arm, (s * 0.9, 2.18, 0))
+    key = Heap().pieces(rope([(0, 0.4, 0), (0, 1.0, 0)], [0.09, 0.09], GOLD, 2, 7))
+    for s in (-1, 1):
+        ring = [(s * 0.36 + 0.27 * math.cos(TAU * k / 12), 1.12, 0.32 * math.sin(TAU * k / 12)) for k in range(13)]
+        key.pieces(rope(ring, [0.10, 0.10], GOLD, 17, 6, (0, 1, 0)))
+    node("Key", key, (0, 1.85, 0))
+
+
+def tricera():
+    """A green little triceratops, 4 m long, 2.6 m high."""
+    body, belly, frill, k = "#7cc84a", "#f0e6a8", "#a9de62", 1.45
+    tail = way([(0, 0.6, 0.66), (0, 1.0, 0.52), (-0.10, 1.38, 0.62)], [0.26, 0.15, 0.04])
+    f = melt(0.16, ell((0, 0.10, 0.72), (0.43, 0.64, 0.40)), tail, ell((0, -0.5, 0.84), (0.26, 0.26, 0.24)))
+    under = lambda p: p[:, 2] - 0.55 + 1.2 * np.maximum(np.abs(p[:, 0]) - 0.2, 0) + 0.5 * np.maximum(p[:, 1] - 0.5, 0)  # noqa: E731
+    back = [(0.30, 0.0, 1.0, 0.10), (-0.30, 0.16, 1.0, 0.11), (0.24, 0.36, 1.02, 0.09), (0.0, 0.1, 1.14, 0.09), (-0.2, 0.46, 1.02, 0.07), (0.40, 0.2, 0.8, 0.08), (-0.41, 0.0, 0.82, 0.08), (0.40, -0.12, 0.72, 0.06), (0.0, 0.62, 0.9, 0.07)]
+    one = Heap().pieces(body_(f, (-0.6, -0.85, 0.2), (0.6, 1.5, 1.25), 0.05, 560, body, [(under, belly)]), field=f).set(spots(f, back, "#4e9c34"))
+    whole = Heap().set(one, (0, 0, 0), 0.0, k)
+    node("Body", whole)
+    g = melt(0.12, ell((0, -0.86, 0.98), (0.31, 0.32, 0.30)), ell((0, -1.16, 0.84), (0.21, 0.22, 0.18)), ell((0, -1.33, 0.80), (0.11, 0.10, 0.11)))
+    chin = lambda p: p[:, 2] - 0.78 + 0.6 * np.maximum(-p[:, 1] - 1.2, 0)  # noqa: E731
+    head = Heap().pieces(skin(g, (-0.5, -1.55, 0.5), (0.5, -0.4, 1.4), 0.045, 420, body, [(chin, belly)]), field=g, soft=[((s * 0.25, -1.06, 0.86), (0.08, 0.10, 0.06), "#ffa08a") for s in (-1, 1)])
+    v, c, fs = [], [], []
+    n, middle = 12, 1.02
+    for s, y in ((1, -0.72), (-1, -0.60)):
+        q = len(v)
+        v.append((0, y, middle))
+        c.append(lin(body))
+        for i in range(n + 1):
+            a = -0.62 + (math.pi + 1.24) * i / n
+            v += [(0.42 * math.cos(a), y + 0.02, middle + 0.42 * math.sin(a)), (0.62 * math.cos(a), y + 0.12, middle + 0.62 * math.sin(a))]
+            c += [lin("#c8e87a" if i % 2 and s > 0 else body), lin(frill)]
+        for i in range(n):
+            a, b, p, r = q + 1 + i * 2, q + 2 + i * 2, q + 3 + i * 2, q + 4 + i * 2
+            fs += [(q, a, p), (a, b, r, p)] if s > 0 else [(q, p, a), (a, p, r, b)]
+    head.faces(v, fs, A(c), "paint_both", shade=0.35)
+    for i in range(9):
+        a = -0.50 + (math.pi + 1.0) * i / 8
+        head.pieces(rope([(0.57 * math.cos(a), -0.54, middle + 0.57 * math.sin(a)), (0.75 * math.cos(a), -0.50, middle + 0.75 * math.sin(a))], [0.075, 0.015], "#fff0cc", 2, 6, (0, 1, 0)))
+    for at, tip, r in (((0.15, -0.98, 1.22), (0.24, -1.32, 1.58), 0.075), ((-0.15, -0.98, 1.22), (-0.24, -1.32, 1.58), 0.075), ((0, -1.27, 0.98), (0, -1.45, 1.22), 0.065)):
+        head.pieces(rope([at, tip], [r, 0.015], "#fff0cc", 2, 7, (0, 1, 0)))
+    eyes(g, 0.245, -1.02, 1.05, 0.105, head, "#8a5a2c")
+    smile(g, [(0.0, -1.42, 0.74), (0.10, -1.34, 0.72), (0.19, -1.18, 0.74), (0.24, -1.05, 0.82)], head)
+    joint("Head", Heap().set(head, (0, 0, 0), 0.0, k), (0, 0.9 * k, 0.55 * k))
+    for i, (s, y) in enumerate(((-1, -0.30), (1, -0.30), (-1, 0.46), (1, 0.46))):
+        leg = Heap()
+        fl = melt(0.1, cone((s * 0.28, y, 0.60), (s * 0.29, y, 0.13), 0.19, 0.145), ell((s * 0.29, y - 0.05, 0.08), (0.17, 0.20, 0.09)))
+        fl = cut(0.03, fl, lambda p: -p[:, 2])
+        leg.pieces(skin(fl, (s * 0.28 - 0.3, y - 0.35, -0.05), (s * 0.28 + 0.3, y + 0.3, 0.9), 0.05, 130, "#72bd42"), field=fl)
+        for t in (-1, 0, 1):
+            leg.pieces(ball((s * 0.29 + t * 0.09, y - 0.235, 0.05), (0.04, 0.045, 0.045), "#fff0cc", None, 6, 4))
+        joint("Leg%d" % i, Heap().set(leg, (0, 0, 0), 0.0, k), (s * 0.28 * k, 0.6 * k, -y * k))
+
+
+def egg():
+    """A spotted egg on two legs that ran away, 3.2 m high."""
+    f = lambda p: np.linalg.norm(p * A((1 / 0.99, 1 / 0.99, 1.0)) / A((1, 1, 1.28)) - A((0, 0, 1.92 / 1.28)), axis=1) - 1.0  # noqa: E731
+    g = lambda p: (np.linalg.norm(np.stack([p[:, 0] / (1.0 - 0.16 * (p[:, 2] - 1.9)), p[:, 1] / (1.0 - 0.16 * (p[:, 2] - 1.9)), (p[:, 2] - 1.9) / 1.28], 1), axis=1) - 1.0) * 0.8  # noqa: E731
+    h = Heap().pieces(skin(g, (-1.4, -1.4, 0.4), (1.4, 1.4, 3.4), 0.10, 620, "#fff2d2"), field=g)
+    places = [(-0.7, -0.75, 2.5, 0.30), (0.62, -0.8, 1.55, 0.34), (0.5, -0.65, 2.75, 0.24), (-0.55, -0.9, 1.3, 0.20), (0.05, -0.95, 2.3, 0.13),
+              (0.7, 0.75, 2.5, 0.32), (-0.62, 0.8, 1.55, 0.34), (-0.5, 0.65, 2.75, 0.24), (0.55, 0.9, 1.3, 0.22), (0.0, 0.95, 2.15, 0.14), (1.0, 0.0, 1.9, 0.26), (-1.0, 0.05, 2.0, 0.24)]
+    h.set(spots(g, places[::2], "#8ccf52", 0.02, 11)).set(spots(g, places[1::2], "#ff9c5a", 0.02, 11))
+    zig, n = [], 22
+    for i in range(n + 1):
+        a = TAU * i / n
+        z = 1.88 + (0.13 if i % 2 else -0.13)
+        r = (1.0 - 0.16 * (z - 1.9)) * 1.0
+        zig.append((r * math.cos(a), r * math.sin(a), z))
+    h.pieces(rope(zig, [0.035, 0.035], "#8a6238", 2 * n + 1, 4, (0, 0, 1)))
+    for a in (-1.2, 0.4, 2.0, 3.6):
+        h.pieces(rope([(1.0 * math.cos(a + d), 1.0 * math.sin(a + d), 1.8 - z) for d, z in ((0, 0), (0.1, 0.2), (0.02, 0.35), (0.12, 0.55))], [0.03, 0.02, 0.008], "#8a6238", 7, 4, (0, 0, 1)))
+    node("Body", h)
+    for s, name in ((-1, "L"), (1, "R")):
+        fl = melt(0.12, cone((s * 0.48, 0.05, 0.85), (s * 0.55, 0.05, 0.28), 0.30, 0.20), ell((s * 0.55, -0.14, 0.16), (0.27, 0.40, 0.17)))
+        fl = cut(0.03, fl, lambda p: -p[:, 2])
+        leg = Heap().pieces(skin(fl, (s * 0.5 - 0.5, -0.7, -0.05), (s * 0.5 + 0.5, 0.5, 1.3), 0.07, 220, "#c99a5e"), field=fl)
+        for t in (-1, 0, 1):
+            leg.pieces(ball((s * 0.55 + t * 0.16, -0.50, 0.10), (0.07, 0.10, 0.08), "#fff0cc", None, 7, 5))
+        joint("Leg" + name, leg, (s * 0.5, 0.95, 0))
+
+
+def saucer():
+    """Hovers: its origin is 2.6 m over the road; the light below throws karts forward."""
+    h = lathe([(0.55, -0.55), (1.0, -0.42), (1.85, -0.10), (2.05, 0.05), (1.95, 0.20), (1.30, 0.42), (1.18, 0.50), (0.95, 0.50), (0.9, 0.35), (0.0, 0.35)],
+              ["#7f8fb0", "#93a3c4", "#aebcd8", "#dfe7f5", "#f2f6ff", "#d3dcee", "#a9b6d2", "#7f8fb0", "#6b7a9c", "#6b7a9c"], 24)
+    for k in range(12):
+        a = TAU * k / 12
+        h.pieces(ball((1.98 * math.cos(a), 1.98 * math.sin(a), 0.04), (0.12, 0.12, 0.11), ("#ff8f7a", "#ffe05a", "#7af0b0", "#7fd0ff")[k % 4], None, 7, 5), kind="glow")
+        if k % 2:
+            h.pieces(ball((1.62 * math.cos(a), 1.62 * math.sin(a), 0.33), (0.17, 0.17, 0.11), ("#ff6f6a", "#6fe08a", "#ffd23c")[k // 2 % 3], None, 8, 5), kind="glow")
+    f = melt(0.2, ell((0, 0, 1.0), (0.62, 0.55, 0.58)), ell((0, 0, 0.45), (0.38, 0.34, 0.35)))
+    h.pieces(skin(f, (-0.8,) * 2 + (0.1,), (0.8,) * 2 + (1.8,), 0.09, 330, "#8fe05a"), field=f, soft=[((s * 0.38, -0.45, 0.82), (0.12, 0.12, 0.08), "#ffb08a") for s in (-1, 1)])
+    h.pieces(ball((0, -0.46, 1.10), (0.29, 0.16, 0.29), "#ffffff", None, 12, 7), ball((0, -0.59, 1.10), (0.18, 0.07, 0.18), "#3f9c8a", None, 10, 5), ball((0, -0.64, 1.10), (0.11, 0.05, 0.12), INK, None, 8, 5), ball((0.06, -0.69, 1.17), (0.04, 0.02, 0.04), "#ffffff", None, 6, 3))
+    h.pieces(rope([(-0.18, -0.54, 0.76), (0, -0.56, 0.68), (0.18, -0.54, 0.76)], [0.03, 0.045, 0.03], INK, 7, 5, (0, 1, 0)))
+    for s in (-1, 1):
+        h.pieces(rope([(s * 0.25, 0, 1.45), (s * 0.40, -0.03, 1.80)], [0.05, 0.04], "#7fd04a", 3, 6, (0, 1, 0)), ball((s * 0.42, -0.03, 1.86), (0.12, 0.12, 0.12), "#a8ee6a", None, 8, 6))
+    node("Body", h)
+    dome = lathe([(1.16, 0.48), (1.20, 0.9), (1.05, 1.45), (0.70, 1.88), (0.30, 2.06), (0.0, 2.10)], ["#c8efff"] * 5 + ["#ffffff"], 18, kind="glass")
+    node("Glass", dome)
+    beam = lathe([(1.75, -2.55), (0.75, -0.5)], ["#c9ff9a", "#fff9c0"], 18, kind="glowbeam")
+    node("Beam", beam)
+
+
+def asteroid():
+    """A stone with a smile, 1.5 m; its origin is 1.9 m over the road. Ball turns, the face stays."""
+    r = 1.45
+    dirs = [A((math.sin(k * 2.4) * math.sin(b), math.cos(k * 2.4) * math.sin(b), math.cos(b))) for k, b in enumerate([0.25 + 0.21 * i for i in range(14)])]
+    f = melt(0.3, ell((0, 0, 0), (r * 0.95,) * 3), *[ell(tuple(d * r * 0.62), (r * 0.42,) * 3) for d in dirs[::3]])
+    paints = []
+    for k, d in enumerate(dirs):
+        at, big = d * r * 1.12, 0.30 + 0.07 * (k % 3)
+        f = cut(0.08, f, lambda p, at=at, big=big: big - np.linalg.norm(p - at, axis=1))
+        paints.append((lambda p, at=at, big=big: np.linalg.norm(p - at, axis=1) - big * 1.03, "#6f6890"))
+    node("Ball", Heap().pieces(skin(f, (-1.75,) * 3, (1.75,) * 3, 0.11, 1100, "#a59cc4", paints), field=f))
+    face = Heap()
+    round_eyes(face, lambda x, z: -math.sqrt(max(0.05, (r * 1.08) ** 2 - x * x - z * z)) + 0.02, 0.22, 0.46, 0.17)
+    node("Face", face)
+    sparks = Heap()
+    for k in range(6):
+        a = TAU * k / 6
+        sparks.set(star(0.20 + 0.06 * (k % 2), "#ffd23c", "#fffbe0"), (2.05 * math.sin(a), 0.9 * math.sin(k * 2.2), 2.05 * math.cos(a)), a)
+    node("Sparks", sparks)
+
+
+def crossing():
+    """The post beside a railway; LampA and LampB burn in turn. The racers see its back (+Y)."""
+    h = Heap()
+    for k in range(7):
+        h.set(drum([(0.13, 0.48 * k), (0.13, 0.48 * (k + 1))], [RED if k % 2 else "#ffffff"] * 2, (0, 0, 0), "z", 8))
+    for s in (-1, 1):  # the cross
+        for k in range(5):
+            t = -1 + 0.5 * k
+            h.set(boxy((0.52, 0.10, 0.28), (0, 0, 0), "#ffffff" if k % 2 else RED, 0.04), (s * t * 0.62, 3.45 + t * 0.42, -0.1 - 0.03 * s), roll=-s * 0.6)
+    h.set(boxy((1.7, 0.18, 0.5), (0, 0.05, 2.35), "#3b4860", 0.10))
+    for s in (-1, 1):
+        h.pieces(ball((s * 0.52, 0.16, 2.35), (0.23, 0.08, 0.23), "#7a2f38", None, 12, 5))
+    h.set(drum([(0.0, 0.0), (0.34, 0.0), (0.30, 0.22), (0.16, 0.36), (0.0, 0.40)], [GOLD] * 5, (0, 0, 3.95), "z", 12))
+    node("Post", h)
+    for s, name in ((-1, "LampA"), (1, "LampB")):
+        node(name, Heap().pieces(ball((s * 0.52, 0.22, 2.35), (0.30, 0.12, 0.30), "#ff5a4a", None, 14, 6), ball((s * 0.52, 0.30, 2.40), (0.14, 0.06, 0.14), "#ffd9c8", None, 8, 4), kind="glow"))
+
+
+def rails():
+    """31 m long along X, lying across the road."""
+    h = Heap()
+    for k in range(26):
+        h.set(boxy((0.5, 2.5, 0.05), (-15.0 + 1.2 * k, 0, 0.0), "#c98a4e" if k % 2 else "#d99c5c", 0.02))
+    for s in (-1, 1):
+        h.set(boxy((31.0, 0.16, 0.10), (0, s * 0.85, 0.04), "#aeb9cc", 0.03))
+    node("Rails", h)
+
+
+def tunnel():
+    """A toy tunnel of blocks; its mouth looks at -Y, inside it is dark. 4.6 m wide."""
+    h = Heap()
+    colors = (RED, GOLD, BLUE, "#6fc85a")
+    for s in (-1, 1):
+        for k in range(3):
+            h.set(boxy((0.95, 3.2, 1.25), (s * 2.05, 0, 0.62 + 1.25 * k), colors[(k + (s > 0)) % 4], 0.12))
+    for k in range(5):
+        a = math.pi * (k + 0.5) / 5
+        h.set(boxy((1.45, 3.2, 0.95), (0, 0, 0), colors[k % 4], 0.12), (2.05 * math.cos(a), 3.75 + 1.25 * math.sin(a), 0), roll=math.pi / 2 - a)
+    dark = [(1.62 * math.cos(math.pi * k / 10), 0.0, 3.7 + 0.95 * math.sin(math.pi * k / 10)) for k in range(11)] + [(-1.62, 0, 0), (1.62, 0, 0)]
+    h.faces(dark, [tuple(range(13))], ["#2b2f4a"], "paint_both")
+    node("Tunnel", h)
+
+
+KINDS = {f.__name__: f for f in (snowball, plow, train, robot, tricera, egg, saucer, asteroid, crossing, rails, tunnel)}
+
+if __name__ == "__main__":
+    names = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    for one in names or KINDS:
+        reset()
+        KINDS[one]()
+        name_ = one if one in ("crossing", "rails", "tunnel") else "mover_" + one
+        bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, "kart", name_ + ".glb"), export_format="GLB", export_yup=True, export_apply=False, export_animations=False)
+        print("model kart/%s: %d triangles" % (name_, sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == "MESH" for p in o.data.polygons)))

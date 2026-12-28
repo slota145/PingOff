@@ -4,6 +4,7 @@ extends Control
 
 var heads: Array[Texture2D] = []
 var _line := PackedVector2Array()
+var _cut := PackedVector2Array()
 var _at := PackedVector2Array()
 var _scale := 1.0
 var _from := Vector2.ZERO
@@ -15,24 +16,32 @@ func _init() -> void:
 
 func show_track(track: KartTrack) -> void:
 	_line.clear()
+	_cut.clear()
 	var box := Rect2()
 	for i in 90:
 		var at := track.at(i * track.long / 90.0, 0.0)
 		var flat := Vector2(at.x, at.z)
 		box = Rect2(flat, Vector2.ZERO) if i == 0 else box.expand(flat)
 		_line.append(flat)
+	if track.has_cut:
+		for i in 25:
+			var at := track.at(lerpf(track.cut_from, track.cut_to, i / 24.0), 0.0, true)
+			_cut.append(Vector2(at.x, at.z))
+			box = box.expand(_cut[-1])
 	var room := size - Vector2(44, 44)
 	_scale = minf(room.x / box.size.x, room.y / box.size.y)
 	_from = size / 2.0 - box.get_center() * _scale
 	for i in _line.size():
 		_line[i] = _line[i] * _scale + _from
+	for i in _cut.size():
+		_cut[i] = _cut[i] * _scale + _from
 	_line.append(_line[0])
 
 
 func show_race(race: KartRound) -> void:
 	_at.resize(race.racers.size())
 	for who in race.racers:
-		var at := race.track.at(who.s, who.u)
+		var at := race.track.at(who.s, who.u, who.cut)
 		_at[who.index] = Vector2(at.x, at.z) * _scale + _from
 	queue_redraw()
 
@@ -40,7 +49,11 @@ func show_race(race: KartRound) -> void:
 func _draw() -> void:
 	if _line.is_empty():
 		return
+	if not _cut.is_empty():
+		draw_polyline(_cut, Color("#26486b", 0.9), 15.0, true)
 	draw_polyline(_line, Color("#26486b", 0.9), 20.0, true)
+	if not _cut.is_empty():
+		draw_polyline(_cut, Color("#ffd35c"), 7.0, true)
 	draw_polyline(_line, Color("#e4f5fd"), 11.0, true)
 	draw_circle(_line[0], 9.0, Color("#ff5f6d"), true, -1.0, true)
 	for i in range(mini(_at.size(), heads.size()) - 1, -1, -1):

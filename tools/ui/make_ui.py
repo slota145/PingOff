@@ -730,10 +730,12 @@ def kart():
         x, y = 356 + i % 4 * 530, 349 + i // 4 * 516
         part = cv2.resize(art[y - r:y + r, x - r:x + r], (size, size), interpolation=cv2.INTER_AREA)
         save("kart_" + name, np.dstack([part, (alpha * 255).astype(np.uint8)]))
-    art = reference("kart_tracks")
-    for name, (x, y) in {"town": (140, 40), "room": (1420, 40), "dino": (140, 770), "space": (1420, 770)}.items():
-        part = art[y:y + 660, x:x + 990]
-        cv2.imwrite(os.path.join(OUT, "kart_track_%s.jpg" % name), cv2.resize(part, (480, 320), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 90])
+    for sheet, three in {"town": (("town", 330), ("village", 230), ("mountain", 210)), "room": (("carpet", 330), ("room", 230), ("desk", 260)),
+                         "dino": (("falls", 270), ("bones", 220), ("dino", 200)), "space": (("moon", 330), ("space", 230), ("station", 240))}.items():
+        art = reference("kart_tracks_" + sheet)
+        for k, (name, y) in enumerate(three):  # the liveliest part of every island
+            part = art[y:y + 535, 6 + 861 * k:6 + 861 * k + 842]
+            cv2.imwrite(os.path.join(OUT, "kart_track_%s.jpg" % name), cv2.resize(part, (480, 305), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 88])
     cards = [cv2.imread(os.path.join(OUT, "game_%s.jpg" % name)) for name in ("slide", "battle", "fishing")]
     frame = np.median(cards, axis=0)
     h, w = frame.shape[:2]

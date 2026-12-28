@@ -19,10 +19,10 @@ func _go() -> void:
 	var save := root.get_node("Save")
 	save.path = "user://screenshot_kart_%s.json" % where
 	save.penguins.assign(["kaniek", "chick", "rainbow", "robot", "pirate", "king", who])
-	save.kart.tracks = ["dino", "space"]
+	save.kart.tracks = load("res://scripts/world/kart/kart_shape.gd").TRACKS.keys()
 	save.kart.cars = ["fish", "bath", "egg", "donut", "pirate", "dino", "rocket", "fire", "monster", "royal"]
 	save.kart.car = car
-	save.kart.best = {"town": 1, "dino": 2}
+	save.kart.best = {"town": 1, "dino": 2, "room": 7}
 	seed(int(args[5]) if args.size() > 5 else 4)
 	change_scene_to_file("res://scenes/kart.tscn")
 	await process_frame
@@ -34,6 +34,10 @@ func _go() -> void:
 	await _shot("00_choose", 25)
 	game.hud.open_garage()
 	await _shot("01_garage", 20)
+	game.go_back()
+	await process_frame
+	game.hud.open_tracks()
+	await _shot("01_tracks", 20)
 	game.go_back()
 	game.robot = true
 	game.start()

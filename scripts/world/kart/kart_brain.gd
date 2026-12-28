@@ -36,11 +36,13 @@ static func think(game: KartRound, who: KartRacer, delta: float) -> void:
 	goal = clampf(goal, -most, most)
 	if track.has_cut and not who.cut and who.polite <= 0.0:
 		var on := fposmod(who.s, track.long)
-		if on < track.cut_from - 30.0:
-			who.sly = game.random.randf() < 0.12 + 0.55 * who.skill if absf(on - track.cut_from + 45.0) < 1.0 else who.sly
-		elif on < track.split:
+		var lap := int(floorf(who.s / track.long))
+		if who.planned != lap:
+			who.planned = lap
+			who.sly = game.random.randf() < 0.15 + 0.5 * who.skill
+		if on > track.cut_from - 30.0 and on < track.split:
 			if who.sly:
-				goal = clampf(track.door(maxf(on + 6.0, track.cut_from)), -most - 9.0, most + 9.0)
+				goal = clampf(track.door(maxf(on + 13.0, track.cut_from + 9.0)), -most - 9.0, most + 9.0)
 			elif goal * track.side > 1.5 and on > track.cut_from:
 				goal = 1.5 * track.side
 	var wanted := clampf((goal - who.u) * 0.16, -0.42, 0.42)

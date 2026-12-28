@@ -644,7 +644,7 @@ static func _known_kart(saved: Variant) -> Dictionary:
 	var best: Variant = data.get("best")
 	if best is Dictionary:
 		for id: Variant in best:
-			if id is String and Catalog.KART_TRACKS.has(id) and int(_number(best[id])) in range(1, 6):
+			if id is String and Catalog.KART_TRACKS.has(id) and int(_number(best[id])) in range(1, 9):
 				out_.best[id] = int(_number(best[id]))
 	return out_
 
@@ -713,7 +713,7 @@ func _buy_for_kart(id: String, price: int, list: Array) -> bool:
 func kart_over(id: String, place: int, found: int) -> Dictionary:
 	var at := clampi(place, 1, Catalog.KART_COINS.size()) - 1
 	var prize := Catalog.KART_COINS[at]
-	var better: bool = place < int(kart.best.get(id, 6))
+	var better: bool = place < int(kart.best.get(id, 9))
 	if better:
 		kart.best[id] = place
 	kart.races += 1

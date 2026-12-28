@@ -10,13 +10,16 @@ func run() -> void:
 	_driving()
 	_presents()
 	_fairness()
+	_shortcuts()
+	_movers()
+	_last_lap()
 	_races()
 	_saved()
 	await _on_screen()
 
 
 func _race(where := "town", level := 0.0, seed_ := 5) -> KartRound:
-	return KartRound.new(KartTrack.new(where), ["kaniek", "chick", "king", "ninja", "bee"] as Array[String], ["red", "fish", "egg", "bath", "dino"] as Array[String], level, seed_)
+	return KartRound.new(KartTrack.new(where), ["kaniek", "chick", "king", "ninja", "bee", "olek", "ola", "gentoo"] as Array[String], ["red", "fish", "egg", "bath", "dino", "donut", "fire", "royal"] as Array[String], level, seed_)
 
 
 ## The player alone on the road, the others far away and slow.
@@ -28,6 +31,7 @@ func _alone(where := "town") -> KartRound:
 			who.s = -200.0 - who.index * 9.0
 	race.me.s = 20.0
 	race.me.u = 0.0
+	race.movers.clear()
 	race._rank(true)
 	return race
 
@@ -71,11 +75,11 @@ func _tracks() -> void:
 			steep = maxf(steep, absf(track.slope_at(i)))
 			gap = maxf(gap, track.at(i, 0.0).distance_to(track.at(i + 1.0, 0.0)))
 		check(wide >= 6.9, "%s is wide everywhere (%.1f m)" % [id, wide * 2.0])
-		check(tight < 1.0 / 16.0 and steep < 0.14 and gap < 1.4, "%s: gentle bends (radius %.0f m), gentle hills, no holes" % [id, 1.0 / tight])
-		check(track.long > 550.0 and track.cubes.size() >= 15 and track.ramps.size() == 2, "%s is long, has presents and ramps" % id)
+		check(tight < 1.0 / 12.0 and steep < 0.24 and gap < 1.4, "%s: bends one can take (radius %.0f m), hills (%.2f), no holes" % [id, 1.0 / tight, steep])
+		check(track.long > 550.0 and track.cubes.size() >= 15 and track.ramps.size() >= 1 and not track.movers().is_empty() and track.has_cut and track.late.size() >= 4, "%s is long, has presents, ramps, a shortcut, movers and more for the last lap" % id)
 		var inside := true
 		for one: Dictionary in track.cubes + track.coins + track.strips:
-			inside = inside and absf(float(one.u)) < track.half_at(one.s) - 1.0
+			inside = inside and absf(float(one.u)) < track.half_at(one.s, one.get("cut", false)) - 1.0
 		check(inside, "%s: everything to take lies on the road" % id)
 	var track := KartTrack.new("town")
 	check(track.at(track.long + 5.0, 2.0).distance_to(track.at(5.0, 2.0)) < 0.01, "after a lap the road begins again")
@@ -219,7 +223,7 @@ func _presents() -> void:
 	check(race.me.spun == 0.0, "nobody slips on their own puddle at once")
 	race = _alone()
 	race.me.magnet = 5.0
-	var line: Dictionary = race.track.coins[0]
+	var line: Dictionary = race.track.coins.filter(func(one: Dictionary) -> bool: return not one.cut)[0]
 	race.me.s = float(line.s) - 5.0
 	race.me.u = float(line.u) + 3.5
 	race.me.speed = 15.0
@@ -227,13 +231,13 @@ func _presents() -> void:
 	check(race.me.coins >= 3, "the magnet fetches coins from the side (%d)" % race.me.coins)
 	var count := {}
 	race = _alone()
-	for place: int in [1, 5]:
+	for place: int in [1, 8]:
 		race.me.place = place
 		for i in 300:
 			var what := race._draw(race.me)
 			count[what + str(place)] = count.get(what + str(place), 0) + 1
-	check(not count.has("chili5") or count.get("chili5", 0) > count.get("chili1", 0) * 2, "the last one gets the fast things")
-	check(count.get("fish5", 0) == 0 and count.get("rainbow1", 0) == 0, "the first one gets the gentle ones")
+	check(count.get("chili8", 0) > count.get("chili1", 0) * 2, "the last one gets the fast things")
+	check(count.get("fish8", 0) == 0 and count.get("rainbow1", 0) == 0, "the first one gets the gentle ones")
 	race = _alone()
 	race.racers[1].s = race.me.s + 8.0
 	race.racers[1].u = race.me.u
@@ -266,6 +270,110 @@ func _fairness() -> void:
 	check(race.me.spun == 0.0 and race.me.bubble == 0.0, "the bubble bursts instead")
 
 
+## Off to the shortcut and back: always on, never a jerk, quicker than the long way.
+func _shortcuts() -> void:
+	for id: String in Catalog.KART_TRACKS:
+		var times: Array[float] = []
+		var jerk := 0.0
+		var cut := 0
+		for sly: bool in [true, false]:
+			var race := _alone(id)
+			var me := race.me
+			var track := race.track
+			me.s = maxf(track.cut_from - 25.0, 3.0)
+			me.speed = 24.0
+			var old := track.at(me.s, me.u)
+			var time := 0.0
+			while me.s < track.cut_to + 20.0 and time < 25.0:
+				me.planned = int(floorf(me.s / track.long))
+				me.sly = sly
+				me.power = ""
+				KartBrain.think(race, me, STEP)
+				race.step(STEP)
+				time += STEP
+				cut += int(me.cut and sly)
+				var now := track.at(me.s, me.u, me.cut)
+				jerk = maxf(jerk, old.distance_to(now) - me.speed * STEP)
+				old = now
+			times.append(time)
+		check(cut > 40 and jerk < 0.9 and times[0] < times[1] - 0.3, "%s: the shortcut is smooth (%.1f m) and quicker (%.1f s instead of %.1f s)" % [id, jerk, times[0], times[1]])
+	# at the wall between the two roads everybody comes to one side of it
+	var race := _alone()
+	for u: float in [-14.0, -9.5, -6.0, 0.0]:
+		race.me.cut = false
+		race.me.s = race.track.split - 14.0
+		race.me.u = u
+		race.me.turn = 0.0
+		race.me.way = 0.0
+		race.me.speed = 24.0
+		race.help = 1.0
+		_drive(race, 1.0)
+		check(absf(race.me.u) <= race.track.half_at(race.me.s, race.me.cut) and race.me.cut == (u < -7.0) and race.me.speed > 12.0, "from u %.1f: %s" % [u, "shortcut" if race.me.cut else "road"])
+	# over the canyon also the slowest one
+	race = _alone("bones")
+	race.me.s = race.track.jump.x - 12.0
+	race.me.speed = 3.0
+	_drive(race, 9.0)
+	check(race.me.s > race.track.jump.y and race.me.high == 0.0, "nobody falls into the canyon")
+
+
+func _movers() -> void:
+	var all := true
+	for kind: String in KartMover.KINDS:
+		all = all and ResourceLoader.exists("res://assets/models/kart/mover_%s.glb" % kind)
+	check(all, "every mover has a model")
+	var race := _race("dino")
+	race.start()
+	for who in race.racers:
+		who.s = -300.0 - who.index * 9.0
+	var mover := race.movers[0]
+	var seen: Array[bool] = []
+	race.bumped.connect(func(who: KartRacer, _what: KartMover, strong: bool) -> void:
+		if who == race.me:
+			seen.append(strong))
+	for strong: bool in [false, true]:
+		race.me.speed = 24.0
+		race.me.bumped = 0.0
+		race.me.spun = 0.0
+		race.me.rainbow = 5.0 if strong else 0.0
+		for i in 10:
+			race.me.s = mover.s - 0.5
+			race.me.u = mover.u
+			race.step(STEP)
+		if not strong:
+			check(race.me.speed < 16.0 and race.me.spun < 0.6, "running into the triceratops only slows it for a moment")
+	check(seen == [false, true] and not mover.there(race.time), "somebody strong sends it away (%s)" % [seen])
+	race = _race("moon")
+	race.start()
+	for one in race.movers:
+		if one.helps():
+			race.me.s = one.s - 0.5
+			race.me.u = one.u
+			race.me.boost = 0.0
+			race.step(STEP)
+	check(race.me.boost > 1.0 and race.me.spun == 0.0, "the light of the saucer helps")
+
+
+func _last_lap() -> void:
+	var race := _alone()
+	var said := [0]
+	race.finale.connect(func() -> void: said[0] += 1)
+	var strip: Dictionary = race.track.late[0]
+	for lap in 2:
+		race.me.s = race.track.long * lap + float(strip.s) - 4.0
+		race.me.u = strip.u
+		race.me.boost = 0.0
+		race.me.speed = 20.0
+		if lap == 0:
+			_drive(race, 0.5)
+			check(race.me.boost == 0.0, "the golden strips sleep in the first lap")
+			race.me.s = race.track.long - 3.0
+			_drive(race, 0.5)
+		else:
+			_drive(race, 0.5)
+	check(said[0] == 1 and race.me.boost > 0.0, "and work in the last one")
+
+
 func _races() -> void:
 	for id: String in Catalog.KART_TRACKS:
 		var race := _race(id, 0.5, 11)
@@ -280,7 +388,7 @@ func _races() -> void:
 			race.step(STEP)
 		var places := race.racers.map(func(who: KartRacer) -> int: return who.place)
 		places.sort()
-		check(race.over and time > 38.0 and time < 110.0 and places == [1, 2, 3, 4, 5] and laps[0] == 1, "%s: everybody reaches the finish (%.0f s)" % [id, time])
+		check(race.over and time > 38.0 and time < 110.0 and places == [1, 2, 3, 4, 5, 6, 7, 8] and laps[0] == 1, "%s: everybody reaches the finish (%.0f s)" % [id, time])
 	var race := _race()
 	race.start()
 	_drive(race, 12.0)
@@ -298,11 +406,11 @@ func _saved() -> void:
 	var before: int = save.coins
 	var result: Dictionary = save.kart_over("town", 1, 12)
 	check(save.coins == before + Catalog.KART_COINS[0] + 12 and result.best and save.kart.wins == 1 and save.kart.level > 0.0, "a won race pays and the others get better")
-	save.kart_over("town", 5, 0)
+	save.kart_over("town", 8, 0)
 	check(is_equal_approx(save.kart.level, 0.0) and save.kart.best["town"] == 1, "a lost one makes them gentler, the best place stays")
 	var again: Dictionary = save._known_kart(JSON.parse_string(JSON.stringify(save.kart)))
 	check(again == save.kart, "the save comes back the same")
-	var bad: Dictionary = save._known_kart({"level": "x", "tracks": [1, "moon", "dino", "dino"], "cars": "no", "car": "royal", "best": {"town": 9, "moon": 1}, "auto": 3})
+	var bad: Dictionary = save._known_kart({"level": "x", "tracks": [1, "mars", "dino", "dino"], "cars": "no", "car": "royal", "best": {"town": 9, "mars": 1}, "auto": 3})
 	check(bad.tracks == ["dino"] and bad.cars == [] and bad.car == "red" and bad.best == {} and bad.auto == false, "a broken save does no harm")
 
 
@@ -330,7 +438,7 @@ func _on_screen() -> void:
 	change_scene_to_file("res://scenes/kart.tscn")
 	await wait_frames(4)
 	game = current_scene
-	check(game.state == "choose" and game.actors.size() == KartRound.COUNT and game.me.car == "red", "five karts stand at the start")
+	check(game.state == "choose" and game.actors.size() == KartRound.COUNT and game.me.car == "red", "eight karts stand at the start")
 	var signs := get_nodes_in_group("kart_arrows")
 	check(not signs.is_empty() and signs.all(func(sign_: Node3D) -> bool:
 		var s: float = sign_.get_meta("s")
@@ -347,7 +455,11 @@ func _on_screen() -> void:
 	game.go_back()
 	await wait_frames(2)
 	check(current_scene == game and game.state == "choose", "back closes the garage first")
-	game.choose_track("dino")
+	game.hud.open_tracks()
+	await wait_frames(3)
+	var cards: Node = game.hud._window.find_child("Grid", true, false)
+	check(cards.get_child_count() == Catalog.KART_TRACKS.size(), "all tracks are in one window")
+	(cards.get_node("dino") as Button).pressed.emit()
 	await wait_frames(2)
 	game.start()
 	check(game.state == "choose" and save.coins < 150, "a closed track is not driven")
@@ -398,11 +510,14 @@ func _on_screen() -> void:
 		game.me.power = what
 		game.press()
 		await wait_frames(4)
+	check(game._late.all(func(node: Node3D) -> bool: return node.visible), "in the last lap more strips shine")
+	for actor: Node3D in game._movers:
+		actor.hit(true)
 	for i in 900:
 		if game.state == "card":
 			break
 		await process_frame
-	check(game.state == "card" and game.me.done() and save.coins >= before + 7 + Catalog.KART_COINS[4], "finish, podium and coins")
+	check(game.state == "card" and game.me.done() and save.coins >= before + 7 + Catalog.KART_COINS[-1], "finish, podium and coins")
 	await wait_frames(60)
 	check(game.find_child("Result", true, false) != null, "the card shows the place")
 	var paid: int = save.coins

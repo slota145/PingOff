@@ -48,6 +48,7 @@ var spun := 0.0
 var safe := 0.0
 ## Has just run into something big: that one does not hold it a second time.
 var bumped := 0.0
+var loose := 0.0
 ## Moves aside because somebody honked.
 var polite := 0.0
 ## The present: rolling, then a power or "".
@@ -65,6 +66,8 @@ var skill := 0.5
 var think := 0.0
 ## Wants to take the shortcut of this lap.
 var sly := false
+## The lap for which it has decided.
+var planned := -9
 
 
 func done() -> bool:

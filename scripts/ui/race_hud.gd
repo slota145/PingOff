@@ -12,7 +12,7 @@ signal again_pressed
 signal steered(by: float)
 signal power_pressed
 
-const PLACE_COLORS: Array[Color] = [Color("#ffd23c"), Color("#dbe8f3"), Color("#f0a566"), Color.WHITE, Color.WHITE, Color.WHITE]
+const PLACE_COLORS: Array[Color] = [Color("#ffd23c"), Color("#dbe8f3"), Color("#f0a566"), Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE]
 
 var _root: Control
 var _area: Control
@@ -94,7 +94,7 @@ func _make_choice() -> void:
 	row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_choose.add_child(row)
-	for id: String in _prices():
+	for id: String in _tracks_here():
 		var card := Button.new()
 		card.name = id
 		card.custom_minimum_size = Vector2(158, 124)
@@ -149,6 +149,11 @@ func _make_run() -> void:
 
 func _prices() -> Dictionary[String, int]:
 	return Catalog.RACE_TRACKS
+
+
+## Tracks with a card on the first screen.
+func _tracks_here() -> Array:
+	return _prices().keys()
 
 
 func _is_open(id: String) -> bool:

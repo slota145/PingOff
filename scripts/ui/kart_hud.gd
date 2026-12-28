@@ -8,7 +8,9 @@ signal auto_changed(on: bool)
 var pad: KartPad
 var wind: KartWind
 var _garage: Button
+var _track: Button
 var _auto: Button
+var _here := ""
 var _map: KartMap
 var _lap: Label
 var _laps: Control
@@ -21,6 +23,11 @@ func _prices() -> Dictionary[String, int]:
 
 func _is_open(id: String) -> bool:
 	return Save.kart_open(id)
+
+
+## Twelve pictures would be too many here: only the chosen one, it opens all the others.
+func _tracks_here() -> Array:
+	return []
 
 
 func _best() -> Dictionary:
@@ -39,6 +46,14 @@ func _ready() -> void:
 func _make_choice() -> void:
 	super()
 	(_pick.get_node("List") as Control).position = Vector2(-370, -40)  # not in front of the kart
+	_track = Button.new()
+	_track.name = "Track"
+	_track.custom_minimum_size = Vector2(300, 176)
+	_track.size = _track.custom_minimum_size
+	_track.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_track.position = Vector2(4, -180)
+	_track.pressed.connect(open_tracks)
+	_choose.add_child(_track)
 	_garage = Button.new()
 	_garage.name = "Garage"
 	_garage.custom_minimum_size = Vector2(196, 176)
@@ -126,6 +141,16 @@ func _make_run() -> void:
 	_run.add_child(_button)
 
 
+func open_tracks() -> void:
+	if is_instance_valid(_window):
+		return
+	var list := KartTracks.new()
+	list.now = _here
+	list.chosen.connect(track_chosen.emit)
+	_window = list
+	_root.add_child(list)
+
+
 func open_garage() -> void:
 	if is_instance_valid(_window):
 		return
@@ -141,6 +166,13 @@ func open_garage() -> void:
 
 func show_all(species: String, car: String, track: String, others: bool) -> void:
 	show_choice(species, track, others)
+	_here = track
+	KartTracks.fill(_track, track, false)
+	var sign_ := Label.new()  # there is more behind it
+	Hud.outlined(sign_, 34)
+	sign_.text = "KART_TRACK"
+	sign_.position = Vector2(16, 6)
+	_track.add_child(sign_)
 	for old in _garage.get_children():
 		_garage.remove_child(old)
 		old.queue_free()

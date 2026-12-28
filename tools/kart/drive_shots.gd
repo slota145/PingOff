@@ -17,7 +17,7 @@ func _go() -> void:
 	save.path = "user://screenshot_kart_drive.json"
 	save.kart.cars = [args[2]] if args.size() > 2 else []
 	save.kart.car = args[2] if args.size() > 2 else "red"
-	save.kart.tracks = ["dino", "space"]
+	save.kart.tracks = load("res://scripts/world/kart/kart_shape.gd").TRACKS.keys()
 	root.disable_3d = true
 	change_scene_to_file("res://scenes/kart.tscn")
 	await process_frame

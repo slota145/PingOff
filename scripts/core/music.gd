@@ -18,6 +18,7 @@ var song := ""
 var _room := 0.0
 var _players: Dictionary[String, AudioStreamPlayer] = {}
 var _deep := false
+var _quick := false
 var _loud := 0.0
 
 
@@ -29,6 +30,7 @@ func _init() -> void:
 func play(what: String) -> void:
 	hush = false
 	under_water(false)
+	hurry(false)
 	song = what
 	if what == "" or _players.has(what):
 		return
@@ -45,6 +47,11 @@ func make_room(seconds: float) -> void:
 ## Deep and slow, as one hears it under water.
 func under_water(on: bool) -> void:
 	_deep = on
+
+
+## A little quicker: the last lap.
+func hurry(on: bool) -> void:
+	_quick = on
 
 
 ## Loudness of the music alone, 0..1.
@@ -65,7 +72,7 @@ func _process(delta: float) -> void:
 		var player := _players[what]
 		# up quickly from the silence, then gently
 		player.volume_db = move_toward(player.volume_db, goal(what), delta * FADE)
-		player.pitch_scale = move_toward(player.pitch_scale, 0.72 if _deep else 1.0, delta * 0.5)
+		player.pitch_scale = move_toward(player.pitch_scale, 0.72 if _deep else 1.10 if _quick else 1.0, delta * 0.5)
 		if what != song and player.volume_db <= SILENT:
 			_players.erase(what)
 			player.queue_free()

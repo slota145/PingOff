@@ -25,6 +25,9 @@ var result: Dictionary = {}
 ## The computer drives for the player, too (tests and pictures).
 var robot := false
 var _things: Node3D
+var _movers: Array[KartMoverActor] = []
+## The strips of the last lap.
+var _late: Array[Node3D] = []
 var _cubes: Dictionary[int, Node3D] = {}
 var _coins: Dictionary[int, MeshInstance3D] = {}
 var _lights: Node3D
@@ -90,6 +93,8 @@ func _lay() -> void:
 	_cubes.clear()
 	_coins.clear()
 	_shots.clear()
+	_late.clear()
+	_movers.clear()
 	for actor in actors:
 		actor.queue_free()
 	actors.clear()
@@ -97,7 +102,12 @@ func _lay() -> void:
 	_things = Node3D.new()
 	add_child(_things)
 	for strip in track.strips:
-		_put(KartKit.light("strip"), strip.s, strip.u, 0.03)
+		_put(KartKit.light("strip"), strip.s, strip.u, 0.03, strip.cut)
+	for strip in track.late:
+		var node := KartKit.light("strip")
+		_put(node, strip.s, strip.u, 0.03)
+		node.hide()
+		_late.append(node)
 	for cube in track.cubes:
 		var node := KartKit.light("cube")
 		_put(node, cube.s, cube.u, 1.1)
@@ -107,7 +117,7 @@ func _lay() -> void:
 		node.mesh = SlideTheme.common()["Coin"]
 		node.scale = Vector3.ONE * 1.9
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_put(node, one.s, one.u, track.ramp_at(one.s) + 0.75)
+		_put(node, one.s, one.u, track.ramp_at(one.s, one.cut) + 0.75, one.cut)
 		_coins[one.id] = node
 	_put(KartKit.model("gate"), 0.0, 0.0, 0.0)
 	_lights = KartKit.model("lights")
@@ -136,16 +146,21 @@ func _bends() -> Array[float]:
 	var s := 30.0
 	while s < track.long - 20.0:
 		var bend := absf(track.bend_at(s))
-		if bend > 0.019 and bend >= absf(track.bend_at(s - 6.0)) and bend >= absf(track.bend_at(s + 6.0)) and (out.is_empty() or s - out.back() > 55.0):
+		if bend > 0.019 and bend >= absf(track.bend_at(s - 6.0)) and bend >= absf(track.bend_at(s + 6.0)) and (out.is_empty() or s - out.back() > 55.0) and not _forked(s, -signf(track.bend_at(s))) and not track.no_road(s):
 			out.append(s)
 		s += 3.0
 	return out
 
 
-func _put(node: Node3D, s: float, u: float, up: float) -> void:
-	var way := KartActor.direction(track, s, 0.0)
-	node.position = track.at(s, u) + Vector3.UP * up
-	node.rotation = Vector3(-atan(track.slope_at(s)) if up < 0.1 and absf(u) < 6.0 else 0.0, atan2(way.x, way.z), 0)
+## Is the road open to this side, because the shortcut begins or ends here?
+func _forked(s: float, to: float) -> bool:
+	return track.has_cut and to * track.side > 0.0 and ((s > track.cut_from - 4.0 and s < track.split + 8.0) or (s > track.join - 8.0 and s < track.cut_to + 4.0))
+
+
+func _put(node: Node3D, s: float, u: float, up: float, cut := false) -> void:
+	var way := KartActor.direction(track, s, 0.0, cut)
+	node.position = track.at(s, u, cut) + Vector3.UP * up
+	node.rotation = Vector3(-atan(track.slope_at(s, cut)) if up < 0.1 and absf(u) < 6.0 else 0.0, atan2(way.x, way.z), 0)
 	_things.add_child(node)
 
 
@@ -172,7 +187,19 @@ func _grid() -> void:
 		actors.append(actor)
 		actor.visible = racer == me  # the others come with the lamps
 		actor.pose(0.0)
+	for old in _movers:
+		old.queue_free()
+	_movers.clear()
+	for mover in race.movers:
+		var actor := KartMoverActor.new()
+		_things.add_child(actor)
+		actor.set_up(mover, track)
+		_movers.append(actor)
 	race.coin.connect(_on_coin)
+	race.bumped.connect(_on_bumped)
+	race.lifted.connect(_on_lifted)
+	race.finale.connect(_on_finale)
+	race.turned_off.connect(_on_turned_off)
 	race.opened.connect(_on_opened)
 	race.got.connect(_on_got)
 	race.used.connect(_on_used)
@@ -276,6 +303,11 @@ func _process(delta: float) -> void:
 		if state != "card":
 			actor.pose(delta)
 			actor.car.rich = actor.who == me or absf(actor.who.s - me.s) < 45.0
+	for actor in _movers:
+		actor.pose(delta)
+		if actor.mover.warns() and not actor.rang and _near(actor.mover.s) and state == "run":
+			Sounds.play(self, "kart_train", -9.0)
+		actor.rang = actor.mover.warns()
 	_show_things()
 	_show_shots(delta)
 	_camera(delta)
@@ -327,7 +359,7 @@ func _run(delta: float) -> void:
 	hud.wind.fast = clampf((me.speed - KartRound.TOP * 0.86) / 9.0, 0.0, 1.0)
 	hud.wind.draft = clampf(me.draft * 1.4, 0.0, 1.0)
 	_drifted = _drifted or me.drift != 0
-	hud.pad.call_drift = not _drifted and not me.flying and absf(track.bend_at(me.s + 6.0)) * me.speed > 0.85
+	hud.pad.call_drift = not _drifted and not me.flying and absf(track.bend_at(me.s + 6.0, me.cut)) * me.speed > 0.85
 	hud.pad.call_trick = not _tricked and me.flying and me.trick == 0
 	_noted += delta
 	if _noted > NOTE:
@@ -355,9 +387,9 @@ func _camera(delta: float) -> void:
 			return
 	var quick := 1.0 - exp(-4.5 * delta)
 	# it looks where the kart goes, not where the road goes: one feels the turn
-	var to := KartActor.direction(track, me.s + 1.5, lerpf(me.way, me.turn, 0.35) * 0.9)
+	var to := KartActor.direction(track, me.s + 1.5, lerpf(me.way, me.turn, 0.35) * 0.9, me.cut)
 	_view = _view.lerp(to, quick).normalized()
-	var at := track.at(me.s, me.u)
+	var at := track.at(me.s, me.u, me.cut)
 	_high = lerpf(_high, at.y + me.high * 0.75, 1.0 - exp(-7.0 * delta))
 	at.y = _high
 	_shake = maxf(0.0, _shake - delta * 2.2)
@@ -387,9 +419,9 @@ func _noises(delta: float) -> void:
 	_slip.pitch_scale = lerpf(_slip.pitch_scale, 0.95 + 0.2 * me.glow() + 0.1 * minf(me.sparks, 2.5), quick)
 	_air.volume_db = lerpf(_air.volume_db, lerpf(-34.0, -13.0, clampf(me.speed / 34.0, 0.0, 1.0)) if state == "run" and me.speed > 8.0 else -60.0, quick)
 	_air.pitch_scale = clampf(0.7 + me.speed / 40.0, 0.7, 1.7)
-	var back := KartActor.direction(track, me.s, me.turn)
+	var back := KartActor.direction(track, me.s, me.turn, me.cut)
 	var side := Vector3(-back.z, 0, back.x)
-	_marks.go_on(track.at(me.s, me.u) - back * 0.8 + Vector3.UP * 0.035, side * 0.62, on and me.drift != 0 and not me.flying and track.ramp_at(me.s) == 0.0, delta)
+	_marks.go_on(track.at(me.s, me.u, me.cut) - back * 0.8 + Vector3.UP * 0.035, side * 0.62, on and me.drift != 0 and not me.flying and track.ramp_at(me.s, me.cut) == 0.0, delta)
 
 
 # --- what lies on the road ---
@@ -432,8 +464,8 @@ func _show_shots(delta: float) -> void:
 		if not is_instance_valid(node):
 			continue
 		var rolls: bool = shot.kind == "snowball"
-		var way := KartActor.direction(track, shot.s, 0.0)
-		node.position = track.at(shot.s, shot.u) + Vector3.UP * (track.ramp_at(shot.s) + (0.7 if rolls else 0.04))
+		var way := KartActor.direction(track, shot.s, 0.0, shot.cut)
+		node.position = track.at(shot.s, shot.u, shot.cut) + Vector3.UP * (track.ramp_at(shot.s, shot.cut) + (0.7 if rolls else 0.04))
 		if rolls:
 			node.rotation = Vector3(node.rotation.x + delta * 13.0, atan2(way.x, way.z), 0)
 		else:
@@ -592,6 +624,55 @@ func _on_squashed(who: KartRacer, by: KartRacer) -> void:
 			hud.shout("SLIDE_BOOM", Color("#ff8a5c"))
 
 
+## Something big was in the way.
+func _on_bumped(who: KartRacer, mover: KartMover, strong: bool) -> void:
+	if mover.index < _movers.size():
+		_movers[mover.index].hit(strong)
+	if not _near(who.s):
+		return
+	var kind := mover.kind
+	var quiet := 0.0 if who == me else -9.0
+	Puff.burst(self, _movers[mover.index].position + Vector3(0, 1.0, 0), 26, 90.0, 5.0, {"egg": Color("#fff0cc"), "tricera": Color("#a9de62"), "asteroid": Color("#cfc6ee"), "robot": Color("#ffd35c"), "train": Color("#ffd35c")}.get(kind, Color("#f4faff")), 0.14, 0.8)
+	Sounds.play(self, {"snowball": "snow_hit", "plow": "horn", "train": "kart_train", "robot": "kart_robot", "tricera": "kart_roar", "egg": "boing", "asteroid": "bumper"}.get(kind, "bumper"), -5.0 + quiet)
+	if strong:
+		Sounds.play(self, "pillow_puff", -3.0 + quiet)
+	actors[who.index].car.bounce(1.0)
+	if who == me:
+		Buzz.go(90, 0.8)
+		_shake = 0.8
+		hud.shout("SLIDE_BOOM" if strong else "RACE_OPPS", Color("#ff8a5c"))
+
+
+## The light of the saucer.
+func _on_lifted(who: KartRacer, _mover: KartMover) -> void:
+	if not _near(who.s):
+		return
+	Puff.burst(self, actors[who.index].position + Vector3(0, 0.6, 0), 30, 90.0, 6.0, Color("#d8ff9a"), 0.10, 0.9)
+	Sounds.play(self, "kart_saucer", -4.0 if who == me else -13.0)
+	if who == me:
+		Buzz.go(70, 0.7)
+		actors[0].penguin.quack()
+		hud.shout("KART_WOW", Color("#c9ff7a"))
+
+
+func _on_turned_off(who: KartRacer) -> void:
+	if who == me:
+		Sounds.play(self, "floe_combo", -8.0)
+		hud.shout("KART_CUT", Color("#ffe14d"))
+
+
+## The last lap: golden strips, the world celebrates, the music is quicker.
+func _on_finale() -> void:
+	for i in _late.size():
+		var node := _late[i]
+		node.scale = Vector3.ONE * 0.1
+		node.show()
+		node.create_tween().tween_property(node, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.05 * i)
+	world.finale()
+	Game.music.hurry(true)
+	Sounds.play(self, "confetti", -8.0)
+
+
 func _on_honked(who: KartRacer) -> void:
 	if who == me and _honk <= 0.0:
 		_honk = 0.35
@@ -624,6 +705,7 @@ func _on_finished(who: KartRacer) -> void:
 		return
 	state = "finish"
 	_age = 0.0
+	Game.music.hurry(false)
 	hud.over()
 	Sounds.play(self, "race_finish", -3.0)
 	Sounds.play(self, "cheer", -5.0)
@@ -662,15 +744,17 @@ func _to_podium() -> void:
 	for one in _shots:
 		if is_instance_valid(one.node):
 			(one.node as Node3D).hide()
+	for actor in _movers:
+		actor.hide()
 	var all := race.racers.duplicate()
 	all.sort_custom(func(a: KartRacer, b: KartRacer) -> bool: return a.place < b.place)
 	for i in all.size():
 		var actor := actors[all[i].index]
-		var at: Vector3 = TOPS[i] if i < 3 else Vector3([-3.6, 3.6][i - 3], 0.0, 0.9)
+		var at: Vector3 = TOPS[i] if i < 3 else Vector3([-3.6, 3.6, -4.9, 4.9, -6.2][i - 3], 0.0, 0.9 + 0.35 * ((i - 3) / 2))
 		actor.step_out(podium, foot * Transform3D(Basis(Vector3.UP, 0.0 if i < 3 else -0.4 * signf(at.x)), at))
 		actor.penguin.eyes = "happy"
 		actor.penguin.wings = 0.0
-		actor.penguin.trick(["signature", "dance", "hop", "wave", "flap"][i])
+		actor.penguin.trick(["signature", "dance", "hop", "wave", "flap", "wave", "hop", "flap"][i])
 	if me.place == 1:
 		var cup := KartKit.model("cup")
 		podium.add_child(cup)
