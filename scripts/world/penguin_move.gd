@@ -18,6 +18,7 @@ enum Channel {
 	FLAME,  ## parts called Flame...: 1 = twice as high
 	GRIP,  ## things in a wing (Hold...): 0 = stay upright, 1 = turn with the wing
 	PROP,  ## parts called ...Prop12...: seen only while this number is one of theirs (0 = as always)
+	WHIRL,  ## everything, wherever it lies, around the upright line through the place where it stands (a top)
 	COUNT
 }
 enum { SMOOTH, OUT, IN, BACK, BOUNCE, ELASTIC, LINEAR }
@@ -35,7 +36,7 @@ const NAMES: Dictionary[String, Array] = {
 	"lx": [Channel.FOOT_LX], "ly": [Channel.FOOT_LY], "lz": [Channel.FOOT_LZ], "lp": [Channel.FOOT_LP],
 	"rx": [Channel.FOOT_RX], "ry": [Channel.FOOT_RY], "rz": [Channel.FOOT_RZ], "rp": [Channel.FOOT_RP],
 	"jaw": [Channel.JAW], "joy": [Channel.JOY], "shut": [Channel.SHUT],
-	"spin": [Channel.SPIN], "flame": [Channel.FLAME], "grip": [Channel.GRIP], "prop": [Channel.PROP],
+	"spin": [Channel.SPIN], "flame": [Channel.FLAME], "grip": [Channel.GRIP], "prop": [Channel.PROP], "whirl": [Channel.WHIRL],
 }
 
 ## Length of the whole trick in seconds.
@@ -44,6 +45,10 @@ var length := 0.0
 var squeak := -1.0
 ## Things that happen at a moment: {"when": seconds, "puff": {...}} or {"when": seconds, "sound": name, "volume": dB, "pitch": height}.
 var events: Array[Dictionary] = []
+## What it brings along for this trick only (dance_gear.gd): guitar, balls; empty = nothing.
+var gear := ""
+## The things it always holds in its wings are out of the way.
+var free_wings := false
 
 var _now := 0.0
 var _begin := 0.0
@@ -93,7 +98,7 @@ func rest(time: float, curve := SMOOTH) -> PenguinMove:
 	_now = maxf(_now, length)
 	for i in _used.size():
 		var last := _end(_tracks[i])
-		var goal := snappedf(last, TAU) if _used[i] in [Channel.PITCH, Channel.YAW, Channel.ROLL, Channel.SPIN] else 0.0
+		var goal := snappedf(last, TAU) if _used[i] in [Channel.PITCH, Channel.YAW, Channel.ROLL, Channel.SPIN, Channel.WHIRL] else 0.0
 		if not is_equal_approx(last, goal):
 			_tracks[i].append_array([_now, time, last, goal, curve])
 	_now += time

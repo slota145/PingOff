@@ -5,6 +5,8 @@ extends RefCounted
 
 const ALL: Array[String] = ["hop", "flap", "spin", "wobble", "shake", "dance", "flop",
 	"stretch", "scratch", "preen", "sneeze", "slip", "wave", "admire", "signature"]
+## Victory dances, 4 seconds each and on the beat (120 a minute), for every species: scripts/world/tricks/dances.gd.
+const DANCES: Array[String] = ["dance_top", "dance_hips", "dance_juggle", "dance_star", "dance_robot", "dance_guitar", "dance_wave", "dance_head"]
 
 ## More signature tricks; each file knows some species.
 const FAMILIES: Array[String] = ["faces", "heroes", "wild", "matter", "friends", "forest", "heaven", "night", "silly", "ladies", "buddies"]
@@ -26,6 +28,9 @@ static func find(what: String, species: String, shape: Dictionary) -> PenguinMov
 static func _make(m: PenguinMove, what: String, species: String, shape: Dictionary) -> bool:
 	var body: Vector3 = shape["body"]
 	var size: float = float(shape["head_z"]) / 1.2
+	if what in DANCES:
+		(load("res://scripts/world/tricks/dances.gd") as GDScript).call("make", m, what, species, size, shape)
+		return true
 	match what:
 		"hop": _hop(m, size)
 		"flap": _flap(m)
