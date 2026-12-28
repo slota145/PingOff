@@ -55,6 +55,7 @@ var _shake := 0.0
 var feel: FloeFeel
 var _hiss: AudioStreamPlayer
 var _filled := true
+var _hops := 0
 var _worth := 0
 var _shown := 0.0
 var _place := ""
@@ -683,6 +684,10 @@ func _show(delta: float) -> void:
 			Sounds.play(self, "snow_step", lerpf(-20.0, -15.0, me.pace), randf_range(0.9, 1.1) * lerpf(1.0, 1.15, me.pace))
 			if me.pace > 0.4:  # snow from under the feet
 				Puff.burst(self, me.at + Vector3(0, 0.08, 0), 5, 40.0, 2.4, Color("#f4fbff"), 0.07, 0.4, Vector3(-me.move.x, 4.0, -me.move.z).normalized())
+	if me.jumps != _hops:
+		if me.jumps > _hops and me.move.y > 4.0 and me.move.y <= FloeRound.JUMP:  # higher ones have their own sounds
+			Sounds.play(self, "floe_hop", -8.0, randf_range(0.95, 1.08))
+		_hops = me.jumps
 	var slides := me.belly and me.floor and me.state == "play"
 	_hiss.volume_db = lerpf(_hiss.volume_db, -9.0 if slides else -60.0, 1.0 - exp(-(16.0 if slides else 7.0) * delta))
 	_hiss.pitch_scale = clampf(0.7 + flat * 0.04, 0.7, 1.35)
