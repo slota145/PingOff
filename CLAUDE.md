@@ -128,6 +128,9 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   `scripts/ui/kart_*.gd` (`kart_pad.gd`: kierownica i gaz), liczby `Catalog.KART*`, `Save.kart`, ikonki `tools/ui/make_ui.py kart`. Kształt tras: `kart_shape.gd`, po zmianie
   `godot --headless --path . -s res://tools/kart/bake.gd` i budowa światów. Światy: `tools/blender/kart_{town,room,dino,space}.py` (wspólne: `kart_road.py`, `kart_soft.py`), gra czyta je w
   `kart_world.gd` (ruch po nazwach węzłów). Auta: `tools/blender/kart_cars.py`, `kart_cars_2.py`, `kart_car.gd`, obrazki `tools/kart/pictures.gd`. Rzeczy na drodze: `kart_things.py`.
+  Kształty 12 tras, skróty (`cut`), mosty (`lifted`), kanion (`jump`) i przeszkody: `TRACKS` w `kart_shape.gd`; nowe światy: `kart_{village,mountain,carpet,desk,falls,bones,moon,station}.py`.
+  Skrót to druga droga: `who.cut`, a pytania do trasy (`at`, `way_at`, `slope_at`...) biorą `cut`. Przeszkody: `kart_mover.gd` (zasady), `kart_mover_actor.gd` (obraz), `tools/blender/kart_movers.py`; węzły świata `Late*` wyskakują na
+  ostatnim kółku. Okno tras `scripts/ui/kart_tracks.gd`, zrzuty nowości `tools/kart/mover_shots.gd -- <folder> <trasa> movers cut finale`.
   Podgląd `tools/kart/*_sheet.gd`, Jazda (`_steer()`, `hop()`, `_wind()` w `kart_round.gd`; `turn` = dokąd patrzy nos, `way` = dokąd auto naprawdę jedzie), smugi `kart_wind.gd`, ślady opon `kart_marks.gd`,
   zrzuty driftu, trików i wiatru `tools/kart/drive_shots.gd -- <folder> [trasa] [auto]`, wyrównanie sił `tools/kart/balance.gd`, zrzuty wyścigu `tools/kart/shots.gd -- <folder> [trasa] [auto] [pingwin]`, rodzaje materiałów `tools/kart/keys.gd`.
 - Piracki galeon: `scenes/sea.tscn`, `scripts/world/sea.gd` (obraz), `scripts/world/sea/` (zasady bez grafiki: `sea_voyage.gd`, statki i liczby `sea_ship.gd`, mapa świata `sea_chart.gd`,

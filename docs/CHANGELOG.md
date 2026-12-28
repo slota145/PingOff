@@ -1,5 +1,14 @@
 # Co nowego
 
+## 0.37.0 – Autka: 12 tras!
+
+- **Osiem nowych tras!** Wioska, śnieżna góra, dywan, biurko, wodospad, kości dinozaura, księżyc i stacja kosmiczna.
+- **Skróty!** Szukaj bramy i skręć. Pojedziesz po lodzie, przez jaskinię albo po grzbiecie śpiącego dinozaura!
+- **Uwaga, coś się rusza!** Śnieżna kula, pług, ciuchcia, robot, triceratops i uciekające jajko. Omijaj!
+- **Zielone ufo jest miłe.** Wjedź w jego światło, a dostaniesz turbo.
+- **Ostatnie kółko to szaleństwo:** złote strzałki i niespodzianki!
+- **Teraz ściga się aż ośmiu kierowców.**
+
 ## 0.36.0 – Autka z turbo!
 
 - **Autka jeżdżą dużo szybciej!** Wiatr świszczy, a na ekranie widać smugi.

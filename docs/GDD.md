@@ -362,12 +362,18 @@ różniła się od jazdy na brzuszku (na próbę). Wygląd: `docs/references/kar
 - **Drift na życzenie:** guzik obok pedału. Auto ślizga się bokiem, iskry rosną: niebieskie (0,6 s), złote (1,3 s), różowe (2,2 s), a po puszczeniu guzika jest odrzut.
 - Ten sam guzik w powietrzu robi trik (fikołek, bączek albo beczka) i daje turbo po lądowaniu. Można nacisnąć chwilę za wcześnie. Guzik sam miga, dopóki gracz go nie odkryje.
 - Jazda tuż za rywalem przez sekundę wystrzeliwuje do przodu. Mocny skręt bez driftu trochę zwalnia, banda tym bardziej, im prościej się w nią wjedzie.
-- Pięciu zawodników, dwa okrążenia, około minuty. Droga ma 14–17 m szerokości, a najciaśniejszy zakręt promień 17 m. Banda tylko trochę zwalnia.
+- Ośmiu zawodników (od 0.37.0), dwa okrążenia, około minuty. Droga ma 14–17 m szerokości, a najciaśniejszy zakręt promień 13 m. Banda tylko trochę zwalnia.
 - Nikt nie spycha gracza. Cudza moc przeszkadza mu najwyżej ułamek sekundy (chmura trochę dłużej), potem przez pięć sekund jest bezpieczny.
 - Osiem mocy: papryczka, bańka, śnieżka, rybka w kałuży, magnes, chmura, tęcza, pingwin-balon. Ostatni dostaje szybkie, pierwszy spokojne.
 - Bez mocy guzik trąbi, a jadący tuż przed graczem ustępuje. Pojazdy mają różne klaksony, ale jeżdżą tak samo, więc można brać ulubiony.
-- Trasy: miasteczko i pokój za darmo, dinozaury 150, kosmos 200. Pojazdy: dwa za darmo, reszta po 60–300 monet.
-- Monety za miejsca: 60/48/38/30/25 i te zebrane z drogi. Rywale trzymają się blisko i dopasowują poziom.
+- **Dwanaście tras (0.37.0), po trzy w klimacie:** miasteczko, wioska, góra; dywan, pokój, biurko; wodospad, kości, wulkan; księżyc, tęcza, stacja. Miasteczko i pokój
+  za darmo, reszta po 60–200 monet. Wybiera się je z okna z obrazkami. Wygląd: `docs/references/kart_tracks_*.jpg`.
+- **Skrót na każdej trasie:** osobna, węższa droga z bramą przy rozwidleniu. Oszczędza 1–3 sekundy i na wejściu daje małe turbo. Nie da się wypaść ani zabłądzić.
+- **Ruszające się przeszkody:** kula, pług i jajko jadą drogą, robot, triceratops i asteroida chodzą w poprzek, ciuchcia przejeżdża (najpierw dzwoni i miga). Zderzenie tylko
+  na chwilę zwalnia, z mocą wysyła się przeszkodę w powietrze. Światło ufo pomaga: daje turbo.
+- **Ostatnie kółko:** nowe pasy turbo, szybsza muzyka i niespodzianka świata (zorza, balony, wulkan, meteory).
+- Pojazdy: dwa za darmo, reszta po 60–300 monet.
+- Monety za miejsca: 60/50/42/36/32/29/27/25 i te zebrane z drogi. Rywale trzymają się blisko i dopasowują poziom.
 
 **Dopieszczanie samochodzików (w planie). Ustalenia autora:**
 
@@ -380,7 +386,7 @@ różniła się od jazdy na brzuszku (na próbę). Wygląd: `docs/references/kar
 - Warsztat z wyglądem auta (koła, kolory, naklejki, spoilery, dym). Bez osobnych supermocy aut.
 - Powody, by wracać: puchary na półce, bitwa z balonikami, wyścig z własnym duchem, nowe krainy.
 
-- Kolejność (zatwierdzona): 1) jazda i prędkość (jest w 0.36.0), 2) żywsze trasy, 3) kariera, 4) warsztat, baloniki i duch, 5) nowe krainy.
+- Kolejność (zatwierdzona): 1) jazda i prędkość (jest w 0.36.0), 2) żywsze trasy (są w 0.37.0), 3) kariera, 4) warsztat, baloniki i duch, 5) nowe krainy.
 - Ulepszenia są wspólne dla wszystkich aut: silnik, start, opony, turbo.
 - Waluta to złote śrubki, także trochę za przegraną. Rywale rosną z pucharami, a nie z ulepszeniami gracza.
 

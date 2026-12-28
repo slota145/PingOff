@@ -98,7 +98,7 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
 - [ ] **Dopieszczanie samochodzików** (wybór „szefa” na drugą grę): model jazdy i prędkość, żywsze trasy i po kilka w klimacie, kariera z ulepszeniami, warsztat i puchary.
   Opis: `docs/GDD.md`
   - [x] nowa jazda: szybciej, prawdziwe skręcanie, drift na guzik, triki, wiatr za rywalem (0.36.0)
-  - [ ] żywsze trasy: po trzy w klimacie, skróty, ruszające się rzeczy, ostatnie kółko, więcej rywali
+  - [x] żywsze trasy: po trzy w klimacie, skróty, ruszające się rzeczy, ostatnie kółko, więcej rywali (0.37.0)
   - [ ] kariera: puchary, złote śrubki, wspólne ulepszenia
   - [ ] warsztat z wyglądem, bitwa z balonikami, wyścig z duchem; potem nowe krainy
 - [ ] **Płynność** (prośba autora): pingwin ma średnio 20 tysięcy trójkątów i 37 osobnych części, więc 12 naraz to za dużo dla telefonu
