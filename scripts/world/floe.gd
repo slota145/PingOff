@@ -102,8 +102,9 @@ func _ready() -> void:
 	hud.mode_chosen.connect(_on_mode)
 	hud.look_chosen.connect(_on_look)
 	hud.map_chosen.connect(func(id: String) -> void:
-		map = id
-		start())
+		if state == "choose":
+			map = id
+			start())
 	if not favourite in Save.penguins:
 		favourite = Save.penguins[0]
 	species = favourite
@@ -1100,6 +1101,9 @@ func _on_finished() -> void:
 ## Everybody stands round the hug, on the side away from the camera.
 ## The winner climbs a round of ice and dances.
 func _on_podium() -> void:
+	hud.pad.hide()
+	hud.status.hide()
+	hud.hint("")
 	_podium = MeshInstance3D.new()
 	_podium.mesh = Trail.mesh("podium")
 	_podium.position = me.at

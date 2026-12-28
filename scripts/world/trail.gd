@@ -8,7 +8,7 @@ const FILE := "res://assets/models/trail/%s.glb"
 const LAND := 40.0
 const STONES := 20
 const ICE := Color("#bfeaff")
-const GOLD := Color("#ffb91f")
+const GOLD := Color("#ffcb3d")
 ## Colours of the sky from the top down, light of the sun, light from all sides, stars and aurora of every land.
 const LANDS: Dictionary[String, Dictionary] = {
 	"forest": {"sky": ["#4a5fae", "#8f7cc4", "#e2a3b4", "#ffd2b0"], "sun": "#fff0dc", "power": 0.80, "all": "#b9c8f5", "much": 0.62, "stars": 0.7, "aurora": 0.75, "fog": "#cdbde6"},
@@ -100,8 +100,8 @@ func _ready() -> void:
 		_free = false
 		_slide = 0.0)
 	_make_air()
-	_stones = _many(mesh("stone"))
-	_steps = _many(mesh("stone_steps"))
+	_stones = _many(mesh("stone"), 80, self)
+	_steps = _many(mesh("stone_steps"), 80, self)
 	var who: String = Floe.favourite
 	penguin = Slide._penguin(who if who in Save.penguins else Save.penguins[0])
 	penguin.scale = Vector3.ONE * minf(1.2, 1.75 / float(Penguin.SHAPES[penguin.species].top))
@@ -156,22 +156,22 @@ func _paint_stones() -> void:
 		var many := _steps if i < done else _stones
 		var k := i if i < done else i - done
 		many.set_instance_transform(k, Transform3D(Basis(Vector3.UP, -atan(way)), at))
-		many.set_instance_custom_data(k, GOLD if i < done else ICE)
+		many.set_instance_custom_data(k, (GOLD if i < done else ICE).srgb_to_linear())
 	_steps.visible_instance_count = done
 	_stones.visible_instance_count = LANDS.size() * STONES - done
 
 
-func _many(what: Mesh) -> MultiMesh:
+func _many(what: Mesh, most: int, to: Node3D) -> MultiMesh:
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
 	many.use_custom_data = true
 	many.mesh = what
-	many.instance_count = LANDS.size() * STONES
+	many.instance_count = most
 	many.visible_instance_count = 0
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = many
-	node.custom_aabb = AABB(Vector3(-5, -1, -8), Vector3(170, 4, 16))
-	add_child(node)
+	node.custom_aabb = AABB(Vector3(-5, -5, -8), Vector3(170, 10, 16))
+	to.add_child(node)
 	return many
 
 
@@ -204,12 +204,34 @@ func _build(i: int) -> void:
 		return
 	_put(node, mesh("gate_" + id), Vector3(39.6, 0, bend(39.6)))
 	for one: Dictionary in _moving().get(id, []):
-		_spins.append([_put(node, mesh(one.model), Vector3(one.at[0], one.at[1], one.at[2])), float(one.spin), i])
+		var stand := Node3D.new()
+		stand.position = Vector3(one.at[0], one.at[1], one.at[2])
+		stand.rotation.y = float(one.get("turn", 0.0))
+		node.add_child(stand)
+		var cabins: MultiMesh = null
+		if one.has("seats"):
+			cabins = _many(mesh(one.seats.model), int(one.seats.count), stand)
+			cabins.visible_instance_count = cabins.instance_count
+			for k in cabins.instance_count:
+				cabins.set_instance_custom_data(k, FloeScenery.TINTS[k % FloeScenery.TINTS.size()].srgb_to_linear())
+		_spins.append([_put(stand, mesh(one.model), Vector3.ZERO), float(one.spin), i, cabins, float(one.seats.radius) if cabins else 0.0])
+		_turn(_spins[-1], 0.0)
 	for at: Array in _moving().get("steam", {}).get(id, []):
 		_steam.append([node, Vector3(at[0], at[1], at[2]), i])
 	for k in STONES:
 		var step := _lap() + i * STONES + k
 		_lay(node, step)
+
+
+## The big wheel turns, its cabins stay upright.
+func _turn(one: Array, delta: float) -> void:
+	var wheel: Node3D = one[0]
+	wheel.rotation.z = fposmod(wheel.rotation.z + float(one[1]) * delta, TAU)
+	var cabins: MultiMesh = one[3]
+	if cabins:
+		for k in cabins.instance_count:
+			var a := wheel.rotation.z + TAU * k / cabins.instance_count
+			cabins.set_instance_transform(k, Transform3D(Basis(), Vector3(cos(a), sin(a), 0) * float(one[4])))
 
 
 static func _moving() -> Dictionary:
@@ -302,7 +324,7 @@ func _process(delta: float) -> void:
 			else:
 				node.rotation.y = PI / 2.0 - 0.2 + 0.45 * sin(_time * 0.9 + step)
 	for one in _spins:
-		(one[0] as Node3D).rotation.z += float(one[1]) * delta
+		_turn(one, delta)
 	for one in _steam:
 		if randf() < delta * 1.2 and absf((one[0] as Node3D).position.x + (one[1] as Vector3).x - _look) < 16.0:
 			Puff.burst(one[0], one[1], 3, 25.0, 0.9, Color("#ffffff"), 0.13, 1.8, Vector3.UP, 0.4)

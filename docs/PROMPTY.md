@@ -999,7 +999,7 @@ Game icon sheet for a cute penguin snowball game for small children, square 1:1,
 
 ## 35. Śnieżny Szlak („Ostatni na krze”)
 
-Mapa ze ścieżką nagród, na którą idzie się po każdym meczu. Zasady: `docs/GDD.md`. Skarb na samym końcu wymyśli szef, w 35f są na razie cztery propozycje na końce krain.
+Mapa ze ścieżką nagród, na którą idzie się po każdym meczu. Zasady: `docs/GDD.md`. Skarb na samym końcu wymyśli szef, w 35f są na razie cztery propozycje na końce krain. Obrazki są w grze (`docs/references/trail_*.jpg`, wersja 0.32.0).
 Do każdego promptu dołącz obrazek podany pod tytułem.
 
 ### 35a. Ekran szlaku

@@ -103,6 +103,27 @@ func _shoot(what: String) -> void:
 			floe._on_look("smoke", part[1])
 			await _wait(int(part[2]) if part.size() > 2 else 26)
 			await _snap(what)
+		"match":  # match:<gun>:<smoke>:<dance>: throwing, a shout, the podium
+			_save.floe.gun = part[1]
+			_save.floe.smoke = part[2]
+			_save.floe.dance = part[3]
+			_save.floe.shout = "shout_laugh"
+			_save.floe.mode = "team"
+			if current_scene:
+				current_scene.free()
+			var floe := await _scene("res://scenes/floe.tscn")
+			floe.map = "castle"
+			floe.robot = true
+			floe.start(3)
+			for i in 5:
+				await _wait(60)
+				if i == 3:
+					floe.shout()
+				await _snap("%s_%d" % [what, i])
+			floe.game.points[floe.me.team] = 99
+			for i in 3:
+				await _wait(45)
+				await _snap("%s_end_%d" % [what, i])
 		"card":
 			var floe := await _scene("res://scenes/floe.tscn")
 			floe.hud.show_card(1, {"coins": 48, "best": true, "steps": 4, "tasks": ["hit", "chest"]}, Array([], TYPE_INT, "", null), Vector2(600, 300))
