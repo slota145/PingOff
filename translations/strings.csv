@@ -176,6 +176,25 @@ KART_ROCKET,Rakieta,Rocket
 KART_FIRE,Straż,Fire truck
 KART_MONSTER,Monster,Monster
 KART_ROYAL,Karoca,Coach
+KART_PLOW,Pług,Plough
+KART_BLOCKS,Klocki,Blocks
+KART_LOG,Kłoda,Log
+KART_HOVER,Ufolot,Hover
+KART_CAREER,Kariera,Career
+KART_SEASON,Sezon %d,Season %d
+KART_PART_ENGINE,Silnik,Engine
+KART_PART_START,Start,Start
+KART_PART_TYRES,Opony,Tyres
+KART_PART_TURBO,Turbo,Turbo
+KART_NEAR,Prawie!,So close!
+KART_PASSED,Dalej!,Onward!
+KART_CUP,Puchar!,A cup!
+KART_NEW_CAR,Nowe auto!,A new kart!
+KART_MAP,Mapa,Map
+NAME_CHAMP_SNOW,Zamieć,Blizzard
+NAME_CHAMP_ROOM,Garnek,Saucepan
+NAME_CHAMP_DINO,Dinuś,Dinky
+NAME_CHAMP_SPACE,Kometa,Comet
 RACE_OPPS,Ojej!,Oops!
 SLIDE_BOOM,BUM!,BOOM!
 VERSION,Wersja %s,Version %s

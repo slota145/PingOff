@@ -9,11 +9,18 @@ const TOPS: Array[Vector3] = [Vector3(0, 1.45, 0), Vector3(-1.75, 1.0, 0), Vecto
 
 static var favourite := ""
 static var where := "town"
+## The career: the stop that is raced (-1 = a free race), what the last race there brought (for the map), what to do first after this scene is loaded.
+static var stop := -1
+static var news: Dictionary = {}
+static var first := ""
+## So long the camera looks at a champion before the lamps.
+const MEET := 1.8
+const MEET_ALL := 1.3
 
 @onready var camera: Camera3D = %Camera
 @onready var hud: KartHud = %Hud
 
-## choose, ready (lamps), run, finish (rolling out), card (podium)
+## choose, meet (a champion is introduced), ready (lamps), run, finish (rolling out), card (podium)
 var state := "choose"
 var species := "kaniek"
 var track: KartTrack
@@ -30,6 +37,10 @@ var _movers: Array[KartMoverActor] = []
 var _late: Array[Node3D] = []
 var _cubes: Dictionary[int, Node3D] = {}
 var _coins: Dictionary[int, MeshInstance3D] = {}
+var _screws: Dictionary[int, Node3D] = {}
+## The track of the free races, while the career drives somewhere else.
+var _free := "town"
+var _met := -1
 var _lights: Node3D
 var _shots: Array[Dictionary] = []
 var _age := 0.0
@@ -61,7 +72,10 @@ func _ready() -> void:
 	hud.car_chosen.connect(choose_car)
 	hud.track_chosen.connect(choose_track)
 	hud.go_pressed.connect(start)
-	hud.again_pressed.connect(func() -> void: Game.go(Game.KART))
+	hud.again_pressed.connect(_again)
+	hud.stop_chosen.connect(start_stop)
+	hud.map_opened.connect(func() -> void: news = {})
+	hud.map_closed.connect(_leave_career)
 	hud.power_pressed.connect(press)
 	hud.pad.drift_pressed.connect(hop)
 	_marks = KartMarks.new()
@@ -77,7 +91,21 @@ func _ready() -> void:
 	species = favourite
 	if not Save.kart_open(where):
 		where = "town"
+	_free = where
+	var then := first
+	first = ""
+	if then == "map":
+		stop = -1
+		where = KartCareer.TRACKS[Save.career_stop()]
+	elif then != "stop":
+		stop = -1
+	elif stop >= 0:
+		where = KartCareer.TRACKS[stop]
 	_lay()
+	if then == "map":
+		hud.open_map(species, news)
+	elif then == "stop":
+		start()
 
 
 func _on_quality_changed() -> void:
@@ -92,6 +120,7 @@ func _lay() -> void:
 			old.queue_free()
 	_cubes.clear()
 	_coins.clear()
+	_screws.clear()
 	_shots.clear()
 	_late.clear()
 	_movers.clear()
@@ -175,11 +204,33 @@ func _grid() -> void:
 	others.shuffle()
 	var cars: Array[String] = []
 	for one: String in Catalog.KARTS:
-		if one != Save.kart.car:
+		if one != Save.kart.car and Catalog.KARTS[one] >= 0:
 			cars.append(one)
 	cars.shuffle()
-	race = KartRound.new(track, ([species] as Array[String]) + others.slice(0, KartRound.COUNT - 1), ([Save.kart.car] as Array[String]) + cars.slice(0, KartRound.COUNT - 1), Save.kart.level, randi())
+	var who := ([species] as Array[String]) + others.slice(0, KartRound.COUNT - 1)
+	var with := ([Save.kart.car] as Array[String]) + cars.slice(0, KartRound.COUNT - 1)
+	var career: Dictionary = Save.kart.career
+	var champions := KartCareer.rivals(stop) if stop >= 0 else ([] as Array[String])
+	for i in champions.size():
+		who[KartRound.CHAMPIONS[i]] = "champ_" + champions[i]
+		with[KartRound.CHAMPIONS[i]] = KartCareer.CARS[champions[i]]
+	race = KartRound.new(track, who, with, Save.kart.level if stop < 0 else KartCareer.level(stop, career.fails, career.season), randi())
 	me = race.me
+	var better := 0
+	for part in KartCareer.PARTS:
+		me.set(part, int(career.parts[part]))
+		better += int(career.parts[part])
+	if stop >= 0:
+		race.make_career(stop, career.fails, career.season)
+	else:
+		race.keep_up(better)
+	for node in _screws.values():
+		node.queue_free()
+	_screws.clear()
+	for one in race.screws:
+		var node := KartKit.light("screw")
+		_put(node, one.s, one.u, track.ramp_at(one.s, one.cut) + 0.95, one.cut)
+		_screws[one.id] = node
 	for racer in race.racers:
 		var actor := KartActor.new()
 		add_child(actor)
@@ -196,6 +247,7 @@ func _grid() -> void:
 		actor.set_up(mover, track)
 		_movers.append(actor)
 	race.coin.connect(_on_coin)
+	race.screwed.connect(_on_screwed)
 	race.bumped.connect(_on_bumped)
 	race.lifted.connect(_on_lifted)
 	race.finale.connect(_on_finale)
@@ -249,7 +301,68 @@ func choose_track(id: String) -> void:
 	if state != "choose" or id == where:
 		return
 	where = id
+	_free = id
 	_lay()
+
+
+# --- the career ---
+
+## A stop on the map was chosen: its track, its champions, and off it goes.
+func start_stop(which: int) -> void:
+	if state != "choose":
+		return
+	stop = which
+	if where != KartCareer.TRACKS[stop]:
+		where = KartCareer.TRACKS[stop]
+		_lay()
+	else:
+		_grid()
+	start()
+
+
+func _leave_career() -> void:
+	if state == "choose" and where != _free:
+		where = _free
+		_lay()
+
+
+## The big button on the last card.
+func _again() -> void:
+	if stop >= 0:
+		news = result.merged({"stop": stop})
+		first = "map" if result.get("passed", false) else "stop"
+		where = _free
+	Game.go(Game.KART)
+
+
+func _meet(delta_age: float) -> void:
+	var champions := race.racers.filter(func(one: KartRacer) -> bool: return one.champion != "")
+	var each := MEET if champions.size() == 1 else MEET_ALL
+	var now := int(delta_age / each)
+	if now >= champions.size():
+		_ready_go()
+		return
+	if now != _met:
+		_met = now
+		var who: KartRacer = champions[now]
+		for actor in actors:  # nobody stands in front of him
+			actor.visible = actor.who == who
+		hud.meet("NAME_CHAMP_" + who.champion.to_upper())
+		if now == 0:
+			Sounds.play(self, "kart_champion", -3.0)
+		_horn(who.car, -9.0)
+		actors[who.index].car.bounce(1.0)
+		actors[who.index].penguin.trick("wave")
+
+
+func _on_screwed(_who: KartRacer, one: Dictionary) -> void:
+	var node := _screws[int(one.id)]
+	_screws.erase(int(one.id))
+	Puff.burst(self, node.global_position, 16, 90.0, 4.0, Color("#ffd23c"), 0.10, 0.7)
+	node.queue_free()
+	Sounds.play(self, "kart_screw", -3.0)
+	Buzz.go(30, 0.5)
+	hud.set_screws(me.screws)
 
 
 # --- the race ---
@@ -257,7 +370,7 @@ func choose_track(id: String) -> void:
 func start() -> void:
 	if state != "choose":
 		return
-	if not Save.kart_open(where):
+	if stop < 0 and not Save.kart_open(where):
 		if Save.buy_kart_track(where):
 			Sounds.play(self, "success", -4.0)
 			hud.show_all(species, Save.kart.car, where, Save.penguins.size() > 1)
@@ -265,12 +378,23 @@ func start() -> void:
 		else:
 			hud.too_poor()
 		return
-	state = "ready"
-	_age = 0.0
 	_banked = false
-	hud.run_with(race)
 	for actor in actors:
 		actor.show()
+	if stop >= 0 and not KartCareer.rivals(stop).is_empty():
+		state = "meet"
+		_age = 0.0
+		_met = -1
+		return
+	_ready_go()
+
+
+func _ready_go() -> void:
+	for actor in actors:
+		actor.show()
+	state = "ready"
+	_age = 0.0
+	hud.run_with(race, stop >= 0)
 	Sounds.play(self, "kart_rev", -5.0)
 	actors[0].penguin.quack()
 
@@ -293,6 +417,8 @@ func _process(delta: float) -> void:
 	if state == "ready" or state == "run":
 		_thumbs(delta)
 	match state:
+		"meet":
+			_meet(_age)
 		"ready":
 			race.step(delta)
 			_lamps_go()
@@ -379,6 +505,17 @@ func _camera(delta: float) -> void:
 			_view = way
 			_high = at.y
 			return
+		"meet":
+			var who: KartRacer = race.racers.filter(func(one: KartRacer) -> bool: return one.champion != "")[maxi(_met, 0)]
+			var at := track.at(who.s, who.u)
+			var way := KartActor.direction(track, who.s, 0.0)
+			var side := Vector3(-way.z, 0, way.x) * (1.0 if who.u < 0.0 else -1.0)
+			camera.position = at + way * (4.4 - 0.25 * fmod(_age, MEET)) + side * 1.5 + Vector3(0, 1.35, 0)
+			camera.look_at(at + Vector3(0, 0.85, 0))
+			camera.fov = 46.0
+			_view = KartActor.direction(track, me.s, 0.0)
+			_high = track.at(me.s, me.u).y
+			return
 		"card":
 			var foot := _podium_place()
 			camera.position = foot * Vector3(0, 2.3, 9.4)
@@ -421,7 +558,7 @@ func _noises(delta: float) -> void:
 	_air.pitch_scale = clampf(0.7 + me.speed / 40.0, 0.7, 1.7)
 	var back := KartActor.direction(track, me.s, me.turn, me.cut)
 	var side := Vector3(-back.z, 0, back.x)
-	_marks.go_on(track.at(me.s, me.u, me.cut) - back * 0.8 + Vector3.UP * 0.035, side * 0.62, on and me.drift != 0 and not me.flying and track.ramp_at(me.s, me.cut) == 0.0, delta)
+	_marks.go_on(track.at(me.s, me.u, me.cut) - back * 0.8 + Vector3.UP * 0.035, side * 0.62, on and me.drift != 0 and me.car != "hover" and not me.flying and track.ramp_at(me.s, me.cut) == 0.0, delta)
 
 
 # --- what lies on the road ---
@@ -432,6 +569,13 @@ func _seen(s: float) -> bool:
 
 
 func _show_things() -> void:
+	for one in race.screws:
+		var node := _screws[int(one.id)]
+		var far := float(one.s) - me.s
+		node.visible = far > -12.0 and far < 130.0 and state != "card"
+		if node.visible:
+			node.rotation.y = _age * 2.6
+			node.position.y = track.at(one.s, one.u, one.cut).y + 1.0 + 0.12 * sin(_age * 4.0)
 	for cube in track.cubes:
 		var node := _cubes[cube.id]
 		var there := race.there(cube)
@@ -756,7 +900,7 @@ func _to_podium() -> void:
 		actor.penguin.wings = 0.0
 		actor.penguin.trick(["signature", "dance", "hop", "wave", "flap", "wave", "hop", "flap"][i])
 	if me.place == 1:
-		var cup := KartKit.model("cup")
+		var cup := KartKit.model("cup" if str(result.get("cup", "")) == "" else "cup_" + str(result.cup))
 		podium.add_child(cup)
 		cup.position = Vector3(1.0, 1.45, 0.55)
 		cup.scale = Vector3.ONE * 0.1
@@ -767,7 +911,9 @@ func _to_podium() -> void:
 	var mine := actors[0].penguin
 	get_tree().create_timer(1.4).timeout.connect(func() -> void:
 		if state == "card" and is_instance_valid(mine):
-			hud.show_card(me.place, result, camera.unproject_position(mine.global_position)))
+			hud.show_card(me.place, result, camera.unproject_position(mine.global_position))
+			if str(result.get("cup", "")) != "" or str(result.get("car", "")) != "":
+				Sounds.play(self, "floe_trumpet", -6.0))
 
 
 # --- the money box ---
@@ -786,11 +932,12 @@ func bank() -> void:
 	_banked = true
 	hud.hold_bank()
 	if me.done():
-		result = Save.kart_over(where, me.place, me.coins)
+		result = Save.kart_over(where, me.place, me.coins) if stop < 0 else Save.career_over(stop, me.place, race.champion_places(), me.coins, me.screws)
 	else:  # gone in the middle: only what was found
 		Save.ride = 0
 		Save.add_coins(me.coins)
 		Save.progress("coins", me.coins)
+		Save.kart.career.screws += me.screws
 		Save.save_game()
 
 
@@ -798,6 +945,13 @@ func go_back() -> void:
 	if hud.close_window():
 		return
 	bank()
+	if stop >= 0 and state != "choose":  # back to the map
+		news = result.merged({"stop": stop})
+		first = "map"
+		where = _free
+		Game.go(Game.KART)
+		return
+	where = _free
 	Game.go(Game.ENCLOSURE)
 
 

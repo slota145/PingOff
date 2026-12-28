@@ -415,12 +415,12 @@ const FOOTBALL_CUP_COINS := 120
 const FOOTBALL_LEVEL: Array[float] = [0.08, -0.08]
 
 ## Kart racing: price of every track and every kart, what its horn sounds like, coins for every place and how the opponents change after it.
-## All karts drive the same: the youngest should take the one they like.
+## All karts drive the same: the youngest should take the one they like. -1 = only from the champion of a land (KartCareer).
 ## In rows of four climates: town, room, dinosaurs, space.
 const KART_TRACKS: Dictionary[String, int] = {"town": 0, "room": 0, "dino": 150, "space": 200, "village": 60, "carpet": 60, "falls": 100, "moon": 120,
 	"mountain": 90, "desk": 90, "bones": 150, "station": 180}
 const KARTS: Dictionary[String, int] = {"red": 0, "sledge": 0, "fish": 60, "bath": 80, "egg": 100, "donut": 120, "pirate": 150, "dino": 180, "rocket": 200, "fire": 220,
-	"monster": 250, "royal": 300}
+	"monster": 250, "royal": 300, "plow": -1, "blocks": -1, "log": -1, "hover": -1}
 const KART_HORNS: Dictionary[String, String] = {"fish": "bubbles", "bath": "duck", "egg": "boing", "pirate": "ship_horn", "dino": "kart_roar", "fire": "kart_siren", "monster": "horn",
 	"royal": "floe_trumpet", "sledge": "bell"}
 const KART_COINS: Array[int] = [60, 50, 42, 36, 32, 29, 27, 25]

@@ -1,0 +1,192 @@
+extends "res://tests/test_base.gd"
+## The career of the karts: the map, golden screws, parts, champions, cups and the next season.
+
+const STEP := 1.0 / 30.0
+
+
+func run() -> void:
+	_rules()
+	_parts()
+	_saved()
+	await _on_screen()
+
+
+func _round(stop := 0, fails := 0) -> KartRound:
+	var race := KartRound.new(KartTrack.new(KartCareer.TRACKS[stop]), ["kaniek", "chick", "king", "ninja", "bee", "olek", "ola", "gentoo"] as Array[String],
+		["red", "fish", "egg", "bath", "dino", "donut", "fire", "royal"] as Array[String], KartCareer.level(stop, fails, 1), 5)
+	race.make_career(stop, fails, 1)
+	return race
+
+
+func _rules() -> void:
+	check(KartCareer.TRACKS.size() == KartCareer.FINAL + 1 and KartCareer.TRACKS.all(func(id: String) -> bool: return Catalog.KART_TRACKS.has(id)), "every stop has a track")
+	var places: Dictionary = (load("res://scripts/ui/kart_career_map.gd") as GDScript).get_script_constant_map()
+	check(places.STOPS.size() == KartCareer.TRACKS.size() and KartCareer.LANDS.all(func(land: String) -> bool: return places.CUPS.has(land)), "every stop and every cup has its place on the map")
+	var all := true
+	for land in KartCareer.LANDS:
+		var car := KartCareer.CARS[land]
+		all = all and Catalog.KARTS[car] == -1 and ResourceLoader.exists("res://assets/models/penguin_champ_%s.glb" % land) and ResourceLoader.exists("res://assets/ui/penguin_champ_%s.png" % land) and ResourceLoader.exists("res://assets/ui/kart_cup_%s.png" % land) \
+			and ResourceLoader.exists("res://assets/models/kart/cup_%s.glb" % land) and tr("NAME_CHAMP_" + land.to_upper()) != "NAME_CHAMP_" + land.to_upper()
+	check(all, "every champion has a model, a portrait, a cup, a kart and a name")
+	check(KartCareer.passed(0, 3, []) and not KartCareer.passed(0, 4, []), "a normal stop needs one of the first three places")
+	check(KartCareer.passed(3, 5, [6]) and not KartCareer.passed(3, 2, [1]), "a champion has to be behind the player")
+	check(KartCareer.passed(16, 1, [2, 3, 4, 5]) and not KartCareer.passed(16, 3, [2, 4, 5, 6]), "in the arena all four")
+	check(KartCareer.level(8, 2, 1) < KartCareer.level(8, 0, 1) and KartCareer.extra(8, 2, 1) < KartCareer.extra(8, 0, 1), "lost races make the others gentler")
+	check(_round(3).racers.filter(func(who: KartRacer) -> bool: return who.champion == "snow").size() == 1 and _round(16).champion_places().size() == 4, "champions race at their stops")
+	all = true
+	for stop in KartCareer.TRACKS.size():
+		var race := _round(stop)
+		all = all and race.screws.size() == KartCareer.ON_ROAD
+		for one in race.screws:
+			all = all and one.s > 10.0 and one.s < race.finish() and not (not one.cut and race.track.no_road(fposmod(one.s, race.track.long))) and absf(one.u) < race.track.half_at(one.s, one.cut) if not one.cut else all
+	check(all, "golden screws lie on the road of every stop")
+	var alone := _round()
+	alone.start()
+	alone.screws = [{"id": 0, "s": 30.0, "u": 0.0, "cut": false}]
+	alone.me.s = 20.0
+	alone.me.gas = true
+	for i in 90:
+		alone.me.steer = 0.0
+		alone.step(STEP)
+	check(alone.me.screws == 1 and alone.screws.is_empty(), "driving over a screw takes it")
+
+
+## So far in 6 seconds on a straight road with these parts.
+func _far(part: String, steps: int, start := false) -> float:
+	var race := _round()
+	if part != "":
+		race.me.set(part, steps)
+	race.me.gas = true
+	if start:
+		race.step(0.5)
+	race.start()
+	for who in race.racers:
+		if who != race.me:
+			who.s = -300.0 - 9.0 * who.index
+	race.screws.clear()
+	race.movers.clear()
+	race.me.s = 5.0
+	if part == "turbo":
+		race.me.push(1.5)
+	race.help = KartRound.HELP
+	for i in (60 if start else 150):
+		race.step(STEP)
+	return race.me.s
+
+
+func _parts() -> void:
+	check(_far("engine", 5) > _far("engine", 0) + 6.0, "a better engine: quicker (%.0f m, %.0f m)" % [_far("engine", 0), _far("engine", 5)])
+	check(_far("start", 5, true) > _far("start", 0, true) + 3.0, "a better start: away sooner (%.0f m, %.0f m)" % [_far("start", 0, true), _far("start", 5, true)])
+	check(_far("turbo", 5) > _far("turbo", 0) + 3.0, "a better turbo: longer pushes (%.0f m, %.0f m)" % [_far("turbo", 0), _far("turbo", 5)])
+	var slow: Array[float] = []
+	for steps: int in [0, 5]:
+		var race := _round()
+		race.me.tyres = steps
+		race.start()
+		race.me.gas = true
+		for i in 130:
+			race.me.steer = 1.0
+			race.me.wheel = 1.0
+			race.me.u = 0.0
+			race.me.turn = 0.0
+			race.step(STEP)
+		slow.append(race.me.speed)
+	check(slow[1] > slow[0] + 0.5, "better tyres: faster round bends (%.1f, %.1f)" % slow)
+
+
+func _saved() -> void:
+	save.path = "user://test_kart_career.json"
+	save.kart = save._known_kart(null)
+	save.coins = 0
+	check(save.career_stop() == 0 and not save.can_buy_part(), "a new career begins at the first stop")
+	var lost: Dictionary = save.career_over(0, 8, [] as Array[int], 0, 1)
+	check(not lost.passed and lost.screws == KartCareer.SCREWS[7] + 1 and save.career_stop() == 0 and save.kart.career.fails == 1 and save.coins > 0, "a lost race brings screws and coins, too")
+	check(is_zero_approx(save.kart.level), "the free races keep their opponents")
+	var won: Dictionary = save.career_over(0, 2, [] as Array[int], 0, 2)
+	check(won.passed and won.stars == 2 and won.first and save.career_stop() == 1 and save.kart.career.fails == 0, "a good one opens the next stop")
+	save.kart.career.screws = KartCareer.PRICES[0] + 1
+	check(save.buy_part("engine") and save.kart.career.parts.engine == 1 and save.kart.career.screws == 1 and not save.buy_part("engine"), "a part is bought with screws")
+	for stop: int in [1, 2]:
+		save.career_over(stop, 1, [] as Array[int], 0, 0)
+	check(save.kart_open("mountain"), "a passed track stays open for free races")
+	var beaten: Dictionary = save.career_over(3, 4, [5] as Array[int], 0, 0)
+	check(beaten.cup == "snow" and beaten.car == "plow" and save.has_kart("plow") and "snow" in save.kart.career.cups, "the champion's cup and kart")
+	check(not save.buy_kart("hover") and not save.has_kart("hover"), "nobody can buy a champion's kart")
+	for stop in range(4, 17):
+		save.career_over(stop, 1, [2] as Array[int], 0, 0)
+	check(save.kart.career.gold == 1 and save.career_stop() == KartCareer.FINAL and save.kart.career.cups.size() == 4, "the golden cup")
+	save.new_season()
+	check(save.career_stop() == 0 and save.kart.career.season == 2 and save.has_kart("hover") and save.kart.career.cups.size() == 4, "a new season: the map begins again, everything else stays")
+	check(save._known_kart(JSON.parse_string(JSON.stringify(save.kart))) == save.kart, "the save comes back the same")
+	var bad: Dictionary = save._known_career({"stars": [9, "x"], "screws": -4, "parts": {"engine": 99, "wings": 2}, "cups": ["mars", "dino"], "season": "x"})
+	check(bad.stars.size() == 17 and bad.stars[0] == 3 and bad.screws == 0 and bad.parts.engine == 5 and bad.parts.size() == 4 and bad.cups == ["dino"] and bad.season == 1, "a broken save does no harm")
+
+
+func _on_screen() -> void:
+	save.path = "user://test_kart_career_2.json"
+	save.kart = save._known_kart(null)
+	for i in 3:
+		save.kart.career.stars[i] = 3
+	save.kart.career.screws = 6
+	save.penguins.assign(["kaniek"])
+	change_scene_to_file("res://scenes/kart.tscn")
+	await wait_frames(4)
+	game = current_scene
+	(game.hud.find_child("Career", true, false) as Button).pressed.emit()
+	await wait_frames(3)
+	var map: Control = game.hud._window
+	(map.find_child("Tools", true, false) as Button).pressed.emit()
+	await wait_frames(2)
+	(map._window.find_child("turbo", true, false) as Button).pressed.emit()
+	check(save.kart.career.parts.turbo == 1 and save.kart.career.screws == 1, "the workshop makes the turbo better")
+	game.go_back()
+	await wait_frames(2)
+	check(is_instance_valid(map) and not map.is_queued_for_deletion(), "back closes the workshop first")
+	check((map.find_child("Stop4", true, false) as Button).disabled, "later stops wait")
+	(map.find_child("Stop3", true, false) as Button).pressed.emit()
+	await wait_frames(2)
+	(map._window.find_child("Go", true, false) as Button).pressed.emit()
+	await wait_frames(3)
+	check(game.state == "meet" and game.race.champion_places().size() == 1 and game.me.turbo == 1 and game.actors[4].penguin.species == "champ_snow" and game.actors[4].who.car == "plow", "the champion is introduced")
+	for i in 400:
+		if game.state == "run":
+			break
+		await process_frame
+	check(game.state == "run" and game._screws.size() == KartCareer.ON_ROAD, "then the lamps and the race")
+	game.robot = true
+	game._on_screwed(game.me, game.race.screws.pop_back())
+	for who: KartRacer in game.race.racers:
+		who.s += game.race.finish() - (70.0 if who == game.me else 140.0)
+	for i in 900:
+		if game.state == "card":
+			break
+		await process_frame
+	await wait_frames(60)
+	check(game.state == "card" and game.result.get("cup") == "snow" and save.has_kart("plow") and game.find_child("Cup", true, false) != null and game.find_child("Car", true, false) != null, "the cup and the new kart jump out")
+	game._again()
+	await wait_frames(6)
+	game = current_scene
+	check(game.state == "choose" and game.hud._window.name == "Career" and save.career_stop() == 4, "the map shows what the race brought")
+	await wait_frames(120)
+	check(game.hud._window._pawn.position.distance_to(Vector2(642, 633)) < 1.0, "the kart has driven to the next stop")
+	game.go_back()
+	await wait_frames(4)
+	check(current_scene == game and game.state == "choose" and game.track.id == "town" and save.kart_open(game.where), "back from the map: free races as before")
+	game.start_stop(4)
+	await wait_frames(3)
+	check(game.state == "ready" and game.track.id == "room", "a normal stop starts at once")
+	game.go_back()
+	await wait_frames(6)
+	current_scene.start_stop(4)
+	current_scene.result = {"passed": false}
+	current_scene._again()
+	await wait_frames(6)
+	check(current_scene != game and current_scene.state == "ready" and current_scene.track.id == "room", "again: the same stop, at once")
+	current_scene.go_back()
+	await wait_frames(6)
+	check(current_scene.hud._window.name == "Career", "leaving a race of the career leads to the map")
+	current_scene.go_back()
+	await wait_frames(3)
+	current_scene.go_back()
+	await wait_frames(4)
+	check(current_scene.name != "Kart", "and from there home")

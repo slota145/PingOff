@@ -388,9 +388,19 @@ różniła się od jazdy na brzuszku (na próbę). Wygląd: `docs/references/kar
 - Warsztat z wyglądem auta (koła, kolory, naklejki, spoilery, dym). Bez osobnych supermocy aut.
 - Powody, by wracać: puchary na półce, bitwa z balonikami, wyścig z własnym duchem, nowe krainy.
 
-- Kolejność (zatwierdzona): 1) jazda i prędkość (jest w 0.36.0), 2) żywsze trasy (są w 0.37.0), 3) kariera, 4) warsztat, baloniki i duch, 5) nowe krainy.
+- Kolejność (zatwierdzona): 1) jazda i prędkość (jest w 0.36.0), 2) żywsze trasy (są w 0.37.0), 3) kariera (jest w 0.38.0), 4) warsztat, baloniki i duch, 5) nowe krainy.
 - Ulepszenia są wspólne dla wszystkich aut: silnik, start, opony, turbo.
 - Waluta to złote śrubki, także trochę za przegraną. Rywale rosną z pucharami, a nie z ulepszeniami gracza.
+
+**Kariera samochodzików (wersja 0.38.0).** Mapa to obrazek autora (`docs/references/kart_career_map.jpg`), mistrzowie: `kart_champions.jpg`, ikonki: `kart_career_icons.jpg`.
+Szczegóły to propozycje:
+
+- 16 przystanków: w każdej krainie trzy trasy i wyścig z mistrzem, na końcu złota arena z całą czwórką. Trasy w karierze są za darmo, a zaliczone zostają otwarte.
+- Zwykły przystanek: miejsce 1–3 (tyle gwiazdek: 3, 2, 1). Mistrz: wystarczy dojechać przed nim. Arena: przed całą czwórką.
+- Za mistrza puchar na mapę i jego auto (nie da się go kupić). Za arenę złoty puchar, a potem kolejny sezon z szybszymi rywalami; auta, puchary i części zostają.
+- Po każdej przegranej na tym samym przystanku rywale łagodnieją, więc zawsze da się przejść dalej.
+- Warsztat: 4 części po 5 stopni, działają w każdym aucie i w każdym wyścigu, także zwykłym. Śrubki: za miejsce, za puchar i sześć na każdej trasie.
+- Zwykłe wyścigi, bitwa i cała reszta zostają osobno: kariera jest za jednym przyciskiem.
 
 ### Piracki galeon (wersja 0.21.0, etap 1: morze)
 

@@ -52,7 +52,8 @@ var floe: Dictionary = _known_floe(null)
 ## Football: {level: how good the others are, 0..1; matches; wins; goals; cup: wins towards the next cup; cups; fields: bought ones; mates: the two who
 ## play along; seen: the hands have shown the buttons}.
 var football: Dictionary = _known_football(null)
-## Kart racing: {level, races, wins, tracks and cars: bought ones, car: the last one, best: {track: best place}, auto: the gas presses itself, seen}.
+## Kart racing: {level, races, wins, tracks and cars: bought ones, car: the last one, best: {track: best place}, auto: the gas presses itself, seen,
+## career: see _known_career()}.
 var kart: Dictionary = _known_kart(null)
 ## The open sea: own ships, the one sailed, its crew, and where everything is (SeaVoyage.memory()).
 var sea: Dictionary = _known_sea(null)
@@ -110,6 +111,7 @@ func open_everything() -> void:
 	for id: String in Catalog.KARTS:
 		if not has_kart(id):
 			kart.cars.append(id)
+	kart.career.screws = 999
 	for id: String in Catalog.GLIDERS:
 		if not has_glider(id):
 			floe.gliders.append(id)
@@ -646,7 +648,103 @@ static func _known_kart(saved: Variant) -> Dictionary:
 		for id: Variant in best:
 			if id is String and Catalog.KART_TRACKS.has(id) and int(_number(best[id])) in range(1, 9):
 				out_.best[id] = int(_number(best[id]))
+	out_.career = _known_career(data.get("career"))
 	return out_
+
+
+## stars: 0..3 for every stop of the map, screws, parts: steps of each, cups: lands whose champion was beaten, fails: lost races at the next stop,
+## season: how often the map began again, gold: golden cups.
+static func _known_career(saved: Variant) -> Dictionary:
+	var data: Dictionary = saved if saved is Dictionary else {}
+	var out_ := {"stars": [], "screws": clampi(int(_number(data.get("screws"))), 0, 9999), "parts": {}, "cups": [], "fails": clampi(int(_number(data.get("fails"))), 0, 9),
+		"season": clampi(int(_number(data.get("season", 1))), 1, 99), "gold": maxi(0, int(_number(data.get("gold"))))}
+	var stars: Variant = data.get("stars")
+	for i in KartCareer.TRACKS.size():
+		out_.stars.append(clampi(int(_number(stars[i])), 0, 3) if stars is Array and i < (stars as Array).size() else 0)
+	var parts: Variant = data.get("parts")
+	for part in KartCareer.PARTS:
+		out_.parts[part] = clampi(int(_number(parts.get(part))), 0, KartCareer.PRICES.size()) if parts is Dictionary else 0
+	var cups: Variant = data.get("cups")
+	if cups is Array:
+		for land in KartCareer.LANDS:
+			if land in cups:
+				out_.cups.append(land)
+	return out_
+
+
+## The first stop that is not done yet; after the last one the arena.
+func career_stop() -> int:
+	var next := (kart.career.stars as Array).find(0)
+	return next if next >= 0 else KartCareer.FINAL
+
+
+func part_price(part: String) -> int:
+	var step: int = kart.career.parts[part]
+	return KartCareer.PRICES[step] if step < KartCareer.PRICES.size() else -1
+
+
+func can_buy_part() -> bool:
+	return KartCareer.PARTS.any(func(part: String) -> bool: return part_price(part) > 0 and part_price(part) <= int(kart.career.screws))
+
+
+func buy_part(part: String) -> bool:
+	var price := part_price(part)
+	if price < 0 or int(kart.career.screws) < price:
+		return false
+	kart.career.screws -= price
+	kart.career.parts[part] += 1
+	save_game()
+	return true
+
+
+## A finished race of the career, saved at once. champions: their places. Returns what kart_over() does and {passed, stars, screws, cup: "" or the land or
+## "gold", car: "" or the new kart, first: passed for the first time}.
+func career_over(stop: int, place: int, champions: Array[int], found: int, screws: int) -> Dictionary:
+	var career: Dictionary = kart.career
+	var track := KartCareer.TRACKS[stop]
+	var level: float = kart.level
+	var out_ := kart_over(track, place, found)
+	kart.level = level  # the free races have their own opponents
+	var good := KartCareer.passed(stop, place, champions)
+	var prize := KartCareer.SCREWS[clampi(place, 1, KartCareer.SCREWS.size()) - 1] + screws
+	var fresh: bool = good and int(career.stars[stop]) == 0
+	out_.merge({"passed": good, "stars": KartCareer.stars(place) if good else 0, "cup": "", "car": "", "first": fresh})
+	if good:
+		career.stars[stop] = maxi(int(career.stars[stop]), KartCareer.stars(place))
+		if not kart_open(track):
+			kart.tracks.append(track)
+	if fresh:
+		career.fails = 0
+		if stop == KartCareer.FINAL:
+			out_.cup = "gold"
+			career.gold += 1
+			prize += KartCareer.FINAL_SCREWS
+		elif KartCareer.is_champion(stop):
+			var land := KartCareer.land_of(stop)
+			out_.cup = land
+			prize += KartCareer.CUP_SCREWS
+			if not land in career.cups:
+				career.cups.append(land)
+			var car := KartCareer.CARS[land]
+			if not has_kart(car):
+				kart.cars.append(car)
+				out_.car = car
+	elif not good and stop == career_stop():
+		career.fails = mini(int(career.fails) + 1, 9)
+	career.screws = mini(int(career.screws) + prize, 9999)
+	out_.screws = prize
+	save_game()
+	return out_
+
+
+## After the golden cup the map can begin again, with quicker opponents. Cups, karts and parts stay.
+func new_season() -> void:
+	if int(kart.career.stars[KartCareer.FINAL]) == 0:
+		return
+	(kart.career.stars as Array).fill(0)
+	kart.career.season += 1
+	kart.career.fails = 0
+	save_game()
 
 
 # --- the penguin crowd ---
@@ -697,7 +795,7 @@ func buy_kart_track(id: String) -> bool:
 
 
 func buy_kart(id: String) -> bool:
-	return not has_kart(id) and _buy_for_kart(id, Catalog.KARTS[id], kart.cars)
+	return not has_kart(id) and Catalog.KARTS[id] > 0 and _buy_for_kart(id, Catalog.KARTS[id], kart.cars)
 
 
 func _buy_for_kart(id: String, price: int, list: Array) -> bool:

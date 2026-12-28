@@ -37,6 +37,12 @@ func _go() -> void:
 			await process_frame
 		await RenderingServer.frame_post_draw
 		var picture := view.get_texture().get_image()
+		if car.get("_haze"):  # the soft light below: a see-through picture has it mixed with black
+			for y in picture.get_height():
+				for x in picture.get_width():
+					var dot := picture.get_pixel(x, y)
+					if dot.a > 0.0 and dot.a < 1.0:
+						picture.set_pixel(x, y, Color(minf(dot.r / dot.a, 1.0), minf(dot.g / dot.a, 1.0), minf(dot.b / dot.a, 1.0), dot.a))
 		picture = picture.get_region(picture.get_used_rect().grow(6).intersection(Rect2i(Vector2i.ZERO, picture.get_size())))
 		picture.resize(240, 240 * picture.get_height() / picture.get_width(), Image.INTERPOLATE_LANCZOS)
 		picture.save_png("res://assets/ui/kart_car_%s.png" % id)

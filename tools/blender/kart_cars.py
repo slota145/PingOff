@@ -1,5 +1,5 @@
 """The karts of the penguin race (docs/references/kart_cars.jpg): assets/models/kart/car_<id>.glb and what the game must know about them in cars.json.
-This file: what all karts are made of, and red, sledge, fish, bath, egg, rocket; the others are in kart_cars_2.py.
+This file: what all karts are made of, and red, sledge, fish, bath, egg, rocket; the others are in kart_cars_2.py and kart_cars_3.py.
 Blender axes: the front is -Y, Z up, the left side of the kart is +X, metres, wheels on z = 0. A penguin 1.5 m tall stands in the hole and sticks out from the belly up;
 the camera is behind the kart, so what lies behind the hole stays below about 1.2 m.
 Nodes: Body, WheelFL/FR/BL/BR (one mesh; the axle is x, the right ones are turned round), Steer, Sway* (dangles), Spin* (turns). Every node is one surface.
@@ -357,8 +357,9 @@ def kart(make):
     return make
 
 
-def finish(parts, kind="shine", wheels=None, front=(0.76, -0.86, 0.36), back=(0.78, 0.92, 0.38), seat=(0, 0.15, 0.28), exhaust=((0.2, 1.35, 0.4),), wide=0.32, springy=1.0, axles=METAL):
-    """Joins the body and hangs the wheels; front and back = (x, y, radius) of the left ones; wheels were made with the radius of the back ones."""
+def finish(parts, kind="shine", wheels=None, front=(0.76, -0.86, 0.36), back=(0.78, 0.92, 0.38), seat=(0, 0.15, 0.28), exhaust=((0.2, 1.35, 0.4),), wide=0.32, springy=1.0, axles=METAL, sparks=None):
+    """Joins the body and hangs the wheels; front and back = (x, y, radius) of the left ones; wheels were made with the radius of the back ones.
+    Without wheels it floats: say where its sparks come from."""
     if axles:
         for x, y, r in (front, back):
             parts.append(stick((-x, y, r), (x, y, r), 0.045, axles, around=6))
@@ -370,14 +371,15 @@ def finish(parts, kind="shine", wheels=None, front=(0.76, -0.86, 0.36), back=(0.
             count[k] = (count.get(k, (0, 0))[0] + 1, count.get(k, (0, 0))[1] + n)
         print("model pieces", {k: "%dx %d" % v for k, v in sorted(count.items(), key=lambda e: -e[1][1])})
     body = made("Body", parts)
-    one = made("Wheel", wheels)
-    for name, x, (_, y, r) in (("FL", 1, front), ("FR", -1, front), ("BL", 1, back), ("BR", -1, back)):
-        o = bpy.data.objects.new("Wheel" + name, one.data)
-        bpy.context.collection.objects.link(o)
-        o.location = (x * (front if name[0] == "F" else back)[0], y, r)
-        o.rotation_euler = (0, 0, 0 if x > 0 else math.pi)
-        o.scale = [r / back[2]] * 3
-    bpy.data.objects.remove(one)
+    if wheels:
+        one = made("Wheel", wheels)
+        for name, x, (_, y, r) in (("FL", 1, front), ("FR", -1, front), ("BL", 1, back), ("BR", -1, back)):
+            o = bpy.data.objects.new("Wheel" + name, one.data)
+            bpy.context.collection.objects.link(o)
+            o.location = (x * (front if name[0] == "F" else back)[0], y, r)
+            o.rotation_euler = (0, 0, 0 if x > 0 else math.pi)
+            o.scale = [r / back[2]] * 3
+        bpy.data.objects.remove(one)
     everything = [o for o in bpy.data.objects if o.type == "MESH"]
     for o in everything:
         one_surface(o, kind if o.name == "Body" or o.name.startswith(("Sway", "Spin")) else "soft")
@@ -385,8 +387,8 @@ def finish(parts, kind="shine", wheels=None, front=(0.76, -0.86, 0.36), back=(0.
     corners = np.array([o.matrix_world @ v.co for o in everything for v in o.data.vertices])
     lo, hi = corners.min(axis=0), corners.max(axis=0)
     g = lambda p: [round(float(c), 3) for c in (p[0], p[2], -p[1])]  # noqa: E731
-    return {"seat": g(seat), "wheels": [front[2], back[2]], "exhaust": [g(p) for p in exhaust],
-            "sparks": [g((s * back[0], back[1] + back[2] * 0.75, 0.05)) for s in (1, -1)],
+    return {"seat": g(seat), "wheels": [front[2], back[2]] if wheels else [], "exhaust": [g(p) for p in exhaust],
+            "sparks": [g(p) for p in sparks or [(s * back[0], back[1] + back[2] * 0.75, 0.05) for s in (1, -1)]],
             "long": round(float(hi[1] - lo[1]), 2), "wide": round(float(hi[0] - lo[0]), 2), "high": round(float(hi[2]), 2), "springy": springy}
 
 
@@ -804,7 +806,7 @@ def run(karts, argv):
         shapes.export("kart/car_" + one)
         everything = json.load(open(path)) if os.path.exists(path) else {}
         everything[one] = info
-        order = ["red", "sledge", "fish", "bath", "egg", "rocket", "pirate", "donut", "dino", "fire", "monster", "royal"]
+        order = ["red", "sledge", "fish", "bath", "egg", "rocket", "pirate", "donut", "dino", "fire", "monster", "royal", "plow", "blocks", "log", "hover"]
         with open(path, "w") as out:
             out.write("{\n" + ",\n".join("\t%s: %s" % (json.dumps(k), json.dumps(everything[k])) for k in order if k in everything) + "\n}\n")
 

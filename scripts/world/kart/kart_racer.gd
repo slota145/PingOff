@@ -57,6 +57,16 @@ var power := ""
 var held := 0.0
 var patience := 0.0
 var coins := 0
+## Golden screws found in this race (career).
+var screws := 0
+## Steps of the parts (KartCareer.PARTS), only the player has them.
+var engine := 0
+var start := 0
+var tyres := 0
+var turbo := 0
+## m/s more or less for the computer, "snow"... = this is the champion of that land.
+var extra := 0.0
+var champion := ""
 var place := 1
 var time := 0.0
 var rubbing := false
@@ -72,6 +82,11 @@ var planned := -9
 
 func done() -> bool:
 	return time > 0.0
+
+
+## A push for so many seconds, a better turbo lasts longer.
+func push(seconds: float) -> void:
+	boost = maxf(boost, seconds * (1.0 + 0.10 * turbo))
 
 
 ## Nothing can stop it.

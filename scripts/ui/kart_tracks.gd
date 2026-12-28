@@ -44,11 +44,7 @@ static func fill(card: Button, id: String, marked: bool) -> void:
 		(card.get_theme_stylebox("pressed") as IceBox).picture = look.picture
 	if not Save.kart_open(id):
 		var price := Ice.price(Catalog.KART_TRACKS[id], Save.coins >= Catalog.KART_TRACKS[id], 26)
-		price.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-		price.grow_horizontal = Control.GROW_DIRECTION_BOTH
-		price.grow_vertical = Control.GROW_DIRECTION_BEGIN
-		price.position.y += 4
-		card.add_child(price)
+		Ice.hang(price, card, 8.0)
 	elif Save.kart.best.has(id):
 		var best := RaceMedal.new()
 		best.place = Save.kart.best[id]

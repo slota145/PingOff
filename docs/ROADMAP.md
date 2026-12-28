@@ -99,7 +99,7 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
   Opis: `docs/GDD.md`
   - [x] nowa jazda: szybciej, prawdziwe skręcanie, drift na guzik, triki, wiatr za rywalem (0.36.0)
   - [x] żywsze trasy: po trzy w klimacie, skróty, ruszające się rzeczy, ostatnie kółko, więcej rywali (0.37.0)
-  - [ ] kariera: puchary, złote śrubki, wspólne ulepszenia
+  - [x] kariera: mapa, czterech mistrzów, puchary, złote śrubki, wspólne ulepszenia (**0.38.0**)
   - [ ] warsztat z wyglądem, bitwa z balonikami, wyścig z duchem; potem nowe krainy
 - [ ] **Płynność** (prośba autora): pingwin ma średnio 20 tysięcy trójkątów i 37 osobnych części, więc 12 naraz to za dużo dla telefonu
   - [x] ostrość obrazu 3D sama dopasowuje się do telefonu, licznik klatek dla autora (`scripts/core/smooth.gd`)

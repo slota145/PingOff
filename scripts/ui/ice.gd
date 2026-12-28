@@ -57,13 +57,13 @@ static func card(button: Button, fill := PAPER, line := Color.TRANSPARENT, glow 
 	return looks[0]
 
 
-## A coin and a number.
-static func sum(count: int, size: float, font: int) -> HBoxContainer:
+## A coin (or something else) and a number.
+static func sum(count: int, size: float, font: int, what: Texture2D = CoinBar.COIN) -> HBoxContainer:
 	var line := HBoxContainer.new()
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	line.add_theme_constant_override("separation", 8)
-	line.add_child(Hud.picture_of(CoinBar.COIN, size))
+	line.add_child(Hud.picture_of(what, size))
 	line.add_child(label(str(count), font))
 	return line
 
@@ -80,7 +80,7 @@ static func label(text: String, size: int) -> Label:
 
 
 ## What something costs: orange when the player can pay. As small as its contents.
-static func price(count: int, affordable: bool, size := 32) -> PanelContainer:
+static func price(count: int, affordable: bool, size := 32, what: Texture2D = CoinBar.COIN) -> PanelContainer:
 	var tag := PanelContainer.new()
 	tag.name = "Price"
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -95,10 +95,23 @@ static func price(count: int, affordable: bool, size := 32) -> PanelContainer:
 	paper.content_margin_top = 0.0
 	paper.content_margin_bottom = 2.0
 	tag.add_theme_stylebox_override("panel", paper)
-	var line := sum(count, size * 1.2, size)
+	var line := sum(count, size * 1.2, size, what)
 	line.add_theme_constant_override("separation", 5)
 	tag.add_child(line)
 	return tag
+
+
+## Hangs a small thing in the middle of the lower edge of a card, exactly as big as it is.
+static func hang(what: Control, card: Control, up: float) -> void:
+	var column := VBoxContainer.new()
+	column.name = "Hung"
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.alignment = BoxContainer.ALIGNMENT_END
+	column.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	column.offset_bottom = -up
+	what.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	column.add_child(what)
+	card.add_child(column)
 
 
 ## The red dot with the exclamation mark in the corner of a button; hidden at first.

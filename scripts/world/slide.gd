@@ -191,7 +191,7 @@ static func _penguin(species: String) -> Penguin:
 	var who := Penguin.new()
 	who.species = species
 	who.playful = false
-	who.pitch = Catalog.PITCH[species]
+	who.pitch = Catalog.PITCH.get(species, 1.0)
 	who.snow = Save.snow(species)
 	who.ready.connect(func() -> void: Wear.dress(who, Save.worn(species)))
 	return who

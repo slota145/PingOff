@@ -4,7 +4,7 @@ extends Screen
 
 signal chosen(id: String)
 
-const CARD := Vector2(196, 190)
+const CARD := Vector2(178, 156)
 
 var now := ""
 var _grid: GridContainer
@@ -17,7 +17,7 @@ func _ready() -> void:
 	_grid.name = "Grid"
 	_grid.columns = 6
 	_grid.add_theme_constant_override("h_separation", 12)
-	_grid.add_theme_constant_override("v_separation", 12)
+	_grid.add_theme_constant_override("v_separation", 8)
 	box.add_child(_grid)
 	_bar = CoinBar.new()
 	_bar.position = Vector2(20, 16)
@@ -54,13 +54,19 @@ func _card(id: String) -> Button:
 		title.offset_top = -48
 		title.offset_bottom = -12
 		card.add_child(title)
+	elif Catalog.KARTS[id] < 0:  # only from its champion: his face and a lock
+		(card.get_child(0) as Control).modulate = Color(0.35, 0.45, 0.62, 0.75)
+		var head := Hud.picture_of(load(Hud.ART % ("penguin_champ_" + str(KartCareer.CARS.find_key(id)))), 62)
+		head.size = Vector2(62, 62)
+		head.position = Vector2(CARD.x / 2.0 - 64, CARD.y - 72)
+		card.add_child(head)
+		var lock := Hud.picture_of(load(Hud.ART % "lock"), 54)
+		lock.size = Vector2(54, 54)
+		lock.position = Vector2(CARD.x / 2.0 + 6, CARD.y - 68)
+		card.add_child(lock)
 	else:
-		var price := Ice.price(Catalog.KARTS[id], Save.coins >= Catalog.KARTS[id], 30)
-		price.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-		price.grow_horizontal = Control.GROW_DIRECTION_BOTH
-		price.grow_vertical = Control.GROW_DIRECTION_BEGIN
-		price.position.y -= 8
-		card.add_child(price)
+		var price := Ice.price(Catalog.KARTS[id], Save.coins >= Catalog.KARTS[id], 28)
+		Ice.hang(price, card, 10.0)
 	card.pressed.connect(_tap.bind(id, card))
 	return card
 

@@ -61,7 +61,7 @@ func _go() -> void:
 			for k in RIDERS.size():
 				shown.append(Vector2(i, k))
 		else:
-			shown.append(Vector2(i, KartCar.IDS.find(names[i])))
+			shown.append(Vector2(i, KartCar.IDS.find(names[i]) % RIDERS.size()))
 	var columns := 2 if close else 3
 	var rows := 1 if close else 2
 	var pictures: Array[Image] = []

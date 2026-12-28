@@ -754,5 +754,61 @@
   "back": "#f59a3d",
   "belly": "#fce3b4",
   "top": 1.72
+ },
+ "champ_snow": {
+  "body": [
+   0.43,
+   0.49,
+   0.2
+  ],
+  "full": 0.8,
+  "head": 0.4,
+  "head_full": 0.92,
+  "head_z": 1.2,
+  "back": "#3a3e4e",
+  "belly": "#fbf8f2",
+  "top": 1.75
+ },
+ "champ_room": {
+  "body": [
+   0.43,
+   0.49,
+   0.2
+  ],
+  "full": 0.8,
+  "head": 0.4,
+  "head_full": 0.92,
+  "head_z": 1.2,
+  "back": "#3a3e4e",
+  "belly": "#fbf8f2",
+  "top": 1.76
+ },
+ "champ_dino": {
+  "body": [
+   0.43,
+   0.49,
+   0.2
+  ],
+  "full": 0.8,
+  "head": 0.4,
+  "head_full": 0.92,
+  "head_z": 1.2,
+  "back": "#3a3e4e",
+  "belly": "#eff2b4",
+  "top": 1.8
+ },
+ "champ_space": {
+  "body": [
+   0.375,
+   0.36,
+   0.12
+  ],
+  "full": 0.6,
+  "head": 0.345,
+  "head_full": 0.92,
+  "head_z": 1.125,
+  "back": "#dad8d5",
+  "belly": "#dad8d5",
+  "top": 1.63
  }
 }

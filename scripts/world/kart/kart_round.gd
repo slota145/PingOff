@@ -27,6 +27,7 @@ signal lifted(who: KartRacer, mover: KartMover)
 signal finale
 signal turned_off(who: KartRacer)
 signal honked(who: KartRacer)
+signal screwed(who: KartRacer, one: Dictionary)
 signal squashed(who: KartRacer, by: KartRacer)
 signal overtook(who: KartRacer, other: KartRacer)
 signal lapped(who: KartRacer, lap: int)
@@ -60,6 +61,11 @@ const PINK := 2.2
 ## Pushes after a drift: seconds.
 const PUSHES: Array[float] = [0.0, 0.8, 1.4, 2.1]
 const BOOST := 7.5
+## What one step of a part is worth: m/s.
+## Where the champions of the career stand.
+const CHAMPIONS: Array[int] = [4, 5, 6, 1]
+const ENGINE := 0.55
+const TURBO := 0.45
 ## In the wind of somebody in front: from, to (metres), how far aside, seconds until it shoots out.
 const DRAFT := Vector2(2.5, 17.0)
 const DRAFT_SIDE := 1.7
@@ -94,6 +100,8 @@ var last := false
 var _taken: Dictionary[int, float] = {}
 var _coins: Dictionary[int, float] = {}
 var over := false
+## Golden screws on the road of the career: {id, s (from the first start), u, cut}; each only once.
+var screws: Array[Dictionary] = []
 ## 0 = the player steers alone, HELP = the kart helps in bends.
 var help := 0.0
 var _done := 0
@@ -123,6 +131,45 @@ func _init(way: KartTrack, who: Array[String], cars: Array[String], hard: float,
 	_rank(true)
 
 
+## A race of the career: champions sit at the front, screws lie on the road, everybody is as quick as the stop wants.
+func make_career(stop: int, fails: int, season: int) -> void:
+	var champions := KartCareer.rivals(stop)
+	for who in racers:
+		if not who.human:
+			who.extra = KartCareer.extra(stop, fails, season)
+	for i in champions.size():
+		var who := racers[CHAMPIONS[i]]
+		who.champion = champions[i]
+		who.skill = clampf(who.skill + 0.15, 0.0, 1.0)
+		who.extra += 0.9
+	for i in KartCareer.ON_ROAD:
+		var s := track.long * LAPS * (i + 0.6 + random.randf_range(-0.2, 0.2)) / KartCareer.ON_ROAD
+		var on := fposmod(s, track.long)
+		if track.no_road(on) or track.no_road(on + 4.0) or track.no_road(on - 4.0):
+			s += 45.0
+			on = fposmod(s, track.long)
+		# on the shortcut, where the two roads run side by side
+		var cut := track.has_cut and on > track.split + 12.0 and on < track.join - 12.0 and i % 2 == 0
+		screws.append({"id": i, "s": s, "u": random.randf_range(-2.0, 2.0) if cut else random.randf_range(-4.2, 4.2), "cut": cut})
+
+
+## A free race: whoever has many parts (all steps together) meets quicker opponents, but only the good drivers.
+func keep_up(steps: int) -> void:
+	for who in racers:
+		if not who.human:
+			who.extra = 0.2 * steps * level
+
+
+## Places of the champions.
+func champion_places() -> Array[int]:
+	_rank(true)
+	var out: Array[int] = []
+	for who in racers:
+		if who.champion != "":
+			out.append(who.place)
+	return out
+
+
 func lap_of(who: KartRacer) -> int:
 	return clampi(int(floorf(who.s / track.long)) + 1, 1, LAPS)
 
@@ -134,9 +181,9 @@ func finish() -> float:
 ## The green light. Who has pressed the pedal in the last moment gets a push.
 func start() -> void:
 	waiting = false
-	if me.gas and _pedal >= 0.0 and _pedal < 1.3:
-		me.boost = 1.1
-		me.speed = 12.0
+	if me.gas and _pedal >= 0.0 and _pedal < 1.3 + 0.3 * me.start:
+		me.push(1.1 + 0.15 * me.start)
+		me.speed = 12.0 + 1.4 * me.start
 		boosted.emit(me, "start")
 
 
@@ -164,7 +211,7 @@ func step(delta: float) -> void:
 # --- driving ---
 
 func top_speed(who: KartRacer) -> float:
-	var speed := TOP + COIN_SPEED * mini(who.coins, COINS_MAX)
+	var speed := TOP + COIN_SPEED * mini(who.coins, COINS_MAX) + ENGINE * who.engine
 	if who.done():
 		return speed * 0.7
 	if who.chili > 0.0:
@@ -172,13 +219,13 @@ func top_speed(who: KartRacer) -> float:
 	elif who.rainbow > 0.0:
 		speed += 8.5
 	elif who.boost > 0.0:
-		speed += BOOST * (1.0 if who.human else lerpf(0.35, 0.95, level))  # they drift too, on easy it hardly helps them
+		speed += TURBO * who.turbo + BOOST * (1.0 if who.human else lerpf(0.35, 0.95, level))  # they drift too, on easy it hardly helps them
 	elif who.giant > 0.0:
 		speed += 3.5
 	if who.magnet > 0.0:
 		speed += 1.0
 	if who.drift == 0:
-		speed *= 1.0 - 0.09 * who.wheel * who.wheel  # a hard turn costs a bit, a drift does not
+		speed *= 1.0 - (0.09 - 0.013 * who.tyres) * who.wheel * who.wheel  # a hard turn costs a bit, a drift does not
 	if who.cut:  # so a shortcut is always worth it, also against a long drift
 		speed += 3.0
 	if who.draft > 0.0:
@@ -186,13 +233,13 @@ func top_speed(who: KartRacer) -> float:
 	if who.human:
 		speed += 0.35 * (who.place - 1)
 	else:
-		speed += -2.3 + 3.2 * who.skill + clampf((me.s - who.s) * lerpf(0.30, BAND, sqrt(level)), -BAND_MOST * lerpf(2.4, 0.5, sqrt(level)), BAND_MOST * 0.7)
+		speed += who.extra - 2.3 + 3.2 * who.skill + clampf((me.s - who.s) * lerpf(0.30, BAND, sqrt(level)), -BAND_MOST * lerpf(2.4, 0.5, sqrt(level)), BAND_MOST * 0.7)
 	if who.snowed > 0.0 and not who.strong():
 		speed *= 0.76
 	if who.spun > 0.0:
 		speed *= 0.42
 	if who.rubbing:
-		speed *= 0.82
+		speed *= 0.82 + 0.02 * who.tyres
 	return speed
 
 
@@ -210,7 +257,7 @@ func _move(who: KartRacer, delta: float) -> void:
 		who.held += delta
 	var pushed := who.boost > 0.0 or who.chili > 0.0 or who.rainbow > 0.0
 	var wanted := top_speed(who) if who.gas or pushed else 0.0
-	var pull := COAST if not who.gas and not pushed else 30.0 if wanted < who.speed - 1.0 and who.spun > 0.0 else 26.0 if pushed else PUSH if wanted > who.speed else 8.0
+	var pull := COAST if not who.gas and not pushed else 30.0 if wanted < who.speed - 1.0 and who.spun > 0.0 else 26.0 if pushed else PUSH * (1.0 + 0.16 * who.start) if wanted > who.speed else 8.0
 	who.speed = move_toward(who.speed, wanted, pull * delta)
 	_steer(who, delta)
 	var bend := track.bend_at(who.s, who.cut)
@@ -271,7 +318,7 @@ func _fork(who: KartRacer, before: float, delta: float) -> void:
 			who.u += (6.0 if by > 0.0 else -6.0) * delta * track.side
 		if on >= track.split - 1.5 and by > 0.0:
 			_change(who)
-			who.boost = maxf(who.boost, 1.3)
+			who.push(1.3)
 			turned_off.emit(who)
 
 
@@ -299,7 +346,7 @@ func _steer(who: KartRacer, delta: float) -> void:
 	else:
 		var before := who.glow()
 		if not who.flying:  # the more it turns, the quicker they grow
-			who.sparks += delta * (0.9 + 0.35 * clampf(who.wheel * who.drift, 0.0, 1.0))
+			who.sparks += delta * (1.0 + 0.09 * who.tyres) * (0.9 + 0.35 * clampf(who.wheel * who.drift, 0.0, 1.0))
 		if who.glow() > before:
 			glowed.emit(who, who.glow())
 		if who.spun > 0.0 or who.speed < TOP * 0.32:
@@ -308,7 +355,7 @@ func _steer(who: KartRacer, delta: float) -> void:
 			var glow := who.glow()
 			who.drift = 0
 			if glow > 0:
-				who.boost = maxf(who.boost, PUSHES[glow])
+				who.push(PUSHES[glow])
 				boosted.emit(who, ["", "blue", "gold", "pink"][glow])
 	if who.spun <= 0.0:
 		var by := who.drift * (DRIFT_TURN + DRIFT_MORE * who.wheel * who.drift) if who.drift != 0 else who.wheel * TURN
@@ -335,7 +382,7 @@ func _wind(who: KartRacer, delta: float) -> void:
 	who.draft += delta / DRAFT_TIME
 	if who.draft >= 1.0:
 		who.draft = -1.0
-		who.boost = maxf(who.boost, 1.0)
+		who.push(1.0)
 		boosted.emit(who, "draft")
 
 
@@ -366,7 +413,7 @@ func _height(who: KartRacer, before: float, delta: float) -> void:
 			who.high = ground
 			who.flying = false
 			landed.emit(who)
-			who.boost = maxf(who.boost, 1.2 if who.trick > 0 else 0.4)
+			who.push(1.2 if who.trick > 0 else 0.4)
 			boosted.emit(who, "trick" if who.trick > 0 else "landing")
 			who.trick = 0
 	elif ground < who.high - 0.3:
@@ -404,9 +451,16 @@ func _meet(who: KartRacer) -> void:
 			_coins[one.id] = time + 12.0
 			who.coins += 1
 			coin.emit(who, one)
+	if who.human:
+		for i in range(screws.size() - 1, -1, -1):
+			var one := screws[i]
+			if one.cut == who.cut and absf(who.s - float(one.s)) < (5.0 if who.magnet > 0.0 else 1.5) and absf(who.u - float(one.u)) < near + 0.5:
+				screws.remove_at(i)
+				who.screws += 1
+				screwed.emit(who, one)
 	for strip: Dictionary in (track.strips + track.late if last else track.strips):
 		if strip.cut == who.cut and absf(track.ahead(who.s, strip.s)) < 1.6 and absf(who.u - float(strip.u)) < 2.1 and who.high < 0.4 and who.boost < 0.8:
-			who.boost = 1.1
+			who.push(1.1)
 			boosted.emit(who, "strip")
 	if who.bumped <= 0.0 and not who.cut:
 		for mover in movers:
@@ -418,7 +472,7 @@ func _meet(who: KartRacer) -> void:
 func _bump(who: KartRacer, mover: KartMover) -> void:
 	who.bumped = 2.2
 	if mover.helps():
-		who.boost = maxf(who.boost, 1.6)
+		who.push(1.6)
 		lifted.emit(who, mover)
 		return
 	if who.strong() or who.chili > 0.0:

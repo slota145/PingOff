@@ -1,5 +1,14 @@
 # Co nowego
 
+## 0.38.0 – Autka: KARIERA!
+
+- **Mapa wyścigów!** Jedź przez śnieg, pokój z zabawkami, krainę dinozaurów i kosmos, aż do złotej areny.
+- **Czterech mistrzów:** Zamieć, Garnek, Dinuś i Kometa. Wyprzedź ich i zdobądź puchary!
+- **Pokonany mistrz oddaje swoje auto:** pług z lodu, auto z klocków, kłodę i latający ufolot!
+- **Złote śrubki!** Zbieraj je na trasie i wygrywaj w wyścigach.
+- **Warsztat:** za śrubki ulepszysz silnik, start, opony i turbo. Każde Twoje auto będzie szybsze!
+- **Nie udało się?** Nic nie tracisz, śrubki są zawsze, a rywale trochę zwolnią.
+
 ## 0.37.0 – Autka: 12 tras!
 
 - **Osiem nowych tras!** Wioska, śnieżna góra, dywan, biurko, wodospad, kości dinozaura, księżyc i stacja kosmiczna.

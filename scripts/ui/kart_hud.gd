@@ -4,10 +4,16 @@ extends RaceHud
 
 signal car_chosen(id: String)
 signal auto_changed(on: bool)
+signal stop_chosen(stop: int)
+signal map_opened
+signal map_closed
 
 var pad: KartPad
 var wind: KartWind
 var _garage: Button
+var _career: Button
+var _screws: Control
+var _species := "kaniek"
 var _track: Button
 var _auto: Button
 var _here := ""
@@ -54,6 +60,31 @@ func _make_choice() -> void:
 	_track.position = Vector2(4, -180)
 	_track.pressed.connect(open_tracks)
 	_choose.add_child(_track)
+	_career = Button.new()
+	_career.name = "Career"
+	_career.custom_minimum_size = Vector2(210, 176)
+	_career.size = _career.custom_minimum_size
+	_career.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_career.position = Vector2(320, -180)
+	_career.pressed.connect(func() -> void:
+		map_opened.emit()
+		open_map(_species, {}))
+	_choose.add_child(_career)
+	var look := Ice.card(_career, Ice.SKY, Ice.ORANGE, true, false, 0.6)
+	look.picture = load("res://assets/ui/kart_career_card.jpg")
+	(_career.get_theme_stylebox("pressed") as IceBox).picture = look.picture
+	var cup := Hud.picture_of(load(Hud.ART % "kart_cup_gold"), 128)
+	cup.size = Vector2(128, 128)
+	cup.position = Vector2(41, 2)
+	_career.add_child(cup)
+	var name_ := Label.new()
+	Hud.outlined(name_, 34)
+	name_.text = "KART_CAREER"
+	name_.size = Vector2(210, 44)
+	name_.position = Vector2(0, 122)
+	name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_career.add_child(name_)
+	Ice.badge(_career)
 	_garage = Button.new()
 	_garage.name = "Garage"
 	_garage.custom_minimum_size = Vector2(196, 176)
@@ -123,6 +154,11 @@ func _make_run() -> void:
 	Hud.outlined(_lap, 54)
 	_lap.position = Vector2(62, -14)
 	_laps.add_child(_lap)
+	_screws = KartCareerMap.screw_box()
+	_screws.scale = Vector2.ONE * 0.8
+	_screws.position = Vector2(8, 108)
+	_screws.hide()
+	_run.add_child(_screws)
 	_map = KartMap.new()
 	_map.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	_map.size = Vector2(250, 180)
@@ -151,6 +187,43 @@ func open_tracks() -> void:
 	_root.add_child(list)
 
 
+## The map of the career covers everything. news: what the last race there brought.
+func open_map(species: String, news: Dictionary) -> void:
+	if is_instance_valid(_window):
+		return
+	var map := KartCareerMap.new()
+	map.species = species
+	map.car = Save.kart.car
+	map.news = news
+	map.chosen.connect(func(stop: int) -> void:
+		map.queue_free()
+		stop_chosen.emit(stop))
+	map.closed.connect(func() -> void:
+		_show_news()
+		map_closed.emit())
+	_window = map
+	_root.add_child(map)
+
+
+func _show_news() -> void:
+	Ice.show_badge(_career.get_node("Badge"), Save.can_buy_part(), false)
+
+
+## The name of a champion, below.
+func meet(who: String) -> void:
+	_choose.hide()
+	shout(who, Color("#ffd23c"), true)
+	var word := _root.get_child(-1) as Control
+	word.position.y = _root.size.y * 0.80 - word.size.y / 2.0
+	word.rotation = -0.03
+
+
+func set_screws(count: int) -> void:
+	(_screws.get_node("Number") as Label).text = str(count)
+	_screws.scale = Vector2.ONE
+	_screws.create_tween().tween_property(_screws, "scale", Vector2.ONE * 0.8, 0.3)
+
+
 func open_garage() -> void:
 	if is_instance_valid(_window):
 		return
@@ -166,6 +239,8 @@ func open_garage() -> void:
 
 func show_all(species: String, car: String, track: String, others: bool) -> void:
 	show_choice(species, track, others)
+	_species = species
+	_show_news()
 	_here = track
 	KartTracks.fill(_track, track, false)
 	var sign_ := Label.new()  # there is more behind it
@@ -192,7 +267,9 @@ func show_all(species: String, car: String, track: String, others: bool) -> void
 	_garage.add_child(title)
 
 
-func run_with(race: KartRound) -> void:
+func run_with(race: KartRound, career := false) -> void:
+	_screws.visible = career
+	(_screws.get_node("Number") as Label).text = "0"
 	_choose.hide()
 	_run.show()
 	_bar.amount = 0
@@ -224,6 +301,48 @@ func show_drive(race: KartRound) -> void:
 		_shown = race.me.place
 		_place.text = "%d." % _shown
 		_place.add_theme_color_override("font_color", PLACE_COLORS[_shown - 1])
+
+
+## In the career also the screws, the cup and the new kart; the big button leads on.
+func show_card(place: int, result: Dictionary, from: Vector2) -> void:
+	super(place, result, from)
+	if not result.has("passed"):
+		return
+	var again := _area.get_node("Again") as Button
+	if result.passed:
+		again.text = "KART_MAP"
+	var line := _area.get_node("Result").get_child(0)
+	line.add_child(Hud.picture_of(load(Hud.ART % "kart_screw"), 80))
+	line.add_child(Ice.label("+%d" % int(result.screws), 66))
+	var cup: String = result.cup
+	if not result.passed:
+		shout("KART_NEAR", Color("#8fe8ff"))
+	elif cup != "":
+		shout("KART_CUP", Color("#ffe14d"), true)
+		_prize("Cup", Hud.ART % ("kart_cup_" + cup), "", false)
+	if result.car != "":
+		_prize("Car", Hud.ART % ("kart_car_" + str(result.car)), "KART_NEW_CAR", true)
+
+
+## A big picture that jumps out beside the podium.
+func _prize(name_: String, file: String, text: String, left: bool) -> void:
+	var picture := Hud.picture_of(load(file), 290)
+	picture.name = name_
+	picture.size = Vector2(290, 250)
+	picture.pivot_offset = picture.size / 2.0
+	_area.add_child(picture)
+	picture.position = Vector2(10 if left else _area.size.x - 300.0, _area.size.y * 0.5 - 100.0)
+	if text != "":
+		var word := Label.new()
+		Hud.outlined(word, 50)
+		word.text = text
+		word.add_theme_color_override("font_color", Color("#ffe14d"))
+		word.size = Vector2(330, 60)
+		word.position = Vector2(-20, 226)
+		word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		picture.add_child(word)
+	picture.scale = Vector2.ZERO
+	picture.create_tween().tween_property(picture, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(1.0 if left else 0.5)
 
 
 func over() -> void:

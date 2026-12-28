@@ -648,6 +648,19 @@ def one_more():
     save("floe_less", cv2.resize(sign(512, False, (88, 98, 240)), (128, 128), interpolation=cv2.INTER_AREA).astype(np.uint8))
 
 
+def square(part, alpha, name, big):
+    """A cut out picture in the middle of its own square."""
+    x, y, wide, tall = cv2.boundingRect((alpha > 40).astype(np.uint8))
+    side = max(wide, tall) + 12
+    box = np.zeros((side, side, 4), np.float32)
+    left, top = (side - wide) // 2, (side - tall) // 2
+    a = alpha[y:y + tall, x:x + wide, None] / 255.0
+    box[top:top + tall, left:left + wide] = np.dstack([part[y:y + tall, x:x + wide] * a, a * 255])
+    box = cv2.resize(box, (big, big), interpolation=cv2.INTER_AREA)
+    box[..., :3] /= np.maximum(box[..., 3:] / 255, 0.01)
+    save(name, np.clip(box, 0, 255).astype(np.uint8))
+
+
 def trail():
     """The snowy trail: little pictures from trail_icons.jpg, trail_shouts.jpg and trail_trails.jpg."""
     sheets = {"trail_icons": (4, 3, "task_hit task_sledge task_glide task_chest task_catfish task_geyser task_help - trail_foot trail_path trail_gift trail_done", 192),
@@ -674,15 +687,7 @@ def trail():
                 alpha = cv2.GaussianBlur(alpha, (0, 0), 1.2)
             else:
                 alpha = on_grey(part)
-            x, y, wide, tall = cv2.boundingRect((alpha > 40).astype(np.uint8))
-            side = max(wide, tall) + 12
-            box = np.zeros((side, side, 4), np.float32)
-            left, top = (side - wide) // 2, (side - tall) // 2
-            a = alpha[y:y + tall, x:x + wide, None] / 255.0
-            box[top:top + tall, left:left + wide] = np.dstack([part[y:y + tall, x:x + wide] * a, a * 255])
-            box = cv2.resize(box, (big, big), interpolation=cv2.INTER_AREA)
-            box[..., :3] /= np.maximum(box[..., 3:] / 255, 0.01)
-            save(name, np.clip(box, 0, 255).astype(np.uint8))
+            square(part, alpha, name, big)
 
 
 def football():
@@ -746,6 +751,39 @@ def kart():
     wide = tall * w // h
     picture = cv2.resize(reference("kart_scene")[400:400 + tall, 880:880 + wide], (w, h), interpolation=cv2.INTER_AREA)
     cv2.imwrite(os.path.join(OUT, "game_kart.jpg"), (frame * (1 - a) + picture * a).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 93])
+
+
+def no_shadow(part, alpha):
+    """Takes away the flat grey shadow below a thing and the paper seen through its handles."""
+    lab = cv2.cvtColor(part, cv2.COLOR_BGR2LAB).astype(np.float32)
+    paper = np.median(lab[:12].reshape(-1, 3), axis=0)
+    h, w = alpha.shape
+    away = lab - paper
+    pale = np.hypot(away[..., 1], away[..., 2]) < 7
+    x, y, wide, tall = cv2.boundingRect((alpha > 40).astype(np.uint8))
+    low = np.arange(h)[:, None] > y + tall * 0.72
+    free = (np.linalg.norm(away, axis=2) < 9) | (low & pale & (away[..., 0] < 3) & (away[..., 0] > -62))
+    free = cv2.morphologyEx(free.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(free)
+    gone = np.isin(labels, [i for i in range(1, count) if stats[i, cv2.CC_STAT_AREA] > h * w * 0.0012]).astype(np.uint8)
+    solid = ((alpha > 127) & (cv2.dilate(gone, np.ones((5, 5), np.uint8)) == 0)).astype(np.uint8)
+    solid = cv2.morphologyEx(solid, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    return cv2.GaussianBlur(solid * 255, (0, 0), 1.2)
+
+
+def career():
+    """The career of the karts: cups, screws and parts from kart_career_icons.jpg, the map as it is."""
+    art = reference("kart_career_icons")
+    h, w = art.shape[:2]
+    for i, name in enumerate("cup_snow cup_room cup_dino cup_space cup_gold screw screws tools engine start tyres turbo".split()):
+        part = art[i // 4 * h // 3 + (60 if i < 4 else 0):(i // 4 + 1) * h // 3, i % 4 * w // 4:(i % 4 + 1) * w // 4]
+        if name == "cup_room":  # the other sheet has it of plain blocks
+            two = reference("kart_champions")
+            part = two[720:1000, 1390:1690]
+        square(part, no_shadow(part, on_grey(part)), "kart_" + name, 256 if name.startswith("cup") else 192)
+    cv2.imwrite(os.path.join(OUT, "kart_career.jpg"), cv2.resize(reference("kart_career_map"), (1600, 900), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 88])
+    card = reference("kart_career_map")[300:1000, 950:1790]
+    cv2.imwrite(os.path.join(OUT, "kart_career_card.jpg"), cv2.resize(card, (336, 280), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 88])
 
 
 def factory():
@@ -846,8 +884,8 @@ def sea():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"], ["race"], ["floe"], ["football"], ["kart"], ["sea"], ["factory"], ["flock"], ["trail"]):
-        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "trail": trail, "flock": flock}[sys.argv[1]]()
+    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"], ["race"], ["floe"], ["football"], ["kart"], ["sea"], ["factory"], ["flock"], ["trail"], ["career"]):
+        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "trail": trail, "flock": flock, "career": career}[sys.argv[1]]()
         sys.exit()
     battle_pictures()
     medals()
