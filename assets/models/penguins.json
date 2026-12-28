@@ -650,12 +650,12 @@
    0.08
   ],
   "full": 0.84,
-  "head": 0.345,
+  "head": 0.366,
   "head_full": 0.92,
   "head_z": 1.3,
   "back": "#4a4558",
   "belly": "#f6f3fa",
-  "top": 1.74
+  "top": 1.77
  },
  "kacha": {
   "body": [
@@ -669,6 +669,6 @@
   "head_z": 1.095,
   "back": "#4c9a9b",
   "belly": "#fbefd9",
-  "top": 1.52
+  "top": 1.58
  }
 }

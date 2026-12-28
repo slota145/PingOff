@@ -82,6 +82,9 @@ const OWN: Dictionary[String, Dictionary] = {
 	"vampire": {"partyhat": ["tuft"], "tophat": ["tuft"], "umbrella": ["tuft"]},
 	"viking": {"head": ["steel", "steel_dark", "rivet", "horn", "horn_tip"]},
 	"bee": {"head": ["SwayFeelerL", "SwayFeelerR"]},
+	"domka": {"head": ["bow", "bow_fold"]},
+	"gocha": {"head": ["hair_top"]},
+	"kacha": {"face": ["frame"], "head": ["hair_top"]},
 }
 ## Corrections. For the face: lift, out, skin (metres), size (times), inside (the strap goes under a hood or
 ## hair, no loose ends). For the head: r (radius of what the hat rests on), up, front (metres), wide, tall, size (times), nod, roll. Inside the name of a thing: only for that one.
@@ -100,6 +103,8 @@ const FIT: Dictionary[String, Dictionary] = {
 	"krzychu": {"r": 0.395, "inside": true},
 	"bottle": {"partyhat": {"up": 0.13}, "tophat": {"up": 0.13}, "headphones": {"tall": 1.13},
 		"bunny": {"tall": 1.24}, "cat": {"tall": 1.24}, "antlers": {"tall": 1.24}, "unicorn": {"tall": 1.24}, "bee": {"tall": 1.24}, "earmuffs": {"tall": 1.20}, "umbrella": {"up": 0.13}},
+	"gocha": {"r": 0.435, "up": 0.015, "inside": true},
+	"kacha": {"r": 0.450, "up": 0.015, "inside": true},
 }
 
 ## Meshes already bent, and heads without their hats.

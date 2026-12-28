@@ -34,6 +34,9 @@ const OWN: Dictionary[String, Dictionary] = {
 	"vampire": {"neck": {"cloth": ["bow", "bow_fold"]}, "back": {"nodes": ["SwayCape"]}, "cape": {"cloth": ["cape", "cape_inside", "collar_red", "collar_edge"]}},
 	"viking": {"belly": {"cloth": ["belt", "belt_edge", "gold"]}, "cape": {"cloth": ["fur", "fur_dark", "fur_light"]}},
 	"bee": {"back": {"nodes": ["FlameBuzzL", "FlameBuzzR"]}},
+	"domka": {"neck": {"cloth": ["pearl"]}},
+	"gocha": {"neck": {"nodes": ["SwayMoon"], "cloth": ["silver"]}, "back": {"still": ["SwayCapeHair"]}, "cape": {"still": ["SwayCapeHair"], "cloth": ["boa", "boa_light", "boa_violet", "silver"]}},
+	"kacha": {"back": {"nodes": ["SwayBow"]}, "belly": {"nodes": ["SwayBow"]}},
 }
 ## What does not count as the skin, because things go under it.
 const LOOSE: Dictionary[String, Array] = {"diver": ["ring", "ring_white"]}
@@ -45,6 +48,7 @@ const FIX: Dictionary[String, Dictionary] = {
 	"wizard": {"wings": {"up": -0.02, "out": 0.05}},
 	"astronaut": {"wings": {"size": 1.25, "up": 0.08}},
 	"dino": {"wings": {"size": 1.2, "up": 0.05}},
+	"gocha": {"wings": {"size": 1.12}},
 }
 ## How the models are made (tools/blender/wear_body.py).
 const POLE := 0.35

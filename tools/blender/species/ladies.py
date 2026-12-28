@@ -166,6 +166,15 @@ def strand(root, turns, radius, z, wide, thick, side, tone):
     return tress(line, wide, thick, (middle * side, tone))
 
 
+def hair_top():
+    """The same hair for the high strands: with a hat on they make room (scripts/world/wear_head.gd)."""
+    mat = bpy.data.materials.get("hair_top")
+    if mat is None:
+        mat = hair().copy()
+        mat.name = "hair_top"
+    return mat
+
+
 def swoosh(p, path, thick, tone):
     """A thick strand combed over the head: path = (angle, height, how far out, half width)."""
     line = curve(path, 3)
@@ -182,7 +191,7 @@ def swoosh(p, path, thick, tone):
         front = np.cross(side, way)
         wide = line[i][3]
         return at[i] + side * math.cos(t) * wide * k + front * (math.sin(t) * thick * k - (math.cos(t) * wide * k) ** 2 / 0.60)
-    p.add("Head", hair_uv(sheet("lock", point, 10, n, hair(), closed=True, caps=True), 10, n, True, tone, (0.95, 0.30)))
+    p.add("Head", hair_uv(sheet("lock", point, 10, n, hair_top(), closed=True, caps=True), 10, n, True, tone, (1.0, 0.30)))
 
 
 # --- domka: powder, pearls and a mirror ---
@@ -267,19 +276,18 @@ def wink(p):
     """Her left eye shut: a lid of skin over the whole eye, a bow and lashes. Seen only in tricks."""
     e, turn = p.s["eye"], p.s["eye_at"][0]
     c, n = math.cos(turn), math.sin(turn)
-    ink, lid = material("lash", "#1d1822", 0.5), material("wink", BLUSH, 0.8)
+    ink, lid = material("lash", "#1d1822", 0.5), material("lid", "#e583b4", 0.45)
 
     def place(x, y, z):
         return np.array((x * c + y * n, x * n - y * c, z)) * e
 
     def cover(u, v):
         a, t = -TAU * u, -0.5 + (math.pi / 2 + 0.499) * v
-        return place(1.62 * math.cos(t) * math.cos(a), 0.92 * math.sin(t), 0.05 + 1.80 * math.cos(t) * math.sin(a))
-    line = [place(1.25 * math.sin(t), 0.90 - 0.30 * math.sin(t) ** 2, 0.42 - 0.95 * math.cos(t)) for t in np.linspace(-1.25, 1.25, 12)]
-    line = [place(q[0], q[1], q[2]) for q in [(1.22 * x, 0.96 - 0.42 * x * x, 0.10 - 0.52 * (1 - x * x)) for x in np.linspace(-1, 1, 12)]]
+        return place(1.46 * math.cos(t) * math.cos(a), 0.80 * math.sin(t), 0.02 + 1.62 * math.cos(t) * math.sin(a))
+    line = [place(q[0], q[1], q[2]) for q in [(1.22 * x, 0.88 - 0.44 * x * x, 0.10 - 0.52 * (1 - x * x)) for x in np.linspace(-1, 1, 12)]]
     parts = [sheet("lid", cover, 20, 6, lid, closed=True, caps=True), tube("arc", line, [e * w for w in [0.05] + [0.15] * 9 + [0.17, 0.08]], ink, 6, 1)]
     for x, dx, dz in ((0.55, 0.22, -0.34), (0.82, 0.40, -0.26), (1.02, 0.55, -0.02)):
-        q = (1.22 * x, 0.96 - 0.42 * x * x, 0.10 - 0.52 * (1 - x * x))
+        q = (1.22 * x, 0.88 - 0.44 * x * x, 0.10 - 0.52 * (1 - x * x))
         parts.append(tube("lash", [place(*q), place(q[0] + dx * 0.6, q[1], q[2] + dz * 0.8), place(q[0] + dx, q[1] - 0.05, q[2] + dz * 0.8 + 0.12)], [0.11 * e, 0.08 * e, 0.012 * e], ink, 5, 3))
     props(p, "23", "Wink", "Head", p.at("Head", turn, p.s["eye_at"][1], -0.10 * e), parts)
 
@@ -432,48 +440,58 @@ def moon(p):
     p.sway("Moon", "Body", top, [tube("moon", path, [0.002 + 0.0150 * math.sin(math.pi * i / 14) ** 0.8 for i in range(15)], silver, 7, 1, up=(0, 1, 0)), tube("loop", [(0, 0, 0.004), (0, -0.003, -0.012)], 0.0065, silver, 6, 1)])
 
 
-def raven_hair(p):
-    hair_paint("#302e3a", "#1f1d26", "#26222f", "#46434f", "#85819a")
+def waves(p, side, tag, ways):
+    """Big wavy locks beside the face; way = ((angle, distance, height), ...), half width, thickness, part of the picture."""
+    root = p.at("Head", 0.98 * side, 0.70, 0.0)
+    p.sway("Hair" + tag, "Head", root, [strand(root, *zip(*[(a, r, z) for a, r, z in path]), wide, thick, side, tone) for path, wide, thick, tone in ways])
 
-    def edge(a):  # a parting in the middle, swept to both sides, down along the cheeks
+
+def raven_hair(p):
+    """High and swept to both sides from a parting on her left, big waves over the shoulders and down to the middle of the back."""
+    hair_paint("#2f2c3a", "#1e1b26", "#2a2238", "#443a60", "#7560ad")
+    part = 0.34
+
+    def edge(a):
         b = abs(a)
-        front = 0.868 - 0.105 * smooth_step(b / 0.66)
-        return front + (0.13 - front) * smooth_step((b - 0.62) / 0.36)
+        front = 0.880 - 0.110 * smooth_step(abs(a - part) / 0.62)
+        return front + (0.13 - front) * smooth_step((b - 0.64) / 0.36)
 
     def out(a, k):
-        b = abs(a)
-        roll = 0.030 * math.exp(-((b - 0.42) / 0.30) ** 2) * (1 - k) ** 0.7  # a wave of hair over the forehead
-        return 0.030 + 0.042 * k ** 1.3 + roll + 0.004 * math.cos(a * 17) * (1 - k) - 0.024 * max(0.0, 1 - b / 0.20) * k ** 1.2
+        return 0.036 + 0.072 * smooth_step(k * 1.7) + 0.030 * max(0.0, -math.cos(a)) * math.sin(math.pi * k) + 0.007 * math.cos(a * 13) * (1 - k) - 0.034 * max(0.0, 1 - abs(a - part) / 0.20) * k ** 1.2
     crown(p, edge, out)
+    # the high waves over the forehead: up from the parting, over, and down along the cheeks
+    for path, thick, tone in (
+            (((0.36, 0.915, 0.030, 0.060), (0.20, 0.955, 0.105, 0.095), (-0.14, 0.945, 0.150, 0.115), (-0.52, 0.875, 0.140, 0.112), (-0.82, 0.740, 0.104, 0.096), (-0.95, 0.565, 0.084, 0.080), (-0.93, 0.400, 0.096, 0.062)), 0.052, (0.10, 0.34)),
+            (((0.12, 0.985, 0.060, 0.060), (-0.40, 0.955, 0.120, 0.105), (-0.86, 0.850, 0.128, 0.115), (-1.14, 0.700, 0.105, 0.105), (-1.28, 0.530, 0.092, 0.090), (-1.30, 0.370, 0.104, 0.060)), 0.046, (0.40, 0.64)),
+            (((0.36, 0.915, 0.030, 0.050), (0.48, 0.940, 0.092, 0.078), (0.68, 0.880, 0.112, 0.090), (0.86, 0.740, 0.094, 0.084), (0.93, 0.550, 0.080, 0.074), (0.93, 0.400, 0.096, 0.060)), 0.048, (0.16, 0.36)),
+            (((0.30, 0.985, 0.060, 0.055), (0.72, 0.930, 0.115, 0.098), (1.02, 0.810, 0.120, 0.105), (1.22, 0.650, 0.098, 0.095), (1.30, 0.490, 0.092, 0.080), (1.30, 0.350, 0.104, 0.055)), 0.044, (0.44, 0.66))):
+        swoosh(p, path, thick, tone)
 
+    # the long hair lies on the body, so the head turns inside it
     lift = p.s["head_z"] - p.body_z
     pivot = np.array((0, 0.27, lift + 0.14))
-    locks = 9
+    locks = 7
 
     def curtain(u, v):
         x = 2 * u - 1
         wave = (1 - abs(2 * (locks * u % 1.0) - 1)) ** 0.7
-        low = -0.545 - 0.190 * (1 - abs(x) ** 1.8) - 0.055 * wave + 0.020 * math.sin(u * 23)
+        low = -0.600 - 0.150 * (1 - abs(x) ** 1.8) - 0.075 * wave + 0.020 * math.sin(u * 23)
         z = 0.19 + (low - 0.19) * v
-        half = 1.66 - 0.36 * smooth_step((-0.10 - z) / 0.50)
-        a = math.pi + x * half + 0.055 * math.sin(z * 15 + 2.0 * abs(x)) * smooth_step(v * 1.4) * (1 if x > 0 else -1)
-        r = np.interp(z, (-0.80, -0.66, -0.52, -0.38, -0.20, 0.0, 0.10, 0.20), (0.455, 0.470, 0.492, 0.498, 0.455, 0.402, 0.368, 0.300))
-        r += 0.020 * wave * smooth_step(v * 1.6) + 0.014 * math.sin(z * 15 + 1.0) * smooth_step(v * 1.4) + 0.050 * smooth_step((v - 0.88) / 0.12)
+        swing = math.sin(z * 14.5 + 1.3)  # the whole hair goes out and in
+        half = 1.62 - 0.30 * smooth_step((-0.10 - z) / 0.50)
+        a = math.pi + x * half + 0.060 * math.sin(z * 14.5 + 2.0 * abs(x)) * smooth_step(v * 1.5) * (1 if x > 0 else -1)
+        r = np.interp(z, (-0.82, -0.66, -0.52, -0.38, -0.20, 0.0, 0.10, 0.20), (0.460, 0.485, 0.515, 0.520, 0.495, 0.458, 0.420, 0.330))
+        r += 0.026 * wave * smooth_step(v * 1.6) + 0.032 * swing * smooth_step(v * 1.5) + 0.075 * smooth_step((v - 0.86) / 0.14)
         r -= 0.030 * max(0.0, (abs(x) - 0.80) / 0.20) ** 2
         return np.array((r * math.sin(a), -r * math.cos(a) * 0.95 + 0.012, z + lift)) - pivot
-    across, along = 45, 13
+    across, along = 49, 17
     cloth = hair_uv(sheet("curtain", curtain, across, along, hair()), across, along, False, u=(0.75, 1.25), v=(0.80, 0.0))
     p.sway("CapeHair", "Body", pivot, [outside(cloth, (0, 1, 0))])
+    # over the shoulders: out, in, and a curl that turns up at the end
     for side, tag in ((-1, "L"), (1, "R")):
-        root = p.at("Head", 0.98 * side, 0.70, 0.0)
-        for path, thick, tone in ((((0.02, 0.965, 0.040, 0.050), (0.20, 0.930, 0.066, 0.070), (0.46, 0.840, 0.074, 0.076), (0.72, 0.730, 0.066, 0.070), (0.88, 0.590, 0.046, 0.058), (0.95, 0.440, 0.030, 0.045)), 0.036, (0.15, 0.32)),
-                                  (((0.10, 0.985, 0.046, 0.050), (0.55, 0.930, 0.070, 0.085), (0.90, 0.820, 0.074, 0.095), (1.12, 0.670, 0.064, 0.090), (1.22, 0.500, 0.050, 0.070), (1.26, 0.360, 0.036, 0.050)), 0.032, (0.42, 0.62))):
-            swoosh(p, [(a * side, v, o, w) for a, v, o, w in path], thick, tone)
-        z = (0.12, 0.02, -0.12, -0.24, -0.33, -0.405, -0.440, -0.415)
-        near = strand(root, (0.98, 1.04, 1.12, 1.16, 1.20, 1.28, 1.36, 1.46), (0.330, 0.385, 0.410, 0.425, 0.475, 0.520, 0.575, 0.620), z, 0.062, 0.028, side, (0.10, 0.30))
-        z = (0.12, 0.02, -0.12, -0.27, -0.40, -0.52, -0.60, -0.580)
-        far = strand(root, (1.18, 1.26, 1.38, 1.36, 1.42, 1.54, 1.60, 1.70), (0.330, 0.390, 0.430, 0.450, 0.495, 0.520, 0.575, 0.630), z, 0.090, 0.032, side, (0.30, 0.55))
-        p.sway("Hair" + tag, "Head", root, [near, far])
+        waves(p, side, tag, (
+            (((0.98, 0.400, 0.16), (1.03, 0.482, 0.02), (1.10, 0.466, -0.13), (1.18, 0.505, -0.24), (1.26, 0.580, -0.315), (1.33, 0.640, -0.335), (1.40, 0.690, -0.300)), 0.092, 0.046, (0.08, 0.34)),
+            (((1.22, 0.400, 0.17), (1.30, 0.505, 0.00), (1.40, 0.484, -0.17), (1.44, 0.535, -0.31), (1.48, 0.600, -0.41), (1.54, 0.660, -0.470), (1.62, 0.740, -0.445)), 0.112, 0.050, (0.36, 0.64))))
 
 
 def portal(size):
@@ -513,47 +531,43 @@ TEAL, CREAM = "#4c9a9b", "#fbefd9"
 
 
 def bob_hair(p):
+    """A full round bob: a thick fringe swept from the parting on her left, wide at the cheeks, all tips flick outwards."""
     hair_paint("#e8b552", "#c98a2e", "#cf9236", "#f6d17c", "#fff0b8")
-    part = 0.24  # the parting is on her left
+    part = 0.42
 
     def edge(a):
         d = a - part
-        front = 0.870 - (0.185 * smooth_step(-d / 0.78) if d < 0 else 0.140 * smooth_step(d / 0.45))
+        front = 0.850 - (0.180 * smooth_step(-d / 0.80) if d < 0 else 0.130 * smooth_step(d / 0.42))
         return front + (0.17 - front) * smooth_step((abs(a) - 0.80) / 0.34)
 
     def out(a, k):
         d = a - part
-        roll = 0.036 * math.exp(-((d + 0.42) / 0.42) ** 2) * (1 - k) ** 0.7
-        return 0.034 + 0.046 * k ** 1.3 + roll + 0.004 * math.cos(a * 17) * (1 - k) - 0.022 * max(0.0, 1 - abs(d) / 0.18) * k ** 1.2
+        return 0.036 + 0.070 * smooth_step(k * 1.7) + 0.045 * max(0.0, -math.cos(a) + 0.2) * math.sin(math.pi * k) + 0.007 * math.cos(a * 13) * (1 - k) - 0.030 * max(0.0, 1 - abs(d) / 0.18) * k ** 1.2
     crown(p, edge, out)
-    locks = 11
+    locks = 9
 
     def bob(u, v):
         x = 2 * u - 1
         wave = (1 - abs(2 * (locks * u % 1.0) - 1)) ** 0.7
-        low = -0.262 + 0.022 * (1 - wave) + 0.020 * math.sin(u * 19)
-        z = 0.20 + (low - 0.20) * min(1.0, v / 0.90)
-        half = 2.06 - 0.10 * smooth_step(v)
-        a = math.pi + x * half
-        r = float(np.interp(z, (-0.29, -0.22, -0.13, -0.02, 0.08, 0.15, 0.20), (0.440, 0.470, 0.484, 0.464, 0.428, 0.400, 0.370)))
-        r += 0.015 * wave * smooth_step(v * 1.8) - 0.040 * max(0.0, (abs(x) - 0.86) / 0.14) ** 2
-        if v > 0.90:  # the ends roll in
-            r -= 0.085 * (v - 0.90) / 0.10
-            z += 0.012 * (v - 0.90) / 0.10
-        return np.array((r * math.sin(a), -r * math.cos(a) * 0.95 + 0.008, z))
-    across, along = 55, 11
+        low = -0.225 - 0.040 * wave + 0.012 * math.sin(u * 19)
+        z = 0.20 + (low - 0.20) * v
+        a = math.pi + x * (2.06 - 0.10 * smooth_step(v))
+        r = float(np.interp(z, (-0.29, -0.20, -0.12, -0.03, 0.06, 0.14, 0.20), (0.470, 0.490, 0.522, 0.528, 0.500, 0.455, 0.390)))
+        r += 0.022 * wave * smooth_step(v * 1.8) - 0.040 * max(0.0, (abs(x) - 0.86) / 0.14) ** 2
+        flick = smooth_step((v - 0.80) / 0.20)
+        return np.array(((r + 0.075 * flick * (0.4 + 0.6 * wave)) * math.sin(a), -(r + 0.075 * flick * (0.4 + 0.6 * wave)) * math.cos(a) * 0.95 + 0.008, z + 0.030 * flick * wave))
+    across, along = 54, 12
     p.add("Head", outside(hair_uv(sheet("bob", bob, across, along, hair()), across, along, False, u=(0.70, 1.30), v=(0.93, 0.0)), (0, 1, 0)))
+    for path, thick, tone in (
+            (((0.44, 0.910, 0.030, 0.055), (0.26, 0.940, 0.100, 0.092), (-0.08, 0.905, 0.135, 0.118), (-0.44, 0.825, 0.130, 0.116), (-0.76, 0.715, 0.110, 0.100), (-0.98, 0.610, 0.100, 0.082), (-1.16, 0.560, 0.135, 0.055)), 0.054, (0.10, 0.34)),
+            (((0.22, 0.985, 0.060, 0.060), (-0.36, 0.955, 0.115, 0.108), (-0.86, 0.850, 0.130, 0.120), (-1.16, 0.700, 0.128, 0.112), (-1.32, 0.550, 0.132, 0.090), (-1.42, 0.450, 0.165, 0.055)), 0.048, (0.40, 0.64)),
+            (((0.44, 0.910, 0.030, 0.050), (0.58, 0.915, 0.088, 0.076), (0.78, 0.820, 0.108, 0.088), (0.95, 0.685, 0.104, 0.080), (1.06, 0.590, 0.108, 0.064), (1.18, 0.550, 0.140, 0.045)), 0.048, (0.16, 0.36)),
+            (((0.40, 0.985, 0.060, 0.055), (0.80, 0.920, 0.112, 0.098), (1.08, 0.800, 0.128, 0.108), (1.26, 0.650, 0.128, 0.098), (1.38, 0.520, 0.135, 0.078), (1.46, 0.430, 0.165, 0.050)), 0.044, (0.44, 0.66))):
+        swoosh(p, path, thick, tone)
     for side, tag in ((-1, "L"), (1, "R")):
-        root = p.at("Head", 0.98 * side, 0.72, 0.0)
-        paths = ((((0.22, 0.965, 0.040, 0.050), (-0.04, 0.925, 0.068, 0.075), (-0.34, 0.840, 0.080, 0.085), (-0.64, 0.735, 0.074, 0.078), (-0.90, 0.625, 0.062, 0.064), (-1.10, 0.555, 0.080, 0.045)), 0.040, (0.15, 0.32)),
-                 (((0.16, 0.990, 0.046, 0.050), (-0.50, 0.930, 0.074, 0.085), (-0.90, 0.810, 0.082, 0.095), (-1.16, 0.660, 0.078, 0.085), (-1.34, 0.520, 0.088, 0.055)), 0.034, (0.42, 0.62))) if side < 0 else (
-                (((0.28, 0.965, 0.040, 0.045), (0.46, 0.900, 0.066, 0.062), (0.70, 0.780, 0.070, 0.066), (0.92, 0.640, 0.062, 0.060), (1.10, 0.555, 0.080, 0.042)), 0.036, (0.20, 0.35)),
-                (((0.34, 0.985, 0.046, 0.050), (0.74, 0.910, 0.072, 0.078), (1.02, 0.790, 0.078, 0.085), (1.20, 0.650, 0.076, 0.078), (1.36, 0.520, 0.088, 0.052)), 0.034, (0.45, 0.62)))
-        for path, thick, tone in paths:
-            swoosh(p, path, thick, tone)
-        near = strand(root, (0.90, 1.00, 1.07, 1.04, 1.10, 1.22), (0.330, 0.415, 0.440, 0.450, 0.475, 0.520), (0.18, 0.09, -0.02, -0.12, -0.185, -0.170), 0.066, 0.026, side, (0.10, 0.32))
-        far = strand(root, (1.20, 1.28, 1.36, 1.34, 1.40, 1.52), (0.330, 0.425, 0.465, 0.478, 0.510, 0.560), (0.17, 0.07, -0.04, -0.15, -0.215, -0.200), 0.085, 0.028, side, (0.35, 0.60))
-        p.sway("Hair" + tag, "Head", root, [near, far])
+        waves(p, side, tag, (
+            (((0.98, 0.440, 0.10), (1.04, 0.485, 0.02), (1.09, 0.492, -0.08), (1.12, 0.505, -0.16), (1.18, 0.560, -0.205), (1.26, 0.640, -0.190)), 0.082, 0.042, (0.08, 0.34)),
+            (((1.24, 0.440, 0.10), (1.32, 0.505, 0.01), (1.40, 0.520, -0.10), (1.44, 0.535, -0.19), (1.50, 0.600, -0.240), (1.59, 0.685, -0.220)), 0.098, 0.044, (0.36, 0.64))))
 
 
 def cook_apron(p):
@@ -668,6 +682,32 @@ def fried_egg(size, thick=1.0):
     return moved(things, Matrix.Scale(size, 4))
 
 
+def fried_egg_joined(size):
+    parts = fried_egg(size)
+    join(parts[0], parts[1:])
+    return parts[0]
+
+
+def lever(p, name, start, pivot, end):
+    """An egg on an invisible lever: the channel "flame" (radians) throws it up. With a pivot it goes nearly straight up and comes back;
+    with an end it flies in a bow and lies flat there."""
+    turn = 0.0
+    if pivot is None:
+        flat = np.array((end[0] - start[0], end[1] - start[1], 0))
+        far = np.linalg.norm(flat)
+        way, rise = flat / far, end[2] - start[2]
+        high = 0.55  # the middle of the circle is so far above the pan
+        x = (far * far + rise * rise - 2 * high * rise) / (2 * far)
+        pivot = start + way * x + (0, 0, high)
+        turn = (math.atan2(-high, -x) % TAU) - math.atan2(rise - high, far - x)
+        print("model lever %s: %.3f" % (name, turn))
+    else:
+        way = unit(pivot - start)
+    axis = np.cross((0, 0, 1.0), way)
+    egg = moved([fried_egg_joined(0.80)], Matrix.Translation(start - pivot) @ Matrix.Rotation(-turn, 4, axis))
+    p.flap(name, "Body", pivot, axis, egg).scale = (0.001, 0.001, 0.001)
+
+
 def kacha(p):
     lady_eyes(p, "#9a6236", 0.50, "#f0cdb0", 0.05, 0.75, 0.6, 0.44)
     smile(p, 0.14)
@@ -682,8 +722,13 @@ def kacha(p):
     pan = p.hold("Prop0Pan", "L", at, moved(frying_pan(), lean))
     pan.name = "HoldProp0Pan"
     # the same pan held flat before her, for tricks: 1 = with an egg, 2 and 3 = the egg flies (on levers), 4 = the egg on her head
-    level = Matrix.Rotation(math.pi / 2, 4, "X")
+    level = Matrix.Translation((0.020, -0.030, 0)) @ Matrix.Rotation(math.pi + 0.60, 4, "Z") @ Matrix.Rotation(-math.pi / 2, 4, "X")
     props(p, "1234", "Flat", None, at, moved(frying_pan(), level), hold="L")
+    props(p, "1", "Egg", None, at, moved([fried_egg_joined(0.80)], Matrix.Translation((0.237, -0.348, 0.006))), hold="L")
+    pan_at = np.array((-0.287, -0.995, 0.276))  # where it is when she holds it so (scripts/world/tricks/ladies.gd), in the space of the body
+    lever(p, "Prop2Egg", pan_at, pan_at + (1.1, 0, 0), None)
+    lever(p, "Prop3Egg", pan_at, None, np.array((0.0, -0.050, p.s["head_z"] - p.body_z + 0.507)))
+    props(p, "4", "Egg", "Head", (0, -0.050, 0.495), [fried_egg_joined(0.80)])
     thumb(p, "L")
 
 
@@ -692,11 +737,11 @@ SPECIES = {
                   eye=0.072, eye_at=(0.47, 0.535), iris="#43305e", beak=(0.112, 0.150, 0.068), beak_at=0.425, beak_color="#e8648a", jaw_color="#c94870",
                   foot=1.0, wing=0.60, wing_wide=0.130, wing_out=(0.80, 1.18), tail_long=0.20, neck=0.94,
                   shadow="#e98bbb", shadow_at=(0.485, 0.30, 0.20, 0.15), blush="#f78d9d", rosy=0.80, brow=(0.44, 0.565, 0.10, 0.01, 0.045), paint_body=rose_body, paint_head=lady_face, dress=domka),
-    "gocha": dict(body=(0.312, 0.530, 0.08), full=0.84, head=0.345, head_z=1.300, top=1.74, back=COAL, belly=SNOW, under="#6a637e", leg=COAL, belly_edge=0.98,
-                  eye=0.069, eye_at=(0.47, 0.520), iris="#5a2f96", beak=(0.092, 0.128, 0.062), beak_at=0.410, foot=0.98, wing=0.60, wing_wide=0.108, wing_out=(1.36, 0.62), tail_long=0.06, neck=0.92,
+    "gocha": dict(body=(0.312, 0.530, 0.08), full=0.84, head=0.366, head_z=1.300, top=1.77, back=COAL, belly=SNOW, under="#6a637e", leg=COAL, belly_edge=0.98,
+                  eye=0.073, eye_at=(0.47, 0.520), iris="#5a2f96", beak=(0.096, 0.134, 0.065), beak_at=0.410, foot=0.98, wing=0.60, wing_wide=0.108, wing_out=(1.36, 0.62), tail_long=0.06, neck=0.92,
                   shadow="#8f72c6", shadow_at=(0.500, 0.27, 0.22, 0.17), blush="#f4b3c4", rosy=0.55, brow=(0.47, 0.545, 0.17, 0.060, 0.030), brow_thick=0.024, ink="#231f2c", wide_face=True,
                   paint_body=paint_front, paint_head=lady_face, dress=gocha),
-    "kacha": dict(body=(0.462, 0.470, 0.18), full=0.76, head=0.388, head_z=1.095, top=1.52, back=TEAL, belly=CREAM, under="#f3e3c8", leg=TEAL, belly_edge=0.98,
+    "kacha": dict(body=(0.462, 0.470, 0.18), full=0.76, head=0.388, head_z=1.095, top=1.58, back=TEAL, belly=CREAM, under="#f3e3c8", leg=TEAL, belly_edge=0.98,
                   eye=0.063, eye_at=(0.47, 0.525), iris="#4d2c1a", beak=(0.112, 0.155, 0.072), beak_at=0.420, foot=1.02, wing=0.60, wing_wide=0.138, wing_out=(1.20, 0.74), tail_long=0.24, neck=0.96,
                   shadow="#f6d8c2", shadow_at=(0.47, 0.30, 0.18, 0.12), blush="#f69a86", rosy=0.75, brow=(0.44, 0.535, 0.11, 0.0, 0.045), wide_face=True, paint_body=paint_front, paint_head=lady_face, dress=kacha),
 }
