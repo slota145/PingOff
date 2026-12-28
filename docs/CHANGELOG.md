@@ -1,5 +1,14 @@
 # Co nowego
 
+## 0.36.0 – Autka z turbo!
+
+- **Autka jeżdżą dużo szybciej!** Wiatr świszczy, a na ekranie widać smugi.
+- **Teraz to Ty skręcasz.** Auto jedzie tam, gdzie pokażesz.
+- **Nowy guzik: drift!** Trzymaj go w zakręcie. Iskry są niebieskie, potem złote, a na końcu różowe. Puść i fruuu!
+- **Triki!** Naciśnij ten sam guzik w powietrzu. Auto zrobi fikołka i dostanie turbo.
+- **Jedź tuż za kimś,** a wiatr wystrzeli Cię do przodu.
+- **Za trudno?** W opcjach włącz „Pomoc w autkach”.
+
 ## 0.35.0 – Porządki na krze!
 
 - **Ostatni na krze: nowe, spokojne okno przed meczem.** Mniej guzików, większe pingwiny!

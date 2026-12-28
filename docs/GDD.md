@@ -358,7 +358,10 @@ różniła się od jazdy na brzuszku (na próbę). Wygląd: `docs/references/kar
 - Lewy kciuk kręci kierownicą, prawy trzyma pedał. Kciuk na guziku mocy też trzyma gaz, a przejechanie z pedału na guzik odpala moc. Przełącznik „Gaz sam”
   na ekranie wyboru zdejmuje pedał.
 - Kto wciśnie gaz tuż przed zielonym światłem, dostaje szybki start.
-- Auto samo trochę pomaga w zakrętach. Mocny skręt z gazem to drift: niebieskie albo złote iskry i odrzut po wyprostowaniu.
+- **Nowy model jazdy (0.36.0, prośba autora):** auto jedzie tylko tam, gdzie skręci gracz, i jest o 29% szybsze (24,5 m/s). Pomoc w zakrętach jest w opcjach, domyślnie wyłączona.
+- **Drift na życzenie:** guzik obok pedału. Auto ślizga się bokiem, iskry rosną: niebieskie (0,6 s), złote (1,3 s), różowe (2,2 s), a po puszczeniu guzika jest odrzut.
+- Ten sam guzik w powietrzu robi trik (fikołek, bączek albo beczka) i daje turbo po lądowaniu. Można nacisnąć chwilę za wcześnie. Guzik sam miga, dopóki gracz go nie odkryje.
+- Jazda tuż za rywalem przez sekundę wystrzeliwuje do przodu. Mocny skręt bez driftu trochę zwalnia, banda tym bardziej, im prościej się w nią wjedzie.
 - Pięciu zawodników, dwa okrążenia, około minuty. Droga ma 14–17 m szerokości, a najciaśniejszy zakręt promień 17 m. Banda tylko trochę zwalnia.
 - Nikt nie spycha gracza. Cudza moc przeszkadza mu najwyżej ułamek sekundy (chmura trochę dłużej), potem przez pięć sekund jest bezpieczny.
 - Osiem mocy: papryczka, bańka, śnieżka, rybka w kałuży, magnes, chmura, tęcza, pingwin-balon. Ostatni dostaje szybkie, pierwszy spokojne.
@@ -377,8 +380,9 @@ różniła się od jazdy na brzuszku (na próbę). Wygląd: `docs/references/kar
 - Warsztat z wyglądem auta (koła, kolory, naklejki, spoilery, dym). Bez osobnych supermocy aut.
 - Powody, by wracać: puchary na półce, bitwa z balonikami, wyścig z własnym duchem, nowe krainy.
 
-*Propozycje, jeszcze bez decyzji:* kolejność jazda, trasy, kariera, reszta; jeden guzik „drift”, który w powietrzu robi trik; waluta to złote śrubki;
-rywale rosną z pucharami, a nie z ulepszeniami gracza.
+- Kolejność (zatwierdzona): 1) jazda i prędkość (jest w 0.36.0), 2) żywsze trasy, 3) kariera, 4) warsztat, baloniki i duch, 5) nowe krainy.
+- Ulepszenia są wspólne dla wszystkich aut: silnik, start, opony, turbo.
+- Waluta to złote śrubki, także trochę za przegraną. Rywale rosną z pucharami, a nie z ulepszeniami gracza.
 
 ### Piracki galeon (wersja 0.21.0, etap 1: morze)
 

@@ -32,8 +32,9 @@ func _alone(where := "town") -> KartRound:
 	return race
 
 
-func _drive(race: KartRound, seconds: float, steer := 0.0, gas := true) -> void:
+func _drive(race: KartRound, seconds: float, steer := 0.0, gas := true, slip := false) -> void:
 	for i in int(seconds / STEP):
+		race.me.slip = slip
 		race.me.steer = steer
 		race.me.gas = gas
 		race.step(STEP)
@@ -86,28 +87,56 @@ func _driving() -> void:
 	var race := _alone()
 	race.me.speed = 0.0
 	_drive(race, 3.0)
-	check(race.me.speed > 17.0, "the gas makes it fast (%.1f m/s)" % race.me.speed)
+	check(race.me.speed > 22.0, "the gas makes it fast (%.1f m/s)" % race.me.speed)
 	_drive(race, 7.0, 0.0, false)
 	check(race.me.speed < 1.0, "without gas it stops")
 	race = _alone()
 	race.me.speed = 15.0
 	_drive(race, 0.4, 1.0)
-	check(race.me.u > 0.3 and race.me.drift == 0 or race.me.u > 0.3, "to the right is to the right")
+	check(race.me.u > 0.3 and race.me.drift == 0, "to the right is to the right")
 	race = _alone()
 	race.me.speed = 15.0
 	_drive(race, 0.4, -1.0)
 	check(race.me.u < -0.3, "and to the left is to the left")
 	var boosts: Array[String] = []
 	race = _alone()
-	race.me.speed = 18.0
-	race.boosted.connect(func(_who: KartRacer, how: String) -> void: boosts.append(how))
-	_drive(race, 0.4, 1.0)
-	check(race.me.drift == 1, "steering hard with gas drifts by itself")
-	_drive(race, 0.6, 1.0)
+	race.me.speed = 22.0
+	race.boosted.connect(func(who: KartRacer, how: String) -> void:
+		if who == race.me:
+			boosts.append(how))
+	_drive(race, 0.8, 1.0)
+	check(race.me.drift == 0, "steering hard is no drift")
+	_drive(race, 0.4, 1.0, true, true)
+	check(race.me.drift == 1 and race.me.way < race.me.turn, "with the button it is, and the kart slides outside")
+	_drive(race, 0.4, 0.3, true, true)
 	_drive(race, 0.1, 0.0)
-	check("blue" in boosts and race.me.boost > 0.0 and race.me.drift == 0, "letting go gives a push")
+	check("blue" in boosts and race.me.boost > 0.0 and race.me.drift == 0, "letting go of the button gives a push")
 	race = _alone()
-	race.me.speed = 18.0
+	race.me.speed = 22.0
+	race.me.drift = 1
+	race.me.sparks = KartRound.PINK - 0.05
+	var glows: Array[int] = []
+	race.glowed.connect(func(_who: KartRacer, glow: int) -> void: glows.append(glow))
+	_drive(race, 0.1, 0.0, true, true)
+	_drive(race, 0.05, 0.0)
+	check(glows == [3] and race.me.boost > 1.9, "a long drift: pink sparks and the longest push")
+	# nothing turns by itself, unless the option helps
+	race = _alone()
+	race.me.speed = 24.0
+	var bend := 30.0
+	while absf(race.track.bend_at(bend)) < 0.03:
+		bend += 2.0
+	race.me.s = bend
+	_drive(race, 1.0)
+	var without := absf(race.me.u)
+	race = _alone()
+	race.help = KartRound.HELP
+	race.me.speed = 24.0
+	race.me.s = bend
+	_drive(race, 1.0)
+	check(without > 3.0 and absf(race.me.u) < without * 0.75, "who does not steer leaves the bend (%.1f m), the option helps (%.1f m)" % [without, absf(race.me.u)])
+	race = _alone()
+	race.me.speed = 24.0
 	_drive(race, 6.0, 1.0)
 	check(race.me.u <= race.track.half_at(race.me.s) and race.me.speed > 9.0, "the barrier only slows it (%.1f m/s)" % race.me.speed)
 	var jumped := [0, 0]
@@ -118,6 +147,27 @@ func _driving() -> void:
 	race.me.speed = 18.0
 	_drive(race, 4.0)
 	check(jumped == [1, 1] and race.me.high == 0.0, "over the ramp it flies and lands (%s, %.2f)" % [jumped, race.me.high])
+	boosts.clear()
+	race = _alone()
+	race.boosted.connect(func(who: KartRacer, how: String) -> void:
+		if who == race.me:
+			boosts.append(how))
+	race.me.s = race.track.ramps[0] - 6.0
+	race.me.speed = 24.0
+	race.hop(race.me)  # a moment too early is fine
+	_drive(race, 1.8)
+	check("trick" in boosts and race.me.tricks == 1 and race.me.trick == 0, "the button in the air: a trick and a push after it")
+	race = _alone()
+	boosts.clear()
+	race.boosted.connect(func(who: KartRacer, how: String) -> void:
+		if who == race.me:
+			boosts.append(how))
+	race.me.speed = 24.0
+	for i in 45:
+		race.racers[1].s = race.me.s + 8.0
+		race.racers[1].u = race.me.u
+		_drive(race, STEP * 1.5)
+	check(boosts == ["draft"], "behind somebody the wind helps, once in a while (%s)" % [boosts])
 	var early := _race()
 	early.me.gas = true
 	early.step(STEP)
@@ -146,10 +196,10 @@ func _presents() -> void:
 		race.press(race.me)
 		check(float(race.me.get(what)) > 1.0 and race.me.power == "", "%s works for a while" % what)
 	race = _alone()
-	race.me.speed = 18.0
+	race.me.speed = 24.0
 	race.me.chili = 2.0
 	_drive(race, 1.0)
-	check(race.me.speed > 25.0, "chili is really fast")
+	check(race.me.speed > 33.0, "chili is really fast")
 	race = _alone()
 	var other := race.racers[1]
 	other.s = race.me.s + 14.0
@@ -230,7 +280,7 @@ func _races() -> void:
 			race.step(STEP)
 		var places := race.racers.map(func(who: KartRacer) -> int: return who.place)
 		places.sort()
-		check(race.over and time > 40.0 and time < 110.0 and places == [1, 2, 3, 4, 5] and laps[0] == 1, "%s: everybody reaches the finish (%.0f s)" % [id, time])
+		check(race.over and time > 38.0 and time < 110.0 and places == [1, 2, 3, 4, 5] and laps[0] == 1, "%s: everybody reaches the finish (%.0f s)" % [id, time])
 	var race := _race()
 	race.start()
 	_drive(race, 12.0)
@@ -330,7 +380,10 @@ func _on_screen() -> void:
 	_drag(out * pad.power_at(), Vector2(-100, 0), 1)
 	await wait_frames(2)
 	check(game.me.bubble > 0.0 and pad.gas, "the thumb slides to the power without letting the gas go")
-	_touch(out * pad.power_at(), false, 1)
+	_drag(out * pad.drift_at(), Vector2(-100, 100), 1)
+	await wait_frames(3)
+	check(pad.drift and game.me.slip and game.me.wish > 0.0 and pad.gas, "and on to the drift button")
+	_touch(out * pad.drift_at(), false, 1)
 	await wait_frames(20)
 	check(not pad.gas, "letting go lets the gas go")
 	pad.auto = true

@@ -10,8 +10,10 @@ var human := false
 var s := 0.0
 var u := 0.0
 var speed := 0.0
-## Turned away from the way of the road, plus = to the right.
+## Where the nose points, away from the way of the road, plus = to the right.
 var turn := 0.0
+## Where it really goes: the tyres bring it to the nose, on a drift only slowly.
+var way := 0.0
 ## Above the road, how fast up, in the air.
 var high := 0.0
 var climb := 0.0
@@ -19,12 +21,19 @@ var flying := false
 ## What the thumbs (or the computer) want: -1..1 and the pedal.
 var steer := 0.0
 var gas := false
+## The drift button is held.
+var slip := false
 ## The wheel follows the thumb.
 var wheel := 0.0
 ## Drifting: side (0 = no), how long.
 var drift := 0
 var sparks := 0.0
-var _held := 0.0
+## A trick in the air: wanted (seconds left of the wish), which one is being done (0 = none), how many so far.
+var wish := 0.0
+var trick := 0
+var tricks := 0
+## In the wind behind somebody: 0..1, then it shoots out. Below 0: not again at once.
+var draft := 0.0
 ## Seconds left.
 var boost := 0.0
 var chili := 0.0
@@ -61,6 +70,6 @@ func strong() -> bool:
 	return rainbow > 0.0 or giant > 0.0 or bubble > 0.0
 
 
-## 0 none, 1 blue, 2 golden sparks.
+## 0 none, 1 blue, 2 golden, 3 pink sparks.
 func glow() -> int:
-	return 0 if drift == 0 else 2 if sparks > KartRound.GOLD else 1 if sparks > KartRound.BLUE else 0
+	return 0 if drift == 0 else 3 if sparks > KartRound.PINK else 2 if sparks > KartRound.GOLD else 1 if sparks > KartRound.BLUE else 0

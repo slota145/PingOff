@@ -26,7 +26,11 @@ static func think(game: KartRound, who: KartRacer, delta: float) -> void:
 	goal = clampf(goal, -most, most)
 	var wanted := clampf((goal - who.u) * 0.16, -0.42, 0.42)
 	var bend := track.bend_at(who.s + who.speed * 0.12)
-	who.steer = clampf((wanted - who.turn) * 3.2 + bend * who.speed * (1.0 - KartRound.HELP) / KartRound.TURN, -1.0, 1.0)
+	# the nose turns as quickly as the road, and a bit more or less to get back to the lane
+	var by := (wanted - who.turn) * 4.5 + bend * who.speed
+	var need := bend * who.speed * signf(who.drift if who.drift != 0 else bend)
+	who.slip = need > 0.75 if who.drift != 0 else need > 1.05 and signf(by) == signf(bend)
+	who.steer = clampf(by / KartRound.TURN if who.drift == 0 else (by - who.drift * KartRound.DRIFT_TURN) / KartRound.DRIFT_MORE, -1.0, 1.0)
 	if who.power != "" and who.held > who.patience and not who.done():
 		_use(game, who)
 

@@ -1065,3 +1065,55 @@ Dołącz `docs/references/football_icons.jpg`.
 ```text
 Game icon sheet for a cute penguin mobile game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 icons, all the same size, clearly separated, nothing overlapping, each a single object without any frame. Row 1: a snowball hitting a red and white target; a wooden snow sledge with a propeller; a small colorful glider; an open treasure chest full of snowballs. Row 2: an orange tabby fish with cat ears, a toy; a smiling steaming geyser; two penguin flippers helping each other up; a green fir tree with a hiding penguin looking out from behind it. Row 3: a golden penguin footprint; a winding snowy path with a small flag at the end; a big gift box with a golden bow; a round blue ice stone with a green check mark. Glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
 ```
+
+## 36. Samochodziki: żywsze trasy i kariera
+
+Do każdego promptu dołącz `docs/references/kart_scene.jpg` (styl). Trasy: jeden obrazek na klimat, na każdym trzy trasy z góry.
+
+### 36a. Śnieżne miasteczko, trzy trasy
+
+```text
+Three race track maps for a cute penguin kart racing mobile game for small children, landscape 16:9, three separate round islands side by side, clearly separated, seen from high above at a slight angle, the same glossy soft 3D toy style as in the attached picture. Theme: a snowy winter town at sunset. Every island has one closed wide race road with colorful striped barriers, easy to follow with the eye from start to finish, a start gate with a checkered flag, and one shortcut branching off the main road and joining it again. Island 1: an easy wavy loop around a frozen lake, the shortcut goes over the ice of the lake. Island 2: a road through a village with S-shaped bends between wooden houses and a bridge where the road crosses over itself, the shortcut goes over a snowy roof with a ramp. Island 3: a mountain road with sharp hairpin bends climbing up and a long way down, the shortcut goes through a glowing ice cave. Original design, no text, no letters, no logos, no watermark.
+```
+
+### 36b. Dziecięcy pokój, trzy trasy
+
+```text
+Three race track maps for a cute penguin kart racing mobile game for small children, landscape 16:9, three separate dioramas side by side, clearly separated, seen from high above at a slight angle, the same glossy soft 3D toy style as in the attached picture. Theme: a giant children's room where the karts are tiny. Every diorama has one closed wide race road made of toys with colorful block barriers, easy to follow with the eye, a start gate with a checkered flag, and one shortcut branching off and joining again. Diorama 1: a loop on the carpet around a toy train track, the shortcut goes through a cardboard tunnel. Diorama 2: a road up onto a bed and over soft pillows, down a slide made of books, the shortcut jumps over an open drawer. Diorama 3: a road across a desk between pencils, cups and a lamp with a bridge made of a ruler where the road crosses over itself, the shortcut goes over the keys of a toy piano. Original design, no text, no letters, no logos, no watermark.
+```
+
+### 36c. Dolina dinozaurów, trzy trasy
+
+```text
+Three race track maps for a cute penguin kart racing mobile game for small children, landscape 16:9, three separate round islands side by side, clearly separated, seen from high above at a slight angle, the same glossy soft 3D toy style as in the attached picture. Theme: a sunny green valley with friendly dinosaurs. Every island has one closed wide sandy race road with mossy log barriers, easy to follow with the eye, a start gate with a checkered flag, and one shortcut branching off and joining again. Island 1: a loop through palms around a pond, the shortcut goes behind a waterfall. Island 2: a road through a giant dinosaur skeleton with S-shaped bends and a jump over a small canyon, the shortcut goes over the back and tail of a sleeping long-necked dinosaur. Island 3: a spiral road around a friendly smoking volcano and down again with hairpin bends, the shortcut goes through a tunnel inside the volcano with glowing orange lava behind glassy rock. Original design, no text, no letters, no logos, no watermark.
+```
+
+### 36d. Kosmos, trzy trasy
+
+```text
+Three race track maps for a cute penguin kart racing mobile game for small children, landscape 16:9, three separate floating worlds side by side, clearly separated, seen from high above at a slight angle, the same glossy soft 3D toy style as in the attached picture. Theme: a colorful friendly outer space. Every world has one closed wide glowing race road with neon barriers, easy to follow with the eye, a start gate with a checkered flag, and one shortcut branching off and joining again. World 1: a loop on a moon with craters, the shortcut goes through a big crater with a ramp. World 2: a rainbow road around a planet with rings, with a bridge where the road crosses over itself, the shortcut goes along the ring of the planet. World 3: a road through a space station with round tunnels and sharp bends between rockets, the shortcut goes through a glowing portal. Original design, no text, no letters, no logos, no watermark.
+```
+
+### 36e. Co się rusza na trasach
+
+```text
+3D model reference sheet of funny moving obstacles for a cute penguin kart racing mobile game for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 separate pictures, clearly separated, nothing overlapping, the same glossy soft 3D toy style as in the attached picture. 1: a giant smiling rolling snowball with a hat stuck in it. 2: a friendly snow plough truck with a big orange blade. 3: a colorful toy train with a penguin driver. 4: a wind-up toy robot with a key in its back, walking. 5: a small friendly triceratops crossing a road. 6: a giant rolling spotted dinosaur egg with two feet sticking out. 7: a round friendly alien in a small flying saucer with a light beam below. 8: a slowly spinning smiling asteroid. Plain flat light grey background, front three-quarter view, soft even light. Original design, no text, no letters, no logos, no watermark.
+```
+
+### 36f. Mapa kariery
+
+```text
+Career map screen background for a cute penguin kart racing mobile game for small children, landscape 16:9, the same glossy soft 3D toy style as in the attached picture. One winding racing road leads from the lower left to the upper right through four lands: a snowy winter town, a giant children's room with toys, a green dinosaur valley with a volcano, a colorful outer space with planets. In every land there are three empty round stone medallions on the road and at its end one big pedestal without anything on it. At the very end of the road, at the top, a huge shiny golden racing stadium with fireworks. Calm, clear, not crowded, a lot of free space around the road. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 36g. Puchary, śrubki i ulepszenia
+
+```text
+Game icon sheet for a cute penguin kart racing mobile game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 icons, all the same size, clearly separated, nothing overlapping, each a single object without any frame. Row 1: four different trophy cups: an icy blue cup with a snowflake, a cup made of colorful toy blocks, a green stone cup with a dinosaur footprint, a violet cup with a planet on top. Row 2: a huge golden champion cup with a small penguin on top; a shiny golden hexagonal screw; a big pile of golden screws; an open toolbox with a wrench. Row 3: a shiny little engine with pipes and a flame; a green traffic light with speed lines; a thick black racing tyre with a bright rim; a turbo rocket nozzle with a blue flame. Glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 36h. Rywale-mistrzowie
+
+```text
+Character sheet of four funny racing champions for a cute penguin kart racing mobile game for small children, landscape 16:9, four separate pictures side by side, clearly separated, the same glossy soft 3D toy style as in the attached picture. Every picture shows one round friendly animal sitting in its own special small racing kart, full view, front three-quarter view. 1: a proud walrus with a long mustache and a snowflake helmet in a kart made of ice. 2: a clever teddy bear with goggles in a kart made of toy blocks. 3: a small cheerful green dinosaur with a racing scarf in a kart made of bones and stone. 4: a round violet alien with three eyes in a small hovering saucer kart. They look confident and friendly, never scary. Plain flat light grey background. Original design, no text, no letters, no logos, no watermark.
+```

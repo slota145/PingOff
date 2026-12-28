@@ -141,6 +141,15 @@ func set_floe_aim(how: String) -> void:
 	settings.set_value("game", "floe_aim", how if how in FloeAim.WAYS else FloeAim.WAYS[0])
 
 
+## Do the karts follow bends a little by themselves?
+func kart_help() -> bool:
+	return bool(settings.get_value("game", "kart_help", false))
+
+
+func set_kart_help(on: bool) -> void:
+	settings.set_value("game", "kart_help", on)
+
+
 ## Does the phone tremble at hits (Buzz)?
 func buzz() -> bool:
 	return bool(settings.get_value("game", "buzz", true))

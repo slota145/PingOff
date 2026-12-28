@@ -16,6 +16,8 @@ var _chili: Node3D
 var _ribbon: Node3D
 var _shadow: MeshInstance3D
 var _slide := 0.0
+var _flip := 0.0
+var _flipping := 0
 var _spin := 0.0
 var _pitch := 0.0
 var _size := 1.0
@@ -87,7 +89,7 @@ func pose(delta: float) -> void:
 	_time += delta
 	position = track.at(who.s, who.u) + Vector3.UP * who.high
 	var quick := 1.0 - exp(-9.0 * delta)
-	_slide = lerpf(_slide, who.drift * 0.42, quick)
+	_slide = lerpf(_slide, who.drift * 0.24, quick)
 	_spin = _spin + delta * 13.0 if who.spun > 0.0 else lerpf(_spin, roundf(_spin / TAU) * TAU, 1.0 - exp(-12.0 * delta))
 	var to := direction(track, who.s, who.turn + _slide)
 	var slope := atan(track.slope_at(who.s))
@@ -98,12 +100,23 @@ func pose(delta: float) -> void:
 	_pitch = lerpf(_pitch, slope, 1.0 - exp(-14.0 * delta)) if delta > 0.0 else slope
 	basis = Basis(Vector3.UP, atan2(to.x, to.z) - _spin) * Basis(Vector3.RIGHT, -_pitch)
 	_size = lerpf(_size, 1.22 if who.giant > 0.0 else 0.78 if who.spun > 0.0 and who.giant <= 0.0 and who.safe > 1.4 and not who.human and who.speed < 5.0 else 1.0, 1.0 - exp(-7.0 * delta))
-	car.scale = Vector3.ONE * _size
+	car.transform = Transform3D(Basis.from_scale(Vector3.ONE * _size), Vector3.ZERO)
+	if who.trick > 0 and _flipping != who.trick:
+		_flipping = who.trick
+		_flip = 0.0
+	if _flipping > 0:
+		_flip += delta / 0.62
+		if _flip >= 1.0:
+			_flipping = 0 if who.trick == 0 else _flipping
+		else:  # head over heels, like a top, or like a barrel
+			var axis: Vector3 = [Vector3.LEFT, Vector3.UP, Vector3.BACK][_flipping % 3]
+			var middle := Vector3(0, 0.8, 0)
+			car.transform = Transform3D(Basis(axis, TAU * ease(_flip, -1.6)), middle) * Transform3D(Basis.IDENTITY, -middle) * car.transform
 	_fat = lerpf(_fat, 1.5 if who.giant > 0.0 else 1.0, 1.0 - exp(-6.0 * delta))
 	penguin.scale = Vector3.ONE * _tall * _fat * (1.0 + 0.03 * sin(_time * 9.0) * float(who.giant > 0.0))
 	car.speed = who.speed
 	car.steer = who.wheel
-	car.lean = clampf(who.wheel * who.speed / 19.0, -1.0, 1.0)
+	car.lean = clampf(who.wheel * who.speed / KartRound.TOP + who.drift * 0.5, -1.6, 1.6)
 	car.drift = who.glow() if who.drift != 0 and not who.flying else 0
 	var hot := who.boost > 0.0 or who.chili > 0.0 or who.rainbow > 0.0
 	car.boost = lerpf(car.boost, 1.0 if hot else 0.0, 1.0 - exp(-10.0 * delta))

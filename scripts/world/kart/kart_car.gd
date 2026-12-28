@@ -9,6 +9,7 @@ const NUMBERS := "res://assets/models/kart/cars.json"
 const TURN := 0.42  # how far the front wheels turn
 const BLUE: Array[Color] = [Color("#35c8ff"), Color("#e6fbff")]
 const GOLDEN: Array[Color] = [Color("#ffb01f"), Color("#fff6c2")]
+const PINK: Array[Color] = [Color("#ff4fc8"), Color("#ffe3f8")]
 ## What dangles or turns, by the name of the node: how far (radians) and how fast it sways, or how fast it turns.
 const SWAY: Dictionary[String, Vector2] = {"SwayTail": Vector2(0.24, 5.0), "SwayFlag": Vector2(0.26, 7.0), "SwayLantern": Vector2(0.14, 5.5), "SwayDuck": Vector2(0.10, 4.0), "SwayLamps": Vector2(0.08, 6.0)}
 
@@ -23,7 +24,7 @@ var speed := 0.0
 var steer := 0.0
 ## -1 .. 1: like steer (the bend goes left .. right), the body rolls to the other side.
 var lean := 0.0
-## 0 nothing, 1 blue, 2 golden sparks at the back wheels.
+## 0 nothing, 1 blue, 2 golden, 3 pink sparks at the back wheels.
 var drift := 0
 ## 0 .. 1: flames from the exhaust.
 var boost := 0.0
@@ -182,10 +183,10 @@ func _process(delta: float) -> void:
 	if _wheel:
 		_wheel.basis = _wheel_rest * Basis(Vector3.UP, -_steer * 1.3)
 	# the body on its springs
-	var fast := clampf(absf(speed) / 19.0, 0.0, 1.3)
+	var fast := clampf(absf(speed) / 24.5, 0.0, 1.3)
 	var push := clampf((speed - _speed_before) / maxf(delta, 0.001) / 30.0, -1.0, 1.0)
 	_speed_before = speed
-	_roll = lerpf(_roll, -lean * 0.09 * sqrt(_springy), far)
+	_roll = lerpf(_roll, -lean * 0.13 * sqrt(_springy), far)
 	_pitch = lerpf(_pitch, -push * 0.07 - boost * 0.045, far)
 	var step := minf(delta, 0.05)
 	_rush += (-_high * 190.0 / _springy - _rush * 9.0 / sqrt(_springy)) * step
@@ -216,12 +217,13 @@ func _burn(delta: float, fast: float) -> void:
 		var glint := _glints[i]
 		glint.visible = drift > 0
 		if drift > 0:
-			glint.material_override = _look("blue" if drift == 1 else "golden")
-			var size := (0.8 if drift == 1 else 1.1) * (0.85 + 0.3 * absf(sin(_time * 39.0 + i * 1.7)))
+			glint.material_override = _look(["", "blue", "golden", "pink"][drift])
+			var size := (0.7 + 0.35 * drift) * (0.85 + 0.3 * absf(sin(_time * 39.0 + i * 1.7)))
 			glint.scale = Vector3(size if glint.position.x > 0.0 else -size, size * (0.85 + 0.3 * absf(sin(_time * 53.0 + i))), size)
 	_sparks.emitting = drift > 0 and rich
 	if _sparks.emitting:
-		_sparks.color = BLUE[0].lerp(BLUE[1], 0.35) if drift == 1 else GOLDEN[0].lerp(GOLDEN[1], 0.35)
+		var pair: Array[Color] = [BLUE, GOLDEN, PINK][drift - 1]
+		_sparks.color = pair[0].lerp(pair[1], 0.35)
 	_dust.emitting = rich and snow.a > 0.0 and fast > 0.15
 	if _dust.emitting:
 		_dust.color = snow
@@ -269,7 +271,7 @@ static func _look(what: String) -> Material:
 		look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		look.vertex_color_use_as_albedo = true
 		look.cull_mode = BaseMaterial3D.CULL_DISABLED
-		look.albedo_color = BLUE[0].lerp(BLUE[1], 0.25) if what == "blue" else GOLDEN[0].lerp(GOLDEN[1], 0.2) if what == "golden" else Color.WHITE
+		look.albedo_color = BLUE[0].lerp(BLUE[1], 0.25) if what == "blue" else GOLDEN[0].lerp(GOLDEN[1], 0.2) if what == "golden" else PINK[0].lerp(PINK[1], 0.2) if what == "pink" else Color.WHITE
 		if what == "dust":
 			look.vertex_color_is_srgb = true
 			look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

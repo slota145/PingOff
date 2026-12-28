@@ -21,6 +21,7 @@ var _secret: LineEdit
 @onready var _quality: OptionButton = %Quality
 @onready var _aim: OptionButton = %FloeAim
 @onready var _buzz: OptionButton = %Buzz
+@onready var _kart: OptionButton = %KartHelp
 @onready var _volume: HSlider = %Volume
 @onready var _music: HSlider = %Music
 @onready var _update_note: Label = %UpdateNote
@@ -56,6 +57,11 @@ func _ready() -> void:
 		Game.save_settings())
 	for how: String in ["YES", "NO"]:
 		_buzz.add_item(how)
+		_kart.add_item(how)
+	_kart.select(0 if Game.kart_help() else 1)
+	_kart.item_selected.connect(func(index: int) -> void:
+		Game.set_kart_help(index == 0)
+		Game.save_settings())
 	_buzz.select(0 if Game.buzz() else 1)
 	_buzz.item_selected.connect(func(index: int) -> void:
 		Game.set_buzz(index == 0)

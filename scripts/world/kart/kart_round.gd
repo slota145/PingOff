@@ -11,9 +11,14 @@ signal used(who: KartRacer, what: String)
 signal boosted(who: KartRacer, how: String)
 signal jumped(who: KartRacer)
 signal landed(who: KartRacer)
+## In the air, after the button.
+signal tricked(who: KartRacer)
+## The sparks of the drift got a new colour.
+signal glowed(who: KartRacer, glow: int)
 signal hit(who: KartRacer, by: String)
 signal guarded(who: KartRacer, by: String)
-signal rubbed(who: KartRacer)
+## hard: 0..1, how straight into the barrier.
+signal rubbed(who: KartRacer, hard: float)
 signal honked(who: KartRacer)
 signal squashed(who: KartRacer, by: KartRacer)
 signal overtook(who: KartRacer, other: KartRacer)
@@ -24,19 +29,33 @@ signal finished(who: KartRacer)
 
 const COUNT := 5
 const LAPS := 2
-const TOP := 19.0
-const PUSH := 9.0
-const COAST := 5.5
-const TURN := 0.92
-const DRIFT_TURN := 1.12
-## How much of every bend the kart follows by itself.
+const TOP := 24.5
+const PUSH := 11.0
+const COAST := 7.0
+## The wheel turned all the way: so far the nose turns in a second. Nothing turns by itself: a bend has to be steered.
+const TURN := 1.65
+## On a drift the nose turns all the time, less or more with the wheel.
+const DRIFT_TURN := 1.45
+const DRIFT_MORE := 0.85
+## How quickly the kart goes where the nose points: rolling, on a drift, in the air.
+const GRIP := 8.5
+const SLIP := 3.4
+const AIR := 0.4
+## With the option "help in bends": so much of every bend the kart follows by itself.
 const HELP := 0.40
-const MOST := 0.85
+const MOST := 1.0
 const WIDE := 0.95
 const GRAVITY := 17.0
-const BLUE := 0.5
-const GOLD := 1.25
-const BOOST := 6.0
+const BLUE := 0.6
+const GOLD := 1.3
+const PINK := 2.2
+## Pushes after a drift: seconds.
+const PUSHES: Array[float] = [0.0, 0.8, 1.4, 2.1]
+const BOOST := 7.5
+## In the wind of somebody in front: from, to (metres), how far aside, seconds until it shoots out.
+const DRAFT := Vector2(2.5, 17.0)
+const DRAFT_SIDE := 1.7
+const DRAFT_TIME := 1.1
 const COINS_MAX := 10
 const COIN_SPEED := 0.05
 const POWERS: Array[String] = ["chili", "bubble", "snowball", "fish", "magnet", "cloud", "rainbow", "giant"]
@@ -48,7 +67,7 @@ const LUCK: Dictionary[String, Vector3] = {
 }
 ## The computer's karts stay near the player: m/s for every metre between them, and at most.
 const BAND := 0.10
-const BAND_MOST := 3.0
+const BAND_MOST := 5.0
 
 var track: KartTrack
 var random := RandomNumberGenerator.new()
@@ -64,6 +83,8 @@ var shots: Array[Dictionary] = []
 var _taken: Dictionary[int, float] = {}
 var _coins: Dictionary[int, float] = {}
 var over := false
+## 0 = the player steers alone, HELP = the kart helps in bends.
+var help := 0.0
 var _done := 0
 var _next := 1
 var _pedal := -1.0
@@ -103,7 +124,7 @@ func start() -> void:
 	waiting = false
 	if me.gas and _pedal >= 0.0 and _pedal < 1.3:
 		me.boost = 1.1
-		me.speed = 9.0
+		me.speed = 12.0
 		boosted.emit(me, "start")
 
 
@@ -117,6 +138,7 @@ func step(delta: float) -> void:
 	for who in racers:
 		if not who.human or who.done():
 			KartBrain.think(self, who, delta)
+		_wind(who, delta)
 		_move(who, delta)
 		if not who.done():
 			_meet(who)
@@ -132,19 +154,23 @@ func top_speed(who: KartRacer) -> float:
 	if who.done():
 		return speed * 0.7
 	if who.chili > 0.0:
-		speed += 10.0
+		speed += 12.0
 	elif who.rainbow > 0.0:
-		speed += 7.0
+		speed += 8.5
 	elif who.boost > 0.0:
 		speed += BOOST
 	elif who.giant > 0.0:
-		speed += 3.0
+		speed += 3.5
 	if who.magnet > 0.0:
 		speed += 1.0
+	if who.drift == 0:
+		speed *= 1.0 - 0.09 * who.wheel * who.wheel  # a hard turn costs a bit, a drift does not
+	if who.draft > 0.0:
+		speed += 1.5
 	if who.human:
 		speed += 0.35 * (who.place - 1)
 	else:
-		speed += -2.3 + 3.2 * who.skill + clampf((me.s - who.s) * BAND, -BAND_MOST * (1.2 - 0.6 * level), BAND_MOST)
+		speed += -2.3 + 3.2 * who.skill + clampf((me.s - who.s) * BAND, -BAND_MOST * (1.2 - 0.7 * level), BAND_MOST * 0.7)
 	if who.snowed > 0.0 and not who.strong():
 		speed *= 0.76
 	if who.spun > 0.0:
@@ -168,24 +194,30 @@ func _move(who: KartRacer, delta: float) -> void:
 		who.held += delta
 	var pushed := who.boost > 0.0 or who.chili > 0.0 or who.rainbow > 0.0
 	var wanted := top_speed(who) if who.gas or pushed else 0.0
-	var pull := COAST if not who.gas and not pushed else 26.0 if wanted < who.speed - 1.0 and who.spun > 0.0 else 22.0 if pushed else PUSH if wanted > who.speed else 8.0
+	var pull := COAST if not who.gas and not pushed else 30.0 if wanted < who.speed - 1.0 and who.spun > 0.0 else 26.0 if pushed else PUSH if wanted > who.speed else 8.0
 	who.speed = move_toward(who.speed, wanted, pull * delta)
 	_steer(who, delta)
 	var bend := track.bend_at(who.s)
-	var along := who.speed * cos(who.turn) / maxf(0.55, 1.0 - who.u * bend)
+	var along := who.speed * cos(who.way) / maxf(0.55, 1.0 - who.u * bend)
 	var before := who.s
 	who.s += along * delta
-	who.u += who.speed * sin(who.turn) * delta
-	who.turn -= along * bend * (1.0 - HELP) * delta
+	who.u += who.speed * sin(who.way) * delta
+	var by := along * bend * (1.0 - (help if who.human else 0.0)) * delta
+	who.turn -= by
+	who.way -= by
 	var most := track.half_at(who.s) - WIDE
 	var rub := absf(who.u) > most
 	if rub:
 		who.u = clampf(who.u, -most, most)
 		# the soft barrier turns it along the road
+		if signf(who.way) == signf(who.u):
+			var hard := sin(absf(who.way)) * who.speed
+			if not who.rubbing and hard > 2.0:
+				who.speed *= 1.0 - 0.22 * clampf(hard / 14.0, 0.0, 1.0)
+				rubbed.emit(who, clampf(hard / 14.0, 0.0, 1.0))
+			who.way = lerpf(who.way, -signf(who.u) * 0.05, 1.0 - exp(-14.0 * delta))
 		if signf(who.turn) == signf(who.u):
-			if not who.rubbing and absf(who.turn) * who.speed > 2.0:
-				rubbed.emit(who)
-			who.turn = lerpf(who.turn, -signf(who.u) * 0.06, 1.0 - exp(-14.0 * delta))
+			who.turn = lerpf(who.turn, -signf(who.u) * 0.05, 1.0 - exp(-(5.0 if who.drift != 0 else 9.0) * delta))
 	who.rubbing = rub
 	_height(who, before, delta)
 	if not who.done():
@@ -201,34 +233,72 @@ func _move(who: KartRacer, delta: float) -> void:
 
 
 func _steer(who: KartRacer, delta: float) -> void:
-	who.wheel = lerpf(who.wheel, clampf(who.steer, -1.0, 1.0), 1.0 - exp(-11.0 * delta))
-	var fast := clampf(who.speed / 9.0, 0.0, 1.0)
-	var side := int(signf(who.steer)) if absf(who.steer) > 0.5 else 0
+	who.wheel = lerpf(who.wheel, clampf(who.steer, -1.0, 1.0), 1.0 - exp(-13.0 * delta))
+	var fast := clampf(who.speed / 10.0, 0.0, 1.0)
 	if who.drift == 0:
-		who._held = who._held + delta if side != 0 and who.gas and who.speed > 11.0 and not who.flying and who.spun <= 0.0 else 0.0
-		if who._held > 0.22:
-			who.drift = side
+		if who.slip and absf(who.steer) > 0.25 and who.speed > TOP * 0.45 and not who.flying and who.spun <= 0.0:
+			who.drift = int(signf(who.steer))
 			who.sparks = 0.0
 	else:
-		if not who.flying:
-			who.sparks += delta
-		if who.spun > 0.0 or who.speed < 8.0:
+		var before := who.glow()
+		if not who.flying:  # the more it turns, the quicker they grow
+			who.sparks += delta * (0.75 + 0.5 * clampf(who.wheel * who.drift, 0.0, 1.0))
+		if who.glow() > before:
+			glowed.emit(who, who.glow())
+		if who.spun > 0.0 or who.speed < TOP * 0.32:
 			who.drift = 0
-		elif who.steer * who.drift < 0.3 or not who.gas:
+		elif not who.slip and not who.flying:
 			var glow := who.glow()
 			who.drift = 0
 			if glow > 0:
-				who.boost = maxf(who.boost, 0.75 if glow == 1 else 1.5)
-				boosted.emit(who, "blue" if glow == 1 else "gold")
+				who.boost = maxf(who.boost, PUSHES[glow])
+				boosted.emit(who, ["", "blue", "gold", "pink"][glow])
 	if who.spun <= 0.0:
-		who.turn += who.wheel * (DRIFT_TURN if who.drift != 0 else TURN) * fast * (0.35 if who.flying else 1.0) * delta
-	if absf(who.steer) < 0.2:
+		var by := who.drift * (DRIFT_TURN + DRIFT_MORE * who.wheel * who.drift) if who.drift != 0 else who.wheel * TURN
+		who.turn += by * fast * (0.35 if who.flying else 1.0) * delta
+	if who.human and help > 0.0 and absf(who.steer) < 0.2 and who.drift == 0:
 		who.turn *= exp(-2.6 * delta)
 	who.turn = clampf(who.turn, -MOST, MOST)
+	who.way = lerpf(who.way, who.turn, 1.0 - exp(-(AIR if who.flying else SLIP if who.drift != 0 else GRIP) * delta))
+
+
+## Somebody close in front takes the wind away: a moment there, and out it shoots.
+func _wind(who: KartRacer, delta: float) -> void:
+	if who.draft < 0.0:
+		who.draft = minf(0.0, who.draft + delta * 0.4)
+		return
+	var there := false
+	for other in racers:
+		var far := other.s - who.s
+		if other != who and far > DRAFT.x and far < DRAFT.y and absf(other.u - who.u) < DRAFT_SIDE:
+			there = true
+	if not there or who.boost > 0.0 or who.speed < TOP * 0.6:
+		who.draft = maxf(0.0, who.draft - delta * 1.5)
+		return
+	who.draft += delta / DRAFT_TIME
+	if who.draft >= 1.0:
+		who.draft = -1.0
+		who.boost = maxf(who.boost, 1.0)
+		boosted.emit(who, "draft")
+
+
+## The drift button was pushed: in the air (or a moment before) it is a trick.
+func hop(who: KartRacer) -> void:
+	who.wish = 0.4
+
+
+func _trick(who: KartRacer, delta: float) -> void:
+	who.wish = maxf(0.0, who.wish - delta)
+	if who.flying and who.trick == 0 and who.wish > 0.0:
+		who.wish = 0.0
+		who.tricks += 1
+		who.trick = who.tricks
+		tricked.emit(who)
 
 
 func _height(who: KartRacer, before: float, delta: float) -> void:
 	var ground := track.ramp_at(who.s)
+	_trick(who, delta)
 	if who.flying:
 		who.climb -= GRAVITY * delta
 		who.high += who.climb * delta
@@ -236,11 +306,14 @@ func _height(who: KartRacer, before: float, delta: float) -> void:
 			who.high = ground
 			who.flying = false
 			landed.emit(who)
-			who.boost = maxf(who.boost, 0.55)
-			boosted.emit(who, "landing")
+			who.boost = maxf(who.boost, 1.2 if who.trick > 0 else 0.4)
+			boosted.emit(who, "trick" if who.trick > 0 else "landing")
+			who.trick = 0
 	elif ground < who.high - 0.3:
 		who.flying = true
 		who.climb = clampf(who.speed * 0.30, 3.0, 7.0)
+		if not who.human and random.randf() < 0.2 + 0.6 * who.skill:
+			hop(who)
 		jumped.emit(who)
 	else:
 		who.climb = (ground - track.ramp_at(before)) / maxf(delta, 0.001)
@@ -308,7 +381,7 @@ func press(who: KartRacer) -> void:
 	who.power = ""
 	match what:
 		"snowball":
-			_throw({"kind": "snowball", "s": who.s + 2.4, "u": who.u, "speed": who.speed + 15.0, "to": _before(who), "life": 3.2}, who)
+			_throw({"kind": "snowball", "s": who.s + 2.4, "u": who.u, "speed": maxf(who.speed, TOP * 0.9) + 16.0, "to": _before(who), "life": 3.2}, who)
 		"fish":
 			_throw({"kind": "fish", "s": who.s - 2.6, "u": who.u, "speed": 0.0, "to": null, "life": 16.0}, who)
 		"cloud":

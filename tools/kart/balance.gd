@@ -9,7 +9,7 @@ func _initialize() -> void:
 	var levels: Array[float] = [0.0, 0.5, 1.0]
 	if args.size() > 1:
 		levels = [float(args[1])]
-	var styles: Array[String] = ["good", "small", "none"]
+	var styles: Array[String] = ["good", "child", "small", "none"]
 	if args.size() > 2:
 		styles = [args[2]]
 	for style in styles:
@@ -48,16 +48,21 @@ func _initialize() -> void:
 	quit()
 
 
+static var _late := 0.0
+
+
 static func drive(game: KartRound, style: String, t: float) -> void:
 	var me := game.me
 	me.gas = true
 	match style:
 		"good":
 			KartBrain.think(game, me, 1.0 / 30.0)
-		"small":  # looks only now and then, all or nothing
-			if int(t * 30.0) % 12 == 0:
-				var want := game.track.bend_at(me.s + 6.0) * 26.0 - me.u * 0.13 - me.turn * 1.5
-				me.steer = signf(want) if absf(want) > 0.45 else 0.0
+		"small", "child":  # looks only now and then; small: all or nothing, child: three positions and a little quicker
+			me.slip = false
+			if int(t * 30.0) % (8 if style == "small" else 5) == 0:
+				var want := game.track.bend_at(me.s + 7.0) * 22.0 - me.u * 0.10 - me.turn * 2.4
+				me.steer = _late
+				_late = (signf(want) if absf(want) > 0.45 else 0.0) if style == "small" else roundf(clampf(want, -1.0, 1.0) * 2.0) / 2.0  # the thumb is always a moment too late
 			if me.power != "" and me.held > 3.0:
 				game.press(me)
 		"none":

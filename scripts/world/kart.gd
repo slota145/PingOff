@@ -40,6 +40,12 @@ var _combo_left := 0.0
 var _banked := true
 var _engine: AudioStreamPlayer
 var _slip: AudioStreamPlayer
+var _air: AudioStreamPlayer
+var _marks: KartMarks
+var _tilt := 0.0
+## Has the player found the drift button and the trick in this race?
+var _drifted := false
+var _tricked := false
 var _honk := 0.0
 
 
@@ -54,6 +60,11 @@ func _ready() -> void:
 	hud.go_pressed.connect(start)
 	hud.again_pressed.connect(func() -> void: Game.go(Game.KART))
 	hud.power_pressed.connect(press)
+	hud.pad.drift_pressed.connect(hop)
+	_marks = KartMarks.new()
+	add_child(_marks)
+	_air = Sounds.loop(self, "glide", -60.0)
+	_air.play()
 	_engine = Sounds.loop(self, "kart_engine", -60.0)
 	_engine.play()
 	_slip = Sounds.loop(self, "kart_drift", -60.0)
@@ -168,6 +179,9 @@ func _grid() -> void:
 	race.boosted.connect(_on_boosted)
 	race.jumped.connect(_on_jumped)
 	race.landed.connect(_on_landed)
+	race.tricked.connect(_on_tricked)
+	race.glowed.connect(_on_glowed)
+	race.help = KartRound.HELP if Game.kart_help() else 0.0
 	race.hit.connect(_on_hit)
 	race.guarded.connect(_on_guarded)
 	race.rubbed.connect(_on_rubbed)
@@ -239,6 +253,12 @@ func press() -> void:
 		race.press(me)
 
 
+## The drift button goes down.
+func hop() -> void:
+	if state == "run":
+		race.hop(me)
+
+
 func _process(delta: float) -> void:
 	delta = minf(delta, 0.05)
 	_age += delta
@@ -267,6 +287,7 @@ func _thumbs(delta: float) -> void:
 	var arrows := Input.get_axis("ui_left", "ui_right")
 	me.steer = pad.steer if arrows == 0.0 else arrows
 	me.gas = pad.gas or Input.is_action_pressed("ui_up")
+	me.slip = pad.drift or Input.is_key_pressed(KEY_SHIFT)
 	if Input.is_action_just_pressed("ui_accept"):
 		press()
 	if robot and state == "run":
@@ -303,6 +324,11 @@ func _run(delta: float) -> void:
 	hud.show_drive(race)
 	if state != "run":
 		return
+	hud.wind.fast = clampf((me.speed - KartRound.TOP * 0.86) / 9.0, 0.0, 1.0)
+	hud.wind.draft = clampf(me.draft * 1.4, 0.0, 1.0)
+	_drifted = _drifted or me.drift != 0
+	hud.pad.call_drift = not _drifted and not me.flying and absf(track.bend_at(me.s + 6.0)) * me.speed > 0.85
+	hud.pad.call_trick = not _tricked and me.flying and me.trick == 0
 	_noted += delta
 	if _noted > NOTE:
 		_note()
@@ -328,7 +354,8 @@ func _camera(delta: float) -> void:
 			camera.fov = 48.0
 			return
 	var quick := 1.0 - exp(-4.5 * delta)
-	var to := KartActor.direction(track, me.s + 5.0, me.turn * 0.55)
+	# it looks where the kart goes, not where the road goes: one feels the turn
+	var to := KartActor.direction(track, me.s + 1.5, lerpf(me.way, me.turn, 0.35) * 0.9)
 	_view = _view.lerp(to, quick).normalized()
 	var at := track.at(me.s, me.u)
 	_high = lerpf(_high, at.y + me.high * 0.75, 1.0 - exp(-7.0 * delta))
@@ -341,19 +368,28 @@ func _camera(delta: float) -> void:
 		camera.position = at - way * lerpf(6.4, 5.0, t) + Vector3(0, lerpf(3.1, 2.0, t), 0)
 		camera.look_at(at + Vector3(0, 1.0, 0))
 		return
-	camera.position = at - _view * 6.4 + Vector3(0, 3.1, 0) + wobble
-	camera.look_at(at + _view * 6.0 + Vector3(0, 0.75, 0) + wobble)
 	var fast := clampf((me.speed - KartRound.TOP) / 9.0, 0.0, 1.0)
-	camera.fov = lerpf(camera.fov, 62.0 + 13.0 * fast, 1.0 - exp(-5.0 * delta))
+	var rolls := clampf(me.speed / KartRound.TOP, 0.0, 1.0)
+	wobble += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.018 * fast
+	camera.position = at - _view * 6.2 + Vector3(0, 2.75, 0) + wobble
+	camera.look_at(at + _view * 6.0 + Vector3(0, 0.85, 0) + wobble)
+	_tilt = lerpf(_tilt, (me.wheel * 0.035 + me.drift * 0.03) * rolls, 1.0 - exp(-5.0 * delta))
+	camera.rotate_object_local(Vector3.BACK, -_tilt)
+	camera.fov = lerpf(camera.fov, 60.0 + 7.0 * rolls + 14.0 * fast, 1.0 - exp(-5.0 * delta))
 
 
 func _noises(delta: float) -> void:
 	var on := state in ["ready", "run", "finish"]
 	var quick := 1.0 - exp(-6.0 * delta)
 	_engine.volume_db = lerpf(_engine.volume_db, (-15.0 if me.gas else -20.0) if on else -60.0, quick)
-	_engine.pitch_scale = lerpf(_engine.pitch_scale, clampf(0.75 + me.speed / 26.0 + (0.12 if state == "ready" and me.gas else 0.0), 0.7, 1.9), quick)
+	_engine.pitch_scale = lerpf(_engine.pitch_scale, clampf(0.75 + me.speed / 33.0 + (0.12 if state == "ready" and me.gas else 0.0), 0.7, 1.9), quick)
 	_slip.volume_db = lerpf(_slip.volume_db, -10.0 if me.drift != 0 and not me.flying and state == "run" else -60.0, 1.0 - exp(-10.0 * delta))
-	_slip.pitch_scale = 1.0 + 0.18 * me.glow()
+	_slip.pitch_scale = lerpf(_slip.pitch_scale, 0.95 + 0.2 * me.glow() + 0.1 * minf(me.sparks, 2.5), quick)
+	_air.volume_db = lerpf(_air.volume_db, lerpf(-34.0, -13.0, clampf(me.speed / 34.0, 0.0, 1.0)) if state == "run" and me.speed > 8.0 else -60.0, quick)
+	_air.pitch_scale = clampf(0.7 + me.speed / 40.0, 0.7, 1.7)
+	var back := KartActor.direction(track, me.s, me.turn)
+	var side := Vector3(-back.z, 0, back.x)
+	_marks.go_on(track.at(me.s, me.u) - back * 0.8 + Vector3.UP * 0.035, side * 0.62, on and me.drift != 0 and not me.flying and track.ramp_at(me.s) == 0.0, delta)
 
 
 # --- what lies on the road ---
@@ -476,8 +512,11 @@ func _on_boosted(who: KartRacer, how: String) -> void:
 		return
 	if how == "landing":
 		return
-	Sounds.play(self, "kart_boost", -8.0 if how == "blue" else -5.0, {"gold": 1.15, "start": 1.1}.get(how, 1.0))
-	Puff.burst(self, actors[0].position + Vector3(0, 0.4, 0), 18, 60.0, 4.0, Color("#ffd23c") if how in ["gold", "start"] else Color("#6ff5ff"), 0.08)
+	Buzz.go(70 if how in ["pink", "gold", "trick"] else 40, 0.7)
+	if how == "pink":
+		_shake = 0.5
+	Sounds.play(self, "kart_boost", -8.0 if how == "blue" else -5.0, {"gold": 1.15, "start": 1.1, "pink": 1.3, "draft": 1.2, "trick": 1.2}.get(how, 1.0))
+	Puff.burst(self, actors[0].position + Vector3(0, 0.4, 0), 18, 60.0, 4.0, Color("#ff6fd0") if how == "pink" else Color("#ffd23c") if how in ["gold", "start", "trick"] else Color("#6ff5ff"), 0.08)
 
 
 func _on_jumped(who: KartRacer) -> void:
@@ -486,18 +525,43 @@ func _on_jumped(who: KartRacer) -> void:
 		actors[0].penguin.quack()
 
 
+func _on_tricked(who: KartRacer) -> void:
+	if not _near(who.s):
+		return
+	Sounds.play(self, "jump", -6.0 if who == me else -14.0, 1.35)
+	if who == me:
+		_tricked = true
+		Buzz.go(30, 0.5)
+		Sounds.play(self, "floe_combo", -6.0, 1.0 + 0.06 * mini(me.tricks, 8))
+		actors[0].penguin.quack()
+		hud.shout("KART_TRICK", Color("#ffe14d"))
+		for color: Color in [Color("#ff5f6d"), Color("#ffd23c"), Color("#5fd0ff")]:
+			Puff.burst(self, actors[0].position + Vector3(0, 0.8, 0), 9, 90.0, 5.0, color, 0.09, 0.8)
+
+
+## Every new colour of the sparks sounds a bit higher.
+func _on_glowed(who: KartRacer, glow: int) -> void:
+	if who == me:
+		Sounds.play(self, "power", -11.0, 1.0 + 0.22 * glow)
+		Buzz.go(25, 0.25 + 0.2 * glow)
+
+
 func _on_landed(who: KartRacer) -> void:
 	actors[who.index].car.bounce(1.0)
 	if _near(who.s):
 		Puff.burst(self, actors[who.index].position, 18, 75.0, 3.6, Color(world.data.get("dust", "#f4fbff")), 0.12)
 	if who == me:
-		Sounds.play(self, "kart_land", -7.0)
+		Sounds.play(self, "kart_land", -5.0)
+		_shake = maxf(_shake, 0.4)
+		Buzz.go(45, 0.6)
 
 
-func _on_rubbed(who: KartRacer) -> void:
+func _on_rubbed(who: KartRacer, hard: float) -> void:
 	if who == me:
-		Sounds.play(self, "bumper", -14.0)
-		actors[0].car.bounce(0.4)
+		Sounds.play(self, "bumper", lerpf(-15.0, -5.0, hard))
+		actors[0].car.bounce(0.4 + 0.6 * hard)
+		_shake = maxf(_shake, hard)
+		Buzz.go(30 + int(60 * hard), 0.3 + 0.6 * hard)
 
 
 func _on_hit(who: KartRacer, by: String) -> void:
@@ -508,6 +572,7 @@ func _on_hit(who: KartRacer, by: String) -> void:
 	actors[who.index].penguin.quack()
 	if who == me:
 		_shake = 0.8
+		Buzz.go(110, 0.9)
 		hud.shout("RACE_OPPS", Color("#ff8a5c"))
 		if by == "cloud":
 			hud.storm()

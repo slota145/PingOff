@@ -159,6 +159,7 @@ FLOE_THREE,Potrójnie!,Triple!
 FLOE_MANY,Super seria!,Super streak!
 FLOE_ROCKET,Rakieta startuje!,Rocket launch!
 KART_AUTO,Gaz sam,Auto gas
+KART_TRICK,Ale trik!,What a trick!
 KART_LAST,Ostatnie kółko!,Last lap!
 KART_RED,Strzała,Arrow
 KART_SLEDGE,Sanki,Sledge
@@ -183,6 +184,7 @@ OPTIONS_MENU,Menu,Menu
 OPTIONS_QUALITY,Grafika,Graphics
 OPTIONS_VOLUME,Głośność,Volume
 OPTIONS_MUSIC,Muzyka,Music
+OPTIONS_KART,Pomoc w autkach,Kart help
 OPTIONS_BUZZ,Wibracje,Vibration
 YES,Tak,Yes
 NO,Nie,No

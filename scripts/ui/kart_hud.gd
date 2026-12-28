@@ -6,6 +6,7 @@ signal car_chosen(id: String)
 signal auto_changed(on: bool)
 
 var pad: KartPad
+var wind: KartWind
 var _garage: Button
 var _auto: Button
 var _map: KartMap
@@ -83,6 +84,9 @@ func _make_run() -> void:
 	_run.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_run.hide()
 	_area.add_child(_run)
+	wind = KartWind.new()
+	_root.add_child(wind)
+	_root.move_child(wind, 0)
 	_place = Label.new()
 	Hud.outlined(_place, 120)
 	_place.add_theme_constant_override("outline_size", 28)
@@ -192,6 +196,8 @@ func show_drive(race: KartRound) -> void:
 
 func over() -> void:
 	pad.hide()
+	wind.fast = 0.0
+	wind.draft = 0.0
 
 
 func _process(delta: float) -> void:
