@@ -628,5 +628,47 @@
   "back": "#37302e",
   "belly": "#f7c33b",
   "top": 1.56
+ },
+ "domka": {
+  "body": [
+   0.44,
+   0.5,
+   0.22
+  ],
+  "full": 0.8,
+  "head": 0.378,
+  "head_full": 0.88,
+  "head_z": 1.18,
+  "back": "#f494a8",
+  "belly": "#fde4e4",
+  "top": 1.66
+ },
+ "gocha": {
+  "body": [
+   0.312,
+   0.53,
+   0.08
+  ],
+  "full": 0.84,
+  "head": 0.345,
+  "head_full": 0.92,
+  "head_z": 1.3,
+  "back": "#4a4558",
+  "belly": "#f6f3fa",
+  "top": 1.74
+ },
+ "kacha": {
+  "body": [
+   0.462,
+   0.47,
+   0.18
+  ],
+  "full": 0.76,
+  "head": 0.388,
+  "head_full": 0.92,
+  "head_z": 1.095,
+  "back": "#4c9a9b",
+  "belly": "#fbefd9",
+  "top": 1.52
  }
 }
