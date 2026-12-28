@@ -833,6 +833,15 @@ func part(what: String) -> Node3D:
 	return _parts[what]
 
 
+## Lays one more material over the big parts of both models (a coloured edge); null takes it off.
+func overlay(look: Material) -> void:
+	for rig: PenguinRig in [_full, _light]:
+		if rig:
+			for what: String in ["Body", "Head", "WingL", "WingR"]:
+				if rig.parts[what] is MeshInstance3D:
+					(rig.parts[what] as MeshInstance3D).material_overlay = look
+
+
 ## The height of the top of the head or the hat.
 func tall() -> float:
 	return float(SHAPES[species]["top"])

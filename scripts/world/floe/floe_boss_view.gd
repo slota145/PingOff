@@ -431,6 +431,7 @@ func _on_imp(imp: FloeFighter) -> void:
 	add_child(node)
 	var body := MeshInstance3D.new()
 	body.mesh = FloeKit.mesh(imp.species)
+	body.material_overlay = FloeGlow.edge(FloeGlow.FOE)
 	node.add_child(body)
 	var shadow := MeshInstance3D.new()
 	shadow.mesh = SlideTrack._shadow_mesh(0.6)

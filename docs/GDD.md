@@ -247,6 +247,7 @@ płynnie na telefonie. Wygląd: `docs/references/floe_*.jpg`. Reszta to propozyc
   za nim idzie, a śnieżka dolatuje ostatni kawałek. Pełne automatyczne celowanie (jak do 0.25) jest tylko w opcjach, nie na ekranie gry. Tam też „bez pomocy”.
 - **Trzy poziomy (młodemu było za łatwo), od 0.26.0:** łatwo, średnio, trudno; monety razy 1, 1,5 i 2. Na wyższych rywale celniej rzucają, chowają się,
   uskakują i atakują parami. Kto już grał, zaczyna od średniego. Próby komputera: wygrywa ok. 8 na 10, 1 na 3 i 1 na 5 meczów.
+- **Poświata (pomysł autora, od 0.30.2):** przyjaciele świecą na niebiesko, przeciwnicy na czerwono, we wszystkich zabawach. Gracz nie świeci, a przez ściany nic nie widać.
 - Obsypany pingwin zamienia się w kostkę lodu. Przyjaciel obok ją rozmraża, a bez pomocy kostka odlatuje na balonach.
 - Zamiast burzy pęka kra, od brzegów do środka. Z wody pingwin sam wyskakuje na brzeg. Z góry zjeżdża się na brzuchu, meduzy podrzucają.
 - Mecz trwa 2–3 minuty. Tuż po lądowaniu przeciwnicy dają graczowi chwilę spokoju, tym krótszą, im trudniejszy poziom.

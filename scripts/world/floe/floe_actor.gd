@@ -23,6 +23,8 @@ var _time := 0.0
 var _size := 1.0
 var _state := ""
 var _tilt := 0.0
+## Blue for friends, red for foes (FloeGlow), transparent: none.
+var shine := Color.TRANSPARENT
 ## In the small arenas: the colour of the team.
 var _ring: MeshInstance3D
 
@@ -49,6 +51,24 @@ func set_up(fighter: FloeFighter, team := Color.TRANSPARENT) -> void:
 		FloeTeam.band(penguin, team)
 	_bubble.position.y = 0.6
 	_cube.position.y = 0.70 if not _ring else 0.0
+
+
+func glow(color: Color) -> void:
+	shine = color
+	penguin.overlay(FloeGlow.edge(color))
+
+
+## For the shine behind the body: its middle, half of its long axis and its half width.
+func middle() -> Vector3:
+	return who.at + Vector3(0, (0.35 if who.belly else 0.78) * _size, 0)
+
+
+func axis() -> Vector3:
+	return Vector3(sin(who.yaw), 0, cos(who.yaw)) * 0.55 * _size if who.belly else Vector3(0, 0.42 * _size, 0)
+
+
+func wide() -> float:
+	return 0.52 * _size
 
 
 ## Everybody has some glider; the player chooses.
@@ -212,6 +232,7 @@ func fly_away(to: Node3D) -> void:
 		part.position.y = one[1]
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		node.add_child(part)
+	penguin.overlay(null)
 	remove_child(penguin)
 	node.add_child(penguin)
 	penguin.process_mode = Node.PROCESS_MODE_INHERIT

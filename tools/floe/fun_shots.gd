@@ -78,6 +78,17 @@ func _go() -> void:
 				Input.action_press("ui_up")
 				await _shot("sledge_%d" % (i + 1), 28)
 			Input.action_release("ui_up")
+		elif what == "glow":  # friends blue, foes red: near, in the middle, far
+			_put(Vector2(16, -26), 100, -0.05)
+			var from: Vector3 = game.me.at
+			var places: Array[Vector3] = [Vector3(5, 0, -1.6), Vector3(9, 0, 2.2), Vector3(7, 0, 0.6), Vector3(13, 0, -1.0), Vector3(21, 0, 2.5), Vector3(30, 0, -1.5)]
+			for i in places.size():
+				var one: FloeFighter = game.fighters[i + 1]
+				one.at = from + places[i]
+				one.at.y = game.land.ground(Vector2(one.at.x, one.at.z), 60.0)
+				one.state = "play"
+				one.yaw = -1.2 if i > 1 else 1.4
+			await _shot("glow", 4)
 		elif what == "catfish":
 			_put(Vector2(16, -26), 100, -0.05)
 			game.me.bag = [{"kind": "catfish", "rarity": 2, "load": 5.0}]

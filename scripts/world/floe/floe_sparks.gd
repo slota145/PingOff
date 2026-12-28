@@ -51,7 +51,7 @@ func _ready() -> void:
 	_paws = _many(_paw(), MARKS, _film(true))
 
 
-func _film(clear: bool) -> StandardMaterial3D:
+static func _film(clear: bool) -> StandardMaterial3D:
 	var look := StandardMaterial3D.new()
 	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	look.vertex_color_use_as_albedo = true

@@ -1,5 +1,9 @@
 # Co nowego
 
+## 0.30.2 – Czerwoni i niebiescy
+
+- **Ostatni na krze:** przyjaciele świecą na **niebiesko**, a przeciwnicy na **czerwono**. Od razu widać, w kogo rzucać!
+
 ## 0.30.1 – Piękna Kociorybka
 
 - **Kociorybka ma nowy wygląd!** Wielki uśmiech, płetwy, puchaty ogon i złoty dzwoneczek.

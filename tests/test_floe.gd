@@ -476,6 +476,14 @@ func _on_screen() -> void:
 	floe.hud.go_pressed.emit()
 	await wait_frames(20)
 	check(floe.state == "run" and floe.me.state == "fly" and floe.actors.size() == 20, "in the whale")
+	var right := true
+	var glow: GDScript = load("res://scripts/world/floe/floe_glow.gd")  # (by its name it would load before Game is there)
+	for i in floe.actors.size():
+		var who: FloeFighter = floe.game.fighters[i]
+		var want: Color = Color.TRANSPARENT if i == 0 else glow.FRIEND if who.team == floe.me.team else glow.FOE
+		var edge: Variant = (floe.actors[i].penguin.part("Body") as MeshInstance3D).material_overlay
+		right = right and floe.actors[i].shine == want and (edge == null) == (i == 0)
+	check(right, "friends shine blue, foes red, the player not at all")
 	for i in 40:
 		await wait_frames(1)
 	var pad: Control = floe.hud.pad

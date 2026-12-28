@@ -23,6 +23,7 @@ var boss: FloeBoss
 var _king: FloeBossView
 var me: FloeFighter
 var actors: Array[FloeActor] = []
+var _glow: FloeGlow
 var species := "kaniek"
 ## help, auto or hand (FloeAim).
 var aiming := "help"
@@ -105,6 +106,8 @@ func _ready() -> void:
 		friend_2 = _next(friend, 1, [species, friend])
 	_make_round(randi())
 	_build_world()
+	_glow = FloeGlow.new()
+	add_child(_glow)
 	_sparks = FloeSparks.new()
 	add_child(_sparks)
 	_pose_choice()
@@ -322,6 +325,9 @@ func start(seed_ := -1) -> void:
 		actors.clear()
 	for i in game.fighters.size():
 		actors.append(_actor(i))
+		var one := game.fighters[i]
+		if one != me:
+			actors[i].glow(FloeGlow.FRIEND if one.team == me.team else FloeGlow.FOE)
 	game.jumped_out.connect(_on_jumped_out)
 	game.opened.connect(func(who: FloeFighter) -> void: _sound_at(actors[who.index].glider_sound(), who.at, -7.0 if who == me else -13.0))
 	game.landed.connect(_on_landed)
@@ -583,6 +589,7 @@ func _hints() -> void:
 
 
 func _show_shots() -> void:
+	_glow.show_all(actors, camera.global_position)
 	var seen := {}
 	_sparks.show_shots(game, me.team, camera.global_position, get_process_delta_time())
 	for one in game.shots:
