@@ -27,7 +27,8 @@ func _prizes() -> void:
 	var named := true
 	for id: String in things:
 		shown = shown and ResourceLoader.exists("res://assets/ui/%s.png" % id)
-		named = named and tr("NAME_" + id.to_upper()) != "NAME_" + id.to_upper()
+		var key: String = load("res://scripts/ui/trail_hud.gd").name_of(id)
+		named = named and tr(key) != key
 	check(shown and named, "each has a picture and a name")
 	for land: Array in Catalog.TRAIL:
 		check(land.size() == 20 and str(land[-1]).begins_with("glider_"), "a land has twenty stones and a glider at its end")

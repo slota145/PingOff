@@ -119,6 +119,10 @@ static func slot_of(id: String) -> String:
 	return id.get_slice("_", 0)
 
 
+static func name_of(id: String) -> String:
+	return id.to_upper() if id.begins_with("glider_") else "NAME_" + id.to_upper()
+
+
 ## A prize big in the middle, rays behind it; "put it on" or the cross.
 func show_prize(id: String, done: Callable) -> void:
 	_done = done
@@ -148,7 +152,7 @@ func show_prize(id: String, done: Callable) -> void:
 	middle.add_child(picture)
 	var pop := picture.create_tween()
 	pop.tween_property(picture, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	var name_ := Ice.label("NAME_" + id.to_upper(), 72)
+	var name_ := Ice.label(name_of(id), 72)
 	Hud.outlined(name_, 72)
 	name_.add_theme_constant_override("outline_size", 22)
 	name_.add_theme_color_override("font_color", Color("#ffe14d"))

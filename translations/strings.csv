@@ -426,7 +426,7 @@ NAME_SHOUT_CUP,Mistrz!,Champion!
 NAME_SHOUT_SNOWBALL,Bach!,Splat!
 NAME_SHOUT_SLEEP,Drzemka,Nap
 NAME_SHOUT_FISH,Taniec rybki,Fish dance
-NAME_GLIDER_OWL,Sowa,Owl
-NAME_GLIDER_SWING,Karuzela,Merry-go-round
-NAME_GLIDER_PHOENIX,Ognisty ptak,Fire bird
-NAME_GLIDER_SAUCER,Kosmiczny spodek,Flying saucer
+GLIDER_OWL,Sowa,Owl
+GLIDER_SWING,Karuzela,Merry-go-round
+GLIDER_PHOENIX,Ognisty ptak,Fire bird
+GLIDER_SAUCER,Kosmiczny spodek,Flying saucer
