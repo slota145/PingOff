@@ -32,8 +32,9 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
 
 - [x] Sklep, pięć zabawek i dwa powiększenia zatoki (wersja 0.6.0)
 - [x] 22 nowe pingwiny według arkuszy autora (0.7.0, prompty 13a–13d i 14a–14d)
-- [ ] Cząsteczek i Mopsik: czekają na arkusz (prompt 14c)
+- [ ] Cząsteczek: czeka na arkusz (prompt 14c)
 - [ ] Nowi pingwini 3: Anioł, Diablik, Rycerz, Daniel, Krzychu, Jednorożec, Wampirek, Wiking, Pszczółka (arkusze `penguins_12`–`14`), po wydaniu domku i bitwy
+- [ ] **Nowi pingwini 4 (następne w kolejce):** Fijap, Banan, Kociorybka, Domka, Gocha, Kacha, Waldek, Tofina i Mopsik, od razu z umiejętnościami we wszystkich grach; prompty 34a–34e czekają na obrazki. Potem dalej ulepszanie gier
 - [ ] Charaktery, więcej wspólnych wygłupów
 - [ ] Próba na telefonie: płynność przy 14 pingwinach
 

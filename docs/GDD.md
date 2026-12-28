@@ -286,6 +286,12 @@ płynnie na telefonie. Wygląd: `docs/references/floe_*.jpg`. Reszta to propozyc
   - **Kociorybka (nazwa i życzenie szefa):** jej małe kociorybki lekko skręcają do celu i miauczą. Od 0.30.1 wygląda jak na obrazku autora (`docs/references/floe_catfish.jpg`): strzela śnieżnymi kociakami, a za nimi zostają w powietrzu ślady łapek.
   - „Każdy sam” dostał obrazek z trzema osobnymi pingwinami, bo starego nie było widać (uwaga autora).
   - Próby komputera: średni wygrywa ok. 1 na 4, trudny ok. 1 na 5 meczów, trójkami trochę łatwiej.
+- **Dalsze uatrakcyjnianie, propozycje (autor jeszcze nie wybrał; robimy po nowych pingwinach):**
+  - Supermoc pingwina: jeden duży przycisk, ładuje się za trafienia, osiem rodzajów rozdzielonych między gatunki.
+  - Niespodzianka w każdym meczu, zawsze inna: złota skrzynia z nieba, deszcz balonów, wielki mors, śnieżna zamieć.
+  - Wieczorna wyspa: latarnie, zorza, światełka w lunaparku, przy których najlepiej widać poświatę.
+  - Trzy obrazkowe zadania na mecz za monety, okrzyki i gwiazdki za serie trafień, taniec i puchar na podium.
+  - Chowanie się w beczce albo pod śnieżną kupką.
 - Dalsze rzeczy do kupienia (propozycje): kolory i ślady śnieżek, malowania wyrzutni, tańce po wygranej, sterowce. *Bez ulepszeń siły: gra znów byłaby za łatwa.*
 
 ### Piłka nożna (wersja 0.19.0)
