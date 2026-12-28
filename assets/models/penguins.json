@@ -712,5 +712,47 @@
   "back": "#4c9a9b",
   "belly": "#fbefd9",
   "top": 1.58
+ },
+ "fijap": {
+  "body": [
+   0.5,
+   0.52,
+   0.03
+  ],
+  "full": 0.3,
+  "head": 0.39,
+  "head_full": 0.62,
+  "head_z": 1.27,
+  "back": "#6f9fcc",
+  "belly": "#f3f7f9",
+  "top": 1.84
+ },
+ "banana": {
+  "body": [
+   0.365,
+   0.475,
+   0.1
+  ],
+  "full": 0.55,
+  "head": 0.355,
+  "head_full": 0.62,
+  "head_z": 1.365,
+  "back": "#f8d043",
+  "belly": "#fbe7ae",
+  "top": 1.96
+ },
+ "catfish": {
+  "body": [
+   0.455,
+   0.45,
+   0.1
+  ],
+  "full": 0.66,
+  "head": 0.42,
+  "head_full": 0.7,
+  "head_z": 1.215,
+  "back": "#f59a3d",
+  "belly": "#fce3b4",
+  "top": 1.72
  }
 }

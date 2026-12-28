@@ -40,6 +40,9 @@ const OWN: Dictionary[String, Dictionary] = {
 	"domka": {"neck": {"cloth": ["pearl"]}},
 	"gocha": {"neck": {"nodes": ["SwayMoon"], "cloth": ["silver"]}, "back": {"still": ["SwayCapeHair"]}, "cape": {"still": ["SwayCapeHair"], "cloth": ["boa", "boa_light", "boa_violet", "silver"]}},
 	"kacha": {"back": {"nodes": ["SwayBow"]}, "belly": {"nodes": ["SwayBow"]}},
+	"fijap": {"back": {"nodes": ["SwayHose"]}},
+	"banana": {"neck": {"nodes": ["SwayPeelFrontL", "SwayPeelFrontR"]}, "back": {"nodes": ["SwayPeelBackL", "SwayPeelBackR"]}, "cape": {"nodes": ["SwayPeelSideL", "SwayPeelSideR"]}},
+	"catfish": {"neck": {"nodes": ["SwayBell"], "cloth": ["collar"]}, "back": {"nodes": ["SwayTail"]}, "cape": {"nodes": ["SwayFin"]}},
 }
 ## What does not count as the skin, because things go under it.
 const LOOSE: Dictionary[String, Array] = {"diver": ["ring", "ring_white"]}

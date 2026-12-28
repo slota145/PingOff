@@ -40,6 +40,7 @@ const ON_ANTLERS: Array[String] = ["Prop1356LampsA", "Prop2356LampsB", "Prop1235
 const COVERED: Dictionary[String, Array] = {"rockhopper": ["brow", "brow_shade"], "chick": ["cap"], "dino": ["eye", "shine"], "bottle": ["back"], "olek": ["back"], "husky": ["back", "ear", "ear_hair"],
 	"daniel": ["leaf"] + ON_ANTLERS, "unicorn": ["mane", "ear", "ear_hair"], "krzychu": ["braid"],
 	"waldek": ["tuft_light"]}
+	"catfish": ["ear", "ear_in", "ear_hair", "fin6"]}
 ## How far down the beak (0 the root .. 1 the tip), how high over its ridge and how far out.
 const BEAK: Dictionary[String, Vector3] = {"clownnose": Vector3(0.22, 0.018, 0.0), "moustache": Vector3(0.55, -0.012, 0.0)}
 ## The bow lies on the skin: angle from the front, height, turn.
@@ -88,6 +89,9 @@ const OWN: Dictionary[String, Dictionary] = {
 	"domka": {"head": ["bow", "bow_fold"]},
 	"gocha": {"head": ["hair_top"]},
 	"kacha": {"face": ["frame"], "head": ["hair_top"]},
+	"fijap": {"head": ["foam", "foam_shade", "foam_bubble", "SwayBubbles"]},
+	"banana": {"head": ["SwayStem"]},
+	"catfish": {"bunny": ["ear", "ear_in", "ear_hair"], "cat": ["ear", "ear_in", "ear_hair"], "antlers": ["ear", "ear_in", "ear_hair"], "unicorn": ["ear", "ear_in", "ear_hair"], "umbrella": ["ear", "ear_in", "ear_hair"], "headphones": ["ear", "ear_in", "ear_hair"], "earmuffs": ["ear", "ear_in", "ear_hair"], "tophat": ["ear", "ear_in", "ear_hair"], "moustache": ["whisker"]},
 }
 ## Corrections. For the face: lift, out, skin (metres), size (times), inside (the strap goes under a hood or
 ## hair, no loose ends). For the head: r (radius of what the hat rests on), up, front (metres), wide, tall, size (times), nod, roll. Inside the name of a thing: only for that one.
@@ -111,6 +115,7 @@ const FIT: Dictionary[String, Dictionary] = {
 	"pug": {"clownnose": {"along": 0.6, "up": -0.045}, "moustache": {"up": -0.06, "size": 1.1, "along": 0.2, "out": 0.02}},
 	"gocha": {"r": 0.435, "up": 0.015, "inside": true},
 	"kacha": {"r": 0.450, "up": 0.015, "inside": true},
+	"banana": {"headphones": {"tall": 1.10}, "bunny": {"tall": 1.17}, "cat": {"tall": 1.17}, "antlers": {"tall": 1.17}, "unicorn": {"tall": 1.17}, "bee": {"tall": 1.17}, "earmuffs": {"tall": 1.13}},
 }
 
 ## Meshes already bent, and heads without their hats.
