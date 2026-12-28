@@ -366,6 +366,20 @@ różniła się od jazdy na brzuszku (na próbę). Wygląd: `docs/references/kar
 - Trasy: miasteczko i pokój za darmo, dinozaury 150, kosmos 200. Pojazdy: dwa za darmo, reszta po 60–300 monet.
 - Monety za miejsca: 60/48/38/30/25 i te zebrane z drogi. Rywale trzymają się blisko i dopasowują poziom.
 
+**Dopieszczanie samochodzików (w planie). Ustalenia autora:**
+
+- Tryb kariery wyścigowej z osobną walutą na ulepszanie osiągów aut.
+- Szybciej: „szef” mówi, że jeździ się za wolno.
+- Nowy model jazdy: teraz każdy skręt robi drift, a auto skręca samo i nie czuć, że się je prowadzi.
+- W każdym klimacie kilka różnych tras, trochę bardziej skomplikowanych.
+- Przyjemność z jazdy: smugi prędkości, przechyły, drżenie telefonu, rosnące iskry driftu, triki w powietrzu, jazda w wietrze za rywalem.
+- Żywsze trasy: skróty i rozwidlenia, ruszające się przeszkody, zmiana trasy na ostatnim kółku, więcej rywali.
+- Warsztat z wyglądem auta (koła, kolory, naklejki, spoilery, dym). Bez osobnych supermocy aut.
+- Powody, by wracać: puchary na półce, bitwa z balonikami, wyścig z własnym duchem, nowe krainy.
+
+*Propozycje, jeszcze bez decyzji:* kolejność jazda, trasy, kariera, reszta; jeden guzik „drift”, który w powietrzu robi trik; waluta to złote śrubki;
+rywale rosną z pucharami, a nie z ulepszeniami gracza.
+
 ### Piracki galeon (wersja 0.21.0, etap 1: morze)
 
 Ustalenia autora: gracz prowadzi statek z wybraną wcześniej załogą z naszych pingwinów; woda ma ładnie falować; inne okręty można zaatakować, za wygraną

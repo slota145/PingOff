@@ -95,6 +95,8 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
   - [x] **część 2** (0.34.0): zderzenie ze ślizgu (wróg robi fikołka), trafienie w głowę, kopanie zamrożonych kostek, serie („Podwójnie!”)
   - [x] **Porządek w oknie przed meczem** (0.35.0, prośba autora)
   - Na razie nic nowego w tym trybie (decyzja autora). W zamrażarce: supermoce i pieczątki (autor nie jest przekonany), niespodzianka w każdym meczu, beczki do chowania
+- [ ] **Dopieszczanie samochodzików** (wybór „szefa” na drugą grę): model jazdy i prędkość, żywsze trasy i po kilka w klimacie, kariera z ulepszeniami, warsztat i puchary.
+  Opis: `docs/GDD.md`
 - [ ] **Płynność** (prośba autora): pingwin ma średnio 20 tysięcy trójkątów i 37 osobnych części, więc 12 naraz to za dużo dla telefonu
   - [x] ostrość obrazu 3D sama dopasowuje się do telefonu, licznik klatek dla autora (`scripts/core/smooth.gd`)
   - [x] lekkie wersje pingwinów do patrzenia z daleka (`assets/models/light/`), na razie tylko w „Ostatnim na krze”

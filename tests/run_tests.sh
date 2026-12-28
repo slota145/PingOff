@@ -46,6 +46,7 @@ for i in "${!pids[@]}"; do
         echo "[FAIL] $name (exit $code)"
         grep -E "^FAIL" "$out/$name.txt" | sed 's/^/    /'
         [[ -n "$errors" ]] && echo "$errors" | sed 's/^/    /'
+        [[ $code -ne 0 && $code -ne 1 ]] && echo "    last checks before the end:" && grep "^OK" "$out/$name.txt" | tail -3 | sed 's/^/    /'
         [[ $code -ne 0 && $code -ne 1 ]] && tail -20 "$out/$name.txt" | sed 's/^/    /'
     else
         echo "[OK]   $name ($(grep -c "^OK" "$out/$name.txt") checks)"
