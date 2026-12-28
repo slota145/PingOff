@@ -297,6 +297,14 @@ płynnie na telefonie. Wygląd: `docs/references/floe_*.jpg`. Reszta to propozyc
   - Chowanie się w beczce albo pod śnieżną kupką.
 - Dalsze rzeczy do kupienia (propozycje): kolory i ślady śnieżek, malowania wyrzutni, tańce po wygranej, sterowce. *Bez ulepszeń siły: gra znów byłaby za łatwa.*
 
+**Śnieżny Szlak (zatwierdzony przez autora, w planie):**
+
+- Obrazkowa mapa ze ścieżką kamieni. Po każdym meczu pingwin idzie do przodu, także po przegranej; trafienia, wygrana i zadania dają więcej kroków.
+- Co 1-2 mecze mała nagroda (monety, smuga za śnieżkami), co kilka duża: taniec na podium, okrzyk, lotnia, przebranie wyrzutni. Na końcu krainy skarb i brama do następnej.
+- Obok: trzy zadania obrazkowe, pieczątki pingwinów za wygrane, supermoce, niespodzianka w każdym meczu.
+- Nic nie przepada, nie ma kar za dzień bez grania i nie da się kupić siły.
+- Kolejność wydań: szlak, zadania i tańce; supermoce i pieczątki; niespodzianki.
+
 ### Piłka nożna (wersja 0.19.0)
 
 Ustalone z autorem: zwariowany mecz z superstrzałami, a nie symulacja. Szef nie ma jeszcze ulubionych drużyn, więc są niebiescy (nasi) i czerwoni.

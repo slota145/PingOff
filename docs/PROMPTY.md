@@ -996,3 +996,72 @@ Fijap, Banan, Kociorybka / Domka, Gocha, Kacha / Waldek, Tofina, Mopsik
 ```text
 Game icon sheet for a cute penguin snowball game for small children, square 1:1, a clean grid of exactly 3 columns and 3 rows, 9 round icons, all the same size, clearly separated, nothing overlapping. Same drawing style as the attached picture, but round medallions instead of the square snowy frames: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. Every icon is a round shining golden medallion with small sparkles on its rim and one spectacular scene in the middle. Row 1: a big washing machine door with a huge whirl of foam, bubbles and colorful socks bursting out; a rain of bananas and slippery banana peels on ice; a giant happy orange cat fish with a golden bell leading a swarm of tiny white snow kittens. Row 2: a big golden hand mirror sending out a pink wave of glitter, hearts and stars; a round glowing violet magic portal in the sky with snowballs falling out of it; a giant frying pan with a rain of steaming half-moon dumplings. Row 3: two strong blue penguin arms lifting a huge block of ice above the head with a shock wave below; a golden brown long-eared spaniel shaking its wet fur with a big swirl of water drops; a big round pug asleep and rolling downhill as a giant snowball. Objects stay fully inside their medallion. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
 ```
+
+## 35. Śnieżny Szlak („Ostatni na krze”)
+
+Mapa ze ścieżką nagród, na którą idzie się po każdym meczu. Zasady: `docs/GDD.md`. Skarb na samym końcu wymyśli szef, w 35f są na razie cztery propozycje na końce krain.
+Do każdego promptu dołącz obrazek podany pod tytułem.
+
+### 35a. Ekran szlaku
+
+Dołącz `docs/references/floe_scene.jpg`.
+
+```text
+Game screen of a cute 3D mobile game for small children about penguins, landscape 16:9. A magical winter trail seen from a high three-quarter view: a wide winding path of packed snow runs from the lower left corner to the upper right corner through a snowy forest. On the path lie big round stepping stones made of clear blue ice, one after another with equal gaps. The stones already passed glow warm gold and have small penguin footprints, the stones ahead are pale blue. A happy black and white penguin with a blue scarf jumps from a golden stone to the next one. Next to every third stone, on a small snowy mound, stands a prize that is easy to see: a pile of gold coins with a fish symbol, a striped toy snow launcher with a bow, a colorful glider, a big gift box. At the end of the path a huge open treasure chest shines with golden light in front of an icy gate. Small lanterns on poles light the path, snowy trees, soft snowdrifts, friendly evening light with a soft aurora. Leave calm empty snow in the lower right corner and along the top edge for buttons. Same penguin and same rendering style as in the attached picture. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors, not crowded. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 35b. Cztery krainy szlaku
+
+Dołącz `docs/references/floe_big_map.jpg`.
+
+```text
+Concept sheet of four lands of one long winter trail for a cute penguin mobile game for small children, landscape 16:9, a clean grid of exactly 2 columns and 2 rows, 4 separate wide pictures of the same size with thin white gaps. Every picture shows the same high three-quarter view and the same wide winding path with round stepping stones, entering at the left edge and leaving at the right edge, with one big gate at the end. Picture 1: snowy forest: fir trees with lanterns, a small wooden cabin, a snowman, a frozen stream, an icy gate. Picture 2: amusement park in the snow: a striped tent, a small ferris wheel, balloons, garlands of colored bulbs, a gate made of candy canes. Picture 3: friendly volcano land: dark rounded rocks with snow caps, warm orange glowing streams under little stone bridges, steaming pools, a gate made of black rock with glowing orange gems. Picture 4: space land at night: a pale moon ground with craters, a small round rocket, planets and stars in the dark violet sky, glowing crystals, a round gate made of light. No characters. Every land has its own clear main color. Glossy soft 3D toy style, simple big smooth shapes, easy to model, not crowded. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 35c. Przebrania dla wyrzutni
+
+Dołącz `docs/references/floe_launchers.jpg`.
+
+```text
+3D model reference sheet for a cute penguin snowball game for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 separate pictures, clearly separated, nothing overlapping. Every picture shows exactly the same simple chunky toy snow launcher, in the same three-quarter view and the same size, in the same style as the toy launchers in the attached picture; only its colors, pattern and small decorations are different. 1: striped like a red and white candy cane with a green bow. 2: a crocodile, green with small rounded scales, friendly eyes and a zigzag of soft white teeth around the barrel. 3: a watermelon, green striped outside, red with black seeds around the barrel. 4: a pirate, brown wooden planks with golden rings and a small black hat. 5: a rainbow with soft clouds. 6: a volcano, black rock with glowing orange cracks. 7: a night sky, dark violet with golden stars and a small ringed planet. 8: shining gold with a small crown and a blue gem. Clearly a toy, no realistic weapon. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors, easy to model. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 35d. Smugi za śnieżkami i rozbryzgi
+
+Dołącz `docs/references/football_shots.jpg`.
+
+```text
+Game effects sheet for a cute penguin snowball game for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 separate pictures, clearly separated, nothing overlapping. Every picture shows one round white snowball flying from the lower left to the upper right with a long, thick, clearly visible trail behind it, and in the upper right corner of the same picture its splash when it hits. Bold flat cartoon shapes with a dark outline, very easy to see on white snow. 1: a trail of soap bubbles, a splash of bubbles. 2: a trail of golden stars, a splash of stars. 3: a trail of pink hearts, a splash of hearts. 4: a trail of colorful confetti, a splash of confetti and streamers. 5: a wavy rainbow trail, a splash of small rainbow drops. 6: a trail of orange fish, a splash of jumping fish. 7: a trail of friendly orange fire, a splash of round sparks. 8: a violet comet trail with tiny planets, a splash of stars and moons. No characters. Glossy cartoon style, bright cheerful colors. Plain flat light blue background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 35e. Tańce na podium
+
+Dołącz `docs/references/floe_scene.jpg`.
+
+```text
+Animation pose sheet for a cute 3D penguin mobile game for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 separate pictures, clearly separated, nothing overlapping. Every picture shows the same happy black and white penguin with a blue scarf, the same as in the attached picture, full body, front three-quarter view, on the same low round icy podium, in the clearest moment of one funny victory dance. 1: spinning on its belly like a top. 2: a robot dance with stiff bent flippers. 3: a proud hip shake with one flipper up. 4: a jump with a star shape, flippers and feet wide apart. 5: playing an air guitar on a frozen fish. 6: juggling three snowballs. 7: a wave going through the flippers, eyes closed, feeling the music. 8: standing on its head, feet waving in the air. Small curved motion lines show how it moves. Strong silly readable poses. Glossy soft 3D toy style, bright cheerful colors. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 35f. Skarby na końcu krain: cztery wyjątkowe lotnie
+
+Dołącz `docs/references/floe_gliders.jpg`.
+
+```text
+3D model reference sheet of four special flying toys for a cute penguin mobile game for small children, landscape 4:3, a clean grid of exactly 2 columns and 2 rows, 4 separate pictures, clearly separated, nothing overlapping, exactly the same style as the gliders in the attached picture, but bigger and more impressive. Every picture shows one flying toy from the front three-quarter view with the same small black and white penguin with a blue scarf hanging below it or sitting in it. 1: a flying snowy owl made of soft snow and ice with wide spread wings, the penguin holds its feet. 2: a small flying merry-go-round with a striped roof, bulbs and four fish hanging on chains, the penguin sits on one fish. 3: a friendly fire bird with big orange and golden feathers and a long glowing tail, the penguin holds its feet. 4: a round flying saucer with a glass dome, colored lights around the rim and a soft beam of light below, the penguin sits inside and waves. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors, easy to model. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 35g. Okrzyki (obrazkowe dymki)
+
+Dołącz `docs/references/football_icons.jpg`.
+
+```text
+Game icon sheet for a cute penguin mobile game for small children, square 1:1, a clean grid of exactly 3 columns and 3 rows, 9 icons, all the same size, clearly separated, nothing overlapping. Every icon is a round white speech bubble with a dark blue outline and a small tail at the bottom, and inside it one big expressive picture without words. Row 1: a laughing penguin face with tears of joy; a penguin face with star eyes; a surprised penguin face with a wide open beak. Row 2: a big red heart; a penguin flipper giving a high five; a golden cup. Row 3: a snowball hitting a penguin face, funny, not painful; a sleepy penguin face with a snot bubble; a dancing orange fish. Glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 35h. Ikonki zadań i szlaku
+
+Dołącz `docs/references/football_icons.jpg`.
+
+```text
+Game icon sheet for a cute penguin mobile game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 icons, all the same size, clearly separated, nothing overlapping, each a single object without any frame. Row 1: a snowball hitting a red and white target; a wooden snow sledge with a propeller; a small colorful glider; an open treasure chest full of snowballs. Row 2: an orange tabby fish with cat ears, a toy; a smiling steaming geyser; two penguin flippers helping each other up; a green fir tree with a hiding penguin looking out from behind it. Row 3: a golden penguin footprint; a winding snowy path with a small flag at the end; a big gift box with a golden bow; a round blue ice stone with a green check mark. Glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```

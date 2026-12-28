@@ -89,7 +89,9 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
   - [x] Kociorybka według obrazka autora (0.30.1)
   - [ ] próba na telefonie: płynność z 20 pingwinami
   - [ ] propozycje do sklepiku: ślady na śniegu, malowanie wyrzutni, tańce, sterowce
-  - [ ] potem: supermoce z bitwy, beczki do chowania
+  - [ ] **Śnieżny Szlak** (zatwierdzony): mapa z nagrodami po każdym meczu, zadania obrazkowe, tańce na podium. Prompty: 35a-35h
+  - [ ] potem: supermoce i pieczątki pingwinów
+  - [ ] potem: niespodzianka w każdym meczu, beczki do chowania
 - [ ] **Płynność** (prośba autora): pingwin ma średnio 20 tysięcy trójkątów i 37 osobnych części, więc 12 naraz to za dużo dla telefonu
   - [x] ostrość obrazu 3D sama dopasowuje się do telefonu, licznik klatek dla autora (`scripts/core/smooth.gd`)
   - [x] lekkie wersje pingwinów do patrzenia z daleka (`assets/models/light/`), na razie tylko w „Ostatnim na krze”
