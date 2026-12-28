@@ -14,16 +14,16 @@ func _initialize() -> void:
 		styles = [args[2]]
 	for style in styles:
 		for level in levels:
-			var places := [0, 0, 0, 0, 0]
+			var places := [0, 0, 0, 0, 0, 0, 0, 0]
 			var time := 0.0
 			var last := 0.0
 			var rub := 0.0
 			var counts := {}
 			for i in count:
-				var track := KartTrack.new(["town", "room", "dino", "space"][i % 4])
-				var game := KartRound.new(track, ["kaniek", "chick", "king", "ninja", "bee"] as Array[String], ["red", "red", "red", "red", "red"] as Array[String], level, i * 7 + 1)
-				for one: String in ["boosted", "hit", "used", "rubbed", "coin"]:
-					game.connect(one, func(who: KartRacer, what: Variant = "") -> void:
+				var track := KartTrack.new(KartShape.TRACKS.keys()[i % 12])
+				var game := KartRound.new(track, ["kaniek", "chick", "king", "ninja", "bee", "gentoo", "olek", "ola"] as Array[String], ["red", "red", "red", "red", "red", "red", "red", "red"] as Array[String], level, i * 7 + 1)
+				for one: String in ["boosted", "hit", "used", "rubbed", "coin", "bumped", "lifted", "turned_off"]:
+					game.connect(one, func(who: KartRacer, what: Variant = "", _more: Variant = null) -> void:
 						if who.human:
 							var key := one + (":" + str(what) if what is String and what != "" else "")
 							counts[key] = counts.get(key, 0) + 1)

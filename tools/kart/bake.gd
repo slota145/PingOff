@@ -3,7 +3,10 @@ extends SceneTree
 
 
 func _initialize() -> void:
+	var only := OS.get_cmdline_user_args()
 	for id in KartShape.TRACKS:
+		if not only.is_empty() and not id in only:
+			continue
 		var data := KartShape.bake(id)
 		var file := FileAccess.open("res://assets/models/kart/track_%s.json" % id, FileAccess.WRITE)
 		file.store_string(JSON.stringify(data) + "\n")
@@ -19,4 +22,19 @@ func _initialize() -> void:
 				if absf(other[1] - one[1]) < 5.0:
 					close = minf(close, Vector2(one[0], one[2]).distance_to(Vector2(other[0], other[2])))
 		print("%s: %d m, tightest radius %.0f m, steepest %.2f, nearest other part %.0f m" % [id, data.long, 1.0 / tight, steep, close])
+		for i: int in data.long:  # where the road crosses above itself
+			for k in range(i + 60, data.long):
+				if Vector2(data.samples[i][0], data.samples[i][2]).distance_to(Vector2(data.samples[k][0], data.samples[k][2])) < 0.75:
+					print("   crossing: %d (%.1f) and %d (%.1f)" % [i, data.samples[i][1], k, data.samples[k][1]])
+		if data.has("cut"):
+			for ramp: int in data.ramps:
+				if (ramp > data.cut.from - 4 and ramp < data.cut.split + 14) or (ramp > data.cut.join - 4 and ramp < data.cut.to + 14):
+					print("   ERROR ramp %d is where the shortcut begins or ends" % ramp)
+			var cut: Dictionary = data.cut
+			var sharp := 0.0
+			var up := 0.0
+			for i in range(1, cut.samples.size()):
+				sharp = maxf(sharp, absf(cut.samples[i][5]))
+				up = maxf(up, absf(cut.samples[i][1] - cut.samples[i - 1][1]))
+			print("   shortcut %d-%d: %d m instead of %d (split %d, join %d), radius %.0f m, steepest %.2f" % [cut.from, cut.to, cut.samples.size(), (cut.to - cut.from) * data.metre, cut.split, cut.join, 1.0 / sharp, up])
 	quit()

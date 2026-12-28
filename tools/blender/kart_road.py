@@ -8,6 +8,9 @@ into pieces and the saving. Importing it builds nothing. Everything is painted w
     world.save({"sky": {...}, ...})           assets/models/kart/world_town.glb and .json
 
 Places are written as in Godot (x, y up, z). Along the lap: s = metres (samples) from the start line, u = metres to the right of the middle of the road.
+Shortcuts: track.cut (or None) is a second road, a Lane with own metres 0..n; road(), the barriers and land() build it by themselves with its mouths, places near it are
+found by gap() and near() like all others. Bridges: track.lift(from, to) and track.cut.lift(from, to) say that the land goes on below the road there (the ones of
+kart_shape.gd are known); then the script builds what carries it: skirt(), pillars, a roof, the back of a dinosaur. track.jump = (from, to): no road there.
 Every piece exists twice: Part0.. (near, casts shadows) and Low0.. (the same from far away, simpler: see World.add), Ground0.. (road and land, no shadows), Glow (everything that shines by itself, material "glow"), Far (horizon, no light, material "glowfar");
 moving things keep their own node (world.moving): Spin*, Bob*, Sway*, Drive*, Cloth*, Sea, Lava. What they do: scripts/world/kart/kart_world.gd."""
 import json
@@ -35,26 +38,26 @@ def rgb(c):
     return np.array(linear(c) if isinstance(c, str) else c, float)
 
 
-class Track:
-    """The shape of a lap. n = its length in samples (about metres)."""
+class Lane:
+    """A road as a row of samples (x, y, z, way x, way z, half, bend), one every metre. n = its length in samples."""
+    closed = True
 
-    def __init__(self, which):
-        self.id = which
-        with open(os.path.join(FOLDER, "track_%s.json" % which)) as f:
-            self.data = json.load(f)
-        self.all = np.array(self.data["samples"], float)
-        self.n = len(self.all)
+    def _set(self, samples):
+        self.all = np.array(samples, float)
+        self.n = len(self.all) if self.closed else len(self.all) - 1
         self.xz = self.all[:, [0, 2]]
         self.y = self.all[:, 1]
         self.half_ = self.all[:, 5]
-        self.ramps = self.data["ramps"]
-        self.ramp = self.data["ramp"]
+        self.lifted = []
 
     def _mix(self, s):
-        s = s % self.n
+        if self.closed:
+            s = s % self.n
+        else:
+            s = min(max(s, 0.0), self.n - 1e-6)
         i = int(s)
         t = s - i
-        return self.all[i % self.n] * (1 - t) + self.all[(i + 1) % self.n] * t
+        return self.all[i % len(self.all)] * (1 - t) + self.all[(i + 1) % len(self.all)] * t
 
     def at(self, s, u=0.0, up=0.0):
         """The point u metres right of the middle, up metres over the road (without ramps)."""
@@ -81,41 +84,121 @@ class Track:
     def rise(self, s):
         """How much a ramp adds to the height of the road."""
         for r in self.ramps:
-            t = 1 - ((r - s) % self.n) / self.ramp[0]
+            t = 1 - (((r - s) % self.n) if self.closed else (r - s if r >= s else 1e9)) / self.ramp[0]
             if t >= 0:
                 return self.ramp[1] * t ** 1.6
         return 0.0
-
-    def gap(self, x, z):
-        """How far a point is from the edge of the nearest road (below zero: on it)."""
-        return float((np.hypot(self.xz[:, 0] - x, self.xz[:, 1] - z) - self.half_).min())
-
-    def gaps(self, points):
-        """The same for many points [(x, z)]: gaps, nearest samples, heights of the land there (softly between all the roads around)."""
-        points = np.asarray(points, float).reshape(-1, 2)
-        gap, near, level = np.empty(len(points)), np.empty(len(points), int), np.empty(len(points))
-        for k in range(0, len(points), 400):
-            p = points[k:k + 400]
-            d = np.hypot(p[:, None, 0] - self.xz[None, :, 0], p[:, None, 1] - self.xz[None, :, 1]) - self.half_
-            near[k:k + 400] = d.argmin(1)
-            gap[k:k + 400] = d.min(1)
-            w = 1 / np.maximum(d, 0.2) ** 4
-            level[k:k + 400] = (w * self.y).sum(1) / w.sum(1)
-        return gap, near, level
-
-    def near(self, x, z):
-        """The nearest place of the road: s, side (1 right, -1 left)."""
-        i = int((np.hypot(self.xz[:, 0] - x, self.xz[:, 1] - z) - self.half_).argmin())
-        p = self.all[i]
-        return i, 1 if (x - p[0]) * -p[4] + (z - p[2]) * p[3] > 0 else -1
-
-    def level(self, x, z):
-        return float(self.gaps([(x, z)])[2][0])
 
     def beside(self, s, side, out):
         """(x, z) of a place "out" metres outside of the edge of the road, on the right (1) or on the left (-1). Its true gap() can be smaller: ask."""
         x, _, z = self.at(s, side * (self.half(s) + out))
         return x, z
+
+    def _low(self):
+        """Which samples lie on the land."""
+        keep = np.ones(len(self.all), bool)
+        for a, b in self.lifted:
+            keep[int(a):int(b) + 1] = False
+        return keep
+
+
+class Cut(Lane):
+    """The shortcut: metres from the place where it is still the main road (0..split_) over its own way (split_..join_) to where it is the main road again."""
+    closed = False
+
+    def __init__(self, data, main):
+        self._set([q[:5] + [data["half"], q[5]] for q in data["samples"]])
+        self.main, self.side = main, data["side"]
+        self.on_ = np.array([q[6] for q in data["samples"]], float)
+        self.start, self.end, self.split, self.join = data["from"], data["to"], data["split"], data["join"]      # samples of the main road
+        self.split_, self.join_ = (float(np.interp(q, self.on_, range(len(self.on_)))) for q in (self.split, self.join))  # its own metres
+        self.ramps, self.ramp = data["ramps"], main.ramp
+
+    def on(self, s):
+        """The place of the main road that belongs to it."""
+        return float(np.interp(s, range(len(self.on_)), self.on_))
+
+    def sink(self, s):
+        """Where the two roads are one, the shortcut lies a finger below the other."""
+        return -0.035 * (1 - smooth(self.split_ - 1, self.split_ + 4, s) * (1 - smooth(self.join_ - 4, self.join_ + 1, s)))
+
+    def lift(self, a, b):
+        self.lifted.append((a, b))
+        self.main._collect()
+
+
+class Track(Lane):
+    """The shape of a lap. n = its length in samples (about metres)."""
+
+    def __init__(self, which):
+        self.id = which
+        with open(os.path.join(FOLDER, "track_%s.json" % which)) as f:
+            self.data = json.load(f)
+        self._set(self.data["samples"])
+        self.ramps = self.data["ramps"]
+        self.ramp = self.data["ramp"]
+        self.lifted = [tuple(q) for q in self.data.get("lifted", [])]
+        self.jump = tuple(self.data["jump"]) if "jump" in self.data else None
+        self.cut = Cut(self.data["cut"], self) if "cut" in self.data else None
+        self._collect()
+
+    def on(self, s):
+        return s
+
+    def sink(self, s):
+        return 0.0
+
+    def lift(self, a, b):
+        """The road is a bridge from a to b: the land does not know it."""
+        self.lifted.append((a, b))
+        self._collect()
+
+    def _collect(self):
+        """All samples that lie on the land, of both roads."""
+        lanes = [self] + ([self.cut] if self.cut else [])
+        keep = [q._low() for q in lanes]
+        if self.jump:
+            keep[0][self.jump[0]:self.jump[1] + 1] = False
+        self.sum_ = np.vstack([q.all[k] for q, k in zip(lanes, keep)])
+        self.sum_on = np.concatenate([(np.arange(len(q.all)) if q is self else np.round(q.on_).astype(int) % self.n)[k] for q, k in zip(lanes, keep)])
+        self.high_ = np.vstack([q.all[~k] for q, k in zip(lanes, keep)])
+
+    def opened(self, s, side):
+        """Is there no wall on this side, because the shortcut begins or ends here?"""
+        c = self.cut
+        return bool(c and side == c.side and (c.start <= s % self.n <= c.split or c.join <= s % self.n <= c.end))
+
+    def empty(self, s):
+        return bool(self.jump and self.jump[0] < s % self.n < self.jump[1])
+
+    def gap(self, x, z):
+        """How far a point is from the edge of the nearest road (below zero: on it). Bridges do not count."""
+        a = self.sum_
+        return float((np.hypot(a[:, 0] - x, a[:, 2] - z) - a[:, 5]).min())
+
+    def gaps(self, points):
+        """The same for many points [(x, z)]: gaps, nearest samples, heights of the land there (softly between all the roads around)."""
+        points = np.asarray(points, float).reshape(-1, 2)
+        a = self.sum_
+        gap, near, level = np.empty(len(points)), np.empty(len(points), int), np.empty(len(points))
+        for k in range(0, len(points), 400):
+            p = points[k:k + 400]
+            d = np.hypot(p[:, None, 0] - a[None, :, 0], p[:, None, 1] - a[None, :, 2]) - a[None, :, 5]
+            near[k:k + 400] = self.sum_on[d.argmin(1)]
+            gap[k:k + 400] = d.min(1)
+            w = 1 / np.maximum(d, 0.2) ** 4
+            level[k:k + 400] = (w * a[None, :, 1]).sum(1) / w.sum(1)
+        return gap, near, level
+
+    def near(self, x, z):
+        """The nearest place of the road: s, side (1 right, -1 left)."""
+        a = self.sum_
+        i = int((np.hypot(a[:, 0] - x, a[:, 2] - z) - a[:, 5]).argmin())
+        p = a[i]
+        return int(self.sum_on[i]), 1 if (x - p[0]) * -p[4] + (z - p[2]) * p[3] > 0 else -1
+
+    def level(self, x, z):
+        return float(self.gaps([(x, z)])[2][0])
 
 
 class World:
@@ -213,6 +296,14 @@ class World:
             pts = np.array([(o.matrix_world @ v.co)[:] for v in o.data.vertices])
             gap, _, level = self.track.gaps(np.stack([pts[:, 0], -pts[:, 1]], 1))
             bad = (gap < -0.03) & (pts[:, 2] < level + FREE) & (pts[:, 2] > level - 0.05) & np.array([not o.name.startswith("allowed")] * len(pts))
+            if len(self.track.high_) and not o.name.startswith("allowed"):  # the bridges
+                a = self.track.high_
+                d = np.hypot(pts[:, None, 0] - a[None, :, 0], -pts[:, None, 1] - a[None, :, 2]) - a[None, :, 5]
+                k = d.argmin(1)
+                over = (d.min(1) < -0.03) & (pts[:, 2] < a[k, 1] + FREE) & (pts[:, 2] > a[k, 1] + 0.02)
+                if over.any():
+                    i = int(np.argmax(over))
+                    print("model   ERROR? on a bridge: %s at (%.1f, %.1f, %.1f)" % (o.name, pts[i][0], pts[i][2], -pts[i][1]))
             if bad.any():
                 i = int(np.argmin(np.where(bad, gap, 9)))
                 print("model   ERROR? on the road: %s at (%.1f, %.1f, %.1f), gap %.1f" % (o.name, pts[i][0], pts[i][2], -pts[i][1], gap[i]))
@@ -246,8 +337,12 @@ class World:
 
 def rows_of(track, step=2.0, fine=1.25, start=1.2):
     """Where the road is cut across: [(s, how high a ramp is there)]; the end of a ramp comes twice, high and low."""
+    if not track.closed:
+        start = 0.0
     n = max(4, round((track.n - 2 * start) / step))
     rows = [(start + (track.n - 2 * start) * k / n, None) for k in range(n + 1)]
+    if track.closed and track.jump:
+        rows.append((track.jump[1], None))
     for r in track.ramps:
         rows = [q for q in rows if not (r - track.ramp[0] - 0.6 < q[0] < r + 0.8)]
         k = max(2, round(track.ramp[0] / fine))
@@ -255,11 +350,21 @@ def rows_of(track, step=2.0, fine=1.25, start=1.2):
     return [(s, h or 0.0) for s, h in sorted(rows)]
 
 
-def road(world, colour, marks=(), columns=8, step=2.0, shoulder=None, checks=("#ffffff", "#3b3f55"), sides=("#ff8fb0", "#ffd257", "#5fb8e8"), lip="#ffffff", arrows="#ff9cc0"):
+def road(world, colour, marks=(), columns=8, step=2.0, shoulder=None, checks=("#ffffff", "#3b3f55"), sides=("#ff8fb0", "#ffd257", "#5fb8e8"), lip="#ffffff", arrows="#ff9cc0", cut_colour=None, cut_marks=None):
     """The surface, exactly where the game drives. colour(s, u, half) -> colour, painted softly (one point every step metres along and 2 metres across).
     marks: painted lines (from where: "mid" or "edge", metres to the right of the middle or inside of the edge, width, colour, painted metres, free metres; 0 = no gaps);
-    "edge" is painted on both sides. checks: the two colours of the start line. sides: stripes on the sides of the ramps, from below; lip: the colour of their upper edge; arrows: painted on them, pointing up."""
-    track = world.track
+    "edge" is painted on both sides. checks: the two colours of the start line. sides: stripes on the sides of the ramps, from below; lip: the colour of their upper edge; arrows: painted on them, pointing up.
+    cut_colour, cut_marks: the same for the shortcut, with its own metres as s; without them it looks like the road beside it."""
+    main = world.track
+    _checks(world, checks)
+    _surface(world, main, colour, marks, columns, step, shoulder, (sides, lip, arrows))
+    if main.cut:
+        c = main.cut
+        _surface(world, c, cut_colour or (lambda s, u, h: colour(c.on(s), u, h)), marks if cut_marks is None else cut_marks, max(4, round(columns * 0.65)), step, shoulder, (sides, lip, arrows))
+
+
+def _surface(world, track, colour, marks, columns, step, shoulder, ramps):
+    sides, lip, arrows = ramps
     rows = rows_of(track, step)
     lines = []
     for kind, off, wide, what, on, free in marks:
@@ -283,32 +388,31 @@ def road(world, colour, marks=(), columns=8, step=2.0, shoulder=None, checks=("#
         if line:
             world.floor(*_line(track, rows, a, b, line, shade))
             continue
-        n = max(1, round((b(7.5) - a(7.5)) / (15.0 / columns)))
+        n = max(1, round((b(7.5) - a(7.5)) / (15.0 / columns))) if track.closed else max(1, round((b(4.6) - a(4.6)) / (9.2 / columns)))
         verts, colors, faces = [], [], []
         for i, (s, high) in enumerate(rows):
             h = track.half(s)
             for k in range(n + 1):
                 u = a(h) + (b(h) - a(h)) * k / n
-                verts.append(track.at(s, u, high))
+                verts.append(track.at(s, u, high + track.sink(s)))
                 colors.append(shade(s, u, h, high))
-            if i and not (rows[i - 1][1] > 0.5 and high == 0.0):
+            if i and not (rows[i - 1][1] > 0.5 and high == 0.0) and not (track.closed and track.empty((s + rows[i - 1][0]) / 2)):
                 faces += [((i - 1) * (n + 1) + k, (i - 1) * (n + 1) + k + 1, i * (n + 1) + k + 1, i * (n + 1) + k) for k in range(n)]
         world.floor(verts, faces, colors)
     # under the barriers
     for side in (-1, 1):
         verts, colors, faces = [], [], []
         flat = [q for i, q in enumerate(rows) if not (i and q[1] == 0.0 and rows[i - 1][1] > 0.5)]
-        for i, (s, high) in enumerate(flat + [flat[0]]):
+        for i, (s, high) in enumerate(flat + ([flat[0]] if track.closed else [])):
             h = track.half(s)
             for out in (0.0, 0.42):
-                verts.append(track.at(s, side * (h + out), -0.004))
+                verts.append(track.at(s, side * (h + out), track.sink(s) - 0.004))
                 colors.append(rgb(shoulder) if shoulder else rgb(colour(s, side * h, h)) * 0.8)
-            if i:
+            if i and not (track.closed and (track.opened(s, side) or track.opened(flat[i - 1][0], side) or track.empty((s + flat[i - 1][0]) / 2))) and not (not track.closed and side != track.side and not track.split_ < s < track.join_):
                 faces.append((i * 2 - 2, i * 2 - 1, i * 2 + 1, i * 2))
         world.floor(verts, faces, colors)
-    _checks(world, checks)
     for r in track.ramps:
-        _ramp(world, r, [rgb(c) for c in sides], rgb(lip), rgb(arrows))
+        _ramp(world, track, r, [rgb(c) for c in sides], rgb(lip), rgb(arrows))
 
 
 def _line(track, rows, a, b, line, shade):
@@ -317,12 +421,15 @@ def _line(track, rows, a, b, line, shade):
     for (s0, h0), (s1, h1) in zip(rows, rows[1:]):
         if h0 > 0.5 and h1 == 0.0:
             continue
+        u = a(track.half(s0))
+        if track.closed and (track.empty((s0 + s1) / 2) or (abs(u) > 3 and track.opened(s0, 1 if u > 0 else -1))):
+            continue
         white = not line[2] or ((s0 + s1) / 2) % (line[2] + line[3]) < line[2]
         base = len(verts)
         for s, high in ((s0, h0), (s1, h1)):
             h = track.half(s)
             for f in (a, b):
-                verts.append(track.at(s, f(h), high))
+                verts.append(track.at(s, f(h), high + track.sink(s)))
                 under = shade(s, f(h), h, high)
                 colors.append(mix(line[1], under, 0.12) if white else under)
         faces.append((base, base + 1, base + 3, base + 2))
@@ -344,9 +451,8 @@ def _checks(world, colors, start=1.2, along=3, wide=1.0):
     world.floor(verts, faces, paints)
 
 
-def _ramp(world, r, stripes, lip, arrows):
+def _ramp(world, track, r, stripes, lip, arrows):
     """The coloured sides and the back of a ramp, and its bright upper edges."""
-    track = world.track
     k = round(track.ramp[0] / 1.25)
     parts = []
     verts, faces, colors = [], [], []
@@ -389,10 +495,25 @@ def _ramp(world, r, stripes, lip, arrows):
     parts.append(raw(verts, faces, colors, soft=False))
     for p in parts:
         p.name = "allowed"
-    world.add(parts, r - 1, "ramp")
+    world.add(parts, track.on(r - 1), "ramp")
 
 
 # --- barriers ---
+
+def _walls(world, skip, skip_cut):
+    """All walls: [(road, side, places without one)]."""
+    track, c = world.track, world.track.cut
+    out = []
+    for side in (-1, 1):
+        gone = list(skip) + ([track.jump] if track.jump else [])
+        if c and side == c.side:
+            gone += [(c.start, c.split), (c.join, c.end)]
+        out.append((track, side, gone))
+    if c:
+        out.append((c, c.side, list(skip_cut)))
+        out.append((c, -c.side, list(skip_cut) + [(-1, c.split_), (c.join_, c.n + 1)]))
+    return out
+
 
 def _spans(track, long, skip):
     """The lap cut into equal lengths of about long metres: [(from, to, number)], without the places in skip [(from, to)]."""
@@ -406,11 +527,10 @@ def _spans(track, long, skip):
     return out
 
 
-def cloth_barrier(world, colors, cap="#fbfdff", cap_low="#b9d3ee", panel=2.7, high=0.9, out=0.06, skip=(), seed=0.0):
-    """Low walls of coloured cloth with a thick roll of snow on them, on both sides. skip: [(from, to)] where something else stands."""
-    track = world.track
+def cloth_barrier(world, colors, cap="#fbfdff", cap_low="#b9d3ee", panel=2.7, high=0.9, out=0.06, skip=(), seed=0.0, skip_cut=()):
+    """Low walls of coloured cloth with a thick roll of snow on them, on both sides. skip: [(from, to)] where something else stands; skip_cut: the same in metres of the shortcut."""
     colors, cap, cap_low = [rgb(c) for c in colors], rgb(cap), rgb(cap_low)
-    for side in (-1, 1):
+    for track, side, gone in _walls(world, skip, skip_cut):
         for piece in range(world.pieces):
             verts, faces, paints = [], [], []
 
@@ -432,8 +552,8 @@ def cloth_barrier(world, colors, cap="#fbfdff", cap_low="#b9d3ee", panel=2.7, hi
                     strip(list(roll), side > 0)
                 roll.clear()
             last = None
-            for a, b, k in _spans(track, panel, skip):
-                if world.piece((a + b) / 2) != piece:
+            for a, b, k in _spans(track, panel, gone):
+                if world.piece(track.on((a + b) / 2)) != piece:
                     continue
                 if last is not None and k != last + 1:
                     flush()
@@ -458,10 +578,10 @@ def cloth_barrier(world, colors, cap="#fbfdff", cap_low="#b9d3ee", panel=2.7, hi
                 strip(back, side > 0)
             flush()
             if faces:
-                world.add(raw(verts, faces, paints, world.gloss), (piece + 0.5) * track.n / world.pieces, "barrier", coarse=[])
+                world.add(raw(verts, faces, paints, world.gloss), (piece + 0.5) * world.track.n / world.pieces, "barrier", coarse=[])
             verts, faces, paints = [], [], []  # from far away: a front, a top, a back
-            for a, b, k in _spans(track, panel, skip):
-                if world.piece((a + b) / 2) == piece:
+            for a, b, k in _spans(track, panel, gone):
+                if world.piece(track.on((a + b) / 2)) == piece:
                     c = colors[(k + (1 if side > 0 else 0)) % len(colors)]
                     rows = []
                     for s in (a, b):
@@ -473,20 +593,19 @@ def cloth_barrier(world, colors, cap="#fbfdff", cap_low="#b9d3ee", panel=2.7, hi
                         paints += [tone] * 4
                         faces.append((base, base + 1, base + 2, base + 3) if side < 0 else (base + 3, base + 2, base + 1, base))
             if faces:
-                world.add([], (piece + 0.5) * track.n / world.pieces, coarse=[raw(verts, faces, paints, world.gloss, soft=False)])
+                world.add([], (piece + 0.5) * world.track.n / world.pieces, coarse=[raw(verts, faces, paints, world.gloss, soft=False)])
 
 
-def block_barrier(world, colors, long=2.4, high=0.9, thick=0.7, gap=0.10, bevel=0.10, out=0.06, skip=(), lift=lambda s: 0.0, kind=None, light=0.35, vary=0.0):
+def block_barrier(world, colors, long=2.4, high=0.9, thick=0.7, gap=0.10, bevel=0.10, out=0.06, skip=(), lift=lambda s: 0.0, kind=None, light=0.35, vary=0.0, skip_cut=()):
     """Big rounded blocks one behind the other on both sides. colors: a list, or colour(k, side). light: how bright the bevelled edges are;
     vary: how unequal the heights are (never lower than high)."""
-    track = world.track
     pick = colors if callable(colors) else lambda k, side: colors[(k + (len(colors) // 2 if side > 0 else 0)) % len(colors)]
     buckets = [([], [], []) for _ in range(world.pieces)]
     simple = [([], [], []) for _ in range(world.pieces)]
     rnd = random.Random(5)
-    for side in (-1, 1):
-        for a, b, k in _spans(track, long, skip):
-            verts, faces, paints = buckets[world.piece((a + b) / 2)]
+    for track, side, gone in _walls(world, skip, skip_cut):
+        for a, b, k in _spans(track, long, gone):
+            verts, faces, paints = buckets[world.piece(track.on((a + b) / 2))]
             c = rgb(pick(k, side))
             a, b = a + gap / 2, b - gap / 2
             ds = b - a
@@ -504,7 +623,7 @@ def block_barrier(world, colors, long=2.4, high=0.9, thick=0.7, gap=0.10, bevel=
                 paints.extend(np.clip(shade(p) if callable(shade) else shade, 0, 1) for p in pts)
                 faces.append(tuple(range(base, base + len(pts))) if side < 0 else tuple(range(base + len(pts) - 1, base - 1, -1)))
             edge = mix(c, "#ffffff", light)
-            near, (verts, faces, paints) = (verts, faces, paints), simple[world.piece((a + b) / 2)]
+            near, (verts, faces, paints) = (verts, faces, paints), simple[world.piece(track.on((a + b) / 2))]
             quad([(0, 0, low), (1, 0, low), (1, 0, top), (0, 0, top)], c * 0.9)
             quad([(0, 0, top), (1, 0, top), (1, 1, top), (0, 1, top)], mix(c, "#ffffff", 0.15))
             quad([(1, 1, low), (0, 1, low), (0, 1, top), (1, 1, top)], c * 0.75)
@@ -527,19 +646,20 @@ def block_barrier(world, colors, long=2.4, high=0.9, thick=0.7, gap=0.10, bevel=
             quad([(1 - e, 0, t), (1, f, t), (1 - e, f, top)], edge)
     for k, (verts, faces, paints) in enumerate(buckets):
         if faces:
-            world.add(raw(verts, faces, paints, kind or world.gloss, soft=False), (k + 0.5) * track.n / world.pieces, "barrier", coarse=[raw(*simple[k], kind or world.gloss, soft=False)])
+            world.add(raw(verts, faces, paints, kind or world.gloss, soft=False), (k + 0.5) * world.track.n / world.pieces, "barrier", coarse=[raw(*simple[k], kind or world.gloss, soft=False)])
 
 
-def skirt(world, colour, s0, s1, bottom=0.0, out=EDGE + 0.1, step=2.4, layers=4, soft=False):
+def skirt(world, colour, s0, s1, bottom=0.0, out=EDGE + 0.1, step=2.4, layers=4, soft=False, lane=None):
     """The walls below a road that lies higher than the land, from the edge down to the height bottom (a number or bottom(x, z)).
-    colour(k, layer, side) -> colour of a piece (k counts along the road); every piece is one flat quad with its own colour."""
-    track = world.track
+    colour(k, layer, side) -> colour of a piece (k counts along the road); every piece is one flat quad with its own colour.
+    lane=track.cut: below the shortcut, in its own metres."""
+    track = lane or world.track
     for piece in range(world.pieces):
         verts, faces, paints = [], [], []
         n = max(1, round((s1 - s0) / step))
         for k in range(n):
             a, b = s0 + (s1 - s0) * k / n, s0 + (s1 - s0) * (k + 1) / n
-            if world.piece((a + b) / 2) != piece:
+            if world.piece(track.on((a + b) / 2)) != piece:
                 continue
             for side in (-1, 1):
                 ends = []
@@ -558,7 +678,7 @@ def skirt(world, colour, s0, s1, bottom=0.0, out=EDGE + 0.1, step=2.4, layers=4,
                     q = (base, base + 1, base + 2, base + 3)
                     faces.append(q if side > 0 else q[::-1])
         if faces:
-            world.add(raw(verts, faces, paints, world.gloss, soft=soft), (piece + 0.5) * track.n / world.pieces, "skirt")
+            world.add(raw(verts, faces, paints, world.gloss, soft=soft), (piece + 0.5) * world.track.n / world.pieces, "skirt")
 
 
 # --- the land ---
@@ -586,15 +706,33 @@ def land(world, height, colour, bounds, lines=(), inside=None, spacing=lambda x,
         base = len(pts)
         pts.extend(points)
         edges.extend((base + i, base + (i + 1) % len(points)) for i in range(len(points)))
+    def rail(points, closed):
+        """The edge of a road, without what lies on another road."""
+        keep = track.gaps(points)[0] > EDGE - 0.06
+        if closed and keep.all():
+            return loop(points)
+        first = int(np.argmin(keep)) if closed else 0
+        order = [(first + i) % len(points) for i in range(len(points))]
+        run = []
+        for i in order + [None]:
+            if i is not None and keep[i]:
+                run.append(points[i])
+                continue
+            if len(run) > 1:
+                base = len(pts)
+                pts.extend(run)
+                edges.extend((base + k, base + k + 1) for k in range(len(run) - 1))
+            run = []
     if cut:
-        n = round(track.n / step)
-        for side in (-1, 1):
-            way = []
-            for k in range(n):
-                s = track.n * k / n
-                x, _, z = track.at(s, side * (track.half(s) + EDGE))
-                way.append((x, z))
-            loop(way)
+        for lane in [track] + ([track.cut] if track.cut else []):
+            n = round(lane.n / step)
+            for side in (-1, 1):
+                way = []
+                for k in range(n + (0 if lane.closed else 1)):
+                    s = lane.n * k / n
+                    x, _, z = lane.at(s, side * (lane.half(s) + EDGE))
+                    way.append((x, z))
+                rail(way, lane.closed)
     for line in lines:
         loop(list(line))
     for line in cuts:

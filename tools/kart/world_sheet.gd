@@ -1,5 +1,5 @@
 extends SceneTree
-## Pictures of a kart world as the race shows it: tools/kart/world_sheet.gd -- <id> <folder> [sample ... | above | above_near:<x>,<z>,<height> | look:<x>,<y>,<z>,<tx>,<ty>,<tz> | noshadows]
+## Pictures of a kart world as the race shows it: tools/kart/world_sheet.gd -- <id> <folder> [sample ... | cut:<metre of the shortcut> | above | above_near:<x>,<z>,<height> | look:<x>,<y>,<z>,<tx>,<ty>,<tz> | noshadows]
 ## Writes <folder>/<id>_<place>.png and prints triangles and draw calls of every picture (with the box that stands for the kart; the shadows are not in them).
 ## Numbers for the whole lap without pictures: count:<step>
 ## xvfb-run -a -s "-screen 0 1000x450x24" godot --path . --fixed-fps 30 --audio-driver Dummy -s res://tools/kart/world_sheet.gd -- town /tmp/pictures 0 80 160
@@ -7,6 +7,7 @@ extends SceneTree
 var _camera: Camera3D
 var _kart: MeshInstance3D
 var _samples: Array = []
+var _cut: Array = []
 
 
 func _initialize() -> void:
@@ -29,6 +30,8 @@ func _go() -> void:
 	world.call("build", id)
 	var track: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/kart/track_%s.json" % world.get("id")))
 	_samples = track.samples
+	if track.has("cut"):
+		_cut = track.cut.samples
 	_camera = Camera3D.new()
 	_camera.fov = 62
 	_camera.far = 700
@@ -56,6 +59,8 @@ func _go() -> void:
 			var p := wish.get_slice(":", 1).split_floats(",")
 			_camera.position = Vector3(p[0], p[2], p[1] + p[2] * 0.5)
 			_camera.look_at(Vector3(p[0], 0, p[1]))
+		elif wish.begins_with("cut:"):
+			_drive(int(wish.get_slice(":", 1)), _cut)
 		elif wish.begins_with("look:"):
 			var p := wish.get_slice(":", 1).split_floats(",")
 			_camera.position = Vector3(p[0], p[1], p[2])
@@ -72,11 +77,11 @@ func _go() -> void:
 
 
 ## The kart in the middle of the road at this sample, the camera behind it as in the race.
-func _drive(at: int) -> void:
-	var p: Array = _samples[posmod(at, _samples.size())]
+func _drive(at: int, road := _samples) -> void:
+	var p: Array = road[posmod(at, road.size())]
 	var here := Vector3(p[0], p[1], p[2])
 	var way := Vector3(p[3], 0, p[4]).normalized()
-	var ahead: Array = _samples[posmod(at + 9, _samples.size())]
+	var ahead: Array = road[mini(at + 9, road.size() - 1) if road == _cut else posmod(at + 9, road.size())]
 	_kart.position = here + Vector3.UP * 0.6
 	_kart.rotation.y = atan2(way.x, way.z)
 	_camera.position = here - way * 6.5 + Vector3.UP * 3.2

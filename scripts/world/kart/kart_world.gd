@@ -3,6 +3,7 @@ extends Node3D
 ## The world of a kart track with everything that lives in it: model and numbers from assets/models/kart/world_<id>.glb and .json, sky, sun, fog, fans and moving
 ## things. Models are built with tools/blender/kart_road.py. Names of nodes, in any world:
 ## Part0.. (cast shadows) and Low0.. (the same pieces, simpler, from SIMPLE metres on), Ground0.. , Far, Glow (no shadows), Spin* (turns round y), Bob* (floats up and down), Sway* (nods gently), Cloth* (flutters),
+## Late* (hidden until the last lap begins, then they pop up; their pivot is where they grow from),
 ## Drive<Path><number> (follows a closed path, several one behind the other), Sea, Lava. Materials glow* shine by themselves.
 ## json: sky {top, horizon, ground}, sun {color, energy, yaw, pitch}, ambient {color, energy}, fog {color, density, begin, end} (at will), seats [x, y, z, yaw],
 ## paths {Path: {points: [[x, y, z], ...], speed: metres per second, gap: metres between two of them}}, sea or lava {deep, shallow, foam} (lava without colours: the shader
@@ -13,7 +14,7 @@ const FAN := "res://assets/models/football/fan.glb"
 const SHADERS := "res://assets/shaders/"
 const HOME := "town"
 ## Things without shadows of their own.
-const FLAT: Array[String] = ["Ground", "Far", "Glow", "Sea", "Lava", "Cloth", "Low"]
+const FLAT: Array[String] = ["Late", "Ground", "Far", "Glow", "Sea", "Lava", "Cloth", "Low"]
 ## From this distance to its middle a piece is drawn in its simple version.
 const SIMPLE := 84.0
 ## How long the wave runs once through all the stands and how fast the joy goes by (per second).
@@ -35,6 +36,7 @@ var _flags: Array[ShaderMaterial] = []
 var _time := 0.0
 var _beat := 0.0
 var _front := -1.0
+var _late: Array[Node3D] = []
 
 
 ## One thing that turns, floats or nods.
@@ -117,6 +119,9 @@ func build(which: String) -> void:
 			part.visibility_range_end = SIMPLE
 		elif part.name.begins_with("Low"):
 			part.visibility_range_begin = SIMPLE
+	for node: Node3D in model.find_children("Late*", "Node3D", true, false):
+		node.hide()
+		_late.append(node)
 	_fill_sea(model)
 	_find_movers(model)
 	_find_convoys(model)
@@ -162,6 +167,17 @@ func _process(delta: float) -> void:
 ## A wave runs through the stands once.
 func wave() -> void:
 	_front = 0.0
+
+
+## The last lap: what was hidden pops up, the sky gets deeper.
+func finale() -> void:
+	wave()
+	for i in _late.size():
+		var node := _late[i]
+		var size := node.scale
+		node.scale = size * 0.02
+		node.show()
+		node.create_tween().tween_property(node, "scale", size, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.12 * i)
 
 
 func _fill_sea(model: Node3D) -> void:
