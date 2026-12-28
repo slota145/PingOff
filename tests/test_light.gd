@@ -5,7 +5,7 @@ extends "res://tests/test_base.gd"
 const TRIANGLES := 5000
 const CALLS := 10
 ## A checked shirt with sleeves keeps its picture: one more.
-const MORE: Array[String] = ["daniel"]
+const MORE: Array[String] = ["daniel", "fijap"]
 
 var _stage: Node3D
 var _camera: Camera3D

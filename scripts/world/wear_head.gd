@@ -39,7 +39,7 @@ const COVERS: Dictionary[String, Array] = {
 const ON_ANTLERS: Array[String] = ["Prop1356LampsA", "Prop2356LampsB", "Prop12356Wire", "Prop4Snow", "Prop6Birds"]
 const COVERED: Dictionary[String, Array] = {"rockhopper": ["brow", "brow_shade"], "chick": ["cap"], "dino": ["eye", "shine"], "bottle": ["back"], "olek": ["back"], "husky": ["back", "ear", "ear_hair"],
 	"daniel": ["leaf"] + ON_ANTLERS, "unicorn": ["mane", "ear", "ear_hair"], "krzychu": ["braid"],
-	"waldek": ["tuft_light"]}
+	"waldek": ["tuft_light"],
 	"catfish": ["ear", "ear_in", "ear_hair", "fin6"]}
 ## How far down the beak (0 the root .. 1 the tip), how high over its ridge and how far out.
 const BEAK: Dictionary[String, Vector3] = {"clownnose": Vector3(0.22, 0.018, 0.0), "moustache": Vector3(0.55, -0.012, 0.0)}

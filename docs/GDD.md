@@ -167,6 +167,9 @@ to propozycje.
 | Na start | Kaniek, Cesarski, Czubek, Pisklak |
 | Zwykły | Kropek, Smyk, Pulpet, Łatek, Kucharz, Śpioch, Zezik, Śmigiełko |
 | Rzadki | Pompon, Aloha, Strażak, Nurek, Dinuś, Arbuzik, Bidonek |
+| Epicki (0.31.0) | Kociorybka, Kacha, Waldek, Tofina |
+| Legendarny (0.31.0) | Domka, Gocha |
+| Rzadki (0.31.0) | Fijap, Banan, Mopsik |
 | Epicki | Pirat, Kosmo, Ninja, Czarodziej, Bohater, Alchemik, Kyubi, Bogacz |
 | Legendarny | Lodek, Tęczuś, Złotek, Lawek, Robot, Olek |
 | **WYPINGWINISTY** | Król, Smokuś, Ola |
@@ -302,7 +305,7 @@ Wygląd: `docs/references/football_*.jpg`. Reszta to propozycje:
 - 3 na 3, bez fauli i autów: piłka odbija się od band. W bramkach stoją mors, niedźwiedź polarny albo ośmiornica i pilnują się sami.
 - Drużynę wybiera się z listy pingwinów. Gracz zawsze steruje tym, który ma piłkę albo jest najbliżej niej.
 - Gałka i jeden duży guzik: przy piłce strzał, bez piłki wślizg. Mniejszy guzik podaje do kolegi.
-- Złoty pierścień wokół guzika rośnie za podania, strzały i odebrane piłki. Pełny to superstrzał: jeden z ośmiu, każdy pingwin ma swój.
+- Złoty pierścień wokół guzika rośnie za podania, strzały i odebrane piłki. Pełny to superstrzał: jeden z ośmiu, a dziewiątka z 0.31.0 ma całkiem własne (`FootballBall.THINGS`: leci rzecz z jej ataku w bitwie).
 - Pingwina gracza nikt nie przewróci ani nie zamrozi (szefa złościło popychanie w wyścigu).
 - Prezenty: szybkie buty, śliskie ryby, wielka piłka, mróz dla rywali.
 - Mecz trwa 100 sekund. Przy remisie gra się do złotego gola, a po pół minuty bramkarze zasypiają.

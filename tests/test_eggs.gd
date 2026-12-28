@@ -47,7 +47,7 @@ func _luck() -> void:
 	check(first_nice, "the first egg is never common")
 	check(worst_rare < Catalog.PATIENCE[0], "never more than %d common eggs in a row (%d)" % [Catalog.PATIENCE[0] - 1, worst_rare])
 	counts.sort()
-	check(counts[150] > 120 and counts[150] < 325, "all penguins take about %d eggs" % counts[150])
+	check(counts[150] > 120 and counts[150] < 390, "all penguins take about %d eggs" % counts[150])
 	check(most <= 700, "everybody can collect all penguins (the unluckiest of 300 needed %d eggs)" % most)
 	check(soon / 300 >= 14, "a good beginning: %d penguins after 20 eggs" % (soon / 300))
 	for rarity in 5:

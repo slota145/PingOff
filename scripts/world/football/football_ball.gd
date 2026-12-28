@@ -7,17 +7,17 @@ extends Node3D
 const R := FootballPitch.BALL
 const LOOKS: Array[String] = ["comet", "ice", "rainbow", "snow", "fish", "lightning", "ghost", "triple", "sock", "banana", "kitten", "puff", "orb", "egg", "dumbbell", "tennis", "sneeze"]
 ## Super shots of one penguin only: what it throws in the snowball battle flies instead of the ball. model: assets/models/battle/, size: of the ball,
-## turn: roll, whirl (flat, like a boomerang), tumble or face; trail: stripes from the outside to the inside, wave of the trail; spark, tint, edge: what stays behind.
+## turn: roll, whirl (flat, like a boomerang), tumble (like a wheel, seen from the side) or face; trail: stripes from the outside to the inside, wave of the trail; spark, tint, edge: what stays behind.
 const THINGS: Dictionary[String, Dictionary] = {
-	"sock": {"model": "sock", "size": 1.9, "turn": "tumble", "trail": [Color("#1787c4"), Color("#8fe0fb"), Color("#ffffff")], "wave": 0.45, "spark": BUBBLE, "tint": Color("#d8f6ff"), "edge": Color("#2a8fd0")},
-	"banana": {"model": "banana_b", "size": 2.1, "turn": "whirl", "trail": [Color("#b06a00"), Color("#ffb300"), Color("#ffe94a")], "wave": 0.0, "spark": STAR, "tint": Color("#fff27a"), "edge": Color("#c97a00")},
-	"kitten": {"model": "kitten_fish", "size": 2.2, "turn": "face", "trail": [Color("#e0701a"), Color("#ffb066"), Color("#ffffff")], "wave": 0.3, "spark": PAW, "tint": Color("#ff8a2a"), "edge": Color("#8a3a00")},
-	"puff": {"model": "powder_puff", "size": 1.9, "turn": "tumble", "trail": [Color("#c21f78"), Color("#ff6fb5"), Color("#ffd0e8")], "wave": 0.25, "spark": HEART, "tint": Color("#ff5fa8"), "edge": Color("#a3125f")},
-	"orb": {"model": "spell_orb", "size": 1.7, "turn": "roll", "trail": [Color("#3f0f96"), Color("#9a3dff"), Color("#f0c8ff")], "wave": 0.6, "spark": STAR, "tint": Color("#f3d6ff"), "edge": Color("#7a1fe0")},
-	"egg": {"model": "fried_egg", "size": 2.2, "turn": "whirl", "trail": [Color("#c96a00"), Color("#ffc21a"), Color("#fffdf0")], "wave": 0.15, "spark": DISC, "tint": Color("#ffd23a"), "edge": Color("#c76a00")},
-	"dumbbell": {"model": "dumbbell", "size": 2.3, "turn": "roll", "trail": [Color("#1b2a52"), Color("#4d6cb0"), Color("#ffffff")], "wave": 0.1, "spark": DISC, "tint": Color("#ffffff"), "edge": Color("#3f8ade")},
-	"tennis": {"model": "tennis_ball", "size": 1.35, "turn": "roll", "trail": [Color("#3f7a00"), Color("#9be01a"), Color("#f4ffb0")], "wave": 0.0, "spark": PAW, "tint": Color("#8fd01a"), "edge": Color("#33660a")},
-	"sneeze": {"model": "sneeze_cloud", "size": 2.0, "turn": "face", "trail": [Color("#4a86c8"), Color("#bfe0fb"), Color("#ffffff")], "wave": 0.5, "spark": FLAKE, "tint": Color("#ffffff"), "edge": Color("#2f7fd0")},
+	"sock": {"sound": "sock_splat", "model": "sock", "size": 2.3, "turn": "tumble", "trail": [Color("#1787c4"), Color("#8fe0fb"), Color("#ffffff")], "wave": 0.45, "spark": BUBBLE, "tint": Color("#d8f6ff"), "edge": Color("#2a8fd0")},
+	"banana": {"sound": "banana_whirl", "model": "banana_b", "size": 2.1, "turn": "whirl", "trail": [Color("#a35a00"), Color("#ff9d00"), Color("#fffbe0")], "wave": 0.0, "spark": STAR, "tint": Color("#fff27a"), "edge": Color("#c97a00")},
+	"kitten": {"sound": "kitten_mew", "model": "kitten_fish", "size": 2.2, "turn": "face", "trail": [Color("#e0701a"), Color("#ffb066"), Color("#ffffff")], "wave": 0.3, "spark": PAW, "tint": Color("#ff8a2a"), "edge": Color("#8a3a00")},
+	"puff": {"sound": "kiss", "model": "powder_puff", "size": 1.9, "turn": "tumble", "trail": [Color("#c21f78"), Color("#ff6fb5"), Color("#ffd0e8")], "wave": 0.25, "spark": HEART, "tint": Color("#ff5fa8"), "edge": Color("#a3125f")},
+	"orb": {"sound": "orb_zap", "model": "spell_orb", "size": 1.7, "turn": "roll", "trail": [Color("#3f0f96"), Color("#9a3dff"), Color("#f0c8ff")], "wave": 0.6, "spark": STAR, "tint": Color("#f3d6ff"), "edge": Color("#7a1fe0")},
+	"egg": {"sound": "pan_bonk", "model": "fried_egg", "size": 2.2, "turn": "whirl", "trail": [Color("#c96a00"), Color("#ffc21a"), Color("#fffdf0")], "wave": 0.15, "spark": DISC, "tint": Color("#ffd23a"), "edge": Color("#c76a00")},
+	"dumbbell": {"sound": "iron_clang", "model": "dumbbell", "size": 2.3, "turn": "roll", "trail": [Color("#1b2a52"), Color("#4d6cb0"), Color("#ffffff")], "wave": 0.1, "spark": DISC, "tint": Color("#ffffff"), "edge": Color("#3f8ade")},
+	"tennis": {"sound": "tennis_bounce", "model": "tennis_ball", "size": 1.35, "turn": "roll", "trail": [Color("#3f7a00"), Color("#9be01a"), Color("#f4ffb0")], "wave": 0.0, "spark": PAW, "tint": Color("#8fd01a"), "edge": Color("#33660a")},
+	"sneeze": {"sound": "pug_sneeze", "model": "sneeze_cloud", "size": 2.0, "turn": "face", "trail": [Color("#4a86c8"), Color("#bfe0fb"), Color("#ffffff")], "wave": 0.5, "spark": FLAKE, "tint": Color("#ffffff"), "edge": Color("#2f7fd0")},
 }
 ## Looks with a body of their own; ice is a shell round the usual ball.
 const BODIES: Array[String] = ["comet", "ice", "snow", "fish", "ghost"]
@@ -270,7 +270,7 @@ func show_at(at: Vector3, move: Vector3, delta: float) -> void:
 	elif turn == "whirl":
 		_turn.basis = Basis(_right, 0.75) * Basis(Vector3.UP, _time * 17.0)
 	elif turn == "tumble":
-		_turn.basis = Basis(_heading.cross(Vector3.UP).normalized(), -_time * 9.0) * Basis(Vector3.UP, _time * 4.0)
+		_turn.basis = Basis(_right, _up, _right.cross(_up)) * Basis(Vector3.BACK, _time * 9.0 * (1.0 if _heading.dot(_right) < 0.0 else -1.0))
 	elif flat.length() > 0.02:
 		var axis := Vector3.UP.cross(flat.normalized())
 		_turn.basis = (Basis(axis, flat.length() * delta / (R * maxf(_size, 0.3))) * _turn.basis.orthonormalized()).orthonormalized()

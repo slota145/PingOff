@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.31.0 – Dziewięciu nowych pingwinów!
+
+- **W jajkach czeka aż 9 nowych pingwinów!** Fijap, Banan, Kociorybka, Domka, Gocha, Kacha, Waldek, Tofina i Mopsik.
+- **Fijap ma w brzuchu pralkę!** Poproś go o popisowy numer: wiruuuje i skacze.
+- **Waldek jest najsilniejszy,** Gocha znika w magicznym portalu, a Kacha podrzuca jajko na patelni.
+- **Śnieżna bitwa:** każdy ma swój atak i supermoc. Mokre skarpety, banany, pierogi i wielkie kichnięcie!
+- **Piłka nożna:** nowi strzelają po swojemu. Zobacz, jak do bramki leci hantla albo jajko sadzone!
+
 ## 0.30.2 – Czerwoni i niebiescy
 
 - **Ostatni na krze:** przyjaciele świecą na **niebiesko**, a przeciwnicy na **czerwono**. Od razu widać, w kogo rzucać!

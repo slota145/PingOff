@@ -34,7 +34,7 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
 - [x] 22 nowe pingwiny według arkuszy autora (0.7.0, prompty 13a–13d i 14a–14d)
 - [ ] Cząsteczek: czeka na arkusz (prompt 14c)
 - [ ] Nowi pingwini 3: Anioł, Diablik, Rycerz, Daniel, Krzychu, Jednorożec, Wampirek, Wiking, Pszczółka (arkusze `penguins_12`–`14`), po wydaniu domku i bitwy
-- [ ] **Nowi pingwini 4 (następne w kolejce):** Fijap, Banan, Kociorybka, Domka, Gocha, Kacha, Waldek, Tofina i Mopsik, od razu z umiejętnościami we wszystkich grach; prompty 34a–34e czekają na obrazki. Potem dalej ulepszanie gier
+- [x] **0.31.0, nowi pingwini 4:** Fijap, Banan, Kociorybka, Domka, Gocha, Kacha (blondynka), Waldek, Tofina i Mopsik, od razu z atakiem, supermocą, superstrzałem, zawodem na galeonie, śladami i malutką wersją do stada
 - [ ] Charaktery, więcej wspólnych wygłupów
 - [ ] Próba na telefonie: płynność przy 14 pingwinach
 
@@ -71,7 +71,7 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
 - [ ] Próba na telefonie: czy muzyka się podoba, nie nudzi i nie jest za głośna
 - [x] **0.16.0 Pełne udźwiękowienie bitwy** (prośba autora): każdy atak i supermoc ze swoim dźwiękiem, robione razem z nimi
 - [x] **0.16.0 Własny atak i supermoc każdego pingwina** (decyzja autora), po nowych pingwinach; lista w `docs/GDD.md`.
-  Ikony gotowe: `assets/ui/attack_<gatunek>.png` i `power_<gatunek>.png` (po jednej dla każdego z 45 pingwinów). Supermoce mają na arenie wyglądać jak na swoich ikonach
+  Ikony gotowe: `assets/ui/attack_<gatunek>.png` i `power_<gatunek>.png` (po jednej dla każdego z 54 pingwinów). Supermoce mają na arenie wyglądać jak na swoich ikonach
 - [x] **0.17.0 Wyścig na brzuszkach** (pomysł szefa, prompty 23a–d): sześć pingwinów, meta po około minucie, osiem mocy z prezentów, podium,
   pięć tras (piraci i słodycze za monety)
 - [x] **0.17.0 Klimaty zjazdu** (pomysł autora): za każdą lodową bramą inna kraina, po piątej od początku; te same krainy są trasami wyścigu

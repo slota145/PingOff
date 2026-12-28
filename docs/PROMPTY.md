@@ -960,6 +960,7 @@ Dołącz `docs/references/floe_launchers.jpg`.
 Zamówienie szefa i autora: Fijap (brzuch jak pralka), Banan, Kociorybka, Domka (różowa, pomalowane oczy), Gocha (czarodziejka), Kacha (prostokątne okulary, patelnia),
 Waldek (umięśniony) i Tofina (jasnobrązowy spaniel). Mopsik czekał od 14c. Wszystkie projekty są nasze własne: bez postaci z cudzych gier.
 Każdy dostaje od razu atak i supermoc w bitwie, superstrzał w piłce, zawód na galeonie, ślady na śniegu, popisowy numer i malutką wersję do stada.
+Obrazki już są: `penguins_15.jpg`–`penguins_17.jpg`, `battle_attacks_5.jpg`, `battle_powers_5.jpg` (Kacha w grze ma włosy blond, decyzja autora).
 Do arkuszy 34a–34c dołącz `docs/references/penguins_13.jpg`, do medali 34d i 34e `docs/references/battle_icons.jpg`.
 
 ### 34a. Fijap, Banan, Kociorybka

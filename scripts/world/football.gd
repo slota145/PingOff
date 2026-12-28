@@ -432,6 +432,9 @@ func _on_kicked(who: FootballPlayer, what: String) -> void:
 		"super":
 			hud.calm(false)
 			_sound("super_kick", -2.0)
+			var shot := FootballShots.of(who.species)
+			if FootballBall.THINGS.has(shot):
+				_sound(FootballBall.THINGS[shot].sound, -4.0)
 			ball.pop(Color("#ffd84d"))
 			_shake = 1.0
 
