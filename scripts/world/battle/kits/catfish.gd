@@ -2,8 +2,8 @@ extends BattleKit
 ## Half a cat, half a fish: a little snow kitten with a fish tail hops to the nearest enemy and leaves paw prints. Its star: a giant laughing cat
 ## fish swims through the snow, and a whole swarm of snow kittens hops along.
 
-const THROW := {"snow": 8.0, "speed": 4.4, "load": 1.85, "pause": 0.36, "range": 8.4, "aim": "line",
-	"throw": [{"do": "shots", "shot": {"look": "kitten_fish", "fly": 9.0, "size": 0.32, "damage": 1.75, "turn": 1.6, "hop": 0.65}}]}
+const THROW := {"snow": 8.0, "speed": 4.4, "load": 1.95, "pause": 0.36, "range": 8.4, "aim": "line",
+	"throw": [{"do": "shots", "shot": {"look": "kitten_fish", "fly": 9.0, "size": 0.32, "damage": 1.65, "turn": 1.6, "hop": 0.65}}]}
 const STAR := {"need": 12.0, "aim": "line", "reach": 7.5, "long": 1.5, "blocks": [{"do": "own", "at": 0.2},
 	{"do": "shots", "at": 0.35, "times": 6, "every": 0.17, "wobble": 0.95, "shot": {"look": "kitten_fish", "fly": 7.5, "size": 0.30, "damage": 0.7, "turn": 3.5, "hop": 0.75, "far": 12.0}}]}
 const LOOKS := {"kitten_fish": ["kitten_fish", 0.23, "front", ["#eef5ff"]]}

@@ -3,7 +3,7 @@ extends BattleKit
 ## in the snow, and a whirl of foam, bubbles and socks pulls the others in, turns them round and spits them out: clean!
 
 const THROW := {"snow": 9.0, "speed": 4.2, "load": 1.1, "pause": 0.34, "range": 8.4, "aim": "line",
-	"throw": [{"do": "shots", "shot": {"look": "sock", "fly": 12.0, "size": 0.35, "damage": 2.2, "push": 1.0, "slow": 1.3}}]}
+	"throw": [{"do": "shots", "shot": {"look": "sock", "fly": 12.0, "size": 0.35, "damage": 2.3, "push": 1.0, "slow": 1.3}}]}
 const STAR := {"need": 8.0, "aim": "around", "reach": 3.0, "long": 2.4, "blocks": [{"do": "own"}]}
 const LOOKS := {"sock": ["sock", 0.27, "wheel", ["#ffffff"]]}
 const SPLATS := {"sock": [Color("#d9f3ff"), "sock_splat", -9.0, 1.0]}
@@ -59,6 +59,7 @@ func step(delta: float) -> void:
 		return
 	_left -= delta
 	_tick -= delta
+	me.safe = maxf(me.safe, 0.1)  # nothing gets through the foam
 	var strike := _tick <= 0.0
 	if strike:
 		_tick = 0.5
