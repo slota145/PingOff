@@ -4,13 +4,14 @@ func _initialize() -> void: _go.call_deferred()
 func _go() -> void:
 	var save := root.get_node("Save")
 	save.path = "user://kart_keys.json"
-	save.kart.tracks = ["dino", "space"]
+	save.kart.tracks = ["dino", "space", "village", "carpet", "falls", "moon", "mountain", "desk", "bones", "station"]
 	change_scene_to_file("res://scenes/kart.tscn")
 	await process_frame
 	await process_frame
 	var seen := {}
 	var plain := StandardMaterial3D.new()
-	for id: String in ["town", "room", "dino"]:
+	for id: String in save.kart.tracks + ["town", "room"]:
+		if not ResourceLoader.exists("res://assets/models/kart/world_%s.glb" % id): continue
 		current_scene.choose_track(id)
 		await process_frame
 		for g: GeometryInstance3D in current_scene.find_children("*", "GeometryInstance3D", true, false):
