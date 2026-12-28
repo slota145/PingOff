@@ -170,7 +170,8 @@ func _rim() -> MeshInstance3D:
 ## The thing of one penguin, as big as THINGS says and with its middle in the middle of the ball.
 func _thing(of: String) -> Node3D:
 	var out := Node3D.new()
-	var model := BattleModel.make(THINGS[of].model)
+	var model: Node3D = (load("res://assets/models/battle/%s.glb" % THINGS[of].model) as PackedScene).instantiate()
+	FootballStadium.painted(model)
 	out.add_child(model)
 	var box := AABB()
 	var first := true
