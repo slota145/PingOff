@@ -12,6 +12,7 @@ const JOBS: Dictionary[String, String] = {
 	"ninja": "look", "wizard": "look", "hero": "wind", "alchemist": "fix", "husky": "fix", "rich": "look", "ice": "fish", "rainbow": "wind",
 	"gold": "look", "lava": "gun", "robot": "fix", "olek": "look", "king": "look", "dragon": "gun", "ola": "fix", "daniel": "cook", "krzychu": "gun",
 	"unicorn": "wind", "angel": "wind", "devil": "gun", "knight": "gun", "vampire": "wind", "viking": "gun", "bee": "cook",
+	"fijap": "fix", "banana": "wind", "catfish": "fish", "domka": "look", "gocha": "wind", "kacha": "cook", "waldek": "gun", "tofina": "fish", "pug": "look",
 }
 
 

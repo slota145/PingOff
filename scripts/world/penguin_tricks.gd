@@ -7,7 +7,7 @@ const ALL: Array[String] = ["hop", "flap", "spin", "wobble", "shake", "dance", "
 	"stretch", "scratch", "preen", "sneeze", "slip", "wave", "admire", "signature"]
 
 ## More signature tricks; each file knows some species.
-const FAMILIES: Array[String] = ["faces", "heroes", "wild", "matter", "friends", "forest", "heaven", "night"]
+const FAMILIES: Array[String] = ["faces", "heroes", "wild", "matter", "friends", "forest", "heaven", "night", "silly", "ladies", "buddies"]
 
 static var _made: Dictionary[String, PenguinMove] = {}
 

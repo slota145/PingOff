@@ -23,6 +23,7 @@ const OF: Dictionary[String, String] = {
 	"rockhopper": "lightning", "robot": "lightning", "hero": "lightning", "bee": "lightning", "propeller": "lightning", "olek": "lightning",
 	"vampire": "ghost", "sleepy": "ghost", "wizard": "ghost", "ninja": "ghost", "alchemist": "ghost",
 	"chick": "triple", "blue": "triple", "astronaut": "triple", "rich": "triple", "bottle": "triple", "watermelon": "triple", "gold": "triple",
+	"fijap": "rainbow", "banana": "fish", "catfish": "fish", "domka": "rainbow", "gocha": "ghost", "kacha": "comet", "waldek": "snow", "tofina": "lightning", "pug": "snow",
 }
 
 

@@ -145,6 +145,8 @@ MEDALS = {  # 4 in a row, 3 rows (the last sheet of attacks: 3 in a row, bigger)
     "attacks_1": "kaniek emperor rockhopper chick blue gentoo chubby adelie chef sleepy goofy propeller",
     "attacks_2": "beanie hawaii firefighter diver dino bottle astronaut ninja wizard hero alchemist husky",
     "attacks_3": "gold lava robot king ice dragon angel devil knight daniel krzychu unicorn",
+    "attacks_5": "fijap banana catfish domka gocha kacha waldek tofina pug",
+    "powers_5": "power: fijap banana catfish domka gocha kacha waldek tofina pug",
     "attacks_4": "olek ola pirate rainbow watermelon rich",
     "powers_1": "vampire viking bee power: angel devil knight daniel krzychu unicorn vampire viking bee",
     "powers_2": "power: olek ola kaniek emperor rockhopper chick blue gentoo chubby adelie chef sleepy",
@@ -158,6 +160,10 @@ def medals():
     size = 192
     for sheet, words in MEDALS.items():
         row, r, left, top, right, down = (3, 251, 390, 376, 610, 581) if sheet == "attacks_4" else (4, 190, 331, 305, 446, 446)
+        if sheet == "attacks_5":
+            row, r, left, top, right, down = 3, 266, 401, 402, 623, 623
+        if sheet == "powers_5":
+            row, r, left, top, right, down = 3, 276, 380, 380, 644, 644
         art = cv2.imread(os.path.join(ROOT, "docs/references/battle_%s.jpg" % sheet))
         kind, i = "attack", 0
         for word in words.split():
@@ -170,7 +176,7 @@ def medals():
             ys, xs = np.mgrid[0:size, 0:size] - (size - 1) / 2
             alpha = np.clip((187.5 / 190) * size / 2 - np.hypot(xs, ys) + 0.5, 0, 1)
             save("%s_%s" % (kind, word), np.dstack([part, (alpha * 255).astype(np.uint8)]))
-        assert i in (6, 12), sheet
+        assert i in (6, 9, 12), sheet
 
 
 def app_icon():

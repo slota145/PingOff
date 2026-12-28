@@ -18,6 +18,9 @@ const RARITY: Dictionary[String, int] = {
 	"daniel": LEGENDARY, "krzychu": LEGENDARY, "unicorn": LEGENDARY,
 	"angel": LEGENDARY, "devil": EPIC, "knight": EPIC,
 	"vampire": EPIC, "viking": RARE, "bee": RARE,
+	"fijap": RARE, "banana": RARE, "catfish": EPIC,
+	"domka": LEGENDARY, "gocha": LEGENDARY, "kacha": EPIC,
+	"waldek": EPIC, "tofina": EPIC, "pug": RARE,
 }
 ## The player has these from the beginning; the others hatch.
 const STARTERS: Array[String] = ["kaniek", "emperor", "rockhopper", "chick"]
@@ -31,6 +34,7 @@ const PITCH: Dictionary[String, float] = {
 	"daniel": 0.8, "krzychu": 1.05, "unicorn": 1.3,
 	"angel": 1.25, "devil": 1.35, "knight": 0.85,
 	"vampire": 0.8, "viking": 0.6, "bee": 1.5,
+	"fijap": 0.9, "banana": 1.2, "catfish": 1.3, "domka": 1.25, "gocha": 0.95, "kacha": 1.1, "waldek": 0.65, "tofina": 1.15, "pug": 0.85,
 }
 const EGGS: Array[String] = ["common", "rare", "epic", "legendary", "cosmic"]
 const COLORS: Array[Color] = [Color("#ffb066"), Color("#49a8ff"), Color("#b56bff"), Color("#ffc52e"), Color("#ff7bd8")]
@@ -289,6 +293,7 @@ const THROWS: Dictionary[String, String] = {
 	"rainbow": "rainbow", "diver": "fish", "adelie": "fish", "watermelon": "melon", "gold": "gold", "rich": "gold", "king": "gold",
 	"angel": "winged", "devil": "pepper", "knight": "bash",
 	"vampire": "bat", "viking": "disc", "bee": "honey",
+	"fijap": "ball", "banana": "boomerang", "catfish": "ball", "domka": "ball", "gocha": "ball", "kacha": "lob", "waldek": "roller", "tofina": "boomerang", "pug": "ball",
 }
 ## They come first in the choice, and visit the player's team as guests before they are hatched.
 const BATTLE_STARS: Array[String] = ["olek", "ola"]

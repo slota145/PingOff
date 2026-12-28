@@ -302,6 +302,85 @@ def little_bee(d, c, dark, wing):
     ball(d, 0.64, 0.72, 0.09, dark)
 
 
+def sock(d, c, stripe, heel):
+    poly(d, [(-0.12, 0.72), (0.52, 0.72), (0.50, -0.30), (0.10, -0.80), (-0.60, -0.80), (-0.85, -0.55), (-0.70, -0.25), (-0.12, -0.05)], c)
+    ball(d, -0.60, -0.52, 0.30, heel)
+    ball(d, 0.30, -0.42, 0.24, heel)
+    for y in (0.42, 0.12):
+        poly(d, [(-0.12, y), (0.52, y), (0.51, y - 0.15), (-0.12, y - 0.15)], stripe)
+    line(d, [(-0.12, 0.80), (0.52, 0.80)], heel, 0.20)
+
+
+def banana(d, c, dark):
+    q = [(0.02 + 0.80 * math.cos(math.radians(a)), 0.42 + 0.95 * math.sin(math.radians(a))) for a in range(185, 356, 10)]
+    n = len(q) - 1
+    poly(d, q + [(x * (0.62 + 0.38 * (2 * i / n - 1) ** 2), y * 0.45 + 0.24) for i, (x, y) in reversed(list(enumerate(q)))], c)
+    line(d, [(0.80, 0.34), (0.86, 0.60)], dark, 0.15)
+    ball(d, -0.78, 0.34, 0.09, dark)
+
+
+def kitty_fish(d, c, stripe, pink):
+    poly(d, [(-0.35, 0), (-0.98, 0.52), (-0.82, 0), (-0.98, -0.52)], stripe)
+    ball(d, 0.12, -0.08, 0.66, c, 0.60)
+    for x in (-0.22, 0.44):
+        poly(d, [(x - 0.22, 0.30), (x, 0.92), (x + 0.24, 0.30)], c)
+        poly(d, [(x - 0.09, 0.42), (x, 0.70), (x + 0.10, 0.42)], pink)
+    for x in (-0.10, 0.38):
+        ball(d, x, 0.05, 0.09, "#4a2c1a")
+    ball(d, 0.14, -0.16, 0.08, pink)
+    for s in (-1, 1):
+        line(d, [(0.14 + s * 0.24, -0.20), (0.14 + s * 0.58, -0.14)], "#ffffff", 0.05)
+
+
+def ribbon(d, c, dark):
+    for s in (-1, 1):
+        poly(d, [(0, 0.12), (s * 0.55, 0.68), (s * 0.95, 0.52), (s * 0.95, -0.18), (s * 0.60, -0.34), (0, 0.02)], c)
+        poly(d, [(s * 0.12, 0.05), (s * 0.70, 0.30), (s * 0.60, -0.10)], dark)
+        poly(d, [(0, 0), (s * 0.55, -0.88), (s * 0.18, -0.72)], c)
+    ball(d, 0, 0.08, 0.20, dark)
+
+
+def spell(d, dark, c, light):
+    ball(d, 0, 0, 0.92, dark)
+    ball(d, 0.34, 0.14, 0.76, "#00000000")
+    poly(d, [(0.34 + 0.46 * x, 0.02 + 0.46 * y) for x, y in ray(4, 1.0, 0.34)], c)
+    ball(d, 0.34, 0.02, 0.12, light)
+    ball(d, 0.72, 0.58, 0.10, c)
+    ball(d, 0.62, -0.62, 0.08, c)
+
+
+def dumpling(d, c, dark):
+    q = [(0.94 * math.cos(math.radians(a)), -0.42 + 1.02 * math.sin(math.radians(a))) for a in range(0, 181, 10)]
+    poly(d, q + [(-0.6, -0.62), (0.6, -0.62)], dark)
+    poly(d, [(x * 0.80, y * 0.80 - 0.10) for x, y in q] + [(-0.5, -0.56), (0.5, -0.56)], c)
+    for a in range(20, 170, 26):
+        x, y = math.cos(math.radians(a)), math.sin(math.radians(a))
+        line(d, [(0.62 * x, -0.42 + 0.66 * y), (0.84 * x, -0.42 + 0.90 * y)], dark, 0.07)
+
+
+def dumbbell(d, c, metal, light):
+    line(d, [(-0.5, 0), (0.5, 0)], metal, 0.20)
+    for s in (-1, 1):
+        for x, h in ((0.46, 0.62), (0.74, 0.42)):
+            poly(d, [(s * (x - 0.13), h), (s * (x + 0.13), h), (s * (x + 0.13), -h), (s * (x - 0.13), -h)], c)
+        line(d, [(s * 0.46, 0.45), (s * 0.46, 0.15)], light, 0.07)
+
+
+def tennis(d, c, light):
+    ball(d, 0, 0, 0.86, c)
+    for s in (-1, 1):
+        d.arc([*p([(s * 1.05 - 0.75, 0.75)])[0], *p([(s * 1.05 + 0.75, -0.75)])[0]], 118 if s > 0 else -62, 242 if s > 0 else 62, fill=light, width=16)
+
+
+def bone(d, c, light):
+    turn = lambda x, y: (x * 0.8 - y * 0.6, x * 0.6 + y * 0.8)
+    line(d, [turn(-0.5, 0), turn(0.5, 0)], c, 0.34)
+    for s in (-1, 1):
+        for up in (-1, 1):
+            ball(d, *turn(s * 0.62, up * 0.20), 0.27, c)
+    line(d, [turn(-0.35, 0.05), turn(0.30, 0.05)], light, 0.08)
+
+
 TRACKS = {
     "kaniek": (heart, "#ef4456"), "emperor": (gem, "#3d64c8", "#86a6f2"), "rockhopper": (bolt, "#ffb81f"), "chick": (feather, "#a9a3a0"),
     "blue": (bubbles, "#6db9f5"), "gentoo": (foot, "#f28a2e"), "chubby": (cookie, "#d99a55", "#6b3f2a"), "adelie": (fish, "#4d93c9"),
@@ -316,6 +395,9 @@ TRACKS = {
     "daniel": (antlers, "#9a6438", "#5fa53f"), "krzychu": (ivy, "#4f9a4a", "#2f6b42"), "unicorn": (comet, "#ffc93c"),
     "angel": (halo_heart, "#f3b53a", "#ffffff"), "devil": (pepper, "#e33428", "#4f9a3f"), "knight": (fish_shield, "#7d8aa0", "#c3ccda", "#f2bd3c"),
     "vampire": (bat, "#4b3f78", "#e34a55"), "viking": (longship, "#9a5f34", "#e6584a", "#fff3dc"), "bee": (little_bee, "#ffc93b", "#3a312e", "#cfeaff"),
+    "fijap": (sock, "#ffd34d", "#e8524a", "#3f8fd0"), "banana": (banana, "#f7c928", "#7a5230"), "catfish": (kitty_fish, "#f58a2c", "#d8651c", "#ff9db4"),
+    "domka": (ribbon, "#f5709f", "#cf4679"), "gocha": (spell, "#4a3578", "#a65cf0", "#f3e4ff"), "kacha": (dumpling, "#f6dfae", "#cf9f5c"),
+    "waldek": (dumbbell, "#3b4663", "#9fabbf", "#8f9dbd"), "tofina": (tennis, "#9ecb32", "#f7fbe6"), "pug": (bone, "#c79a68", "#f6e4cc"),
 }
 
 if __name__ == "__main__":
