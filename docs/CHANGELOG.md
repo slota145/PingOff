@@ -8,6 +8,7 @@
 - **Zielone ufo jest miłe.** Wjedź w jego światło, a dostaniesz turbo.
 - **Ostatnie kółko to szaleństwo:** złote strzałki i niespodzianki!
 - **Teraz ściga się aż ośmiu kierowców.**
+- **Drift jest łagodniejszy i dłuższy.** Teraz naprawdę zdążysz zobaczyć złote i różowe iskry!
 
 ## 0.36.0 – Autka z turbo!
 

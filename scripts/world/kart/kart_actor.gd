@@ -89,7 +89,7 @@ func pose(delta: float) -> void:
 	_time += delta
 	position = track.at(who.s, who.u, who.cut) + Vector3.UP * who.high
 	var quick := 1.0 - exp(-9.0 * delta)
-	_slide = lerpf(_slide, who.drift * 0.24, quick)
+	_slide = lerpf(_slide, who.drift * 0.36, quick)
 	_spin = _spin + delta * 13.0 if who.spun > 0.0 else lerpf(_spin, roundf(_spin / TAU) * TAU, 1.0 - exp(-12.0 * delta))
 	var to := direction(track, who.s, who.turn + _slide, who.cut)
 	var slope := atan(track.slope_at(who.s, who.cut))

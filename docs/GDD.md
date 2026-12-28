@@ -359,7 +359,9 @@ różniła się od jazdy na brzuszku (na próbę). Wygląd: `docs/references/kar
   na ekranie wyboru zdejmuje pedał.
 - Kto wciśnie gaz tuż przed zielonym światłem, dostaje szybki start.
 - **Nowy model jazdy (0.36.0, prośba autora):** auto jedzie tylko tam, gdzie skręci gracz, i jest o 29% szybsze (24,5 m/s). Pomoc w zakrętach jest w opcjach, domyślnie wyłączona.
-- **Drift na życzenie:** guzik obok pedału. Auto ślizga się bokiem, iskry rosną: niebieskie (0,6 s), złote (1,3 s), różowe (2,2 s), a po puszczeniu guzika jest odrzut.
+- **Drift na życzenie:** guzik obok pedału. Auto ślizga się bokiem, iskry rosną: niebieskie (0,4 s), złote (1,1 s), różowe (2,2 s), a po puszczeniu guzika jest odrzut.
+  Od 0.37.0 drift jest łagodny jak nasze zakręty (uwaga autora: był za ostry i nie było widać iskier). Z kciukiem na środku auto jedzie po łuku ok. 38 m, a kierownicą
+  w drugą stronę można je wyprostować. Sprawdza to `tools/kart/drift_balance.gd`.
 - Ten sam guzik w powietrzu robi trik (fikołek, bączek albo beczka) i daje turbo po lądowaniu. Można nacisnąć chwilę za wcześnie. Guzik sam miga, dopóki gracz go nie odkryje.
 - Jazda tuż za rywalem przez sekundę wystrzeliwuje do przodu. Mocny skręt bez driftu trochę zwalnia, banda tym bardziej, im prościej się w nią wjedzie.
 - Ośmiu zawodników (od 0.37.0), dwa okrążenia, około minuty. Droga ma 14–17 m szerokości, a najciaśniejszy zakręt promień 13 m. Banda tylko trochę zwalnia.

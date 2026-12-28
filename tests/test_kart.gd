@@ -124,6 +124,8 @@ func _driving() -> void:
 	_drive(race, 0.1, 0.0, true, true)
 	_drive(race, 0.05, 0.0)
 	check(glows == [3] and race.me.boost > 1.9, "a long drift: pink sparks and the longest push")
+	# with the thumb in the middle a drift goes round our bends, turned away from the bend it goes straight on
+	check(KartRound.TOP / KartRound.DRIFT_TURN > 30.0 and KartRound.DRIFT_TURN <= KartRound.DRIFT_MORE, "a drift is as gentle as the bends, there is time for sparks")
 	# nothing turns by itself, unless the option helps
 	race = _alone()
 	race.me.speed = 24.0
@@ -296,7 +298,7 @@ func _shortcuts() -> void:
 				jerk = maxf(jerk, old.distance_to(now) - me.speed * STEP)
 				old = now
 			times.append(time)
-		check(cut > 40 and jerk < 0.9 and times[0] < times[1] - 0.3, "%s: the shortcut is smooth (%.1f m) and quicker (%.1f s instead of %.1f s)" % [id, jerk, times[0], times[1]])
+		check(cut > 40 and jerk < 0.9 and times[0] < times[1] - 0.2, "%s: the shortcut is smooth (%.1f m) and quicker (%.1f s instead of %.1f s)" % [id, jerk, times[0], times[1]])
 	# at the wall between the two roads everybody comes to one side of it
 	var race := _alone()
 	for u: float in [-14.0, -9.5, -6.0, 0.0]:

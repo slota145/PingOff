@@ -41,20 +41,21 @@ const PUSH := 11.0
 const COAST := 7.0
 ## The wheel turned all the way: so far the nose turns in a second. Nothing turns by itself: a bend has to be steered.
 const TURN := 1.65
-## On a drift the nose turns all the time, less or more with the wheel.
-const DRIFT_TURN := 1.45
-const DRIFT_MORE := 0.85
+## On a drift the nose turns all the time, less or more with the wheel. With the thumb in the middle it goes round a bend of 38 metres, as most of ours
+## are; turned away from the bend it goes straight on, so one can slide as long as the bend is.
+const DRIFT_TURN := 0.64
+const DRIFT_MORE := 0.68
 ## How quickly the kart goes where the nose points: rolling, on a drift, in the air.
 const GRIP := 8.5
-const SLIP := 3.4
+const SLIP := 4.2
 const AIR := 0.4
 ## With the option "help in bends": so much of every bend the kart follows by itself.
 const HELP := 0.40
 const MOST := 1.0
 const WIDE := 0.95
 const GRAVITY := 17.0
-const BLUE := 0.6
-const GOLD := 1.3
+const BLUE := 0.4
+const GOLD := 1.1
 const PINK := 2.2
 ## Pushes after a drift: seconds.
 const PUSHES: Array[float] = [0.0, 0.8, 1.4, 2.1]
@@ -171,13 +172,15 @@ func top_speed(who: KartRacer) -> float:
 	elif who.rainbow > 0.0:
 		speed += 8.5
 	elif who.boost > 0.0:
-		speed += BOOST
+		speed += BOOST * (1.0 if who.human else lerpf(0.35, 0.95, level))  # they drift too, on easy it hardly helps them
 	elif who.giant > 0.0:
 		speed += 3.5
 	if who.magnet > 0.0:
 		speed += 1.0
 	if who.drift == 0:
 		speed *= 1.0 - 0.09 * who.wheel * who.wheel  # a hard turn costs a bit, a drift does not
+	if who.cut:  # so a shortcut is always worth it, also against a long drift
+		speed += 3.0
 	if who.draft > 0.0:
 		speed += 1.5
 	if who.human:
@@ -213,7 +216,7 @@ func _move(who: KartRacer, delta: float) -> void:
 	var bend := track.bend_at(who.s, who.cut)
 	var along := who.speed * cos(who.way) / maxf(0.55, 1.0 - who.u * bend)
 	var before := who.s
-	who.s += along * delta * track.pace(who.s, who.cut)
+	who.s = track.go(who.s, along * delta, who.cut)
 	who.u += who.speed * sin(who.way) * delta
 	var by := along * bend * (1.0 - (help if who.human else 0.0)) * delta
 	who.turn -= by
@@ -268,7 +271,7 @@ func _fork(who: KartRacer, before: float, delta: float) -> void:
 			who.u += (6.0 if by > 0.0 else -6.0) * delta * track.side
 		if on >= track.split - 1.5 and by > 0.0:
 			_change(who)
-			who.boost = maxf(who.boost, 0.8)
+			who.boost = maxf(who.boost, 1.3)
 			turned_off.emit(who)
 
 
@@ -296,7 +299,7 @@ func _steer(who: KartRacer, delta: float) -> void:
 	else:
 		var before := who.glow()
 		if not who.flying:  # the more it turns, the quicker they grow
-			who.sparks += delta * (0.75 + 0.5 * clampf(who.wheel * who.drift, 0.0, 1.0))
+			who.sparks += delta * (0.9 + 0.35 * clampf(who.wheel * who.drift, 0.0, 1.0))
 		if who.glow() > before:
 			glowed.emit(who, who.glow())
 		if who.spun > 0.0 or who.speed < TOP * 0.32:

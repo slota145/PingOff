@@ -205,6 +205,15 @@ func pace(s: float, cut := false) -> float:
 	return maxf(_cut_s[k[1]] - _cut_s[k[0]], 0.2)
 
 
+## Where one is after so many metres: in small steps, because the numbers of the shortcut run quicker and slower.
+func go(s: float, metres: float, cut := false) -> float:
+	if not cut:
+		return s + metres
+	for i in 8:
+		s += metres / 8.0 * pace(s, true)
+	return s
+
+
 ## How high the ramp is here, 0 = no ramp.
 func ramp_at(s: float, cut := false) -> float:
 	var on := fposmod(s, long)
@@ -251,7 +260,7 @@ func door(s: float) -> float:
 func other_road(s: float, u: float, was_cut: bool) -> Vector2:
 	var here := at(s, u, was_cut)
 	var to := s
-	for i in 4:
+	for i in 12:
 		var there := at(to, 0.0, not was_cut)
 		var way := way_at(to, not was_cut)
 		to += ((here.x - there.x) * way.x + (here.z - there.z) * way.y) * pace(to, not was_cut)

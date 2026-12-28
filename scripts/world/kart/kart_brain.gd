@@ -50,7 +50,8 @@ static func think(game: KartRound, who: KartRacer, delta: float) -> void:
 	# the nose turns as quickly as the road, and a bit more or less to get back to the lane
 	var by := (wanted - who.turn) * 4.5 + bend * who.speed
 	var need := bend * who.speed * signf(who.drift if who.drift != 0 else bend)
-	who.slip = need > 0.75 if who.drift != 0 else need > 1.05 and signf(by) == signf(bend)
+	var leaving := who.sly and not who.cut and track.has_cut and fposmod(who.s, track.long) > track.cut_from - 30.0 and fposmod(who.s, track.long) < track.split
+	who.slip = not leaving and (need > 0.4 if who.drift != 0 else need > 0.62 and signf(by) == signf(bend))
 	who.steer = clampf(by / KartRound.TURN if who.drift == 0 else (by - who.drift * KartRound.DRIFT_TURN) / KartRound.DRIFT_MORE, -1.0, 1.0)
 	if who.power != "" and who.held > who.patience and not who.done():
 		_use(game, who)

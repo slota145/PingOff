@@ -97,7 +97,7 @@ const TRACKS: Dictionary[String, Dictionary] = {
 		"points": [[0, 68, 0], [48, 70, 0], [92, 58, 1], [98, 22, 2], [70, -4, 2], [86, -40, 3], [58, -68, 3], [18, -58, 2], [2, -26, 1], [-32, -18, 0], [-52, -48, 0], [-84, -62, 0], [-108, -36, 1], [-92, -4, 2], [-60, 14, 2], [-84, 46, 1], [-44, 66, 0]],
 		"ramps": [200, 720], "cubes": [100, 320, 580, 830], "strips": [[50, 0], [260, 0], [430, 0], [640, 0], [900, 3]],
 		"movers": [["asteroid", 215], ["saucer", 520], ["asteroid", 665]],
-		"cut": {"from": 285, "to": 470, "side": 1, "high": [3, 3], "ramps": [0.5], "strips": [[0.32, 0]], "coins": [0.42]},
+		"cut": {"from": 285, "to": 470, "side": 1, "high": [3, 3], "ramps": [0.5], "strips": [[0.2, 0], [0.36, 0], [0.74, 0]], "coins": [0.42]},
 	},
 	# an eight between the planets: the road crosses above itself; the shortcut: along the ring of the planet
 	"space": {
