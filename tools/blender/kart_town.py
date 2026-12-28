@@ -1,6 +1,7 @@
 """The snowy penguin town at sunset for the kart race (docs/references/kart_tracks.jpg, top left): assets/models/kart/world_town.glb and .json.
-A frozen lake in the middle, igloos and log houses with warm windows, strings of lights over the road, a stone bridge over the inlet of the lake.
-The shared kit and the names of the nodes: kart_road.py. Usage: tools/blender/build.sh kart_town.py"""
+A frozen lake in the middle, igloos and log houses with warm windows, strings of lights over the road, a stone bridge over the inlet of the lake;
+the shortcut runs over the ice. kart_village.py and kart_mountain.py use the houses, lanterns, trees and the sky of this file.
+The shared kit and the names of the nodes: kart_road.py, gates, arrows and the things of the last lap: kart_frost.py. Usage: tools/blender/build.sh kart_town.py"""
 import math
 import os
 import random
@@ -10,15 +11,16 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import football_things as things  # noqa: E402
+import kart_frost as frost  # noqa: E402
 from kart_road import (C, M, TAU, Track, World, blob, box, cap_line, cloth_barrier, dome, land, log, lump, mix, move, outward, paint, places, raw, reset, rgb, ridge,  # noqa: E402
-                       ring, road, sheet, smooth, tube, turn_at, turned)
+                       ring, road, sheet, skirt, smooth, tube, turn_at, turned)
 from stadium_snow import Shade, fence, igloo, pennants, stand  # noqa: E402
 
 SNOW, SNOW_LOW = "#ffffff", "#aebdf2"
 CLOTH = ("#ffd35c", "#5fd6d0", "#ff8dbb", "#5fd6d0")
 WARM, BULB = "#ffce6b", "#ffe9a8"
 PLANK, PLANK_DARK = "#b9794e", "#925a3a"
-ICE = -1.4                      # the height of the frozen lake
+ICE = -1.27                     # the height of the frozen lake
 BRIDGE = 249                    # the middle of the bridge along the lap
 SPAN, FOOT = 5.0, 9.0           # half of the arch and of the whole bridge
 SUN = 1.95                      # where the sun sets: angle from +z to +x
@@ -29,14 +31,30 @@ shade, warm = Shade(), Shade()
 
 # --- the lake and its inlet ---
 
+def _main_gap(x, z):
+    """How far from the edge of the main road, whatever the shortcut does."""
+    a = track.all
+    return float((np.hypot(a[:, 0] - x, a[:, 2] - z) - a[:, 5]).min())
+
+
+def _cut_gap(x, z):
+    """How far from the part of the shortcut that lies on the land."""
+    a = track.cut.all[track.cut.y > -0.66]
+    return float((np.hypot(a[:, 0] - x, a[:, 2] - z) - a[:, 5]).min())
+
+
 def _lake():
-    """The shore: as far from the middle as the road allows."""
-    cx, cz, n = 12.0, 14.0, 72
+    """The shore: as far from the middle as the main road allows, and closer to it where the shortcut crosses the ice."""
+    cx, cz, n = 12.0, 14.0, 144
     far = []
     for k in range(n):
         a = TAU * k / n
         r = 8.0
-        while r < 66 and track.gap(cx + r * math.cos(a), cz + r * math.sin(a)) > 15.5 + 3.5 * lump(k * 0.42, 1.0):
+        while r < 112:
+            x, z = cx + r * math.cos(a), cz + r * math.sin(a)
+            east = smooth(62, 84, x) * smooth(6, 22, z)
+            if _main_gap(x, z) < (15.5 + 3.5 * lump(k * 0.21, 1.0)) * (1 - east) + 6.5 * east or _cut_gap(x, z) < 3.4 or (r > 66 and east < 0.05):
+                break
             r += 0.5
         far.append(r)
     far = np.array(far)
@@ -55,6 +73,22 @@ def lake_line(grow=0.0):
     cx, cz, far = LAKE
     n = len(far)
     return [(cx + (r + grow) * math.cos(TAU * k / n), cz + (r + grow) * math.sin(TAU * k / n)) for k, r in enumerate(far)]
+
+
+def _pond():
+    """The lake goes on behind the shortcut: middle, direction, half lengths of an oval."""
+    s, cut = (ON_ICE[0] + ON_ICE[1]) / 2, track.cut
+    x, _, z = cut.at(s, -cut.side * 2.2)
+    return x, z, cut.way(s), 17.5, 10.0
+
+
+ON_ICE = (55.0, 90.0)           # metres of the shortcut on the frozen lake
+POND = _pond()
+
+
+def pond_line(grow=0.0):
+    x, z, (wx, wz), a, b = POND
+    return [(x + wx * (a + grow) * math.cos(q) - wz * (b + grow) * math.sin(q), z + wz * (a + grow) * math.cos(q) + wx * (b + grow) * math.sin(q)) for q in np.linspace(0, TAU, 36, endpoint=False)]
 
 
 def river_wide(t):
@@ -76,6 +110,8 @@ def shore(x, z):
     a = math.atan2(z - cz, x - cx) % TAU
     r = np.interp(a / TAU * len(far), range(len(far) + 1), [*far, far[0]])
     d = math.hypot(x - cx, z - cz) - r
+    px, pz, (wx, wz), long, wide = POND
+    d = min(d, (math.hypot(((x - px) * wx + (z - pz) * wz) / long, ((z - pz) * wx - (x - px) * wz) / wide) - 1) * wide)
     t = (x - _b[0]) * ACROSS[0] + (z - _b[2]) * ACROSS[1]
     v = abs((x - _b[0]) * _w[0] + (z - _b[2]) * _w[1])
     if t > -46:
@@ -102,14 +138,19 @@ def snow(x, z, gap, y, n):
         c = mix("#5f97e2", "#a5cbf8", 0.5 + 0.5 * math.sin(x * 0.21 + 1.3 * math.sin(z * 0.17)) * math.sin(z * 0.24 + 0.6))
         c = mix(c, "#e9b9e2", 0.45 * smooth(0.2, 0.9, math.sin(x * 0.09 - z * 0.05 + 1.0)))
         return mix(c, "#d6e6ff", 0.7 * smooth(-3.0, -0.2, d))
-    c = mix("#ffffff", SNOW_LOW, 0.60 * (1 - smooth(0.3, 2.6, gap)) + 0.75 * shade.at(x, z) + 0.35 * max(0.0, lump(x * 0.3 + z * 0.5, 2.0) * lump(x * 0.2 - z * 0.27, 0.7)))
-    c = mix(c, "#94a6ea", 0.6 * smooth(0.02, 0.35, 1 - n[1]))
-    c = mix(c, "#ffd7c9", 0.45 * max(0.0, n[0] * math.sin(SUN) + n[2] * math.cos(SUN)) * 3)
+    return snow_land(x, z, gap, n, SUN)
+
+
+def snow_land(x, z, gap, n, sun, low=SNOW_LOW, dark="#94a6ea", bright="#ffd7c9", far="#dcd0f2"):
+    """Snow with soft shadows, warm light in front of the windows and a glow where the sun shines on it."""
+    c = mix("#ffffff", low, 0.60 * (1 - smooth(0.3, 2.6, gap)) + 0.75 * shade.at(x, z) + 0.35 * max(0.0, lump(x * 0.3 + z * 0.5, 2.0) * lump(x * 0.2 - z * 0.27, 0.7)))
+    c = mix(c, dark, 0.6 * smooth(0.02, 0.35, 1 - n[1]))
+    c = mix(c, bright, 0.45 * max(0.0, n[0] * math.sin(sun) + n[2] * math.cos(sun)) * 3)
     c = mix(c, "#ffcf86", 0.75 * warm.at(x, z))
-    return mix(c, "#dcd0f2", 0.7 * smooth(45, 120, gap))
+    return mix(c, far, 0.7 * smooth(45, 120, gap))
 
 
-def surface(s, u, h):
+def snow_road(s, u, h, ramps, n, high):
     """Packed snow with the soft curves of many wheels."""
     v = u / h
     c = mix("#e3edff", "#bcd0f8", 0.30 + 0.7 * smooth(0.72, 1.0, abs(v)))
@@ -117,11 +158,26 @@ def surface(s, u, h):
     b = math.sin(u * 3.3 - 2.0 * math.sin(s * 0.031 + 1))
     c = mix(c, "#adc4f6", 0.6 * smooth(0.35, 1.0, a) + 0.25 * smooth(0.5, 1, b))
     c = mix(c, "#ffffff", 0.75 * smooth(0.45, 1.0, -a))
-    for r in track.ramps:  # the way up can be seen: blue at the foot, white at the edge
-        t = 1 - ((r - s) % track.n) / track.ramp[0]
+    for r in ramps:  # the way up can be seen: blue at the foot, white at the edge
+        t = 1 - ((r - s) % n) / high
         if -0.05 <= t <= 1:
             c = mix(mix("#8fb4f2", "#ffffff", smooth(0.0, 0.95, t)), c, 0.25)
     return c
+
+
+def surface(s, u, h):
+    return snow_road(s, u, h, track.ramps, track.n, track.ramp[0])
+
+
+def ice_road(s, u, h):
+    """The shortcut: snow at both ends, in between smooth swept ice, darker than the lake, with white scratches of skates."""
+    v = u / h
+    c = mix("#7fb2f0", "#a9d4fb", 0.5 + 0.5 * math.sin(s * 0.33 + 1.5 * math.sin(u * 0.5)))
+    c = mix(c, "#e6f4ff", 0.75 * smooth(0.55, 1.0, math.sin(u * 1.5 + 1.8 * math.sin(s * 0.09))))
+    c = mix(c, "#f2f8ff", 0.8 * smooth(0.7, 1.0, abs(v)))
+    on = smooth(ON_ICE[0] - 6, ON_ICE[0] + 1, s) * (1 - smooth(ON_ICE[1] - 1, ON_ICE[1] + 6, s))
+    under = snow_road(track.cut.on(s), u, h, (), 1, 1)
+    return mix(mix(under, "#bfe0fb", 0.35 * smooth(track.cut.split_ - 6, track.cut.split_ + 6, s)), c, on)
 
 
 # --- the bridge ---
@@ -302,6 +358,27 @@ def cabin(x, z, turn, size=1.0, wood="#b06a42", dark="#7d452c", y=0.0, big=(6.4,
     return move(parts, x, z, turn, size, y)
 
 
+def cabin_far(x, z, turn, size=1.0, y=0.0, wood="#a5643f"):
+    """The same from far away."""
+    w, d, high, top = 6.4, 5.2, 2.7, 5.6
+    verts, faces, colors = [], [], []
+
+    def flat(pts, *tones):
+        k = len(verts)
+        verts.extend(pts)
+        colors.extend(tones if len(tones) == len(pts) else [tones[0]] * len(pts))
+        faces.append(tuple(range(k, k + len(pts))))
+    for s in (-1, 1):
+        front = [(-w / 2, -0.5, d / 2), (w / 2, -0.5, d / 2), (w / 2, high, d / 2), (0, top, d / 2), (-w / 2, high, d / 2)]
+        flat([(s * a, b, s * c) for a, b, c in front], wood)
+        flat([(s * w / 2, -0.5, s * d / 2), (s * w / 2, -0.5, -s * d / 2), (s * w / 2, high, -s * d / 2), (s * w / 2, high, s * d / 2)], rgb(wood) * 0.85)
+        flat([(s * 0, top + 0.6, s * (d / 2 + 0.8)), (s * (w / 2 + 1), high - 0.4, s * (d / 2 + 0.8)), (s * (w / 2 + 1), high - 0.4, -s * (d / 2 + 0.8)), (s * 0, top + 0.6, -s * (d / 2 + 0.8))], SNOW)
+        gable = [(-w / 2 - 1, high - 0.4), (0, top + 0.1), (w / 2 + 1, high - 0.4), (0, top + 0.6)]
+        flat([(s * a, b, s * (d / 2 + 0.8)) for a, b in gable], mix(SNOW, SNOW_LOW, 0.4))
+        flat([(u, h, d / 2 + 0.05) for u, h in ((s * 2 - 0.6, 0.9), (s * 2 + 0.6, 0.9), (s * 2 + 0.6, 2.0), (s * 2 - 0.6, 2.0))], WARM)
+    return move([raw(verts, faces, colors, soft=False)], x, z, turn, size, y)
+
+
 def snow_house(x, z, turn, size, y, chimney=True):
     """An igloo with light in the door and in a window."""
     parts = igloo(0, 0, 0, 1.0, "#f1f1ff", "#aab2e6", "#e89a3c")
@@ -345,6 +422,20 @@ def lantern(x, z, y):
     return move(parts, x, z, x, 1.15, y)
 
 
+def lantern_far(x, z, y):
+    """The same from far away."""
+    head = [(-0.4, 3.0), (0.4, 3.0), (0.55, 3.9), (-0.55, 3.9)]
+    verts, faces, colors = [], [], []
+    for turn in range(4):
+        c, s = math.cos(turn * math.pi / 2), math.sin(turn * math.pi / 2)
+        for pts, d, tone in (([(-0.1, -0.3), (0.1, -0.3), (0.1, 3.0), (-0.1, 3.0)], 0.1, "#4a4a72"), (head, 0.4, WARM), ([(-0.55, 3.9), (0.55, 3.9), (0.05, 4.4), (-0.05, 4.4)], 0.5, SNOW)):
+            k = len(verts)
+            verts += [(x + u * c + d * s, y + h, z - u * s + d * c) for u, h in pts]
+            colors += [tone] * 4
+            faces.append((k, k + 1, k + 2, k + 3))
+    return [raw(verts, faces, colors, soft=False)]
+
+
 def fir(x, z, size, green, y, low=False):
     """A tree under heavy rounded snow. low: for far away."""
     parts = []
@@ -369,8 +460,8 @@ def lights(world, s):
     """Two poles and a string of lights high over the road."""
     ends = []
     for side in (-1, 1):
-        x, z = track.beside(s, side, 1.7)
-        y = track.at(s)[1]
+        x, z = world.track.beside(s, side, 1.7)
+        y = world.track.at(s)[1]
         world.add(move([paint(turned([(0.24, -0.6), (0.17, 10.3)], C("#8c5640"), 6)), paint(turned([(0.26, 10.2), (0.28, 10.4), (0.02, 10.65)], C(SNOW), 6)),
                         paint(blob("heap", (0.8, 0.8, 0.3), (0, 0, 0), M(C(SNOW)), around=7, rings=3))], x, z, 0, 1, y), s, "lights")
         ends.append(np.array((x, y + 10.0, z)))
@@ -398,21 +489,21 @@ def evening(a, e):
     return c
 
 
-def clouds():
+def clouds(sun=SUN, bellies=("#f7b6cf", "#ffdca0"), middles=("#e9a9d6", "#ffc7a8"), tops=("#d3a5e6", "#f5b4d2")):
     """Flat long clouds with light bellies."""
     rnd = random.Random(8)
     parts = []
     for k in range(11):
         a, e = TAU * (k + rnd.uniform(-0.3, 0.3)) / 11, rnd.uniform(0.13, 0.42)
         r, long, tall = 318, rnd.uniform(0.22, 0.42), rnd.uniform(0.03, 0.05)
-        warm_ = 0.5 + 0.5 * math.cos(a - SUN)
+        warm_ = 0.5 + 0.5 * math.cos(a - sun)
         n = 22
         verts, colors, faces = [], [], []
         for i in range(n + 1):
             t = i / n
             swell = math.sin(math.pi * t) ** 0.6
             up = tall * swell * (0.55 + 0.75 * abs(math.sin(t * 9 + k)) * (0.6 + 0.4 * math.sin(t * 5 + 2 * k)))
-            for v, c in ((-tall * 0.35 * swell, mix("#f7b6cf", "#ffdca0", warm_)), (0.0, mix("#e9a9d6", "#ffc7a8", warm_)), (max(0.0, up), mix("#d3a5e6", "#f5b4d2", warm_))):
+            for v, c in ((-tall * 0.35 * swell, mix(*bellies, warm_)), (0.0, mix(*middles, warm_)), (max(0.0, up), mix(*tops, warm_))):
                 aa, ee = a + long * (t - 0.5), e + v
                 verts.append((r * math.sin(aa) * math.cos(ee), r * math.sin(ee), r * math.cos(aa) * math.cos(ee)))
                 colors.append(c)
@@ -421,31 +512,134 @@ def clouds():
     return parts
 
 
-def horizon():
-    parts = [dome(evening)] + clouds()
+def horizon(sky=evening, sun=SUN, cloud=None, hills=(("#e7b5da", "#a99ae2"), ("#efc6e2", "#c3b0ec"), ("#cdb4e4", "#8380c4")), glow="#ffcf9a"):
+    parts = [dome(sky)] + (cloud or clouds())
 
     def tint(low, high):
-        return lambda a, v: mix(mix(low, high, v), "#ffcf9a", 0.45 * max(0.0, math.cos(a - SUN)) ** 5)
-    parts.append(ridge(300, lambda a: 30 + 15 * math.sin(a * 5 + 1) * math.sin(a * 2.3) + 7 * math.sin(a * 13), tint("#e7b5da", "#a99ae2"), count_=120))
-    parts.append(ridge(275, lambda a: 19 + 8 * math.sin(a * 4 + 3) + 4 * math.sin(a * 11 + 1), tint("#efc6e2", "#c3b0ec"), count_=90))
+        return lambda a, v: mix(mix(low, high, v), glow, 0.45 * max(0.0, math.cos(a - sun)) ** 5)
+    parts.append(ridge(300, lambda a: 30 + 15 * math.sin(a * 5 + 1) * math.sin(a * 2.3) + 7 * math.sin(a * 13), tint(*hills[0]), count_=120))
+    parts.append(ridge(275, lambda a: 19 + 8 * math.sin(a * 4 + 3) + 4 * math.sin(a * 11 + 1), tint(*hills[1]), count_=90))
     rnd = random.Random(2)
     tips = [rnd.uniform(0.3, 1.0) for _ in range(400)]
 
     def wood(a):
         k = a / TAU * 95
         return 13 + 5 * math.sin(a * 4 + 3) + (9 * tips[int(k) % 95]) * (1 - abs(2 * (k % 1) - 1))
-    parts.append(ridge(250, wood, tint("#cdb4e4", "#8380c4"), count_=190))
+    parts.append(ridge(250, wood, tint(*hills[2]), count_=190))
     for p in parts:
         p.name = "sky"
     return parts
 
 
 STANDS = [(18, 1, 10.0), (42, -1, 8.0), (302, 1, 10.0), (521, -1, 8.0), (644, 1, 8.0)]
-CABINS = [(82, 1, 12.0, 1.15), (118, 1, 14.0, 1.0), (176, 1, 11.0, 1.2), (222, -1, 9.5, 0.95), (352, -1, 10.0, 1.0), (392, 1, 11.0, 1.2), (446, 1, 11.0, 1.1), (560, 1, 11.0, 1.15), (598, 1, 13.5, 1.25), (608, -1, 9.0, 0.95)]
-IGLOOS = [(66, -1, 9.5, 3.6), (142, 1, 11.0, 4.6), (200, 1, 10.0, 3.8), (326, 1, 10.0, 4.6), (372, -1, 10.0, 3.6), (420, 1, 10.5, 4.4), (468, -1, 10.0, 3.8), (512, 1, 10.0, 4.4), (578, 1, 9.0, 3.4), (628, -1, 11.0, 4.0)]
-LIGHTS = [28, 58, 98, 134, 172, 214, 330, 366, 408, 448, 540, 580, 620]
-LANTERNS = [(12, -1), (36, 1), (72, 1), (88, -1), (110, -1), (128, 1), (154, 1), (164, -1), (190, 1), (206, -1), (232, 1), (266, 1), (268, -1), (292, -1), (318, -1), (342, 1), (384, 1), (398, -1), (432, -1), (456, 1),
+CABINS = [(82, 1, 12.0, 1.15), (118, 1, 14.0, 1.0), (176, 1, 11.0, 1.2), (352, -1, 10.0, 1.0), (392, 1, 11.0, 1.2), (446, 1, 11.0, 1.1), (560, 1, 11.0, 1.15), (598, 1, 13.5, 1.25), (608, -1, 9.0, 0.95)]
+IGLOOS = [(142, 1, 11.0, 4.6), (200, 1, 10.0, 3.8), (326, 1, 10.0, 4.6), (372, -1, 10.0, 3.6), (420, 1, 10.5, 4.4), (468, -1, 10.0, 3.8), (512, 1, 10.0, 4.4), (578, 1, 9.0, 3.4), (628, -1, 11.0, 4.0)]
+LIGHTS = [28, 106, 134, 172, 330, 366, 408, 448, 540, 580, 620]
+LANTERNS = [(12, -1), (36, 1), (72, 1), (150, -1), (178, -1), (128, 1), (154, 1), (164, -1), (190, 1), (218, 1), (238, 1), (266, 1), (268, -1), (292, -1), (318, -1), (342, 1), (384, 1), (398, -1), (432, -1), (456, 1),
             (476, 1), (500, -1), (530, 1), (550, -1), (570, 1), (590, -1), (612, 1), (650, -1)]
+
+
+def stands(world, spots, seats, clear, flags=3):
+    """Benches with fans: spots = [(s, side, width)]; the first ones have little flags over them."""
+    for i, (s, side, width) in enumerate(spots):
+        x, z = world.track.beside(s, side, 3.6)
+        turn = world.track.yaw(s, side)
+        y = world.track.at(s)[1]
+        own = []
+        stand_ = stand(x, z, turn, width, PLANK, PLANK_DARK, SNOW, seats=own, shade=shade, seed=i, rail=False, gap=1.32, first=1.3, rise=0.8, deep=1.5)
+        for p in stand_:
+            p.location.z = 0
+            move([p], 0, 0, 0, 1, y - 0.1)
+        seats += [[a, round(b + y - 0.1, 3), c, d] for a, b, c, d in own]
+        world.add(stand_, s, "stand", ("snow", "cap"))
+        clear.append((*turn_at(x, z, turn, 0, -2.2), width / 2 + 1.5))
+        if i < flags:  # little flags over the fans
+            ends = []
+            for e in (-1, 1):
+                px, pz = turn_at(x, z, turn, e * (width / 2 + 0.3), -4.7)
+                world.add([paint(log((px, -pz, y - 0.5), (px, -pz, y + 6.6), 0.12, C(PLANK), 6)), paint(blob("knob", (0.2, 0.2, 0.18), (px, -pz, y + 6.7), M(C(SNOW)), around=6, rings=4))], s, "poles")
+                ends.append((px, y + 6.4, pz))
+            hung, line = pennants(*ends, 0.8, 11, ("#ff7a9c", "#ffd35c", "#5fd6d0", "#7ca8ff"), half=0.38, long=0.9)
+            world.add(line, s, "poles", True)
+            world.moving("ClothPennants%d" % i, [hung], ((ends[0][0] + ends[1][0]) / 2, y + 6.4, (ends[0][2] + ends[1][2]) / 2))
+
+
+def over_the_ice(world, seats, clear, ground):
+    """Everything around the shortcut and on the lake."""
+    cut = track.cut
+    a, b = ON_ICE
+    s = frost.gate(world)
+    x, _, z = cut.at(s)
+    clear.append((x, z, 8.0))
+    frost.tip(world)
+    frost.road_arrows(world, [6, 14, 22, 30, *np.arange(s + 4, a - 9, 7), 64, 73, 82])
+    frost.planks(world, cut, a - 7, a)
+    frost.planks(world, cut, b, b + 7)
+    skirt(world, lambda k, j, side: mix(SNOW, "#a9bdf0", 0.25 + 0.15 * (k % 2)), a - 11, b + 11, bottom=lambda x, z: ICE - 0.1, step=2.0, layers=1, soft=True, lane=cut)
+    frost.snow_bank(world, cut, a - 7, b + 7, low=0.15)
+    frost.cracks(world, ICE + 0.025, lambda x, z: shore(x, z) < -2 and track.gap(x, z) > 1.5, (-60, 125, -45, 75), 46)
+    # snowmen beside the way down, one of them on the ice
+    for q, side, out, size in ((s + 3, -1, 3.0, 1.7), (68, 1, 3.4, 1.9), (b + 2, -1, 3.0, 1.5)):
+        x, z = cut.beside(q, side, out)
+        world.add(move(things.snowman_parts(), x, z, cut.yaw(q, side) - 0.3 * side, size, max(ICE, ground(x, z)) - 0.05), cut.on(q), "snowman", True)
+        clear.append((x, z, 2.0))
+    # penguins stand on the ice and cheer
+    rnd = random.Random(3)
+    for q, side in [(q, -1) for q in np.arange(a + 4, b - 6, 2.1)] + [(q, 1) for q in np.arange(a + 9, b - 8, 2.3)]:
+        x, z = cut.beside(q, side, 2.0 + rnd.uniform(0, 1.2))
+        seats.append([round(x, 3), round(ICE, 3), round(z, 3), round(cut.yaw(q, side), 3)])
+    # floes of thicker ice and a hole for fishing
+    for x, z, r in ((40, 38, 3.2), (52, 30, 2.0), (-18, 30, 3.0), (20, -14, 2.6), (74, 14, 2.4), (-30, 4, 2.2), (6, 44, 2.0)):
+        n = 7
+        rim = [(x + r * (1 + 0.22 * lump(i * 2.1, x)) * math.cos(TAU * i / n), z + r * (1 + 0.22 * lump(i * 2.1, x)) * math.sin(TAU * i / n)) for i in range(n)]
+        verts, faces, colors = [(x, ICE + 0.42, z)], [], [SNOW]
+        for k, y, c in ((0.86, ICE + 0.40, "#f4f9ff"), (1.0, ICE + 0.30, "#cfe5ff"), (1.0, ICE - 0.05, "#7fb0ee")):
+            verts += [(x + (px - x) * k, y, z + (pz - z) * k) for px, pz in rim]
+            colors += [c] * n
+        faces = [(0, 1 + (i + 1) % n, 1 + i) for i in range(n)]
+        faces += [(1 + j * n + i, 1 + j * n + (i + 1) % n, 1 + (j + 1) * n + (i + 1) % n, 1 + (j + 1) * n + i) for j in range(2) for i in range(n)]
+        world.add(raw(verts, faces, colors, soft=False), None, "floe")
+    jetty(world, 1.02, 15.0)
+    jetty(world, 3.35, 12.0)
+    for q, side in ((b + 9, 1), (b + 20, -1), (b + 31, 1)):
+        x, z = cut.beside(q, side, 1.8)
+        if track.gap(x, z) > 1.2:
+            world.add(lantern(x, z, ground(x, z)), cut.on(q), "lantern", coarse=lantern_far(x, z, ground(x, z)))
+            clear.append((x, z, 1.0))
+    pts = [cut.beside(b + 13 + 2.6 * i, -1, 3.0) for i in range(8)]
+    for i in range(7):
+        world.add(move(fence(pts[i:i + 2], PLANK, PLANK_DARK, SNOW, 1.1), 0, 0, 0, 1, ground(*pts[i])), cut.on(b + 14 + 2.6 * i), "fence", True)
+    x, z = track.beside(560, -1, 6.0)
+    world.add(move(sledge(), x, z, 0.8, 1.7, ground(x, z)), None, "sledge", ("log",))
+
+
+def jetty(world, a, long):
+    """A wooden pier from the shore out over the ice. a: angle from the middle of the lake, +x to +z."""
+    cx, cz, far = LAKE
+    r = float(np.interp(a / TAU * len(far), range(len(far)), far)) + 2.0
+    n = round(long / 0.75)
+    y = ICE + 1.0
+    parts = []
+    for i in range(n):
+        parts.append(paint(box((3.4 + 0.2 * (i % 2), 0.66, 0.16), (0, i * 0.75, y + 0.02 * (i % 3)), C(PLANK if i % 2 else PLANK_DARK))))
+    for i in (0, n // 2, n - 1):
+        for s in (-1, 1):
+            parts.append(paint(log((s * 1.75, i * 0.75, ICE - 0.2), (s * 1.75, i * 0.75, y + 1.0), 0.17, C(PLANK_DARK), 6)))
+            parts.append(paint(blob("cap", (0.26, 0.26, 0.18), (s * 1.75, i * 0.75, y + 1.02), M(C(SNOW)), around=6, rings=3)))
+    parts.append(cap_line([(-1.4, 0.4, y + 0.1), (-1.3, n * 0.4, y + 0.12), (-1.5, n * 0.7, y + 0.1)], 0.24, SNOW, seed=2))
+    parts += move(frost.lamp(0, 0, 0, 1.1), 1.75, -(n - 1) * 0.75, 0, 1, y + 1.1)
+    x, z = cx + r * math.cos(a), cz + r * math.sin(a)
+    shade.add(x - 5 * math.cos(a), z - 5 * math.sin(a), 3.0, 0.4)
+    world.add(move(parts, x, z, math.atan2(math.cos(a), math.sin(a))), None, "jetty", ("log", "cap"))
+
+
+def sledge():
+    parts = [paint(box((1.0, 0.26, 0.09), (0, 0.32 * k, 0.5), C(PLANK if k % 2 else "#d99a62"))) for k in range(-3, 4)]
+    for s in (-1, 1):
+        parts.append(paint(tube("runner", [(s * 0.42, 1.2, 0.08), (s * 0.42, -1.0, 0.06), (s * 0.42, -1.45, 0.3), (s * 0.42, -1.35, 0.62)], 0.065, M(C("#c9465a")), around=5, steps=2)))
+        for y in (-0.7, 0.7):
+            parts.append(paint(log((s * 0.42, y, 0.08), (s * 0.40, y, 0.5), 0.05, C(PLANK_DARK), 4)))
+    return parts
 
 
 def main():
@@ -457,47 +651,31 @@ def main():
     def ground(x, z):
         gap, _, level = track.gaps([(x, z)])
         return height(x, z, max(0.0, gap[0] - 0.3), level[0])
-    road(world, surface, [("edge", 0.35, 0.22, "#f7fbff", 0, 0)], shoulder="#a9b6ea", step=2.5, sides=("#ff9cc0", "#ffd766", "#67c3ea"), checks=("#ffffff", "#454a70"))
-    cloth_barrier(world, CLOTH, SNOW, SNOW_LOW, skip=[(BRIDGE - FOOT, BRIDGE + FOOT)])
+    road(world, surface, [("edge", 0.35, 0.22, "#f7fbff", 0, 0)], shoulder="#a9b6ea", step=2.5, cut_colour=ice_road, sides=("#ff9cc0", "#ffd766", "#67c3ea"), checks=("#ffffff", "#454a70"))
+    cloth_barrier(world, CLOTH, SNOW, SNOW_LOW, skip=[(BRIDGE - FOOT, BRIDGE + FOOT)], skip_cut=[(ON_ICE[0] - 7, ON_ICE[1] + 7)])
     bridge(world)
-    for i, (s, side, width) in enumerate(STANDS):
-        x, z = track.beside(s, side, 3.6)
-        turn = track.yaw(s, side)
-        y = track.at(s)[1]
-        own = []
-        stand_ = stand(x, z, turn, width, PLANK, PLANK_DARK, SNOW, seats=own, shade=shade, seed=i, rail=False, gap=1.32, first=1.3, rise=0.8, deep=1.5)
-        for p in stand_:
-            p.location.z = 0
-            move([p], 0, 0, 0, 1, y - 0.1)
-        seats += [[a, round(b + y - 0.1, 3), c, d] for a, b, c, d in own]
-        world.add(stand_, s, "stand", ("snow", "cap"))
-        clear.append((*turn_at(x, z, turn, 0, -2.2), width / 2 + 1.5))
-        if i in (0, 1, 2):  # little flags over the fans
-            ends = []
-            for e in (-1, 1):
-                px, pz = turn_at(x, z, turn, e * (width / 2 + 0.3), -4.7)
-                world.add([paint(log((px, -pz, y - 0.5), (px, -pz, y + 6.6), 0.12, C(PLANK), 6)), paint(blob("knob", (0.2, 0.2, 0.18), (px, -pz, y + 6.7), M(C(SNOW)), around=6, rings=4))], s, "poles")
-                ends.append((px, y + 6.4, pz))
-            hung, line = pennants(*ends, 0.8, 11, ("#ff7a9c", "#ffd35c", "#5fd6d0", "#7ca8ff"), half=0.38, long=0.9)
-            world.add(line, s, "poles", True)
-            world.moving("ClothPennants%d" % i, [hung], ((ends[0][0] + ends[1][0]) / 2, y + 6.4, (ends[0][2] + ends[1][2]) / 2))
+    over_the_ice(world, seats, clear, ground)
+    stands(world, STANDS, seats, clear)
     for s, side, out, size in CABINS:
         x, z = track.beside(s, side, out)
         clear.append((x, z, 5.0 * size))
-        world.add(cabin(x, z, track.yaw(s, side) + 0.35 * math.sin(s), size, y=ground(x, z) - 0.1, wood=("#b06a42", "#a8603f", "#bb7748")[s % 3]), s, "cabin", ("log", "frame", "knob", "small", "cap"))
+        world.add(cabin(x, z, track.yaw(s, side) + 0.35 * math.sin(s), size, y=ground(x, z) - 0.1, wood=("#b06a42", "#a8603f", "#bb7748")[s % 3]), s, "cabin", coarse=cabin_far(x, z, track.yaw(s, side) + 0.35 * math.sin(s), size, ground(x, z) - 0.1))
     for s, side, out, size in IGLOOS:
         x, z = track.beside(s, side, out)
         clear.append((x, z, 1.3 * size))
         world.add(snow_house(x, z, track.yaw(s, side) + 0.4 * math.sin(s * 1.3), size, ground(x, z) - 0.15), s, "igloo", ("frame", "small", "cap", "brick", "rim"))
     for s, side in LANTERNS:
         x, z = track.beside(s, side, 1.9)
+        if track.gap(x, z) < 1.0:
+            print("model   no room for a lantern at", s, side)
+            continue
         clear.append((x, z, 1.0))
-        world.add(lantern(x, z, ground(x, z)), s, "lantern", ("log", "heap"))
+        world.add(lantern(x, z, ground(x, z)), s, "lantern", coarse=lantern_far(x, z, ground(x, z)))
     for s in LIGHTS:
         lights(world, s)
         for side in (-1, 1):
             clear.append((*track.beside(s, side, 1.7), 0.8))
-    trees = places(world, 54, 4.6, 17.0, (1.5, 2.5), 3, sides=(1, 1, -1), clear=clear)
+    trees = places(world, 42, 4.6, 17.0, (1.5, 2.5), 3, sides=(1, 1, -1), clear=clear)
     trees = [(x, z, k) for x, z, k in trees if shore(x, z) > 1.5]
     for i, (x, z, k) in enumerate(trees):
         near = track.near(x, z)
@@ -514,15 +692,22 @@ def main():
         x, z = track.beside(s, side, out)
         world.add(move(things.snowman_parts(), x, z, track.yaw(s, side), 1.5, ground(x, z)), s, "snowman", True)
         shade.add(x, z, 1.5, 0.5)
-    for s0, side, n in ((380, 1, 5), (584, 1, 5), (160, 1, 5)):
+    for s0, side, n in ((380, 1, 5), (584, 1, 5), (160, 1, 5), (22, -1, 6)):
         pts = [track.beside(s0 + 2.6 * i, side, 5.2 + 0.4 * math.sin(i)) for i in range(n)]
         y = np.mean([ground(*p) for p in pts])
         world.add(move(fence(pts, PLANK, PLANK_DARK, SNOW, 1.1), 0, 0, 0, 1, y), s0, "fence", True)
     for x, z, r in places(world, 34, 2.2, 9.0, (0.7, 1.7), 9, clear=clear):
-        if shore(x, z) > 1:
+        if shore(x, z) > 1.5:
             world.add(paint(blob("heap", (r * 1.35, r, r * 0.5), (x, -z, ground(x, z)), M(C(SNOW)), around=8, rings=4)), None, "heap", True)
-    land(world, height, snow, (-215, 235, -190, 185), [lake_line(), lake_line(0.7), river_line(), river_line(0.7)])
+    land(world, height, snow, (-215, 235, -190, 185), [lake_line(), lake_line(0.7), pond_line(), pond_line(0.7), river_line(), river_line(0.7)])
     world.horizon(horizon())
+    # the last lap
+    frost.northern_lights(world, "LateLightsA", 0.55, 1.75, evening, low=0.20, seed=1)
+    frost.northern_lights(world, "LateLightsB", 3.3, 4.9, evening, low=0.19, seed=3, tones=("#ffd1f0", "#8fe6ff", "#8effc8"))
+    frost.lantern_row(world, "LateLanterns", track.n - 58, track.n - 8, 16.5, out=2.4)
+    for i, (s, side, out) in enumerate(((272, 1, 9.0), (470, 1, 9.0))):
+        x, z = track.beside(s, side, out)
+        frost.snowflake(world, "LateFlake%d" % i, x, z, ground(x, z), track.yaw(s - 14) + math.pi, 3.6, 8.5, colour=("#2fb4ff", "#ff6fb8")[i], light=("#dff8ff", "#fff0f8")[i])
     world.save({"seats": seats, "fans": 0.14, "fan_size": 1.35,
                 "sky": {"top": "#6f82de", "horizon": "#ffc3a1", "ground": "#d9c3ea"},
                 "sun": {"color": "#ffd9b4", "energy": 0.74, "yaw": SUN, "pitch": -0.62}, "ambient": {"color": "#dcd9ff", "energy": 0.86},
