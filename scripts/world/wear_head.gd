@@ -38,7 +38,8 @@ const COVERS: Dictionary[String, Array] = {
 ## What comes to the antlers of Daniel in his trick.
 const ON_ANTLERS: Array[String] = ["Prop1356LampsA", "Prop2356LampsB", "Prop12356Wire", "Prop4Snow", "Prop6Birds"]
 const COVERED: Dictionary[String, Array] = {"rockhopper": ["brow", "brow_shade"], "chick": ["cap"], "dino": ["eye", "shine"], "bottle": ["back"], "olek": ["back"], "husky": ["back", "ear", "ear_hair"],
-	"daniel": ["leaf"] + ON_ANTLERS, "unicorn": ["mane", "ear", "ear_hair"], "krzychu": ["braid"]}
+	"daniel": ["leaf"] + ON_ANTLERS, "unicorn": ["mane", "ear", "ear_hair"], "krzychu": ["braid"],
+	"waldek": ["tuft_light"]}
 ## How far down the beak (0 the root .. 1 the tip), how high over its ridge and how far out.
 const BEAK: Dictionary[String, Vector3] = {"clownnose": Vector3(0.22, 0.018, 0.0), "moustache": Vector3(0.55, -0.012, 0.0)}
 ## The bow lies on the skin: angle from the front, height, turn.
@@ -82,6 +83,8 @@ const OWN: Dictionary[String, Dictionary] = {
 	"vampire": {"partyhat": ["tuft"], "tophat": ["tuft"], "umbrella": ["tuft"]},
 	"viking": {"head": ["steel", "steel_dark", "rivet", "horn", "horn_tip"]},
 	"bee": {"head": ["SwayFeelerL", "SwayFeelerR"]},
+	"waldek": {"partyhat": ["tuft", "tuft_light"], "tophat": ["tuft", "tuft_light"], "umbrella": ["tuft", "tuft_light"], "head": ["headband", "headband_dark"]},
+	"tofina": {"partyhat": ["tuft"], "tophat": ["tuft"], "umbrella": ["tuft"]},
 }
 ## Corrections. For the face: lift, out, skin (metres), size (times), inside (the strap goes under a hood or
 ## hair, no loose ends). For the head: r (radius of what the hat rests on), up, front (metres), wide, tall, size (times), nod, roll. Inside the name of a thing: only for that one.
@@ -100,6 +103,9 @@ const FIT: Dictionary[String, Dictionary] = {
 	"krzychu": {"r": 0.395, "inside": true},
 	"bottle": {"partyhat": {"up": 0.13}, "tophat": {"up": 0.13}, "headphones": {"tall": 1.13},
 		"bunny": {"tall": 1.24}, "cat": {"tall": 1.24}, "antlers": {"tall": 1.24}, "unicorn": {"tall": 1.24}, "bee": {"tall": 1.24}, "earmuffs": {"tall": 1.20}, "umbrella": {"up": 0.13}},
+	"waldek": {"flowercrown": {"size": 1.07}, "unicorn": {"tall": 1.22}, "cat": {"tall": 1.18}, "bunny": {"tall": 1.10}, "antlers": {"tall": 1.12}, "headphones": {"tall": 1.12}, "earmuffs": {"tall": 1.12}},
+	"tofina": {"inside": true, "clownnose": {"along": 0.6, "up": -0.045}, "moustache": {"up": -0.055, "size": 1.1, "along": 0.2}},
+	"pug": {"clownnose": {"along": 0.6, "up": -0.045}, "moustache": {"up": -0.06, "size": 1.1, "along": 0.2, "out": 0.02}},
 }
 
 ## Meshes already bent, and heads without their hats.
@@ -233,7 +239,7 @@ static func _on_beak(who: Penguin, id: String) -> Transform3D:
 	if not _beaks.has(species):
 		var whole: Mesh = who.part("Head").get_meta("own", (who.part("Head") as MeshInstance3D).mesh)
 		for i in whole.get_surface_count():
-			if whole.surface_get_material(i).resource_name.get_slice("#", 0) == ("nose" if species == "husky" else "beak"):
+			if whole.surface_get_material(i).resource_name.get_slice("#", 0) == ("nose" if species in ["husky", "tofina", "pug"] else "beak"):
 				_beaks[species] = whole.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
 	var points := _beaks[species]
 	var box := AABB(points[0], Vector3.ZERO)
