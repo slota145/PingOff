@@ -142,7 +142,7 @@ def waldek_head(p, a, v, s):
 def new_body(p):
     """A finer skin: muscles need more points than an egg."""
     old = p.parts["Body"]
-    around, rings = 48, 36
+    around, rings = 44, 30
     new = lathe("torso", p.r, p.h, 0.0, old.data.materials[0], around=around, rings=rings)
     a = np.tile((np.arange(around + 1) / around - 0.5) * TAU, rings + 1)
     v = np.repeat(np.arange(rings + 1) / rings, around + 1)
@@ -179,10 +179,10 @@ def gym_top(p):
         hole = [on_torso(p, side * np.interp(z, *np.array(t).T), z, 0.001, back) for t, back, zs in
                 ((ARMHOLE, False, (1.10, 1.03, 0.90, 0.80, 0.73, 0.70)), (BEHIND, True, (0.785, 0.84, 0.90, 1.00, 1.08, 1.12))) for z in zs]
         hole.insert(6, p.at("Body", side * math.pi / 2, math.acos((p.body_z - 0.715) / p.h) / math.pi, 0.001))
-        p.add("Body", tube("hem", hole, 0.0085, hem, 5, 2), tube("hem", scoop, 0.0085, hem, 5, 3))
+        p.add("Body", tube("hem", hole, 0.0085, hem, 5, 1), tube("hem", scoop, 0.0085, hem, 5, 2))
     bow = [on_torso(p, x, z, 0.001) for x, z in ((-0.045, 0.622), (-0.02, 0.612), (0.02, 0.612), (0.045, 0.622))]
     neck = [on_torso(p, x, 1.105 + 0.22 * max(0.0, abs(x) - 0.12), 0.001, True) for x in np.linspace(-0.27, 0.27, 9)]
-    p.add("Body", tube("hem", bow, 0.0085, hem, 5, 2), tube("hem", neck, 0.0085, hem, 5, 2))
+    p.add("Body", tube("hem", bow, 0.0085, hem, 5, 2), tube("hem", neck, 0.0085, hem, 5, 1))
 
 
 def weight_belt(p):
@@ -239,29 +239,29 @@ def arms(p):
         def local(x, y, z, side=side, origin=origin, turn=turn):
             return np.array(turn.inverted() @ Vector(np.array((side * x, y, z)) - origin))
         shoulder, middle, elbow = (0.455, 0.030, 1.010), (0.570, 0.045, 0.825), (0.632, 0.045, 0.640)
-        parts = [blob("upper", (0.170, 0.172, 0.190), local(0.472, 0.030, 0.985), skin_, rot=(0, side * 0.50, 0), around=18, rings=12),
-                 tube("arm", [local(*shoulder), local(*middle), local(0.608, 0.045, 0.72), local(*elbow)], [0.120, 0.138, 0.126, 0.106], skin_, 14, 4, up=(0, 1, 0)),
-                 blob("biceps", (0.108, 0.112, 0.142), local(0.560, -0.025, 0.795), line, rot=(0, side * 0.26, 0), around=14, rings=10),
-                 blob("triceps", (0.112, 0.100, 0.135), local(0.622, 0.090, 0.825), skin_, rot=(0, side * 0.30, 0), around=14, rings=9)]
+        parts = [blob("upper", (0.170, 0.172, 0.190), local(0.472, 0.030, 0.985), skin_, rot=(0, side * 0.50, 0), around=16, rings=10),
+                 tube("arm", [local(*shoulder), local(*middle), local(0.608, 0.045, 0.72), local(*elbow)], [0.120, 0.138, 0.126, 0.106], skin_, 12, 3, up=(0, 1, 0)),
+                 blob("biceps", (0.108, 0.112, 0.142), local(0.560, -0.025, 0.795), line, rot=(0, side * 0.26, 0), around=12, rings=8),
+                 blob("triceps", (0.112, 0.100, 0.135), local(0.622, 0.090, 0.825), skin_, rot=(0, side * 0.30, 0), around=12, rings=8)]
         new_mesh(wing, parts)
         wing.location = origin
         wing.rotation_euler = (0, -0.13 * side, 0)
         # one more biceps: flat in the arm, a ball when the arm is bent; it lies on the outer side, which is the upper one of a lifted arm
         at = local(0.600, 0.005, 0.80)
-        p.flame("Biceps" + tag, "Wing" + tag, at, [blob("pop", (0.105, 0.098, 0.046), (0, 0, 0), line, around=14, rings=9)])
+        p.flame("Biceps" + tag, "Wing" + tag, at, [blob("pop", (0.105, 0.098, 0.046), (0, 0, 0), line, around=12, rings=8)])
         pivot = local(*elbow)
 
         def low(x, y, z, local=local, pivot=pivot):
             return local(x, y, z) - pivot
-        fore = [blob("elbow", (0.107, 0.107, 0.107), (0, 0, 0), skin_, around=12, rings=9),
+        fore = [blob("elbow", (0.107, 0.107, 0.107), (0, 0, 0), skin_, around=10, rings=7),
                 tube("fore", [low(0.632, 0.045, 0.650), low(0.652, 0.030, 0.560), low(0.640, 0.0, 0.460), low(0.612, -0.025, 0.365), low(0.598, -0.035, 0.320)],
-                     [0.108, 0.134, 0.122, 0.086, 0.074], skin_, 14, 3, up=(0, 1, 0)),
-                blob("cord", (0.066, 0.076, 0.125), low(0.708, 0.010, 0.535), skin_, rot=(0, -side * 0.10, 0), around=12, rings=9),
-                blob("fist", (0.082, 0.092, 0.080), low(0.585, -0.045, 0.285), skin_, around=14, rings=9)]
+                     [0.108, 0.134, 0.122, 0.086, 0.074], skin_, 12, 2, up=(0, 1, 0)),
+                blob("cord", (0.066, 0.076, 0.125), low(0.708, 0.010, 0.535), skin_, rot=(0, -side * 0.10, 0), around=10, rings=7),
+                blob("fist", (0.082, 0.092, 0.080), low(0.585, -0.045, 0.285), skin_, around=12, rings=8)]
         for i in range(4):  # fingers rolled in, to the front
-            fore.append(blob("finger", (0.040, 0.0265, 0.042), low(0.548 - 0.004 * abs(i - 1.5), -0.108 + 0.041 * i, 0.262 - 0.004 * abs(i - 1.5)), skin_, rot=(0, side * 0.35, 0), around=8, rings=6))
-        fore.append(tube("thumb", [low(0.600, -0.105, 0.315), low(0.565, -0.140, 0.290), low(0.535, -0.128, 0.262)], [0.026, 0.028, 0.022], skin_, 9, 4))
-        fore.append(blob("tip", (0.022, 0.022, 0.022), low(0.535, -0.128, 0.262), skin_, around=9, rings=6))
+            fore.append(blob("finger", (0.040, 0.0265, 0.042), low(0.548 - 0.004 * abs(i - 1.5), -0.108 + 0.041 * i, 0.262 - 0.004 * abs(i - 1.5)), skin_, rot=(0, side * 0.35, 0), around=7, rings=5))
+        fore.append(tube("thumb", [low(0.600, -0.105, 0.315), low(0.565, -0.140, 0.290), low(0.535, -0.128, 0.262)], [0.026, 0.028, 0.022], skin_, 7, 2))
+        fore.append(blob("tip", (0.022, 0.022, 0.022), low(0.535, -0.128, 0.262), skin_, around=7, rings=5))
         p.flap("Fore" + tag, "Wing" + tag, pivot, (0, -side, 0), fore)
         if side > 0:
             p.fist = pivot + np.array(Matrix.Rotation(-BENT, 3, "Y") @ Vector(low(0.585, -0.045, 0.285)))  # with the arm bent
@@ -280,7 +280,7 @@ def headband(p):
         return 0.150 + 0.022 * math.cos(a)
     half = 0.050
     p.add("Head", band(place, high, [(-half, -0.02), (-half, 0.014), (-half * 0.7, 0.024), (-0.006, 0.021), (0.002, 0.017), (0.012, 0.022), (half * 0.75, 0.022), (half, 0.010), (half, -0.03)],
-                       [dark, blue, blue, dark, blue, blue, blue, dark, dark], 40))
+                       [dark, blue, blue, dark, blue, blue, blue, dark, dark], 32))
     for a0, a1, dz in ((-0.95, -0.35, 0.014), (0.35, 1.05, -0.018), (1.9, 2.7, 0.012), (-2.7, -1.9, -0.014)):
         p.add("Head", tube("fold", [place(a0 + (a1 - a0) * t, high(a0) + dz + 0.010 * math.sin(3 * t), 0.0235) for t in (0, 0.33, 0.66, 1)], [0.001, 0.005, 0.005, 0.001], dark, 5, 3))
     # short hair: a cap and thick locks combed up and to its left
@@ -293,7 +293,7 @@ def headband(p):
         q = place(a, min(z, hh * 0.9999), 0.0)
         ripple = 0.006 * math.sin(a * 13 + 5 * v)
         return q + np.array((q[0], q[1], q[2] * 0.6)) / hr * (0.040 + ripple) + np.array((0, 0, 0.018 * v))
-    p.add("Head", sheet("hair", cap, 40, 8, hair, closed=True, caps=True))
+    p.add("Head", sheet("hair", cap, 32, 6, hair, closed=True, caps=True))
     #          x, y, length, lean to its left, to the front
     spikes = ((-0.165, -0.095, 0.085, -0.75, 0.10), (-0.115, -0.165, 0.090, -0.30, 0.55), (-0.050, -0.185, 0.095, 0.15, 0.65), (0.020, -0.175, 0.105, 0.45, 0.60), (0.085, -0.140, 0.140, 0.55, 0.30),
               (0.140, -0.095, 0.110, 0.85, 0.2), (0.185, -0.02, 0.080, 1.20, 0.0), (-0.185, 0.02, 0.070, -1.05, -0.2), (-0.085, -0.05, 0.110, -0.10, 0.1), (0.02, -0.04, 0.130, 0.35, 0.05),
@@ -304,7 +304,7 @@ def headband(p):
         side = np.array((0.50, 0.0, 0.10))
         at = np.array((x, y, z))
         p.add("Head", tube("spike", [at - way * 0.06, at + way * long * 0.30, at + way * long * 0.70 + side * long * 0.20, at + way * long + side * long * 0.60],
-                           [0.056, 0.058, 0.036, 0.003], shine if i in (3, 8, 10) else hair, 8, 2, wide=1.3, up=(0, 1, 0)))
+                           [0.056, 0.058, 0.036, 0.003], shine if i in (3, 8, 10) else hair, 7, 2, wide=1.3, up=(0, 1, 0)))
 
 
 def waldek_face(p):
@@ -329,14 +329,14 @@ def barbell(finger=False):
     steel, ice, edge = material("steel", "#9aa6b8", 0.3), material("ice_block", "#a9dcf5", 0.15), material("ice_edge", "#e3f6ff", 0.2)
     fish, eye = material("fish", "#f08a34", 0.5), material("arc", "#2b2830")
     up = 0.115 if finger else 0.0
-    parts = [tube("bar", [(-0.84, 0, up), (0, 0, up), (0.84, 0, up)], 0.024, steel, 8, 1, up=(0, 1, 0))]
+    parts = [tube("bar", [(-0.84, 0, up), (0, 0, up), (0.84, 0, up)], 0.024, steel, 6, 1, up=(0, 1, 0))]
     for side in (-1, 1):
         x = side * 0.715
-        parts.append(turned("ice", (x, 0, up - 0.145), (0, 0, 1), ((-0.02, 0), (0, 0.02), (0, 0.27), (-0.02, 0.29)), ice, (0.140, 0.140), up=(0, 1, 0), corner=0.42, around=16))
+        parts.append(turned("ice", (x, 0, up - 0.145), (0, 0, 1), ((-0.02, 0), (0, 0.02), (0, 0.27), (-0.02, 0.29)), ice, (0.140, 0.140), up=(0, 1, 0), corner=0.42, around=12))
         for look in (-1,):  # only the front is ever seen
             y = look * 0.134
-            parts += [blob("fish", (0.078, 0.014, 0.046), (x - side * 0.012, y, up), fish, around=12, rings=7), blob("fish", (0.030, 0.012, 0.050), (x + side * 0.075, y, up), fish, around=8, rings=6),
-                      blob("eye", (0.011, 0.008, 0.011), (x - side * 0.052, y + look * 0.010, up + 0.012), eye, around=6, rings=5), blob("glint", (0.012, 0.007, 0.045), (x - 0.095, y, up + 0.075), edge, rot=(0, 0.5, 0), around=6, rings=5)]
+            parts += [blob("fish", (0.078, 0.014, 0.046), (x - side * 0.012, y, up), fish, around=9, rings=5), blob("fish", (0.030, 0.012, 0.050), (x + side * 0.075, y, up), fish, around=6, rings=4),
+                      blob("eye", (0.011, 0.008, 0.011), (x - side * 0.052, y + look * 0.010, up + 0.012), eye, around=5, rings=3), blob("glint", (0.012, 0.007, 0.045), (x - 0.095, y, up + 0.075), edge, rot=(0, 0.5, 0), around=5, rings=3)]
     if finger:
         parts.append(tube("finger", [(0, 0, -0.02), (0, 0, 0.055), (0, 0, 0.088)], [0.036, 0.034, 0.024], material("back", NAVY), 9, 3, up=(0, 1, 0)))
     return parts
@@ -454,7 +454,7 @@ def spaniel_ears(p):
             wave = math.sin(9 * c + 2.2 * math.sin(9.5 * v + 0.6) + 1.0) * 0.0095 * min(1.0, 4 * v) * (abs(s) ** 0.5)
             edge = 0.016 * math.sin(17 * v + 1.5 * (c > 0)) * min(1.0, 3 * v)
             return spine(v) + thick * (s * t + math.copysign(wave, s)) + wide * c * (w + edge * c * c) - np.array((0, 0, 0.05 * v ** 3 * (1 - c * c)))
-        parts = [sheet("ear", leaf, 26, 16, fur, closed=True, caps=True)]
+        parts = [sheet("ear", leaf, 24, 14, fur, closed=True, caps=True)]
         curls = [(v, c) for v in (0.34, 0.56, 0.78) for c in (-1, 1)] + [(1.0, k) for k in (-0.75, -0.1, 0.55)]
         for i, (v, c) in enumerate(curls):  # curls that leave the edge
             q, w = spine(v), half(v)
@@ -462,7 +462,7 @@ def spaniel_ears(p):
             down, out = np.array((0, 0, -1.0)), wide * c + thick * 0.2
             size = 0.036 if v < 1 else 0.050
             parts.append(tube("curl", [at + (0, 0, 0.055), at + out * 0.022, at + down * 0.050 + out * 0.030, at + down * 0.080 + out * 0.060, at + down * 0.070 + out * 0.085],
-                              [size * 0.7, size, size * 0.78, size * 0.40, 0.003], fur, 7, 2, wide=1.25, up=thick))
+                              [size * 0.7, size, size * 0.78, size * 0.40, 0.003], fur, 6, 2, wide=1.25, up=thick))
         for k, c0 in enumerate((-0.55, 0.02, 0.56)):  # waves on the outside
             line = []
             for v in np.linspace(0.16, 0.92, 9):
@@ -471,7 +471,7 @@ def spaniel_ears(p):
             parts.append(tube("wave", line, [0.002] + [0.0085] * 7 + [0.002], dark, 5, 1, up=(0, 1, 0)))
         for x, y, lean in ((0.012, -0.045, -0.5), (0.035, 0.0, 0.1), (0.015, 0.045, 0.6)):  # where it grows out of the head
             at = np.array((side * x, y, 0.040))
-            parts.append(tube("root", [at + (-side * 0.03, 0, -0.03), at + (side * 0.02, 0, 0.024), at + (side * 0.062, lean * 0.05, 0.018), at + (side * 0.092, lean * 0.08, 0.034)], [0.036, 0.036, 0.020, 0.003], fur, 7, 2))
+            parts.append(tube("root", [at + (-side * 0.03, 0, -0.03), at + (side * 0.02, 0, 0.024), at + (side * 0.062, lean * 0.05, 0.018), at + (side * 0.092, lean * 0.08, 0.034)], [0.036, 0.036, 0.020, 0.003], fur, 6, 2))
         p.sway("PlaitEar" + tag, "Head", pivot, parts)  # (like a plait: it never hangs through the ground)
 
 
@@ -481,7 +481,7 @@ def tofina_fluff(p):
     for points, sizes in (
                           (((0.0, 0.01, -0.02), (0.012, -0.02, 0.050), (-0.020, -0.03, 0.085), (0.000, -0.04, 0.125)), (0.036, 0.036, 0.022, 0.003)),
                           (((0.02, -0.02, -0.02), (0.045, -0.070, 0.012), (0.030, -0.115, -0.010), (-0.005, -0.130, -0.045)), (0.030, 0.034, 0.020, 0.003))):
-        p.add("Head", tube("tuft", [np.array(q) + (0, 0, top) for q in points], sizes, material("tuft", "#dda864", 0.85), 10, 5, up=(0, 1, 0)))
+        p.add("Head", tube("tuft", [np.array(q) + (0, 0, top) for q in points], sizes, material("tuft", "#dda864", 0.85), 8, 3, up=(0, 1, 0)))
     # the fluffy chest: three rows of pointed locks, the upper ones over the lower ones
     rows = ((0.700, 0.50, 5, 0.125, 0.004), (0.760, 0.70, 7, 0.120, 0.010), (0.825, 0.68, 6, 0.105, 0.014))
     for r, (z, wide, count, long, out) in enumerate(rows):
@@ -499,8 +499,8 @@ def feather_tail(p):
     honey, cream = material("fur_ear", "#d2954e", 0.85), material("muzzle", CREAM)
     line = np.array([(0, -0.08, 0.02), (0, 0.06, 0.0), (0, 0.160, 0.040), (0, 0.225, 0.120), (0, 0.250, 0.215)])
     size = (0.052, 0.064, 0.084, 0.078, 0.036)
-    parts = [tube("tail", line, size, honey, 12, 4, up=(1, 0, 0)),
-             tube("tip", [line[3] + (0, 0.008, 0.02), line[4] - (0, 0.004, 0.03), line[4] + (0, 0.010, 0.05), line[4] + (0, -0.012, 0.115)], [0.066, 0.056, 0.034, 0.003], cream, 12, 4, up=(1, 0, 0))]
+    parts = [tube("tail", line, size, honey, 10, 3, up=(1, 0, 0)),
+             tube("tip", [line[3] + (0, 0.008, 0.02), line[4] - (0, 0.004, 0.03), line[4] + (0, 0.010, 0.05), line[4] + (0, -0.012, 0.115)], [0.066, 0.056, 0.034, 0.003], cream, 9, 3, up=(1, 0, 0))]
     for n in range(7):  # feathers on the lower side
         t = 1.2 + n * 0.36
         k = int(t)
@@ -508,7 +508,7 @@ def feather_tail(p):
         r = size[k] * (1 - t % 1) + size[k + 1] * (t % 1)
         o = np.array((0, d[2], -d[1]))
         parts.append(tube("feather", [q + o * r * 0.4 - d * 0.03, q + o * r * 0.9 + d * 0.015, q + o * (r + 0.018) + d * 0.060, q + o * (r + 0.034) + d * 0.105], [r * 0.55, r * 0.5, r * 0.28, 0.003],
-                          cream if n % 2 else honey, 8, 3, wide=1.0, up=(1, 0, 0)))
+                          cream if n % 2 else honey, 6, 2, wide=1.0, up=(1, 0, 0)))
     p.flap("WingTail", "Body", p.at("Body", math.pi, 0.24, -0.01), (0, 0, 1), parts)
 
 
@@ -516,11 +516,11 @@ def tennis_ball(radius):
     """Green, with the white seam and a paw; the paw looks to the front."""
     green, white, brown = material("ball", "#a9d62e", 0.85), material("seam", "#fbfdf0", 0.8), material("ball_paw", "#5f7d14", 0.8)
     line = []
-    for t in np.linspace(0, TAU, 25)[:-1]:  # the seam goes twice up and down
+    for t in np.linspace(0, TAU, 19)[:-1]:  # the seam goes twice up and down
         z = 0.72 * math.sin(2 * t)
         q = math.sqrt(1 - z * z)
         line.append(np.array((q * math.cos(t), q * math.sin(t), z)) * radius * 0.985)
-    out = [blob("ball", (radius, radius, radius), (0, 0, 0), green, around=18, rings=12), tube("seam", line, radius * 0.075, white, 5, 1, closed=True)]
+    out = [blob("ball", (radius, radius, radius), (0, 0, 0), green, around=14, rings=9), tube("seam", line, radius * 0.075, white, 5, 1, closed=True)]
     for x, z, size in ((0.0, -0.16, 0.26), (-0.32, 0.10, 0.12), (-0.12, 0.29, 0.13), (0.12, 0.29, 0.13), (0.32, 0.10, 0.12)):
         out.append(blob("paw", (size * radius, 0.05 * radius, size * radius * (0.8 if z < 0 else 1.2)), (x * radius, -math.sqrt(1 - x * x - z * z) * radius, z * radius), brown, rot=(-z * 1.1, 0, x * 1.1), around=8, rings=5))
     return out
