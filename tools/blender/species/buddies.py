@@ -3,12 +3,13 @@ import math
 
 import bpy
 import numpy as np
-from mathutils import Matrix
+from mathutils import Matrix, Vector
 
 from penguin_base import lay, oval, plain, smooth
 from shapes import blob, join, lathe, material, sheet, tube
 from species.dressed import unit
 from species.faces import new_mesh, skin
+from species.forest import props
 from species.friends import chubby, lashes, lively_eyes
 from species.heroes import band, flat, shift
 from species.heroes import skin as body_skin
@@ -236,7 +237,7 @@ def arms(p):
         turn = Matrix.Rotation(-0.13 * side, 3, "Y")
 
         def local(x, y, z, side=side, origin=origin, turn=turn):
-            return np.array(turn.inverted() @ __import__("mathutils").Vector(np.array((side * x, y, z)) - origin))
+            return np.array(turn.inverted() @ Vector(np.array((side * x, y, z)) - origin))
         shoulder, middle, elbow = (0.455, 0.030, 1.010), (0.570, 0.045, 0.825), (0.632, 0.045, 0.640)
         parts = [blob("upper", (0.170, 0.172, 0.190), local(0.472, 0.030, 0.985), skin_, rot=(0, side * 0.50, 0), around=18, rings=12),
                  tube("arm", [local(*shoulder), local(*middle), local(0.608, 0.045, 0.72), local(*elbow)], [0.120, 0.138, 0.126, 0.106], skin_, 14, 4, up=(0, 1, 0)),
@@ -245,9 +246,9 @@ def arms(p):
         new_mesh(wing, parts)
         wing.location = origin
         wing.rotation_euler = (0, -0.13 * side, 0)
-        # the biceps: flat in the arm, a ball when the arm is bent; it lies on the inner side, which is the upper one of a lifted arm
-        at = local(0.540, 0.000, 0.80)
-        p.flame("Biceps" + tag, "Wing" + tag, at, [blob("pop", (0.092, 0.085, 0.040), (0, 0, 0), line, around=14, rings=9)])
+        # one more biceps: flat in the arm, a ball when the arm is bent; it lies on the outer side, which is the upper one of a lifted arm
+        at = local(0.600, 0.005, 0.80)
+        p.flame("Biceps" + tag, "Wing" + tag, at, [blob("pop", (0.105, 0.098, 0.046), (0, 0, 0), line, around=14, rings=9)])
         pivot = local(*elbow)
 
         def low(x, y, z, local=local, pivot=pivot):
@@ -262,6 +263,8 @@ def arms(p):
         fore.append(tube("thumb", [low(0.600, -0.105, 0.315), low(0.565, -0.140, 0.290), low(0.535, -0.128, 0.262)], [0.026, 0.028, 0.022], skin_, 9, 4))
         fore.append(blob("tip", (0.022, 0.022, 0.022), low(0.535, -0.128, 0.262), skin_, around=9, rings=6))
         p.flap("Fore" + tag, "Wing" + tag, pivot, (0, -side, 0), fore)
+        if side > 0:
+            p.fist = pivot + np.array(Matrix.Rotation(-BENT, 3, "Y") @ Vector(low(0.585, -0.045, 0.285)))  # with the arm bent
 
 
 def headband(p):
@@ -318,6 +321,40 @@ def waldek_face(p):
     p.parts["Jaw"].rotation_euler = (0.16, 0, 0)
 
 
+BENT = 0.9  # how much the arms are bent (channel "flame") under the barbell, see scripts/world/tricks/buddies.gd
+
+
+def barbell(finger=False):
+    """A fish frozen in a block of ice at each end."""
+    steel, ice, edge = material("steel", "#9aa6b8", 0.3), material("ice_block", "#a9dcf5", 0.15), material("ice_edge", "#e3f6ff", 0.2)
+    fish, eye = material("fish", "#f08a34", 0.5), material("arc", "#2b2830")
+    up = 0.115 if finger else 0.0
+    parts = [tube("bar", [(-0.84, 0, up), (0, 0, up), (0.84, 0, up)], 0.024, steel, 8, 1, up=(0, 1, 0))]
+    for side in (-1, 1):
+        x = side * 0.715
+        parts.append(turned("ice", (x, 0, up - 0.145), (0, 0, 1), ((-0.02, 0), (0, 0.02), (0, 0.27), (-0.02, 0.29)), ice, (0.140, 0.140), up=(0, 1, 0), corner=0.42, around=16))
+        for look in (-1,):  # only the front is ever seen
+            y = look * 0.134
+            parts += [blob("fish", (0.078, 0.014, 0.046), (x - side * 0.012, y, up), fish, around=12, rings=7), blob("fish", (0.030, 0.012, 0.050), (x + side * 0.075, y, up), fish, around=8, rings=6),
+                      blob("eye", (0.011, 0.008, 0.011), (x - side * 0.052, y + look * 0.010, up + 0.012), eye, around=6, rings=5), blob("glint", (0.012, 0.007, 0.045), (x - 0.095, y, up + 0.075), edge, rot=(0, 0.5, 0), around=6, rings=5)]
+    if finger:
+        parts.append(tube("finger", [(0, 0, -0.02), (0, 0, 0.055), (0, 0, 0.088)], [0.036, 0.034, 0.024], material("back", NAVY), 9, 3, up=(0, 1, 0)))
+    return parts
+
+
+def gym(p):
+    """The barbell of the trick: 1 = on the ground, 2 = over the head, 3 = on one finger, 4 = before the chest."""
+    foot = p.parts["FootR"]
+    lying = barbell()
+    turn = foot.rotation_euler.to_matrix().to_4x4().inverted()
+    for o in lying:
+        o.data.transform(turn)
+    props(p, "1", "BarbellA", "FootR", turn @ (Vector((0, -0.60, 0.150)) - foot.location), lying)
+    props(p, "2", "BarbellB", "Body", (0, -0.045, 1.830 - p.body_z), barbell())
+    props(p, "4", "BarbellD", "Body", (0, -0.560, 1.020 - p.body_z), barbell())
+    props(p, "3", "BarbellC", "WingR", p.fist, barbell(True), hold="R")
+
+
 def waldek(p):
     lively_eyes(p, "#35507d", 0.0)
     new_body(p)
@@ -328,6 +365,7 @@ def waldek(p):
     waldek_face(p)
     chubby(p, 0.10, -0.12, 0.13)
     headband(p)
+    gym(p)
 
 
 # --- tofina: a spaniel ---
@@ -474,6 +512,20 @@ def feather_tail(p):
     p.flap("WingTail", "Body", p.at("Body", math.pi, 0.24, -0.01), (0, 0, 1), parts)
 
 
+def tennis_ball(radius):
+    """Green, with the white seam and a paw; the paw looks to the front."""
+    green, white, brown = material("ball", "#a9d62e", 0.85), material("seam", "#fbfdf0", 0.8), material("ball_paw", "#5f7d14", 0.8)
+    line = []
+    for t in np.linspace(0, TAU, 25)[:-1]:  # the seam goes twice up and down
+        z = 0.72 * math.sin(2 * t)
+        q = math.sqrt(1 - z * z)
+        line.append(np.array((q * math.cos(t), q * math.sin(t), z)) * radius * 0.985)
+    out = [blob("ball", (radius, radius, radius), (0, 0, 0), green, around=18, rings=12), tube("seam", line, radius * 0.075, white, 5, 1, closed=True)]
+    for x, z, size in ((0.0, -0.16, 0.26), (-0.32, 0.10, 0.12), (-0.12, 0.29, 0.13), (0.12, 0.29, 0.13), (0.32, 0.10, 0.12)):
+        out.append(blob("paw", (size * radius, 0.05 * radius, size * radius * (0.8 if z < 0 else 1.2)), (x * radius, -math.sqrt(1 - x * x - z * z) * radius, z * radius), brown, rot=(-z * 1.1, 0, x * 1.1), around=8, rings=5))
+    return out
+
+
 def paw_tag(p):
     gold, brown = material("gold", "#eeb636", 0.28), material("paw", "#8a5a1c", 0.5)
     face = np.array((0, -0.012, -0.060))
@@ -493,6 +545,8 @@ def tofina(p):
     tofina_fluff(p)
     collar(p, lambda a: 0.868 + 0.010 * math.cos(a), 0.034, material("collar", "#23a096", 0.55), material("collar_dark", "#167a73", 0.6), -0.012, paw_tag(p), 0.060)
     feather_tail(p)
+    props(p, "1", "BallA", "Head", (0, -0.405, -0.200), tennis_ball(0.082))
+    props(p, "2", "BallB", "Body", (0, -0.62, 0.145 - p.body_z), tennis_ball(0.082))
 
 
 # --- pug ---
@@ -606,6 +660,17 @@ def plain_tag():
             tube("shine", [face + (-0.010, -0.010, -0.026), face + (0.032, -0.010, 0.014)], 0.0035, shine, 6, 2, up=(0, 1, 0))]
 
 
+def snore_bubbles(p):
+    """A bubble out of the nose in five sizes, one after another (channel "prop" 1..5)."""
+    skin_, shine = material("bubble", "#bfe9ff", 0.05), material("shine", "#ffffff", 0.2)
+    skin_.blend_method = "BLEND"
+    skin_.node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.42
+    for i, r in enumerate((0.035, 0.065, 0.100, 0.140, 0.185)):
+        at = np.array((0.030, -0.385 - 0.90 * r, -0.052 + 0.25 * r))
+        props(p, str(i + 1), "Bubble%d" % i, "Head", at, [blob("bubble", (r, r, r), (0, 0, 0), skin_, around=16, rings=10),
+              blob("shine", (0.20 * r, 0.06 * r, 0.12 * r), (-0.38 * r, -0.72 * r, 0.52 * r), shine, rot=(-0.6, 0.6, 0), around=8, rings=5)])
+
+
 def pug(p):
     dark_wings(p)
     lively_eyes(p, "#a8683a")
@@ -614,6 +679,7 @@ def pug(p):
     pug_ears(p)
     collar(p, lambda a: 0.722 - 0.030 * math.cos(a), 0.034, material("collar", "#cc2f38", 0.55), material("collar_dark", "#96222b", 0.6), -0.012, plain_tag(), 0.050)
     curl_tail(p)
+    snore_bubbles(p)
 
 
 SPECIES = {
