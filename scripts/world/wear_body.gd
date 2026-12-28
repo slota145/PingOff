@@ -37,6 +37,9 @@ const OWN: Dictionary[String, Dictionary] = {
 	"waldek": {"belly": {"cloth": ["belt", "belt_dark", "gold", "stitch", "hole"]}},
 	"tofina": {"neck": {"nodes": ["SwayTag"], "cloth": ["collar", "collar_dark", "gold"]}, "belly": {"nodes": ["FlapWingTail"]}, "cape": {"nodes": ["FlapWingTail"]}},
 	"pug": {"neck": {"nodes": ["SwayTag"], "cloth": ["collar", "collar_dark", "gold"]}, "cape": {"nodes": ["FlapWingTail"]}},
+	"domka": {"neck": {"cloth": ["pearl"]}},
+	"gocha": {"neck": {"nodes": ["SwayMoon"], "cloth": ["silver"]}, "back": {"still": ["SwayCapeHair"]}, "cape": {"still": ["SwayCapeHair"], "cloth": ["boa", "boa_light", "boa_violet", "silver"]}},
+	"kacha": {"back": {"nodes": ["SwayBow"]}, "belly": {"nodes": ["SwayBow"]}},
 }
 ## What does not count as the skin, because things go under it.
 const LOOSE: Dictionary[String, Array] = {"diver": ["ring", "ring_white"]}
@@ -50,6 +53,7 @@ const FIX: Dictionary[String, Dictionary] = {
 	"dino": {"wings": {"size": 1.2, "up": 0.05}},
 	"tofina": {"jetpack": {"size": 0.92, "up": 0.05}},
 	"pug": {"back": {"size": 0.92, "up": 0.03}, "jetpack": {"size": 0.88, "up": 0.06}, "wings": {"size": 1.0, "up": 0.03}},
+	"gocha": {"wings": {"size": 1.12}},
 }
 ## How the models are made (tools/blender/wear_body.py).
 const POLE := 0.35

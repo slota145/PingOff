@@ -89,3 +89,12 @@ static func play(who: Penguin, what: String, move: PenguinMove) -> void:
 	who.doing = what
 	who._move = move
 	who.busy = true
+
+
+## For fly(): a snowball that drops out of something hanging high metres over the place it falls to; long = shot.life.
+static func drop(battle: BattleRound, shot: BattleShot, high: float) -> void:
+	var t := minf(1.0, shot.age / shot.life)
+	shot.at = shot.from.lerp(shot.to, t)
+	shot.height = high * (1.0 - t * t) + 0.2
+	if t >= 1.0:
+		battle._burst(shot)

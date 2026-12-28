@@ -2,6 +2,9 @@ extends SceneTree
 ## Pictures of all penguins for the album (assets/ui/penguin_<species>.png). Run after changing the models:
 ## xvfb-run godot --path . -s res://tools/portraits.gd
 
+## Who holds something far out to the side.
+const WIDER := {"domka": 1.22}
+
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -36,7 +39,7 @@ func _run() -> void:
 			(model.find_child(part) as Node3D).hide()
 		model.rotation.y = 0.28
 		var top: float = shapes[species].top
-		camera.size = maxf(top + 0.24, (float(shapes[species].body[0]) * 2.0 + 0.55) * 1.18)
+		camera.size = maxf(top + 0.24, (float(shapes[species].body[0]) * 2.0 + 0.55) * 1.18) * float(WIDER.get(species, 1.0))
 		camera.position = Vector3(0, top / 2.0 + 0.5, 5)
 		camera.look_at(Vector3(0, top / 2.0, 0))
 		if model.find_child("Hold*", true, false):  # a thing in the wing needs room on the left
