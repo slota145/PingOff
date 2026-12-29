@@ -388,7 +388,7 @@ różniła się od jazdy na brzuszku (na próbę). Wygląd: `docs/references/kar
 - Warsztat z wyglądem auta (koła, kolory, naklejki, spoilery, dym). Bez osobnych supermocy aut.
 - Powody, by wracać: puchary na półce, bitwa z balonikami, wyścig z własnym duchem, nowe krainy.
 
-- Kolejność (zatwierdzona): 1) jazda i prędkość (jest w 0.36.0), 2) żywsze trasy (są w 0.37.0), 3) kariera (jest w 0.38.0), 4) warsztat i duch (są w 0.39.0), baloniki, 5) nowe krainy.
+- Kolejność (zatwierdzona): 1) jazda i prędkość (jest w 0.36.0), 2) żywsze trasy (są w 0.37.0), 3) kariera (jest w 0.38.0), 4) warsztat i duch (są w 0.39.0), baloniki (są w 0.40.0), 5) nowe krainy.
 - Ulepszenia są wspólne dla wszystkich aut: silnik, start, opony, turbo.
 - Waluta to złote śrubki, także trochę za przegraną. Rywale rosną z pucharami, a nie z ulepszeniami gracza.
 
@@ -402,7 +402,7 @@ Szczegóły to propozycje:
 - Warsztat: 4 części po 5 stopni, działają w każdym aucie i w każdym wyścigu, także zwykłym. Śrubki: za miejsce, za puchar i sześć na każdej trasie.
 - Zwykłe wyścigi, bitwa i cała reszta zostają osobno: kariera jest za jednym przyciskiem.
 
-**Warsztat z wyglądem i duch (wersja 0.39.0), bitwa z balonikami (następna).** Plan zatwierdzony przez autora. Obrazki: `docs/references/kart_{workshop,wheels,spoilers,stickers,balloons,arenas}.jpg`,
+**Warsztat z wyglądem i duch (wersja 0.39.0), bitwa z balonikami (wersja 0.40.0).** Plan zatwierdzony przez autora. Obrazki: `docs/references/kart_{workshop,wheels,spoilers,stickers,balloons,arenas}.jpg`,
 prompty: `docs/PROMPTY.md`, część 37.
 
 - Wygląd: koła, kolor, naklejka, spoiler i dym. Kupuje się za monety, a śrubki zostają na osiągi. Każdą rzecz można założyć na każde auto.

@@ -83,6 +83,9 @@ func _ready() -> void:
 		where = _free
 		Game.go(Game.KART_SHOP))
 	hud.ghost_changed.connect(_call_ghost)
+	hud.balloons_pressed.connect(func() -> void:
+		where = _free
+		Game.go(Game.KART_BALLOONS))
 	_marks = KartMarks.new()
 	add_child(_marks)
 	_air = Sounds.loop(self, "glide", -60.0)

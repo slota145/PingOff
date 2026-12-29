@@ -87,10 +87,16 @@ static func direction(way: KartTrack, s: float, turn: float, cut := false) -> Ve
 
 func pose(delta: float) -> void:
 	_time += delta
-	position = track.at(who.s, who.u, who.cut) + Vector3.UP * who.high
 	var quick := 1.0 - exp(-9.0 * delta)
 	_slide = lerpf(_slide, who.drift * 0.36, quick)
 	_spin = _spin + delta * 13.0 if who.spun > 0.0 else lerpf(_spin, roundf(_spin / TAU) * TAU, 1.0 - exp(-12.0 * delta))
+	_place(delta)
+	_dress(delta, quick)
+
+
+## Where it stands and where it looks.
+func _place(delta: float) -> void:
+	position = track.at(who.s, who.u, who.cut) + Vector3.UP * who.high
 	var to := direction(track, who.s, who.turn + _slide, who.cut)
 	var slope := atan(track.slope_at(who.s, who.cut))
 	if who.flying:
@@ -99,6 +105,13 @@ func pose(delta: float) -> void:
 		slope += atan((track.ramp_at(who.s + 0.8, who.cut) - track.ramp_at(who.s - 1.2, who.cut)) / 2.0) if track.ramp_at(who.s, who.cut) > 0.0 and track.ramp_at(who.s + 0.8, who.cut) > 0.0 else 0.0
 	_pitch = lerpf(_pitch, slope, 1.0 - exp(-14.0 * delta)) if delta > 0.0 else slope
 	basis = Basis(Vector3.UP, atan2(to.x, to.z) - _spin) * Basis(Vector3.RIGHT, -_pitch)
+	_shadow.global_position = track.at(who.s, who.u, who.cut) + Vector3.UP * (track.ramp_at(who.s, who.cut) + 0.05)
+	_shadow.global_basis = Basis(Vector3.UP, atan2(to.x, to.z)) * Basis(Vector3.RIGHT, -atan(track.slope_at(who.s, who.cut)))
+	_shadow.visible = visible and (who.cut or not track.no_road(who.s))
+
+
+## The kart, the penguin and what the powers look like.
+func _dress(delta: float, quick: float) -> void:
 	_size = lerpf(_size, 1.22 if who.giant > 0.0 else 0.78 if who.spun > 0.0 and who.giant <= 0.0 and who.safe > 1.4 and not who.human and who.speed < 5.0 else 1.0, 1.0 - exp(-7.0 * delta))
 	car.transform = Transform3D(Basis.from_scale(Vector3.ONE * _size), Vector3.ZERO)
 	if who.trick > 0 and _flipping != who.trick:
@@ -126,9 +139,6 @@ func pose(delta: float) -> void:
 	_show(_chili, who.chili > 0.0)
 	_show(_ribbon, who.rainbow > 0.0)
 	_cloud.position.x = 0.14 * sin(_time * 5.0)
-	_shadow.global_position = track.at(who.s, who.u, who.cut) + Vector3.UP * (track.ramp_at(who.s, who.cut) + 0.05)
-	_shadow.global_basis = Basis(Vector3.UP, atan2(to.x, to.z)) * Basis(Vector3.RIGHT, -atan(track.slope_at(who.s, who.cut)))
-	_shadow.visible = visible and (who.cut or not track.no_road(who.s))
 	penguin.wings = lerpf(penguin.wings, 1.0 if who.flying or hot else 0.32, quick)
 	penguin.eyes = "happy" if who.flying or hot or who.strong() else "open"
 

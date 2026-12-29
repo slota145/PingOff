@@ -812,6 +812,19 @@ def looks():
     cv2.imwrite(os.path.join(OUT, "kart_shop_card.jpg"), cv2.resize(room[300:1100, 60:1020], (336, 280), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 88])
 
 
+def balloons():
+    """The balloon battle: its card and the cards of the arenas."""
+    scene = cv2.imread(os.path.join(ROOT, "docs/references/kart_balloons.jpg"))
+    h, w = scene.shape[:2]
+    cv2.imwrite(os.path.join(OUT, "kart_balloons_card.jpg"), cv2.resize(scene[int(h * 0.37):int(h * 0.94), int(w * 0.36):int(w * 0.71)], (330, 306), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 88])
+    sheet_ = cv2.imread(os.path.join(ROOT, "docs/references/kart_arenas.jpg"))
+    h, w = sheet_.shape[:2]
+    for i, name in enumerate(("snow", "room", "dino", "space")):
+        x, y = w * (0.507 if i % 2 else 0.0), h * (0.51 if i > 1 else 0.0)
+        part = sheet_[int(y + h * 0.01):int(y + h * 0.485), int(x + w * 0.055):int(x + w * 0.44)]
+        cv2.imwrite(os.path.join(OUT, "kart_arena_%s.jpg" % name), cv2.resize(part, (330, 230), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 88])
+
+
 def factory():
     """The factory of inventions: medals from factory_icons.jpg, the card of the game. (Pictures of machines and goods: tools/factory/pictures.gd.)"""
     size, r = 192, 229
@@ -910,8 +923,8 @@ def sea():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"], ["race"], ["floe"], ["football"], ["kart"], ["sea"], ["factory"], ["flock"], ["trail"], ["career"], ["looks"]):
-        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "trail": trail, "flock": flock, "career": career, "looks": looks}[sys.argv[1]]()
+    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"], ["race"], ["floe"], ["football"], ["kart"], ["sea"], ["factory"], ["flock"], ["trail"], ["career"], ["looks"], ["balloons"]):
+        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "trail": trail, "flock": flock, "career": career, "looks": looks, "balloons": balloons}[sys.argv[1]]()
         sys.exit()
     battle_pictures()
     medals()

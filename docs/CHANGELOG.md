@@ -1,5 +1,15 @@
 # Co nowego
 
+## 0.40.0 – Autka: BITWA Z BALONAMI!
+
+- **Każde auto ma trzy balony.** Przebijaj czerwone, broń niebieskich! 🎈
+- **Rzuć śnieżką!** Żółte kółko pokazuje, w kogo poleci.
+- **Możesz też wjechać w rywala:** po ostrym drifcie, z papryczką, na tęczy albo jako olbrzym. Pyk!
+- **Straciłeś wszystkie balony?** Zaraz dostaniesz nowe i jedziesz dalej.
+- **Cztery areny:** lodowa z bałwanem, dywan z zamkiem z klocków, wulkan i kryształ w kosmosie.
+- **Sam albo w drużynie!** Włącz „Drużyny”, a trzech przyjaciół zagra z Tobą.
+- Bitwę znajdziesz w autkach, obok Kariery.
+
 ## 0.39.0 – Autka: WARSZTAT!
 
 - **Mechanik czeka w lodowym warsztacie!** Znajdziesz go w autkach, pod garażem.

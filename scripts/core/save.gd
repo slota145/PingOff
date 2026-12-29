@@ -653,6 +653,7 @@ static func _known_kart(saved: Variant) -> Dictionary:
 			if id is String and Catalog.KART_TRACKS.has(id) and int(_number(best[id])) in range(1, 9):
 				out_.best[id] = int(_number(best[id]))
 	out_.career = _known_career(data.get("career"))
+	out_.balloons = _known_balloons(data.get("balloons"))
 	out_.trims = []
 	out_.looks = {}
 	out_.ghost = not (data.get("ghost") is bool) or data.ghost
@@ -671,6 +672,48 @@ static func _known_kart(saved: Variant) -> Dictionary:
 						look.erase(kind)
 				out_.looks[id] = look
 	return out_
+
+
+## The balloon battle: arenas that were bought, the best places, how good the others are, two teams or everybody alone.
+static func _known_balloons(saved: Variant) -> Dictionary:
+	var data: Dictionary = saved if saved is Dictionary else {}
+	var out_ := {"arenas": [], "best": {}, "level": clampf(_number(data.get("level", 0.0)), 0.0, 1.0), "teams": data.get("teams") is bool and data.teams, "popped": maxi(0, int(_number(data.get("popped"))))}
+	var some: Variant = data.get("arenas")
+	var best: Variant = data.get("best")
+	for id: String in Catalog.KART_ARENAS:
+		if some is Array and id in some:
+			out_.arenas.append(id)
+		if best is Dictionary and int(_number(best.get(id))) in range(1, 9):
+			out_.best[id] = int(_number(best[id]))
+	return out_
+
+
+func arena_open(id: String) -> bool:
+	return Catalog.KART_ARENAS[id] == 0 or id in kart.balloons.arenas
+
+
+func buy_arena(id: String) -> bool:
+	return not arena_open(id) and _buy_for_kart(id, Catalog.KART_ARENAS[id], kart.balloons.arenas)
+
+
+## A finished balloon battle. Returns the same as kart_over(); the place counts only when everybody is alone.
+func balloons_over(id: String, place: int, teams: bool, popped: int, found: int) -> Dictionary:
+	var its: Dictionary = kart.balloons
+	var at := clampi(place, 1, 2 if teams else Catalog.KART_COINS.size()) - 1
+	var prize := Catalog.BALLOON_TEAM_COINS[at] if teams else Catalog.KART_COINS[at]
+	var better: bool = not teams and place < int(its.best.get(id, 9))
+	if better:
+		its.best[id] = place
+	its.level = clampf(float(its.level) + (Catalog.BALLOON_TEAM_LEVEL[at] if teams else Catalog.KART_LEVEL[at]), 0.0, 1.0)
+	its.popped += popped
+	kart.races += 1
+	kart.wins += int(place == 1)
+	kart.seen = true
+	ride = 0
+	add_coins(prize + found)
+	progress("coins", found)
+	save_game()
+	return {"coins": prize + found, "prize": prize, "best": better}
 
 
 ## What a kart wears (KartLook): {kind: id}.

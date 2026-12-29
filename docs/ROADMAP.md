@@ -101,7 +101,8 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
   - [x] żywsze trasy: po trzy w klimacie, skróty, ruszające się rzeczy, ostatnie kółko, więcej rywali (0.37.0)
   - [x] kariera: mapa, czterech mistrzów, puchary, złote śrubki, wspólne ulepszenia (**0.38.0**)
   - [x] warsztat z wyglądem (koła, kolory, naklejki, tył, dym) i wyścig z duchem (**0.39.0**)
-  - [ ] bitwa z balonikami na czterech arenach; potem nowe krainy
+  - [x] 0.40.0: bitwa z balonikami na czterech arenach, sam albo w drużynach
+  - [ ] nowe krainy (cukierkowa, podwodna, wesoły nawiedzony zamek)
 - [ ] **Płynność** (prośba autora): pingwin ma średnio 20 tysięcy trójkątów i 37 osobnych części, więc 12 naraz to za dużo dla telefonu
   - [x] ostrość obrazu 3D sama dopasowuje się do telefonu, licznik klatek dla autora (`scripts/core/smooth.gd`)
   - [x] lekkie wersje pingwinów do patrzenia z daleka (`assets/models/light/`), na razie tylko w „Ostatnim na krze”

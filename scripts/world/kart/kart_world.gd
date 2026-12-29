@@ -102,6 +102,23 @@ static func _plain(mesh: ArrayMesh) -> ArrayMesh:
 	return out
 
 
+## An arena of the balloon battle: assets/models/kart/arena_<id>.glb, numbers in arenas.json; the nodes have the same names.
+func build_arena(arena: KartArena) -> void:
+	id = "arena_" + arena.id
+	data = arena.data
+	var model: Node3D = (load("res://assets/models/kart/%s.glb" % id) as PackedScene).instantiate()
+	add_child(model)
+	painted(model)
+	for part: GeometryInstance3D in model.find_children("*", "GeometryInstance3D", true, false):
+		for flat in FLAT:
+			if part.name.begins_with(flat):
+				part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_fill_sea(model)
+	_find_movers(model)
+	_hang_cloth(model)
+	_air()
+
+
 func build(which: String) -> void:
 	id = which if exists(which) else HOME
 	if not exists(id):

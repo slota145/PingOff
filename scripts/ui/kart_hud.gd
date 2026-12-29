@@ -9,11 +9,13 @@ signal map_opened
 signal map_closed
 signal looks_pressed
 signal ghost_changed
+signal balloons_pressed
 
 var pad: KartPad
 var wind: KartWind
 var _garage: Button
 var _career: Button
+var _balloons: Button
 var _screws: Control
 var _species := "kaniek"
 var _track: Button
@@ -53,12 +55,23 @@ func _ready() -> void:
 	_teach = false
 
 
+## Races have tracks, the career, the workshop and the ghost here; the balloon battle has not.
+func _races() -> bool:
+	return true
+
+
 func _make_choice() -> void:
 	super()
 	(_pick.get_node("List") as Control).position = Vector2(-370, -40)  # not in front of the kart
+	_make_garage()
+	if _races():
+		_make_ways()
+
+
+func _make_ways() -> void:
 	_track = Button.new()
 	_track.name = "Track"
-	_track.custom_minimum_size = Vector2(300, 176)
+	_track.custom_minimum_size = Vector2(230, 176)
 	_track.size = _track.custom_minimum_size
 	_track.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	_track.position = Vector2(4, -180)
@@ -66,10 +79,10 @@ func _make_choice() -> void:
 	_choose.add_child(_track)
 	_career = Button.new()
 	_career.name = "Career"
-	_career.custom_minimum_size = Vector2(210, 176)
+	_career.custom_minimum_size = Vector2(190, 176)
 	_career.size = _career.custom_minimum_size
 	_career.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	_career.position = Vector2(320, -180)
+	_career.position = Vector2(246, -180)
 	_career.pressed.connect(func() -> void:
 		map_opened.emit()
 		open_map(_species, {}))
@@ -79,37 +92,34 @@ func _make_choice() -> void:
 	(_career.get_theme_stylebox("pressed") as IceBox).picture = look.picture
 	var cup := Hud.picture_of(load(Hud.ART % "kart_cup_gold"), 128)
 	cup.size = Vector2(128, 128)
-	cup.position = Vector2(41, 2)
+	cup.position = Vector2(31, 2)
 	_career.add_child(cup)
 	var name_ := Label.new()
 	Hud.outlined(name_, 34)
 	name_.text = "KART_CAREER"
-	name_.size = Vector2(210, 44)
+	name_.size = Vector2(190, 44)
 	name_.position = Vector2(0, 122)
 	name_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_career.add_child(name_)
 	Ice.badge(_career)
-	_garage = Button.new()
-	_garage.name = "Garage"
-	_garage.custom_minimum_size = Vector2(196, 176)
-	_garage.size = _garage.custom_minimum_size
-	_garage.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-	_garage.position = Vector2(-210, -100)
-	_garage.pressed.connect(open_garage)
-	_choose.add_child(_garage)
-	_auto = Button.new()
-	_auto.name = "Auto"
-	_auto.custom_minimum_size = Vector2(226, 84)
-	_auto.size = _auto.custom_minimum_size
-	_auto.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
-	_auto.position = Vector2(4, -60)
-	_auto.pressed.connect(func() -> void:
-		Save.kart.auto = not Save.kart.auto
-		Save.save_game()
-		_show_switch(_auto, "KART_AUTO", Save.kart.auto)
-		auto_changed.emit(Save.kart.auto))
-	_choose.add_child(_auto)
-	_show_switch(_auto, "KART_AUTO", Save.kart.auto)
+	_balloons = Button.new()
+	_balloons.name = "Balloons"
+	_balloons.custom_minimum_size = Vector2(190, 176)
+	_balloons.size = _balloons.custom_minimum_size
+	_balloons.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_balloons.position = Vector2(448, -180)
+	_balloons.pressed.connect(balloons_pressed.emit)
+	_choose.add_child(_balloons)
+	var party := Ice.card(_balloons, Ice.SKY, Ice.ORANGE, true, false, 0.6)
+	party.picture = load("res://assets/ui/kart_balloons_card.jpg")
+	(_balloons.get_theme_stylebox("pressed") as IceBox).picture = party.picture
+	var title := Label.new()
+	Hud.outlined(title, 34)
+	title.text = "KART_BALLOONS"
+	title.size = Vector2(190, 44)
+	title.position = Vector2(0, 122)
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_balloons.add_child(title)
 	_ghost = Button.new()
 	_ghost.name = "Ghost"
 	_ghost.custom_minimum_size = Vector2(226, 84)
@@ -140,6 +150,31 @@ func _make_choice() -> void:
 	word.position = Vector2(0, 76)
 	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_looks.add_child(word)
+
+
+## The kart and who holds the gas.
+func _make_garage() -> void:
+	_garage = Button.new()
+	_garage.name = "Garage"
+	_garage.custom_minimum_size = Vector2(196, 176)
+	_garage.size = _garage.custom_minimum_size
+	_garage.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	_garage.position = Vector2(-210, -100)
+	_garage.pressed.connect(open_garage)
+	_choose.add_child(_garage)
+	_auto = Button.new()
+	_auto.name = "Auto"
+	_auto.custom_minimum_size = Vector2(226, 84)
+	_auto.size = _auto.custom_minimum_size
+	_auto.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+	_auto.position = Vector2(4, -60)
+	_auto.pressed.connect(func() -> void:
+		Save.kart.auto = not Save.kart.auto
+		Save.save_game()
+		_show_switch(_auto, "KART_AUTO", Save.kart.auto)
+		auto_changed.emit(Save.kart.auto))
+	_choose.add_child(_auto)
+	_show_switch(_auto, "KART_AUTO", Save.kart.auto)
 
 
 ## A switch with its word: who holds the gas (the thumb or the kart itself), does the ghost drive.
@@ -288,6 +323,10 @@ func show_all(species: String, car: String, track: String, others: bool) -> void
 	sign_.text = "KART_TRACK"
 	sign_.position = Vector2(16, 6)
 	_track.add_child(sign_)
+	_show_garage(car)
+
+
+func _show_garage(car: String) -> void:
 	for old in _garage.get_children():
 		_garage.remove_child(old)
 		old.queue_free()

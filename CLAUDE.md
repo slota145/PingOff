@@ -140,6 +140,10 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   `Save.kart.trims` i `looks`. Modele `tools/blender/kart_looks.py` (koła, tyły, pomieszczenie), miejsca naklejek i tyłów liczy `kart_stickers.py` (po każdej zmianie aut), obrazki `tools/ui/make_ui.py looks`,
   zrzuty `tools/kart/shop_shots.gd -- <folder> choose page:<rodzaj> try:<rodzaj>:<id> wear:<auto>:<rodzaj>=<id>,...`, wszystkie auta w jednym stroju `tools/kart/wear_sheet.gd`. Mechanik to pingwin `mechanic`, którego nie ma w `Catalog.RARITY`.
   Duch najlepszego przejazdu: `scripts/world/kart/kart_ghost.gd`, osobny plik dla każdej trasy, zrzut `tools/kart/ghost_shot.gd`. Test: `tests/test_kart_looks.gd`.
+- Bitwa z balonikami: `scenes/kart_balloons.tscn`, `scripts/world/kart_balloons.gd` (obraz), zasady `scripts/world/kart/kart_melee.gd`, auto `kart_fighter.gd`, komputer `kart_hunter.gd`, arena `kart_arena.gd`
+  (kąt: sin = x, cos = z, skręt w prawo zmniejsza kąt), wygląd auta z balonami `kart_fighter_actor.gd`, `scripts/ui/kart_balloons_hud.gd`, `kart_radar.gd`, ceny aren `Catalog.KART_ARENAS`, `Save.kart.balloons`. Areny: `tools/blender/kart_arena*.py`
+  (piszą też `assets/models/kart/arenas.json`: mapa wysokości, ściany, miejsca, sieć dróg), podgląd `tools/kart/arena_sheet.gd`, wyrównanie sił `tools/kart/balloon_balance.gd -- <arena> [poziom] [solo|team] [ile]`,
+  zrzuty `tools/kart/balloon_shots.gd -- <folder> <arena> <solo|team> choose 3 aim pop end card`, test `tests/test_kart_balloons.gd`.
 - Piracki galeon: `scenes/sea.tscn`, `scripts/world/sea.gd` (obraz), `scripts/world/sea/` (zasady bez grafiki: `sea_voyage.gd`, statki i liczby `sea_ship.gd`, mapa świata `sea_chart.gd`,
   zawody pingwinów `sea_crew.gd`: nowy pingwin musi mieć swój w `JOBS`), chodzenie po pokładzie `sea_deck.gd`, wygląd statku `sea_ship_actor.gd`, `scripts/ui/sea_*.gd`, ceny `Catalog.SHIPS`, `Save.sea`.
   Fale liczą tak samo `sea_waves.gd` i `assets/shaders/sea_waves.gdshaderinc` (zmieniaj oba naraz). Modele: `tools/blender/sea_{ships,rivals,crew,creatures,things,islands,scenery}.py`

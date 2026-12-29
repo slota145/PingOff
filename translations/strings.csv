@@ -194,6 +194,14 @@ KART_MAP,Mapa,Map
 KART_LOOKS,Warsztat,Workshop
 KART_GHOST,Duch,Ghost
 KART_GHOST_BEATEN,Szybciej niż duch!,Faster than the ghost!
+KART_BALLOONS,Balony,Balloons
+KART_TEAMS,Drużyny,Teams
+KART_FRESH,Nowe balony!,New balloons!
+KART_POP,Pyk!,Pop!
+KART_POPS,%d naraz!,%d in a row!
+KART_TEAM_WON,Wygrana!,We won!
+KART_TEAM_LOST,Koniec!,The end!
+KART_TIME,Jeszcze 10!,10 seconds!
 NAME_CHAMP_SNOW,Zamieć,Blizzard
 NAME_CHAMP_ROOM,Garnek,Saucepan
 NAME_CHAMP_DINO,Dinuś,Dinky
