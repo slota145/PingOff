@@ -132,6 +132,17 @@ komputera z komputerem każdy pingwin wygrywa mniej więcej 40–60% rund.
 | Strażak | wąż z wodą, ciągły strumień spycha | Nurek | bąbel, który unosi przeciwnika |
 | Dinuś | ryk, a za nim ogonem w koło | | |
 
+### Wielkie mapy i nowe tryby (gotowe od 0.50.0, ustalone z autorem)
+
+- Tryby: **Rybki** (3 na 3 na małych arenach, bez zmian), **Każdy sam** (10 pingwinów), **Dwójki** (5 drużyn) i **Trójki** (4 drużyny).
+- Punkt za każdego ulepionego bałwana. Wygrywa ten, kto pierwszy zbierze 7 (sam), 11 (dwójki) albo 15 (trójki), albo kto ma najwięcej po dwóch minutach. Remis: dogrywka.
+- Najlepszy nosi koronę i liczy się za dwa punkty. Rybka na ziemi oddaje serce i trochę gwiazdy.
+- Swoi zawsze niebiescy, wszyscy inni czerwoni. Strzałki na brzegu ekranu pokazują kolegów i najbliższego rywala.
+- Puchar: pierwsze miejsce, a w „Każdy sam” całe podium. Za każde miejsce są monety, nic nie przepada. Poziom rywali sam się dopasowuje, osobno od małych aren.
+- Na każdej mapie coś się rusza: bele siana i wiatrak (łąka), taśmy i zębatki (fabryka), żółw, krab i bąbelki, które niosą przez mapę (dno morza),
+  wozy i fontanna, która leczy (zamek), beczki i armaty, z których się leci (piraci). W trawie, parze i paprociach można się schować.
+- Domyślnie mapa jest niespodzianką (co rundę inna). Obrazki autora: `docs/references/battle_map_*.jpg`.
+
 ### Gadżety i złota supermoc (gotowe od 0.49.0, plan zatwierdzony przez autora)
 
 Trzeci przycisk, zielony. Każdy pingwin ma jeden własny gadżet, który po użyciu sam się odnawia (10–18 s). Konkretne gadżety to propozycje, ikonki

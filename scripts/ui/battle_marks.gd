@@ -70,7 +70,7 @@ func _draw() -> void:
 
 func _point() -> void:
 	var me := battle.fighters[0]
-	var screen := Rect2(Vector2.ZERO, size).grow(-20.0)
+	var screen := Rect2(Vector2.ZERO, size.max(Vector2(80, 80))).grow(-20.0)
 	var rival: BattleFighter = null
 	var least := INF
 	for who in battle.fighters:

@@ -15,6 +15,7 @@ var _spins: Array[Array] = []
 var _rolling: Array[Node3D] = []
 var _tall: Array[Node3D] = []
 var _thin_tall := PackedByteArray()
+var _broad := PackedFloat32Array()
 var _arrows: MultiMesh
 ## Running rings on the pads: node, size, delay.
 var _rings: Array[Array] = []
@@ -45,6 +46,8 @@ func build(number: int) -> void:
 			if id in tall:
 				_tall.append(prop)
 				_thin_tall.append(0)
+				var box := _box_of(prop)
+				_broad.append(clampf(maxf(box.end.x, -box.position.x) + 0.2, 1.6, 3.4))
 			if arena.bush_at(Vector2(place[0], place[1])) >= 0:
 				_places.append(arena.bush_at(Vector2(place[0], place[1])))
 				_bushes.append(prop)
@@ -196,11 +199,24 @@ func uncover(points: PackedVector2Array) -> void:
 		var place := Vector2(_tall[i].position.x, _tall[i].position.z)
 		var hides := false
 		for at in points:
-			hides = hides or absf(at.x - place.x) < 1.6 and at.y < place.y + 0.3 and at.y > place.y - 3.3
+			hides = hides or absf(at.x - place.x) < _broad[i] and at.y < place.y + 0.3 and at.y > place.y - 3.3
 		if hides == (_thin_tall[i] == 1):
 			continue
 		_thin_tall[i] = int(hides)
 		_thinner(_tall[i], hides)
+
+
+## How far the model reaches around its own place (turned as it stands).
+static func _box_of(prop: Node3D) -> AABB:
+	var out := AABB()
+	for part: MeshInstance3D in prop.find_children("*", "MeshInstance3D", true, false):
+		var turn := Transform3D.IDENTITY
+		var node: Node3D = part
+		while node != prop:
+			turn = node.transform * turn
+			node = node.get_parent() as Node3D
+		out = out.merge(Transform3D(prop.basis, Vector3.ZERO) * turn * part.get_aabb())
+	return out
 
 
 static func _thinner(model: Node3D, on: bool) -> void:

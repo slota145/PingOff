@@ -302,6 +302,8 @@ func _live(who: BattleFighter, delta: float) -> void:
 	who.rest += delta
 	if who.snowman > 0.0:
 		who.snowman -= delta
+		if not arena.movers.is_empty():  # rolling things push snowmen away, too
+			who.at = arena.keep(who.at, 0.4)
 		if who.snowman <= 0.0:
 			_wake(who)
 		return

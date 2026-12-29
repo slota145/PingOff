@@ -1,5 +1,15 @@
 # Co nowego
 
+## 0.50.0 – Pięć wielkich map w śnieżnej bitwie!
+
+- **Pięć nowych map:** łąka z wiatrakiem, fabryka, dno morza, zamkowe miasteczko i wyspa piratów! 🗺️
+- **Każdy sam:** ty i dziewięciu rywali. Kto ulepi najwięcej bałwanów? ⛄
+- **Dwójki i Trójki:** kilka drużyn naraz! Koledzy są niebiescy, rywale czerwoni.
+- Najlepszy pingwin nosi **koronę**. Trafienie go daje dwa punkty! 👑
+- Wskocz na **armatę** albo na **bąbelki**, a polecisz przez pół mapy! 💥🫧
+- Schowaj się w trawie i odpocznij przy fontannie. ⛲
+- Tryb i mapę wybierasz obrazkami na dole po prawej.
+
 ## 0.49.0 – Gadżety w śnieżnej bitwie!
 
 - **Nowy zielony przycisk!** Każdy pingwin ma swój własny gadżet. 🟢
