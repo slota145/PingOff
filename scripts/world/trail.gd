@@ -440,7 +440,7 @@ func _move_penguin(delta: float) -> void:
 		penguin.rotation.y = lerp_angle(penguin.rotation.y, face, 1.0 - exp(-6.0 * delta))
 		return
 	var way := _hop_to - _hop_from
-	_hop = minf(1.0, _hop + delta / (0.42 * maxf(1.0, way.length() / 2.6)))
+	_hop = minf(1.0, _hop + delta / (0.55 * maxf(1.0, way.length() / 2.6)))
 	penguin.position = _hop_from.lerp(_hop_to, _hop) + Vector3(0, sin(_hop * PI) * (0.75 + (1.5 if way.length() > 3.0 else 0.0)), 0)
 	penguin.rotation.y = lerp_angle(penguin.rotation.y, atan2(way.x, way.z), 1.0 - exp(-14.0 * delta))
 	penguin.waddle = 1.0
@@ -458,7 +458,7 @@ func _landed() -> void:
 	Puff.burst(self, _hop_to, 12, 70.0, 2.6, Color("#ffe27a"), 0.05, 0.7)
 	var prize := Save.trail_prize(step)
 	var last := step % STONES == STONES - 1
-	_next_step = 0.55
+	_next_step = 0.75
 	if last:
 		var sign_: Node3D = _prizes.get(step)
 		_prizes.erase(step)

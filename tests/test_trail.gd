@@ -39,13 +39,13 @@ func _prizes() -> void:
 
 func _steps() -> void:
 	_fresh()
-	var got: Dictionary = save.floe_over(9, 0, "last", 0)
+	var got: Dictionary = save.floe_over(9, 0, "last")
 	check(got.steps == 1 and save.floe.steps == 1, "a lost round is a step too")
 	check(save.coins == got.coins + 15, "the coins of the stone are there at once")
-	got = save.floe_over(1, 2, "team", 9)
-	check(got.steps == 3, "hits and a victory: more steps")
+	got = save.floe_over(1, 2, "team")
+	check(got.steps == 2, "a victory is one step more")
 	check("smoke_bubbles" in save.floe.won, "the first smoke is won")
-	save.trail_walk(16)
+	save.trail_walk(17)
 	check(save.has_glider("glider_owl") and save.floe.steps == 20, "the treasure of the forest is a glider")
 	save.trail_walk(60)
 	check(save.floe.won.size() == save.trail_things().size() - 20, "after the last stone everything of the first walk is won")
@@ -89,13 +89,13 @@ func _tasks() -> void:
 		var what: String = first.id
 		var moved: Dictionary = save.floe_did(what, 1000)
 		ok = ok and moved.have == moved.goal and save.floe_did(what).is_empty()
-		var got: Dictionary = save.floe_over(5, 0, "team", 0)
+		var got: Dictionary = save.floe_over(5, 0, "team")
 		ok = ok and got.steps == 2 and got.tasks == [what] and save.floe.tasks.all(func(one: Dictionary) -> bool: return one.id != what)
 	check(ok, "three different tasks, a finished one is worth a step and another takes its place")
 	var some: Dictionary = save.floe_tasks()[0]
 	some.have = 0
 	save.floe_did(some.id)
-	save.floe_over(5, 0, "team", 0)
+	save.floe_over(5, 0, "team")
 	check(save.floe.tasks.any(func(one: Dictionary) -> bool: return one.id == some.id and one.have == 1) or some.goal == 1, "a started task waits for the next round")
 
 

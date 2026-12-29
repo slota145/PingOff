@@ -592,9 +592,9 @@ func floe_did(what: String, count := 1) -> Dictionary:
 	return {}
 
 
-## How many steps a round is worth: always one, more for throws that hit, for a good place, for winning and for every finished task. New tasks take the
+## How many steps a round is worth: always one, one more for winning and for every finished task. New tasks take the
 ## place of the finished ones. Returns {steps, tasks: ids of the finished ones}.
-func _trail_round(place: int, hits: int, mode: String) -> Dictionary:
+func _trail_round(place: int) -> Dictionary:
 	var done: Array[String] = []
 	for one: Dictionary in floe_tasks():
 		if one.have >= one.goal:
@@ -602,7 +602,7 @@ func _trail_round(place: int, hits: int, mode: String) -> Dictionary:
 	floe.tasks = floe.tasks.filter(func(one: Dictionary) -> bool: return one.have < one.goal)
 	for id in done:
 		_new_task(id)
-	var steps := 1 + int(hits >= 8) + int(place == 1) + int(place <= 3 and mode in ["last", "solo"]) + done.size()
+	var steps := 1 + int(place == 1) + done.size()
 	trail_walk(steps)
 	return {"steps": steps, "tasks": done}
 
@@ -644,7 +644,7 @@ func buy_glider(id: String) -> bool:
 
 ## A finished round, saved at once. Returns {coins, best: a better place than ever, steps along the trail, tasks: the finished ones}.
 ## mode: last = the big island, team or solo = a small arena.
-func floe_over(place: int, cubes: int, mode := "last", hits := 0) -> Dictionary:
+func floe_over(place: int, cubes: int, mode := "last") -> Dictionary:
 	var prizes: Array = Catalog.FLOE_PRIZES[mode]
 	place = clampi(place, 1, prizes.size())
 	var better: bool = mode == "last" and (floe.best == 0 or place < int(floe.best))
@@ -654,7 +654,7 @@ func floe_over(place: int, cubes: int, mode := "last", hits := 0) -> Dictionary:
 	floe.wins += int(place == 1)
 	var prize := roundi((int(prizes[place - 1]) + cubes * int(Catalog.FLOE_CUBE[mode])) * Catalog.FLOE_MORE[floe.hard])
 	add_coins(prize)
-	return {"coins": prize, "best": better}.merged(_trail_round(place, hits, mode))
+	return {"coins": prize, "best": better}.merged(_trail_round(place))
 
 
 # --- kart racing ---

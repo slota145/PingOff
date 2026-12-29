@@ -1,5 +1,10 @@
 # Co nowego
 
+## 0.41.1 – Spokojny spacer po szlaku
+
+- **Pingwin idzie po szlaku wolniej**, więc przygoda trwa dłużej. 🐾
+- **Kamień za każdy mecz**, drugi za wygraną i jeszcze jeden za każde zadanie!
+
 ## 0.41.0 – Śnieżny Szlak bez końca!
 
 - **Szlak nigdy się nie kończy!** Za ostatnią bramą ruszasz na nowe okrążenie. Medal nad pingwinem pokazuje, które.

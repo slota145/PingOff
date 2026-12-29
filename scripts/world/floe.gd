@@ -77,7 +77,6 @@ var _offered := 0
 var _sledge := -1
 var _banked := false
 ## Throws of the player that hit, for the steps on the trail; and when something was counted for a task last.
-var _hits := 0
 var _counted := -1.0
 var _glided := 0.0
 var _podium: MeshInstance3D
@@ -349,7 +348,6 @@ func _did(what: String, count := 1) -> void:
 func _count_hit() -> void:
 	if _age - _counted > 0.3:
 		_counted = _age
-		_hits += 1
 		_did("hit")
 
 
@@ -1328,7 +1326,7 @@ func bank() -> void:
 	if _banked:
 		return
 	_banked = true
-	result = Save.floe_over(maxi(1, me.place), me.knocked, mode if map else "last", _hits)
+	result = Save.floe_over(maxi(1, me.place), me.knocked, mode if map else "last")
 
 
 func go_back() -> void:
