@@ -401,6 +401,117 @@ def asteroid():
     node("Sparks", sparks)
 
 
+def donut():
+    """A doughnut that rolls from side to side: Ball (the ring) turns, its Face stays on top. Both sides of it are the same."""
+    from kart_sweets import doughnut
+    big, thick = 1.22, 0.66
+    node("Ball", doughnut(big, thick, "#ff8fc4", 32, 48, 5), (0, big + thick, 0))
+    f = Heap()
+    z, y = big, -0.60  # round the middle of the ring
+    for s in (-1, 1):
+        f.pieces(ball((s * 0.36, y, z + 0.14), (0.16, 0.10, 0.23), "#3a1f22", None, 12, 8), ball((s * 0.36 - 0.05, y - 0.09, z + 0.23), (0.06, 0.04, 0.07), "#ffffff", None, 6, 4))
+        f.pieces(ball((s * 0.68, y + 0.06, z - 0.12), (0.17, 0.06, 0.10), "#ff6fa0", None, 8, 4))
+        f.pieces(rope([(s * 0.24, y + 0.04, z + 0.46), (s * 0.38, y + 0.05, z + 0.51), (s * 0.52, y + 0.07, z + 0.43)], [0.04] * 3, "#7a2f3c", 5, 5, (0, 1, 0)))
+    v = [(0.25 * math.cos(a), y - 0.05, z - 0.02 + 0.28 * math.sin(a)) for a in np.linspace(math.pi, TAU, 11)]
+    f.faces(v, [tuple(range(11))], ["#7a1f2c"] * 11, "paint_both")
+    f.pieces(ball((0, y - 0.06, z - 0.20), (0.14, 0.03, 0.07), "#ff7f92", None, 8, 4))
+    node("Face", f, (0, big + thick, 0))
+
+
+def ginger():
+    """The gingerbread man: Body, Head, ArmL, ArmR, LegL, LegR."""
+    dough, crust, ice = "#cf8d48", "#9a5a28", "#fff8f0"
+
+    def slab(outline, thick=0.30, y=0.0, colour=dough):
+        """A flat biscuit from an outline (x, z) with a soft edge."""
+        n = len(outline)
+        p = A(outline, float)
+        mid = p.mean(0)
+        v, c = [], []
+        for k, (q, d) in enumerate(((0.0, -thick), (0.80, -thick), (0.96, -thick * 0.72), (1.0, 0.0), (0.96, thick * 0.72), (0.80, thick), (0.0, thick))):
+            for a in p:
+                e = mid + (a - mid) * q
+                v.append((e[0], y + d, e[1]))
+                c.append(mix(crust, colour, (1, 1, 0.75, 0.1, 0.75, 1, 1)[k]))
+        f = [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in range(6) for i in range(n)]
+        return Heap().faces(v, f, A(c), "paint_both", shade=0.18)
+
+    def blob(cx, cz, rx, rz, n=18, bump=0.0):
+        return [(cx + rx * math.cos(TAU * i / n), cz + rz * math.sin(TAU * i / n) * (1 + bump * math.cos(TAU * i / n))) for i in range(n)]
+
+    def limb(x0, z0, x1, z1, r0, r1, n=8):
+        d = A((x1 - x0, z1 - z0))
+        a = math.atan2(d[1], d[0])
+        return [(x1 + r1 * math.cos(a + t), z1 + r1 * math.sin(a + t)) for t in np.linspace(-math.pi / 2, math.pi / 2, n)] + [(x0 + r0 * math.cos(a + t), z0 + r0 * math.sin(a + t)) for t in np.linspace(math.pi / 2, 3 * math.pi / 2, n)]
+
+    def wave(x0, z0, x1, z1, y):
+        p = [(x0 + (x1 - x0) * t, y, z0 + (z1 - z0) * t + 0.055 * math.sin(t * 16)) for t in np.linspace(0, 1, 9)]
+        return rope(p, [0.055] * 9, ice, 16, 5, (0, 1, 0))
+    torso = [(0.62, 1.05), (0.70, 1.5), (0.62, 1.95), (0.50, 2.30), (0.0, 2.42), (-0.50, 2.30), (-0.62, 1.95), (-0.70, 1.5), (-0.62, 1.05), (0.0, 0.95)]
+    body = slab(torso, 0.32)
+    for z, colour in ((2.12, "#3fb558"), (1.72, "#ff9a2e"), (1.32, "#f0508a")):
+        body.pieces(ball((0, -0.34, z), (0.14, 0.10, 0.14), colour, None, 10, 6), ball((-0.04, -0.43, z + 0.05), (0.04, 0.03, 0.04), "#ffffff", None, 5, 3))
+    node("Body", body)
+    head = slab(blob(0, 0.72, 0.86, 0.84, 22), 0.34)
+    for s in (-1, 1):
+        head.pieces(ball((s * 0.31, -0.36, 0.84), (0.13, 0.08, 0.15), "#ffffff", None, 10, 6), ball((s * 0.55, -0.33, 0.58), (0.13, 0.05, 0.10), "#f58a7c", None, 8, 4))
+        head.pieces(rope([(s * 0.18, -0.36, 1.12), (s * 0.32, -0.36, 1.18), (s * 0.44, -0.35, 1.10)], [0.05] * 3, ice, 6, 5, (0, 1, 0)))
+        head.pieces(ball((s * 0.30, -0.43, 0.84), (0.055, 0.03, 0.075), "#5a3018", None, 7, 4))
+    arc = [(0.36 * math.cos(a), -0.37, 0.52 + 0.26 * math.sin(a)) for a in np.linspace(math.pi, TAU, 9)]
+    head.faces(arc, [tuple(range(9))], ["#7a3a24"] * 9, "paint_both")
+    head.pieces(rope(arc + [arc[0]], [0.05] * 10, ice, 20, 5, (0, 1, 0)))
+    node("Head", head, (0, 2.28, 0))
+    for s, name in ((1, "ArmL"), (-1, "ArmR")):
+        arm = slab(limb(0, 0, s * 0.92, 0.18, 0.30, 0.33), 0.27)
+        arm.pieces(wave(s * 0.70, 0.45, s * 0.62, -0.18, -0.29))
+        node(name, arm, (s * 0.52, 1.98, 0))
+        leg = slab(limb(0, 0, s * 0.20, -0.86, 0.34, 0.36), 0.29)
+        leg.pieces(wave(s * 0.17 - 0.34, -0.58, s * 0.17 + 0.34, -0.58, -0.31))
+        node("Leg" + name[3], leg, (s * 0.34, 1.22, 0))
+
+
+def jelly():
+    """A red cube of jelly that wobbles: Body (all of it), Face on it."""
+    red, light, dark = "#f0384c", "#ff9aa4", "#b81a38"
+    n, half, h = 6, 1.28, Heap()
+    v, f, c, ids = [], [], [], {}
+
+    def corner(p):
+        key = tuple(round(q, 4) for q in p)
+        if key not in ids:
+            q = A(p, float)
+            r = q * (1.13 - 0.13 * np.linalg.norm(q) / math.sqrt(3) * 1.35)  # round edges
+            k = 1.12 - 0.15 * (r[2] * 0.5 + 0.5)
+            ids[key] = len(v)
+            v.append((r[0] * half * k, r[1] * half * k, (r[2] + 1) * half * 0.98 + 0.06))
+            edge = sorted(abs(e) for e in p)[1]
+            c.append(mix(mix(dark, red, 0.35 + 0.65 * (r[2] * 0.5 + 0.5)), light, 0.75 * max(0.0, (edge - 0.72) / 0.28)))
+        return ids[key]
+    for axis in range(3):
+        for s in (-1, 1):
+            for i in range(n):
+                for j in range(n):
+                    quad = []
+                    for a, b in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)):
+                        p = [0, 0, 0]
+                        p[axis], p[(axis + 1) % 3], p[(axis + 2) % 3] = s, -1 + 2 * a / n, -1 + 2 * b / n
+                        quad.append(corner(p))
+                    f.append(quad if s > 0 else quad[::-1])
+    h.faces(v, f, A(c), "paint", shade=0.22)
+    for x, y, z, r in ((-0.85, -1.18, 2.05, 0.16), (-0.98, -1.12, 1.78, 0.09), (0.7, -0.4, 2.62, 0.22), (1.22, 0.5, 1.9, 0.16)):  # shining spots
+        h.pieces(ball((x, y, z), (r * 1.3, r * 0.6, r), "#ffe2e4", None, 8, 5))
+    node("Body", h)
+    g, y = Heap(), -1.36
+    for s in (-1, 1):
+        g.pieces(ball((s * 0.42, y, 1.62), (0.30, 0.14, 0.36), "#ffffff", None, 14, 9), ball((s * 0.38, y - 0.11, 1.60), (0.17, 0.07, 0.22), "#4a1420", None, 10, 7), ball((s * 0.38 - 0.06, y - 0.17, 1.70), (0.06, 0.03, 0.07), "#ffffff", None, 6, 4))
+        g.pieces(ball((s * 0.88, y + 0.06, 1.22), (0.17, 0.06, 0.10), "#ff8f98", None, 8, 4))
+        g.pieces(rope([(s * 0.26, y, 2.10), (s * 0.44, y, 2.18), (s * 0.60, y + 0.04, 2.08)], [0.045] * 3, "#8a1428", 6, 5, (0, 1, 0)))
+    v = [(0.36 * math.cos(a), y - 0.06, 1.18 + 0.40 * math.sin(a)) for a in np.linspace(math.pi, TAU, 13)]
+    g.faces(v, [tuple(range(13))], ["#6a1020"] * 13, "paint_both")
+    g.pieces(ball((0, y - 0.07, 0.92), (0.20, 0.04, 0.11), "#ff7f8c", None, 9, 4))
+    node("Face", g)
+
+
 def crossing():
     """The post beside a railway; LampA and LampB burn in turn. The racers see its back (+Y)."""
     h = Heap()
@@ -444,7 +555,7 @@ def tunnel():
     node("Tunnel", h)
 
 
-KINDS = {f.__name__: f for f in (snowball, plow, train, robot, tricera, egg, saucer, asteroid, crossing, rails, tunnel)}
+KINDS = {f.__name__: f for f in (snowball, plow, train, robot, tricera, egg, saucer, asteroid, donut, ginger, jelly, crossing, rails, tunnel)}
 
 if __name__ == "__main__":
     names = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []

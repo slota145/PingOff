@@ -749,7 +749,8 @@ def kart():
         part = cv2.resize(art[y - r:y + r, x - r:x + r], (size, size), interpolation=cv2.INTER_AREA)
         save("kart_" + name, np.dstack([part, (alpha * 255).astype(np.uint8)]))
     for sheet, three in {"town": (("town", 330), ("village", 230), ("mountain", 210)), "room": (("carpet", 330), ("room", 230), ("desk", 260)),
-                         "dino": (("falls", 270), ("bones", 220), ("dino", 200)), "space": (("moon", 330), ("space", 230), ("station", 240))}.items():
+                         "dino": (("falls", 270), ("bones", 220), ("dino", 200)), "space": (("moon", 330), ("space", 230), ("station", 240)),
+                         "candy": (("milk", 280), ("choco", 260), ("cake", 230))}.items():
         art = reference("kart_tracks_" + sheet)
         for k, (name, y) in enumerate(three):  # the liveliest part of every island
             part = art[y:y + 535, 6 + 861 * k:6 + 861 * k + 842]

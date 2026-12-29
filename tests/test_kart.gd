@@ -329,6 +329,19 @@ func _movers() -> void:
 			race.me.boost = 0.0
 			race.step(STEP)
 	check(race.me.boost > 1.0 and race.me.spun == 0.0, "the light of the saucer helps")
+	var sweets := {}
+	for id: String in ["milk", "choco", "cake"]:
+		var sweet := _race(id)
+		for one in sweet.movers:
+			sweets[one.kind] = true
+			var actor: Node3D = load("res://scripts/world/kart/kart_mover_actor.gd").new()
+			root.add_child(actor)
+			actor.set_up(one, sweet.track)
+			for i in 30:
+				one.go(i * 0.7)
+				actor.pose(0.1)
+			actor.free()
+	check(sweets.size() == 3 and sweets.has_all(["donut", "ginger", "jelly"]), "the doughnut, the gingerbread man and the jelly are on the sweet tracks (%s)" % [sweets.keys()])
 
 
 func _last_lap() -> void:

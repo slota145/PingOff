@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.44.0 – Cukierkowa kraina!
+
+- **Trzy nowe trasy ze słodyczy** do ścigania się autkami! 🍭
+- **Mleczne Jezioro:** lizaki jak drzewa i skrót po wielkich ciastkach. 🍪
+- **Czekoladowa Fontanna:** tęczowy most, pączkowe tunele i domek z piernika! 🍫
+- **Urodzinowy Tort:** przejedź przez sam środek tortu! 🎂
+- **Uwaga na drogę!** Toczy się pączek, skacze galaretka i tańczy piernikowy ludek.
+
 ## 0.43.0 – Którędy jedziemy?
 
 - **Nowe drogi na wszystkich trasach!** Jedź, którędy chcesz. Wszystkie są tak samo szybkie! 🏁

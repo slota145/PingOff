@@ -422,15 +422,25 @@ def rows_of(track, step=2.0, fine=1.25, start=1.2):
     return [(s, h or 0.0) for s, h in sorted(rows)]
 
 
-def road(world, colour, marks=(), columns=8, step=2.0, shoulder=None, checks=("#ffffff", "#3b3f55"), sides=("#ff8fb0", "#ffd257", "#5fb8e8"), lip="#ffffff", arrows="#ff9cc0", cut_colour=None, cut_marks=None):
+def road(world, colour, marks=(), columns=8, step=2.0, shoulder=None, checks=("#ffffff", "#3b3f55"), sides=("#ff8fb0", "#ffd257", "#5fb8e8"), lip="#ffffff", arrows="#ff9cc0", cut_colour=None, cut_marks=None, wedge=None):
     """The surface, exactly where the game drives. colour(s, u, half) -> colour, painted softly (one point every step metres along and 2 metres across).
     marks: painted lines (from where: "mid" or "edge", metres to the right of the middle or inside of the edge, width, colour, painted metres, free metres; 0 = no gaps);
     "edge" is painted on both sides. checks: the two colours of the start line. sides: stripes on the sides of the ramps, from below; lip: the colour of their upper edge; arrows: painted on them, pointing up.
+    wedge: the colour of the ground between two roads where they part, too narrow for land().
     cut_colour, cut_marks: the same for the shortcut, with its own metres as s; without them it looks like the road beside it."""
     main = world.track
     _checks(world, checks)
     _surface(world, main, colour, marks, columns, step, shoulder, (sides, lip, arrows))
     import kart_ways
+    for c in main.sides if wedge else []:
+        for a, b in ((c.start, c.split + 14), (c.join - 14, c.end)):
+            verts = [main.at(s, c.side * (main.half(s) + q), -0.12) for s in range(int(a) - 6, int(b) + 7, 2) for q in (-0.8, 0.7)]
+            world.floor(verts, [(i, i + 1, i + 3, i + 2) for i in range(0, len(verts) - 2, 2)], [wedge] * len(verts))
+            verts = []
+            for s in range(int(a), int(b) + 1, 2):
+                m = float(np.interp(s, c.on_, range(len(c.on_))))
+                verts += [main.at(s, c.side * (main.half(s) - 0.8), -0.10), c.at(m, -c.side * (c.half(m) - 0.8), -0.10)]
+            world.floor(verts, [(i, i + 1, i + 3, i + 2) for i in range(0, len(verts) - 2, 2)], [wedge] * len(verts))
     for c in main.ways:
         _surface(world, c, kart_ways.surface(c, colour), (), 6, step, shoulder, (sides, lip, arrows))
     if main.cut:
@@ -497,9 +507,9 @@ def _line(track, rows, a, b, line, shade):
         if h0 > 0.5 and h1 == 0.0:
             continue
         u = a(track.half(s0))
-        if track.closed and (track.empty((s0 + s1) / 2) or (abs(u) > 3 and track.opened(s0, 1 if u > 0 else -1))):
+        if track.closed and track.empty((s0 + s1) / 2):
             continue
-        white = not line[2] or ((s0 + s1) / 2) % (line[2] + line[3]) < line[2]
+        white = not (track.closed and abs(u) > 3 and track.opened(s0, 1 if u > 0 else -1)) and (not line[2] or ((s0 + s1) / 2) % (line[2] + line[3]) < line[2])
         base = len(verts)
         for s, high in ((s0, h0), (s1, h1)):
             h = track.half(s)

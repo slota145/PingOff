@@ -4,7 +4,7 @@ func _initialize() -> void: _go.call_deferred()
 func _go() -> void:
 	var save := root.get_node("Save")
 	save.path = "user://kart_keys.json"
-	save.kart.tracks = ["dino", "space", "village", "carpet", "falls", "moon", "mountain", "desk", "bones", "station"]
+	save.kart.tracks = ["dino", "space", "village", "carpet", "falls", "moon", "mountain", "desk", "bones", "station", "milk", "choco", "cake"]
 	change_scene_to_file("res://scenes/kart.tscn")
 	await process_frame
 	await process_frame

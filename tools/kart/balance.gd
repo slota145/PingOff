@@ -20,7 +20,7 @@ func _initialize() -> void:
 			var rub := 0.0
 			var counts := {}
 			for i in count:
-				var track := KartTrack.new(KartShape.TRACKS.keys()[i % 12])
+				var track := KartTrack.new(KartShape.TRACKS.keys()[i % KartShape.TRACKS.size()])
 				var game := KartRound.new(track, ["kaniek", "chick", "king", "ninja", "bee", "gentoo", "olek", "ola"] as Array[String], ["red", "red", "red", "red", "red", "red", "red", "red"] as Array[String], level, i * 7 + 1)
 				for one: String in ["boosted", "hit", "used", "rubbed", "coin", "bumped", "lifted", "turned_off"]:
 					game.connect(one, func(who: KartRacer, what: Variant = "", _more: Variant = null) -> void:

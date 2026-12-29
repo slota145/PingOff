@@ -5,7 +5,7 @@ extends Node3D
 ## How high its origin hangs over the road.
 const UP: Dictionary[String, float] = {"saucer": 2.6, "asteroid": 1.9}
 ## These look back at those who come from behind.
-const LOOKS_BACK: Array[String] = ["snowball", "asteroid", "saucer"]
+const LOOKS_BACK: Array[String] = ["snowball", "asteroid", "saucer", "donut", "ginger", "jelly"]
 
 var mover: KartMover
 var track: KartTrack
@@ -154,6 +154,27 @@ func pose(delta: float) -> void:
 			_parts.LegR.rotation.x = -0.95 * sin(_time * 13.0)
 			_parts.Body.rotation = Vector3(0.10, 0, 0.09 * sin(_time * 13.0))
 			position.y += 0.22 * absf(cos(_time * 13.0))
+		"donut":
+			_parts.Ball.rotation.z = mover.u / 1.88
+			_parts.Face.rotation = Vector3(0.05 * sin(_time * 7.0), 0.0, 0.06 * sin(_time * 5.0))
+			lean += 0.06 * sin(_time * 3.1)
+			position.y += 0.05 * absf(sin(_time * 9.0))
+		"ginger":
+			var pace := sin(_time * 8.0)
+			_parts.LegL.rotation = Vector3(0.45 * pace, 0, 0.12 + 0.30 * pace)  # sideways, with its face to the drivers
+			_parts.LegR.rotation = Vector3(-0.45 * pace, 0, -0.12 + 0.30 * pace)
+			_parts.ArmL.rotation = Vector3(0, 0, 0.35 + 0.45 * sin(_time * 4.0))
+			_parts.ArmR.rotation = Vector3(0, 0, -0.35 + 0.45 * sin(_time * 4.0))
+			_parts.Head.rotation = Vector3(0, 0.30 * sin(_time * 1.6), 0.10 * sin(_time * 8.0))
+			position.y += 0.16 * absf(cos(_time * 8.0))
+			lean += 0.09 * pace
+		"jelly":  # it hops; squashed when it lands, long in the air
+			var beat := absf(sin(_time * 3.4))
+			var flat := 0.24 * pow(1.0 - beat, 3.0) - 0.10 * beat + 0.04 * sin(_time * 17.0) * (1.0 - beat)
+			position.y += 0.55 * beat
+			for part: Node3D in [_parts.Body, _parts.Face]:
+				part.scale = Vector3(1.0 + flat, 1.0 - flat, 1.0 + flat)
+				part.rotation = Vector3(0.05 * sin(_time * 6.8), 0, 0.09 * sin(_time * 3.4))
 		"saucer":
 			position.y += 0.22 * sin(_time * 2.2)
 			lean += 0.10 * sin(_time * 1.6)

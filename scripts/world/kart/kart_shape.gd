@@ -118,6 +118,29 @@ const TRACKS: Dictionary[String, Dictionary] = {
 		"movers": [["saucer", 130], ["asteroid", 400], ["saucer", 870]],
 		"cut": {"from": 590, "to": 770, "side": -1, "high": [], "ramps": [], "strips": [[0.35, 0], [0.68, 0]], "coins": [0.5]},
 	},
+	# --- the land of sweets ---
+	# round the lake of milk; the shortcut: over the cookies that swim in it
+	"milk": {
+		"points": [[0, 86, 0], [46, 87, 0], [84, 72, 1], [92, 38, 2], [66, 10, 2], [66, -20, 1], [92, -46, 0], [84, -82, 0], [44, -98, 1], [2, -86, 2], [-38, -98, 2], [-80, -84, 1], [-92, -48, 0], [-64, -20, 0], [-66, 10, 1], [-94, 36, 1], [-90, 68, 0], [-48, 86, 0]],
+		"ramps": [420, 846], "cubes": [120, 300, 560, 800], "strips": [[55, 0], [250, 0], [470, 3], [640, 0], [900, 0]],
+		"movers": [["jelly", 575, 715], ["donut", 775]],
+		"cut": {"from": 225, "to": 458, "side": -1, "high": [], "ramps": [], "strips": [[0.32, 0], [0.7, 0]], "coins": [0.42, 0.58]},
+	},
+	# an eight round the chocolate fountain, a belt of sour candy as a bridge, through the giant doughnut; the shortcut: behind the falling chocolate
+	"choco": {
+		"points": [[0, 92, 0], [46, 93, 0], [84, 76, 1], [84, 42, 4], [52, 18, 7], [8, 0, 8], [-40, -14, 6], [-76, -42, 3], [-76, -82, 1], [-40, -110, 0], [10, -114, 0], [56, -104, 0], [84, -74, 0], [74, -36, 0], [38, -14, 0], [2, 4, 0], [-38, 20, 0], [-78, 36, 0], [-88, 70, 0], [-46, 91, 0]],
+		"ramps": [130, 445], "cubes": [100, 260, 560, 860], "strips": [[50, 0], [235, 0], [400, 0], [500, 4], [500, -4], [640, 0], [800, 0]],
+		"lifted": [[232, 294]],
+		"movers": [["donut", 525], ["ginger", 1035]],
+		"cut": {"from": 330, "to": 610, "side": 1, "high": [], "ramps": [], "strips": [[0.35, 0], [0.7, 0]], "coins": [0.5]},
+	},
+	# up the layers of a cake, round the birthday cake with its candles and down through the sponge; the shortcut: right through the cake
+	"cake": {
+		"points": [[0, 96, 0], [46, 97, 0], [86, 82, 0], [90, 48, 2], [54, 28, 4], [8, 30, 6], [-36, 20, 8], [-42, -12, 10], [-4, -26, 12], [42, -24, 13], [80, -42, 14], [82, -82, 14], [46, -106, 14], [0, -110, 14], [-46, -104, 13], [-84, -80, 11], [-94, -42, 9], [-86, -4, 6], [-94, 34, 3], [-90, 72, 1], [-48, 94, 0]],
+		"ramps": [235, 640], "cubes": [90, 290, 480, 760], "strips": [[50, 0], [200, 0], [350, 0], [530, 0], [840, 4], [840, -4]],
+		"movers": [["ginger", 1030], ["jelly", 470, 590]],
+		"cut": {"from": 392, "to": 632, "side": -1, "high": [], "ramps": [], "strips": [[0.3, 0], [0.7, 0]], "coins": [0.5]},
+	},
 }
 
 
@@ -168,6 +191,18 @@ const WAYS: Dictionary[String, Array] = {
 	"space": [
 		{"kind": "spiral", "from": 94, "to": 232, "side": 1, "out": [20, 20], "up": [0], "cubes": [0.42], "strips": [[0.15, 0], [0.62, 0], [0.85, 0]], "quick": [1.24, 1.19]},
 		{"kind": "glass", "from": 568, "to": 732, "side": 1, "out": [22, 26, 22], "up": [2, 3, 2], "coins": [0.32, 0.5, 0.68], "strips": [[0.8, 0]], "quick": [0.92, 1.16]},
+	],
+	"milk": [
+		{"kind": "lollies", "from": 42, "to": 190, "side": 1, "out": [22, 24, 22], "up": [1.5, 2.5, 1.5], "cubes": [0.42], "quick": [1.41, 1.33]},
+		{"kind": "wafer", "from": 552, "to": 734, "side": 1, "out": [22, 24, 22], "up": [0], "cubes": [0.42], "quick": [1.01, 0.95]},
+	],
+	"choco": [
+		{"kind": "donuts", "from": 622, "to": 768, "side": -1, "out": [22, 24, 22], "up": [1.5, 2, 1.5], "coins": [0.32, 0.5, 0.68], "quick": [1.28, 1.32]},
+		{"kind": "house", "from": 868, "to": 1014, "side": 1, "out": [22, 24, 22], "up": [0], "cubes": [0.42], "quick": [1.5, 1.5]},
+	],
+	"cake": [
+		{"kind": "cream", "from": 42, "to": 190, "side": 1, "out": [22, 24, 22], "up": [2.5, 3.5, 2.5], "ramps": [0.56], "coins": [0.32, 0.72], "quick": [1.37, 1.5]},
+		{"kind": "macarons", "from": 765, "to": 905, "side": 1, "out": [20, 20], "up": [1.6, 1.6], "coins": [0.32, 0.5, 0.68], "quick": [0.98, 0.85]},
 	],
 	"station": [
 		{"kind": "spiral", "from": 272, "to": 418, "side": -1, "out": [20, 20], "up": [0], "cubes": [0.42], "strips": [[0.2, 0], [0.8, 0]], "quick": [1.26, 1.0]},
