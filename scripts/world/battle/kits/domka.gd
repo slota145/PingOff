@@ -103,7 +103,7 @@ func ready() -> void:
 		var drops := KitBits.trail(field, look, 22, 0.75, 0.8, 0.8)
 		drops.emission_sphere_radius = 0.9
 		_dust.append(drops)
-	for i in 6:
+	for i in battle.fighters.size():
 		_charm.append(piece(BattleMeshes.of("heart")))
 
 

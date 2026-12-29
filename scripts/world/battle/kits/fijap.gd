@@ -23,7 +23,7 @@ var _left := 0.0
 var _spot := Vector2.ZERO
 var _tick := 0.0
 ## Who wears a sock, and how long.
-var _worn := PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+var _worn := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 var _hatch: Node3D
 var _door: Node3D
 var _water: Node3D

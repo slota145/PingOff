@@ -31,7 +31,7 @@ var _arches: Dictionary[int, MeshInstance3D] = {}
 var _arch_age: Dictionary[int, float] = {}
 ## Light from above on every friend of the angel: seconds left for each team.
 var _lights: Array[MeshInstance3D] = []
-var _light := PackedFloat32Array([0.0, 0.0])
+var _light := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 ## The cloud a vampire turns into, the boats of the vikings, the stars round dizzy heads.
 const CLOUD := 10
 var _bats: Dictionary[int, MultiMesh] = {}
@@ -87,7 +87,7 @@ func ready_for(fighters: Array[BattleFighter]) -> void:
 			swirl.hide()
 			add_child(swirl)
 			_swirls[who.index] = swirl
-	_dizzy = _many("star", 18)
+	_dizzy = _many("star", 60)
 
 
 func _many(look: String, most: int) -> MultiMesh:
@@ -99,7 +99,7 @@ func _many(look: String, most: int) -> MultiMesh:
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = many
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.custom_aabb = AABB(Vector3(-20, -1, -16), Vector3(40, 12, 32))
+	node.custom_aabb = AABB(Vector3(-26, -1, -20), Vector3(52, 12, 40))
 	add_child(node)
 	return many
 
@@ -247,7 +247,7 @@ func move(delta: float, fighters: Array[BattleFighter]) -> void:
 			if _screens.has(species):
 				_screens[species].set_shader_parameter("age", age)
 	_forest_move(delta, fighters)
-	for team in 2:
+	for team in _light.size():
 		_light[team] = maxf(0.0, _light[team] - delta)
 	for i in _lights.size():
 		var who := fighters[i]

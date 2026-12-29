@@ -5,7 +5,8 @@ extends Node3D
 
 ## Snowballs that may look different.
 const PLAIN: Array[String] = ["snow", "cannonball", "rubber", "gold", "melon", "icefish", "rainbow"]
-const TEAM: Array[Color] = [Color("#2f8fff"), Color("#ff8420")]
+## By BattleFighter.side(): the player's team, the orange one, all others on the big maps.
+const TEAM: Array[Color] = [Color("#2f8fff"), Color("#ff8420"), Color("#f03c3c")]
 
 ## The funny snowball the player has won on the cup road, instead of plain snow.
 var my_look := ""
@@ -27,7 +28,7 @@ var _time := 0.0
 func show_round(battle: BattleRound) -> void:
 	_round = battle
 	var disc := BattleMeshes.disc(0.0, 0.45, 18)
-	_shadows = _many(disc, 80, BattleMeshes.film(Color(0.16, 0.28, 0.50, 0.34)))
+	_shadows = _many(disc, 2 * BattleRound.SHOTS, BattleMeshes.film(Color(0.16, 0.28, 0.50, 0.34)))
 	_tails = _many(_tail_mesh(), BattleRound.SHOTS, BattleMeshes.film(Color.WHITE))
 	_fish = _many(BattleMeshes._merge(BattleModel.make("fish")), BattleRound.FISHES)
 	_halos = _many(BattleMeshes.disc(0.62, 0.16, 24), BattleRound.FISHES, BattleMeshes.film(Color(1.0, 0.80, 0.16, 0.9)))
@@ -81,7 +82,7 @@ func _many(mesh: Mesh, most: int, look: Material = null) -> MultiMesh:
 	node.multimesh = many
 	node.material_override = look
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.custom_aabb = AABB(Vector3(-20, -1, -16), Vector3(40, 12, 32))
+	node.custom_aabb = AABB(Vector3(-26, -1, -20), Vector3(52, 12, 40))
 	add_child(node)
 	return many
 
@@ -162,7 +163,7 @@ func _process(delta: float) -> void:
 static func tail_color(who: BattleFighter) -> Color:
 	if who.level >= 5:
 		return (Penguin.SHAPES[who.species]["back"] as Color).lightened(0.25)
-	return TEAM[who.team]
+	return TEAM[who.side()]
 
 
 func _turned(how: String, shot: BattleShot, way: Vector3) -> Basis:

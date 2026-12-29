@@ -22,7 +22,7 @@ var _ground: MeshInstance3D
 var _notes: Array[MeshInstance3D] = []
 var _actors: Array[BattleActor] = []
 var _dance: PenguinMove
-var _danced := PackedInt32Array([0, 0, 0, 0, 0, 0])
+var _danced := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 var _time := 0.0
 
 

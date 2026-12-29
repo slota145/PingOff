@@ -115,10 +115,10 @@ func ready() -> void:
 		doll.unseen = true
 		doll.scale = actor.penguin.scale
 		field.add_child(doll)
-		BattleModel.dress(doll, "blue" if me.team == 0 else "orange", me.team == 1)
+		BattleModel.dress(doll, ["blue", "orange", "red"][me.side()], me.team == 1)
 		doll.hide()
 		_dolls.append(doll)
-		_rings.append(piece(BattleMeshes.disc(0.76, 0.09, 32), BattleMeshes.film(BattleFlying.TEAM[me.team])))
+		_rings.append(piece(BattleMeshes.disc(0.76, 0.09, 32), BattleMeshes.film(BattleFlying.TEAM[me.side()])))
 		_alive.append(0)
 	var parts: Array[Array] = []
 	for i in 26:  # a round heap of balls, small ones on top

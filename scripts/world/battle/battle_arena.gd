@@ -193,8 +193,8 @@ func _init(number := 1) -> void:
 		mover.wall.radius = one.round
 		mover.wall.high = one.high
 		walls.append(mover.wall)
-		mover.step(0.0001)
-		mover.way = (mover.path[1] - mover.path[0]).normalized()
+		for i in 40:  # looks where it goes
+			mover.step(0.1)
 		movers.append(mover)
 	for one: Dictionary in data.get("belts", []):
 		var belt := Belt.new()

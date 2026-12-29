@@ -8,6 +8,7 @@ signal chosen(species: String)
 signal again_pressed
 signal change_pressed
 signal upgrade_pressed
+signal mode_chosen
 
 const ATTACK := "res://assets/ui/attack_%s.png"
 const POWER := "res://assets/ui/power_%s.png"
@@ -39,6 +40,9 @@ var _buy: Button
 var _gift: TextureRect
 var _hand: TextureRect
 var _road: RoadBar
+## The way to play and, for the big maps, where: buttons with pictures.
+var _mode: Button
+var _land: Button
 var _card: Control
 var _window: Screen
 var _hint := false
@@ -169,12 +173,50 @@ func _make_choice() -> void:
 	_road.position = Vector2(4, 124)
 	_road.pressed.connect(_open.bind("road"))
 	_choose.add_child(_road)
+	_mode = _picture_button("Mode", Vector2(-262, -196), Vector2(262, 196), "mode")
+	_land = _picture_button("Land", Vector2(-262, -330), Vector2(262, 122), "land")
 	_medal = Medal.new()
 	_choose.add_child(_medal)
 	_fresh = Fresh.new()
 	_choose.add_child(_fresh)
 	_day = Day.new()
 	_choose.add_child(_day)
+
+
+func _picture_button(what: String, at: Vector2, big: Vector2, window: String) -> Button:
+	var card := Button.new()
+	card.name = what
+	card.focus_mode = Control.FOCUS_NONE
+	Ice.card(card, Ice.PAPER, Color.TRANSPARENT, false, false, 0.7)
+	card.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	card.position = at
+	card.size = big
+	card.pressed.connect(func() -> void: _open(window))
+	_choose.add_child(card)
+	var word := Label.new()
+	word.name = "Word"
+	Hud.outlined(word, 34)
+	word.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	word.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	word.offset_bottom = 4
+	card.add_child(word)
+	return card
+
+
+static func _show_picture(card: Button, file: String, text: String) -> void:
+	for state: String in ["normal", "pressed"]:
+		(card.get_theme_stylebox(state) as IceBox).picture = load(file)
+	(card.get_node("Word") as Label).text = text
+	card.queue_redraw()
+
+
+func show_mode() -> void:
+	var mode: String = Save.battle.mode
+	_show_picture(_mode, BattleModes.PICTURE % mode, "BATTLE_MODE_" + mode.to_upper())
+	_land.visible = mode != "fish"
+	var land: String = Save.battle.land if Save.battle.land != "" else "surprise"
+	_show_picture(_land, BattleLands.PICTURE % land, "")
 
 
 func _process(delta: float) -> void:
@@ -226,6 +268,7 @@ func show_choice(species: String, others: bool) -> void:
 	_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	_count.text = "%d/%d" % [Save.battle_tried(), Catalog.THROWS.size()]
 	_road.refresh()
+	show_mode()
 
 
 static func picture_of_style(species: String) -> Texture2D:
@@ -266,6 +309,21 @@ func _open(what: String) -> void:
 		all.now = _now
 		all.chosen.connect(chosen.emit)
 		_window = all
+	elif what == "mode":
+		var modes := BattleModes.new()
+		modes.chosen.connect(func(mode: String) -> void:
+			Save.battle.mode = mode
+			Save.save_game()
+			show_mode()
+			mode_chosen.emit())
+		_window = modes
+	elif what == "land":
+		var lands := BattleLands.new()
+		lands.chosen.connect(func(land: String) -> void:
+			Save.battle.land = land
+			Save.save_game()
+			show_mode())
+		_window = lands
 	else:
 		var road := BattleRoad.new()
 		road.taken.connect(func(at: Vector2, coins: int) -> void:
@@ -301,10 +359,13 @@ func show_round(battle: BattleRound, actors: Array[BattleActor], camera: Camera3
 	pad.set_star(0.0)
 	pad.show()
 	score.golden = false
-	score.show_state(0, 0, int(BattleRound.TIME))
+	score.hunt = battle.together > 0
+	score.goal = battle.goal
+	score.show_state(0, 0, ceili(battle.left()))
 	score.show()
 	marks.actors = actors
 	marks.camera = camera
+	marks.battle = battle if battle.together > 0 else null
 	marks.show()
 
 
@@ -336,8 +397,8 @@ func _tap_at(button: Vector2, t: float) -> void:
 
 
 ## A caught fish flies to the counter of the team.
-func fish_flies(from: Vector2, team: int) -> void:
-	var fish := Hud.picture_of(BattleScore.FISH, 56)
+func fish_flies(from: Vector2, team: int, picture: Texture2D = BattleScore.FISH) -> void:
+	var fish := Hud.picture_of(picture, 56)
 	fish.size = Vector2(56, 56)
 	fish.pivot_offset = fish.size / 2.0
 	fish.position = from - fish.size / 2.0
@@ -396,11 +457,13 @@ func curtain(done: Callable) -> void:
 
 # --- the end ---
 
-func end_round(won: bool) -> void:
+## text: "" = won or lost.
+func end_round(won: bool, text := "") -> void:
 	pad.hide()
 	marks.hide()
 	hint(false, false, false)
-	shout("BATTLE_WON" if won else "BATTLE_LOST", Color("#ffe14d") if won else Color("#8fd8ff"), true)
+	marks.battle = null
+	shout(text if text != "" else "BATTLE_WON" if won else "BATTLE_LOST", Color("#ffe14d") if won else Color("#8fd8ff"), true)
 
 
 func _card_away() -> void:
@@ -425,14 +488,15 @@ func show_card(result: Dictionary, battle: BattleRound, one: Array, from: Vector
 	top.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	top.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_card.add_child(top)
-	var row := _row(top, 20)
-	row.add_child(_piece(load("res://assets/ui/battle_flag_blue.png"), 76, 0.1))
-	row.add_child(_number(str(battle.team_fish(0)), 84, Color("#7fc0ff")))
-	row.add_child(_piece(load("res://assets/ui/battle_cup.png") if result.cup else BattleScore.FISH, 128 if result.cup else 100, 0.25))
-	row.add_child(_number(str(battle.team_fish(1)), 84, Color("#ffb070")))
-	row.add_child(_piece(load("res://assets/ui/battle_flag_orange.png"), 76, 0.1))
+	var row := _row(top, 20 if battle.together == 0 else 12)
+	if battle.together > 0:
+		_all_teams(row, battle)
+	else:
+		_two_teams(row, result, battle)
 	# what the coins are for: pictures only
 	var line := _row(top, 14)
+	if result.cup and battle.together > 0:
+		line.add_child(_piece(load("res://assets/ui/battle_cup.png"), 92, 0.3))
 	line.add_child(_piece(CoinBar.COIN, 78, 0.4))
 	line.add_child(_number("+%d" % result.coins, 78, Color.WHITE))
 	if result.double:
@@ -478,6 +542,52 @@ func show_card(result: Dictionary, battle: BattleRound, one: Array, from: Vector
 	_card.add_child(road)
 	road.refresh(1 if result.cup else 0)
 	_bar.coins_from(_root, from, result.coins)
+
+
+func _two_teams(row: HBoxContainer, result: Dictionary, battle: BattleRound) -> void:
+	row.add_child(_piece(load("res://assets/ui/battle_flag_blue.png"), 76, 0.1))
+	row.add_child(_number(str(battle.team_fish(0)), 84, Color("#7fc0ff")))
+	row.add_child(_piece(load("res://assets/ui/battle_cup.png") if result.cup else BattleScore.FISH, 128 if result.cup else 100, 0.25))
+	row.add_child(_number(str(battle.team_fish(1)), 84, Color("#ffb070")))
+	row.add_child(_piece(load("res://assets/ui/battle_flag_orange.png"), 76, 0.1))
+
+
+## Everybody with the points, the best team first; the player's on blue, the others on red.
+func _all_teams(row: HBoxContainer, battle: BattleRound) -> void:
+	var rank := battle.ranking()
+	var wide := 74.0 if battle.together == 1 else 62.0
+	for i in rank.size():
+		var plate := PanelContainer.new()
+		plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var look := StyleBoxFlat.new()
+		look.bg_color = Color(BattleMarks.PLATE[0 if rank[i] == 0 else 2], 0.92)
+		look.set_corner_radius_all(22)
+		look.set_content_margin_all(6)
+		if rank[i] == 0:
+			look.set_border_width_all(5)
+			look.border_color = Color.WHITE
+		plate.add_theme_stylebox_override("panel", look)
+		plate.size_flags_vertical = Control.SIZE_SHRINK_END
+		row.add_child(plate)
+		var column := VBoxContainer.new()
+		column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		column.add_theme_constant_override("separation", -10)
+		plate.add_child(column)
+		if i == 0:
+			var crown := Hud.picture_of(load("res://assets/ui/battle_crown.png"), 56)
+			crown.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			column.add_child(crown)
+		var faces := _row(column, -6)
+		for who in battle.fighters:
+			if who.team == rank[i]:
+				faces.add_child(Hud.picture_of(load("res://assets/ui/penguin_%s.png" % who.species), wide))
+		var points := _number(str(battle.team_points(rank[i])), 44, Color.WHITE)
+		points.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		points.add_theme_constant_override("outline_size", 14)
+		column.add_child(points)
+		plate.scale = Vector2.ZERO
+		plate.pivot_offset = Vector2(40, 60)
+		plate.create_tween().tween_property(plate, "scale", Vector2.ONE, 0.35).set_delay(0.05 * i).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func confetti() -> void:

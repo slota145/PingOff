@@ -100,7 +100,7 @@ func ready() -> void:
 	_head = _guard.find_child("Head") as Node3D
 	_arms.assign([_guard.find_child("ArmL"), _guard.find_child("ArmR")])
 	_ball = _guard.find_child("Ball") as Node3D
-	_ring = piece(BattleMeshes.disc(0.76, 0.09, 32), BattleMeshes.film(BattleFlying.TEAM[me.team]))
+	_ring = piece(BattleMeshes.disc(0.76, 0.09, 32), BattleMeshes.film(BattleFlying.TEAM[me.side()]))
 	_crown = prop("royalcrown")
 	for i in 3:
 		_little.append(prop("royalcrown"))
@@ -168,8 +168,9 @@ func _show_crown(age: float) -> void:
 		_rays.position = at + Vector3(0, 0.06, 0)
 		_rays.scale = Vector3(4.2, 1, 4.2) * maxf(0.01, light)
 		_rays.rotation.y = -age * 0.8
-	for i in 3:
-		var who := battle.fighters[me.team * 3 + i]
+	var team := battle.fighters.filter(func(who: BattleFighter) -> bool: return who.team == me.team)
+	for i in team.size():
+		var who: BattleFighter = team[i]
 		var shine := age > DOWN and age < GONE + 0.7 and who.playing()
 		_beams[i].visible = shine
 		_little[i].visible = shine and who != me

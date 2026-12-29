@@ -48,14 +48,19 @@ func setup(who: BattleFighter, clothes: Array, stars: int, player: bool) -> void
 	penguin = Penguin.new()
 	penguin.species = who.species
 	penguin.playful = false
+	penguin.adaptive = who.gadget and who.gadget.battle and who.gadget.battle.together > 0 and not player
+	penguin.light_from = 3.5
 	penguin.pitch = Catalog.PITCH[who.species]
 	penguin.snow = 0 if stars < 2 else stars
 	_size = TALL / (float(Penguin.SHAPES[who.species]["head_z"]) + float(Penguin.SHAPES[who.species]["head"]))
 	penguin.scale = Vector3.ONE * _size
 	add_child(penguin)
 	Wear.dress(penguin, clothes)
-	BattleModel.dress(penguin, "blue" if who.team == 0 else "orange", who.team == 1)
-	var color := BattleFlying.TEAM[who.team]
+	BattleModel.dress(penguin, ["blue", "orange", "red"][who.side()], who.team != 0)
+	if penguin.adaptive and penguin.is_bared():  # many penguins: whoever has a hat or hair of its own keeps it, so that the light twin may be shown
+		Wear.dress(penguin, clothes.filter(func(id: String) -> bool: return Catalog.THINGS[id].slot != "head"))
+		BattleModel.dress(penguin, ["blue", "orange", "red"][who.side()])
+	var color := BattleFlying.TEAM[who.side()]
 	_shadow = _flat(BattleMeshes.disc(0.0, 0.5, 20), Color(0.16, 0.28, 0.50, 0.40), 0.58, 0.035)
 	_ring = _flat(BattleMeshes.disc(0.70 if player else 0.76, 0.09, 32), color, 0.80 if player else 0.68, 0.04)
 	if player:

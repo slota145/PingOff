@@ -22,7 +22,7 @@ var _spot: Vector2
 var _left := 0.0
 var _fed := 0
 ## Seconds a pancake still sticks to each beak.
-var _stuck := PackedFloat32Array([0, 0, 0, 0, 0, 0])
+var _stuck := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 var _faces: Array[Node3D] = []
 var _tower: Node3D
 var _cakes: Array[Node3D] = []
@@ -70,7 +70,7 @@ func burst(shot: BattleShot) -> void:
 
 func step(delta: float) -> void:
 	_left -= delta
-	for i in 6:
+	for i in battle.fighters.size():
 		_stuck[i] = maxf(0.0, _stuck[i] - delta) if battle.fighters[i].playing() else 0.0
 
 
@@ -79,7 +79,7 @@ func fallen() -> void:
 
 
 func ready() -> void:
-	for i in 6:
+	for i in battle.fighters.size():
 		_faces.append(prop("pancake"))
 	_tower = prop("pancaketower")
 	for id: String in ["P0", "P1", "P2", "P3", "P4", "P5", "P6", "Top"]:
@@ -90,7 +90,7 @@ func ready() -> void:
 
 func show(delta: float) -> void:
 	_age += delta
-	for i in 6:
+	for i in battle.fighters.size():
 		var who := battle.fighters[i]
 		_faces[i].visible = _stuck[i] > 0.0 and who.visible
 		if _faces[i].visible:

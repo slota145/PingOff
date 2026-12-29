@@ -39,7 +39,7 @@ func _run() -> void:
 			far = 47.0
 		else:
 			at = Vector2(float(view.get_slice(",", 0)), float(view.get_slice(",", 1)))
-			stage.uncover(at)
+			stage.uncover(PackedVector2Array([at]))
 		if view == "rules":
 			_rules(stage)
 		camera.rotation = Vector3(deg_to_rad(-53.0), 0, 0)

@@ -419,6 +419,19 @@ BATTLE_LOST,Dobra gra!,Good game!
 BATTLE_GOLDEN,Złota rybka!,Golden fish!
 BATTLE_SNOWMAN,Bałwan!,Snowman!
 BATTLE_UPGRADED,Super!,Great!
+BATTLE_WHAT,W co gramy?,What do we play?
+BATTLE_MODE_FISH,Rybki,Fish
+BATTLE_MODE_SOLO,Każdy sam,Solo
+BATTLE_MODE_DUO,Dwójki,Twos
+BATTLE_MODE_TRIO,Trójki,Threes
+BATTLE_LAND_SURPRISE,Niespodzianka,Surprise
+BATTLE_LAND_MEADOW,Łąka z wiatrakiem,Windmill meadow
+BATTLE_LAND_FACTORY,Fabryka,Factory
+BATTLE_LAND_SEA,Dno morza,Bottom of the sea
+BATTLE_LAND_CASTLE,Zamkowe miasteczko,Castle town
+BATTLE_LAND_PIRATES,Wyspa piratów,Pirate island
+BATTLE_PODIUM,Podium!,On the podium!
+BATTLE_CROWN,Masz koronę!,You have the crown!
 ROOM_LIVING,Pokój,Living room
 ROOM_KITCHEN,Kuchnia,Kitchen
 ROOM_BATHROOM,Łazienka,Bathroom

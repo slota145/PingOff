@@ -16,6 +16,7 @@ const SKY_EVENING: Array[Color] = [Color(0.16, 0.22, 0.52), Color(0.95, 0.66, 0.
 static var favourite := ""
 ## Turns of the arenas.
 static var _turn := 0
+static var _land_turn := randi() % 5
 
 @onready var camera: Camera3D = %Camera
 @onready var _sun: DirectionalLight3D = %Sun
@@ -30,6 +31,8 @@ var actors: Array[BattleActor] = []
 var team: Array[String] = ["kaniek", "", ""]
 var result: Dictionary = {}
 var arena_number := 1
+## How this round is played (Catalog.BATTLE_MODES).
+var mode := "fish"
 var _field: Node3D
 var _stage: BattleStage
 var _flying: BattleFlying
@@ -54,6 +57,7 @@ var _walked := 0.0
 var _cold := PackedByteArray()
 var _yay := 0.0
 var _busy := false
+var _place := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -65,6 +69,9 @@ func _ready() -> void:
 	hud.again_pressed.connect(go)
 	hud.change_pressed.connect(func() -> void: hud.curtain(open_lobby))
 	hud.upgrade_pressed.connect(upgrade)
+	hud.mode_chosen.connect(func() -> void:
+		if state == "choose" and is_instance_valid(lobby):
+			lobby.set_team(team, _together()))
 	hud.pad.released.connect(func(star: bool, way: Vector2) -> void: _wanted = {"star": star, "way": way, "left": PATIENCE})
 	hud.pad.gadget_pressed.connect(func() -> void: _pressed = PATIENCE)
 	open_lobby()
@@ -152,8 +159,13 @@ func choose(species: String) -> void:
 	team[0] = species
 	if team[1] == "" or team[1] == species or team[2] == species or team[1] == team[2]:
 		_pick_friends()
-	lobby.set_team(team)
+	lobby.set_team(team, _together())
 	hud.show_choice(species, order().size() > 1)
+
+
+## How many are in a team in the way to play that is chosen.
+static func _together() -> int:
+	return int(Catalog.BATTLE_MODES[Save.battle.mode].get("together", 3))
 
 
 ## Two of the player's own; sometimes one of the two gamers comes as a guest.
@@ -177,8 +189,10 @@ func _pick_friends() -> void:
 func _new_friends() -> void:
 	if state != "choose" or not is_instance_valid(lobby):  # a late tap: the round has begun
 		return
+	if _together() < 2:
+		return
 	_pick_friends()
-	lobby.set_team(team)
+	lobby.set_team(team, _together())
 	Sounds.play(self, "jump", -10.0, 1.2)
 
 
@@ -209,31 +223,45 @@ func go() -> void:
 		start())
 
 
-## seed_ is for tests and pictures.
-func start(seed_ := randi(), arena := 0) -> void:
+## Everything is for tests and pictures; arena 11..15 = the big maps.
+func start(seed_ := randi(), arena := 0, mode_ := "") -> void:
 	hud.close_window()
 	_bank()
 	_clear_field()
 	if is_instance_valid(lobby):
 		lobby.queue_free()
 		lobby = null
-	_paint(SKY_DAY, 0.8)
-	var arenas := Save.battle_arenas()
-	arena_number = arena if arena > 0 else arenas[_turn % arenas.size()]
-	_turn += 1
+	mode = mode_ if mode_ != "" else Save.battle.mode if arena == 0 else "fish"
+	if mode == "fish":
+		var arenas := Save.battle_arenas()
+		arena_number = arena if arena > 0 else arenas[_turn % arenas.size()]
+		_turn += 1
+	else:
+		var lands := BattleArena.lands()
+		var wished := BattleArena.FIRST_LAND + BattleArena.LANDS.find(Save.battle.land)
+		arena_number = arena if arena > 0 else wished if wished in lands else lands[_land_turn % lands.size()]
+		_land_turn += 1
 	_field = Node3D.new()
 	add_child(_field)
 	_stage = BattleStage.new()
 	_field.add_child(_stage)
 	_stage.build(arena_number)
+	if _stage.arena.data.has("theme"):
+		var theme: Dictionary = _stage.arena.data.theme
+		_paint([Color(theme.sky[0] as String), Color(theme.sky[1] as String), Color(theme.sun as String), Color(theme.light as String)], 0.8)
+	else:
+		_paint(SKY_DAY, 0.8)
+	var how: Dictionary = Catalog.BATTLE_MODES[mode]
+	var together: int = how.get("together", 0)
+	var mine: Array[String] = team.slice(0, together if together > 0 else 3)
 	var orange: Array[String] = []
-	var all: Array = Catalog.THROWS.keys().filter(func(species: String) -> bool: return not species in team)
+	var all: Array = Catalog.THROWS.keys().filter(func(species: String) -> bool: return not species in mine)
 	all.shuffle()
-	orange.assign(all.slice(0, 3))
+	orange.assign(all.slice(0, (int(how.teams) - 1) * together if together > 0 else 3))
 	var levels: Array[int] = []
-	for species in team:
+	for species in mine:
 		levels.append(int(Save.battle_of(species)[2]))
-	battle = BattleRound.new(_stage.arena, team, orange, Catalog.battle_skill(Save.battle.level), Catalog.BATTLE_FRIENDS, true, seed_, levels)
+	battle = BattleRound.new(_stage.arena, mine, orange, Catalog.battle_skill(Save.battle.hunt if together > 0 else Save.battle.level), Catalog.BATTLE_FRIENDS, true, seed_, levels, together, how.get("goal", BattleRound.GOAL))
 	battle.fighters[0].golden = Save.battle.gold
 	battle.thrown.connect(_on_thrown)
 	battle.gadget_used.connect(_on_gadget)
@@ -254,6 +282,9 @@ func start(seed_ := randi(), arena := 0) -> void:
 	battle.guarded.connect(_on_guarded)
 	battle.overtime_began.connect(_on_overtime)
 	battle.finished.connect(_on_finished)
+	battle.scored.connect(_on_scored)
+	battle.crowned.connect(_on_crowned)
+	battle.launched.connect(_on_launched)
 	actors.clear()
 	_bushes.clear()
 	for who in battle.fighters:
@@ -281,7 +312,7 @@ func start(seed_ := randi(), arena := 0) -> void:
 			who.kit.effects = _effects
 			_effects.learn(who.kit.own("CLIPS", []))
 			who.kit.ready()
-	_effects.learn(["gadget_pop", "golden_star"])
+	_effects.learn(["gadget_pop", "golden_star", "battle_crown", "battle_point", "bubble_lift", "pad_cannon"])
 	for who in battle.fighters:
 		who.gadget.field = _shows
 		who.gadget.actor = actors[who.index]
@@ -299,7 +330,7 @@ func start(seed_ := randi(), arena := 0) -> void:
 	_age = 0.0
 	_noted = 0.0
 	_look = battle.fighters[0].at
-	_cold.resize(6)
+	_cold.resize(battle.fighters.size())
 	_cold.fill(0)
 	_yay = 0.0
 	state = "ready"
@@ -351,6 +382,11 @@ func _process(delta: float) -> void:
 					_stage.rustle(battle.fighters[i].at)
 					if state == "play":
 						_effects.sound("bush_rustle", (-14.0 if i == 0 else -20.0) + _near(battle.fighters[i].at), randf_range(0.9, 1.15), 150)
+	var seen := PackedVector2Array()
+	for actor in actors:
+		if actor.visible:
+			seen.append(Vector2(actor.position.x, actor.position.z))
+	_stage.uncover(seen)
 	_stage.see_through(battle.fighters[0].bush if state == "play" else -1)
 	_shows.move(step, battle.fighters)
 	for who in battle.fighters:
@@ -404,7 +440,7 @@ func _play(delta: float) -> void:
 	pad.golden = me.golden
 	pad.set_star(me.star)
 	pad.set_gadget(me.gadget.charge)
-	hud.score.show_state(battle.team_fish(0), battle.team_fish(1), ceili(battle.left()))
+	_show_score()
 	# the green button is shown when the first two are known and somebody is near
 	_ready_for = _ready_for + delta if Save.battle.seen and not Save.battle.pressed and me.can_gadget() and battle.target(me, me.reach + 1.5) else 0.0
 	hud.hint(not Save.battle.seen, _moved, _threw, _ready_for > 0.0 and _threw)
@@ -428,6 +464,17 @@ func _play(delta: float) -> void:
 	_beep = left
 
 
+## Fish of both teams, or the snowmen of the player's team and of the best other one.
+func _show_score() -> void:
+	if battle.together == 0:
+		hud.score.show_state(battle.team_fish(0), battle.team_fish(1), ceili(battle.left()))
+		return
+	var most := 0
+	for number in range(1, battle.teams()):
+		most = maxi(most, battle.team_points(number))
+	hud.score.show_state(battle.team_points(0), most, ceili(battle.left()))
+
+
 ## way: from the finger; zero = the game chooses.
 func _throw(me: BattleFighter, star: bool, way: Vector2) -> bool:
 	if way == Vector2.ZERO:
@@ -446,6 +493,8 @@ func _move_camera(delta: float) -> void:
 	if state in ["over", "card"]:
 		goal = _winners_place() - Vector2(0, 1.5)  # the card is above them
 		far = 9.5
+	elif battle.together > 0:
+		goal = Vector2(clampf(goal.x, 9.0 - size.x, size.x - 9.0), clampf(goal.y, 6.6 - size.y, size.y - 5.4))
 	else:
 		goal = Vector2(clampf(goal.x, -size.x * 0.36, size.x * 0.36), clampf(goal.y, -size.y * 0.30, size.y * 0.22))
 	_look = _look.lerp(goal, 1.0 - exp(-(4.0 if state == "play" else 2.6) * delta))
@@ -464,7 +513,7 @@ func _near(at: Vector2) -> float:
 
 
 static func _color(who: BattleFighter) -> Color:
-	return BattleFlying.TEAM[who.team]
+	return BattleFlying.TEAM[who.side()]
 
 
 func _on_thrown(who: BattleFighter) -> void:
@@ -656,6 +705,38 @@ func _on_snowman(who: BattleFighter, by: BattleFighter) -> void:
 		_shake = maxf(_shake, 0.8)
 
 
+## A snowman counts: it flies up to the counter of the player's team.
+func _on_scored(by: BattleFighter, who: BattleFighter, points: int) -> void:
+	if by.team != 0:
+		return
+	for i in points:
+		hud.fish_flies(camera.unproject_position(Vector3(who.at.x, 1.2 + 0.5 * i, who.at.y)), 0, BattleScore.SNOWMAN)
+	_effects.sound("battle_point", -7.0 if by.index == 0 else -12.0, 1.0 + 0.04 * battle.team_points(0), 60)
+
+
+func _on_crowned(who: BattleFighter) -> void:
+	if who == null:
+		return
+	_effects.puff(Vector3(who.at.x, 1.9, who.at.y), Color("#ffd23c"), 0.07, 4.0, 0.8, true, 90.0)
+	if who.index == 0:
+		hud.shout("BATTLE_CROWN", Color("#ffe14d"))
+		_effects.sound("battle_crown", -5.0)
+		Buzz.go(35)
+	else:
+		_effects.sound("battle_crown", -14.0 + _near(who.at) * 0.6, 0.8, 900)
+
+
+func _on_launched(who: BattleFighter) -> void:
+	var pad: Array = _stage.arena.data.pads.filter(func(one: Dictionary) -> bool: return Vector2(one.at[0], one.at[1]).distance_to(who.leap_from) < 2.0)
+	var bubbles: bool = not pad.is_empty() and pad[0].look == "bubbles"
+	_effects.puff(Vector3(who.at.x, 0.3, who.at.y), Color("#c8f4ff") if bubbles else Color("#fff2d8"), 0.13, 6.0, 0.7, true, 40.0)
+	_effects.ring(who.leap_to, 1.3, _color(who), BattleRound.FLIGHT)
+	_effects.sound("bubble_lift" if bubbles else "pad_cannon", (-5.0 if who.index == 0 else -13.0) + _near(who.at))
+	if who.index == 0:
+		_shake = maxf(_shake, 0.5)
+		Buzz.go(30)
+
+
 func _on_woke(who: BattleFighter) -> void:
 	_effects.puff(Vector3(who.at.x, 0.8, who.at.y), Color("#f6fbff"), 0.12, 5.0, 0.7, true, 90.0)
 	_effects.sound("shake", -10.0 + _near(who.at))
@@ -676,7 +757,8 @@ func _on_fish_taken(one: BattleRound.Fish, who: BattleFighter) -> void:
 		_effects.sound("fish", -15.0, 1.2)
 	if who.team == 0 and battle.team_fish(0) in [4, 7, 9]:  # the audience counts, too
 		_cheer(-17.0, 6.0)
-	hud.fish_flies(camera.unproject_position(Vector3(one.at.x, 0.6, one.at.y)), who.team)
+	if battle.together == 0:
+		hud.fish_flies(camera.unproject_position(Vector3(one.at.x, 0.6, one.at.y)), who.team)
 
 
 ## The penguins around the arena are happy, but not all the time: gap in seconds.
@@ -742,13 +824,19 @@ func _on_finished(winner: int) -> void:
 	hud.pad.let_go()
 	battle.clear_air()
 	var me := battle.fighters[0]
-	hud.score.show_state(battle.team_fish(0), battle.team_fish(1), ceili(battle.left()))
+	_show_score()
 	_banked = true
-	result = Save.battle_over(team[0], winner == 0, me.taken)
-	hud.end_round(winner == 0)
+	var good := winner == 0
+	if battle.together > 0:
+		result = Save.hunt_over(team[0], mode, battle.ranking().find(0), me.points, me.taken)
+		good = result.cup
+	else:
+		result = Save.battle_over(team[0], good, me.taken)
+	hud.end_round(good, "BATTLE_PODIUM" if good and winner != 0 else "")
+	_place = _free_place()
 	Game.music.make_room(2.6)
-	_effects.sound("battle_won" if winner == 0 else "battle_lost", -4.0)
-	if winner == 0:
+	_effects.sound("battle_won" if good else "battle_lost", -4.0)
+	if good:
 		_effects.sound("cheer", -8.0)
 	for actor in actors:
 		if not actor.fighter.playing():
@@ -762,7 +850,29 @@ func _on_finished(winner: int) -> void:
 		actor.penguin.waddle = 0.0
 
 
+## On a big map: the free ground nearest to the middle, a bit towards the camera.
+func _free_place() -> Vector2:
+	var best := Vector2(0, 4)
+	if battle.together == 0:
+		return best
+	var most := -INF
+	for x in range(-10, 11):
+		for y in range(-5, 7):
+			var at := Vector2(x, y) * 1.4
+			var room := 0
+			for i in 12:
+				var point := at + Vector2.from_angle(i * TAU / 12.0) * (1.4 if i % 2 == 0 else 2.7)
+				room += int(battle.arena.roomy(point, 0.5)) - 2 * int(battle.arena.bush_at(point) >= 0)
+			var good := room * 2.0 - at.distance_to(Vector2(0, 3)) * 0.35
+			if good > most:
+				most = good
+				best = at
+	return best
+
+
 func _winners_place() -> Vector2:
+	if battle.together > 0:
+		return _place
 	return battle.arena.keep(Vector2(0, battle.arena.hole.y + battle.arena.hole_radius + 2.0), 0.5)
 
 
@@ -772,8 +882,16 @@ func _dance(delta: float) -> void:
 	for actor in actors:
 		var who := actor.fighter
 		var front := who.team == battle.winner
+		if battle.together > 0:
+			front = who.team in [battle.winner, 0]
+			actor.visible = front or _age < 0.5
+			if not front:
+				continue
 		var goal := place + Vector2(([0.0, -1.7, 1.7][who.index % 3]) * (1.0 if front else 1.25), 0.0 if front else -1.6)
-		if not front:
+		if battle.together > 0:  # the best team in the middle, the player's beside it
+			var mine := who.team == 0 and battle.winner != 0
+			goal = place + Vector2(([0.0, -1.35, 1.35][who.index % battle.together]) + (float(battle.together) * 0.5 + 1.2) * (1.0 if mine else 0.0) - (0.0 if battle.winner == 0 else float(battle.together) * 0.3 + 0.4), 0.6 if mine else 0.0)
+		elif not front:
 			goal.x += 0.9
 		var to := goal - Vector2(actor.position.x, actor.position.z)
 		var p := actor.penguin
@@ -792,7 +910,7 @@ func _dance(delta: float) -> void:
 	if state == "over" and _age > 1.7:
 		state = "card"
 		hud.show_card(result, battle, Save.battle_of(team[0]), camera.unproject_position(actors[0].position + Vector3(0, 0.9, 0)))
-		if battle.winner == 0:
+		if result.cup:
 			hud.confetti()
 			_effects.sound("confetti", -8.0)
 
@@ -803,10 +921,15 @@ func _dance(delta: float) -> void:
 func _note() -> void:
 	_noted = 0.0
 	if state == "play" and battle and not _banked:
-		var count := Catalog.battle_fish(battle.fighters[0].taken)
+		var count := _earned()
 		if count != Save.ride:
 			Save.ride = count
 			Save.save_game()
+
+
+func _earned() -> int:
+	var me := battle.fighters[0]
+	return Catalog.battle_hunted(me.points, me.taken) if battle.together > 0 else Catalog.battle_fish(me.taken)
 
 
 ## Leaving in the middle: the fish are paid.
@@ -816,5 +939,5 @@ func _bank() -> void:
 	_banked = true
 	Save.ride = 0
 	if battle and not battle.over and battle.fighters.size() > 0:
-		Save.add_coins(Catalog.battle_fish(battle.fighters[0].taken))
+		Save.add_coins(_earned())
 	Save.save_game()

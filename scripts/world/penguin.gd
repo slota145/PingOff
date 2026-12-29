@@ -39,6 +39,8 @@ static var SHAPES: Dictionary = _load_shapes()
 @export var light := false
 ## Set before it enters the scene: the full model near the camera, the light twin far from it. part() is always the full one.
 @export var adaptive := false
+## From how far an adaptive penguin shows its light twin (games seen from high above want it nearer).
+var light_from := LIGHT_FROM
 
 ## How the body is held: stand, belly, swim, float, nap, sit (the bottom where the feet were, legs in front) or lie (on the back, the head behind). Anything but standing ends a trick.
 var stance := "stand":
@@ -247,6 +249,11 @@ func is_light() -> bool:
 	return _rig != null and _rig == _light
 
 
+## Has a hat taken the place of its own hat or hair?
+func is_bared() -> bool:
+	return _full != null and _full.bared()
+
+
 ## An adaptive penguin shows this model now (it chooses by itself again after a few frames).
 func show_light(on: bool) -> void:
 	if not adaptive or _full == null or on == is_light():
@@ -310,14 +317,14 @@ func _settle() -> void:
 	if not adaptive:
 		return
 	if is_light():
-		if away < LIGHT_FROM - LIGHT_BACK:
+		if away < light_from - minf(LIGHT_BACK, light_from * 0.2):
 			show_light(false)
 		elif _full.count() != _hung:  # somebody has hung something on it or taken it away
 			_hung = _full.count()
 			_full.ghost(true)
 			_carrying = _full.model.visible
 			_carry()
-	elif away > LIGHT_FROM:
+	elif away > light_from:
 		if _bared < 0:
 			_bared = int(_full.bared())
 		if _bared == 0:  # (the light twin has its own hat melted in)

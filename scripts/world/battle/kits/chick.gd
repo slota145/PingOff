@@ -114,7 +114,7 @@ func ready() -> void:
 		one.pitch = 1.6 + 0.15 * i
 		one.scale = Vector3.ONE * _size
 		field.add_child(one)
-		BattleModel.dress(one, "blue" if me.team == 0 else "orange", i != 1)
+		BattleModel.dress(one, ["blue", "orange", "red"][me.side()], i != 1)
 		one.unseen = true
 		one.hide()
 		_brothers.append(one)

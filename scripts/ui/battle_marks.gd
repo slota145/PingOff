@@ -4,10 +4,14 @@ extends Control
 
 const HEART := preload("res://assets/ui/battle_heart.png")
 const FISH := preload("res://assets/ui/battle_fish.png")
-const PLATE: Array[Color] = [Color(0.10, 0.36, 0.78, 0.85), Color(0.86, 0.38, 0.06, 0.85)]
+const CROWN := preload("res://assets/ui/battle_crown.png")
+const PLATE: Array[Color] = [Color(0.10, 0.36, 0.78, 0.85), Color(0.86, 0.38, 0.06, 0.85), Color(0.78, 0.12, 0.14, 0.85)]
 
 var camera: Camera3D
 var actors: Array[BattleActor] = []
+## On the big maps: who wears the crown, and arrows at the edge of the screen to the friends and, when nobody else is in sight, to the nearest rival.
+var battle: BattleRound
+var _alone := 0.0
 var _font: Font = load("res://ui/fonts/baloo2_800.ttf")
 var _plates: Array[StyleBoxFlat] = []
 
@@ -22,7 +26,8 @@ func _ready() -> void:
 		_plates.append(plate)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_alone += delta
 	if visible:
 		queue_redraw()
 
@@ -36,7 +41,7 @@ func _draw() -> void:
 		var big := 27.0 if actor.is_player else 22.0
 		var wide := who.hearts * (big + 1.0) + 12.0
 		if who.playing():
-			_plates[who.team].draw(get_canvas_item(), Rect2(at - Vector2(wide / 2.0, big / 2.0 + 4.0), Vector2(wide, big + 7.0)))
+			_plates[who.side()].draw(get_canvas_item(), Rect2(at - Vector2(wide / 2.0, big / 2.0 + 4.0), Vector2(wide, big + 7.0)))
 			var left := who.health / who.most * who.hearts
 			for i in who.hearts:
 				var box := Rect2(at + Vector2((i - who.hearts / 2.0) * (big + 1.0) + 0.5, -big / 2.0), Vector2(big, big * 0.86))
@@ -50,9 +55,50 @@ func _draw() -> void:
 					var dot := at + Vector2((i - 1) * 22.0, big / 2.0 + 13.0)
 					draw_circle(dot, 7.5, Color(0.08, 0.25, 0.5, 0.75), true, -1.0, true)
 					draw_circle(dot, 5.5 * clampf(who.ammo - i, 0.0, 1.0), Color.WHITE, true, -1.0, true)
+		if battle and battle.crown == who:
+			var tall := big * 1.7 + 2.0 * sin(Time.get_ticks_msec() * 0.006)
+			draw_texture_rect(CROWN, Rect2(at - Vector2(tall * 0.6, big / 2.0 + 4.0 + tall), Vector2(tall * 1.2, tall)), false)
 		if who.fish > 0:
 			var box := Rect2(at + Vector2(-34, -big / 2.0 - 36.0), Vector2(38, 29))
 			draw_texture_rect(FISH, box, false)
 			var text := str(who.fish)
 			draw_string_outline(_font, box.position + Vector2(40, 27), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, 10, Color("#26486b"))
 			draw_string(_font, box.position + Vector2(40, 27), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32)
+	if battle and battle.together > 0 and not battle.fighters.is_empty():
+		_point()
+
+
+func _point() -> void:
+	var me := battle.fighters[0]
+	var screen := Rect2(Vector2.ZERO, size).grow(-20.0)
+	var rival: BattleFighter = null
+	var least := INF
+	for who in battle.fighters:
+		if who == me or not who.playing():
+			continue
+		var at := camera.unproject_position(Vector3(who.at.x, 0.7, who.at.y))
+		if who.team == me.team:
+			if not screen.has_point(at):
+				_arrow(at, PLATE[0], 1.0)
+		elif who.visible:
+			if screen.has_point(at):
+				_alone = 0.0
+			elif who.at.distance_squared_to(me.at) < least:
+				least = who.at.distance_squared_to(me.at)
+				rival = who
+	if rival and _alone > 0.8:
+		_arrow(camera.unproject_position(Vector3(rival.at.x, 0.7, rival.at.y)), PLATE[2], 1.25 + 0.12 * sin(_alone * 7.0))
+
+
+## A drop with a point, at the edge of the screen on the way to there.
+func _arrow(to: Vector2, color: Color, big: float) -> void:
+	var middle := size / 2.0
+	var way := to - middle
+	var room := middle - Vector2(74, 70)
+	var at := middle + way * minf(room.x / maxf(absf(way.x), 1.0), room.y / maxf(absf(way.y), 1.0))
+	draw_set_transform(at, way.angle(), Vector2.ONE * big)
+	for grow: float in [5.0, 0.0]:
+		var paint := Color.WHITE if grow > 0.0 else Color(color, 1.0)
+		draw_circle(Vector2.ZERO, 20.0 + grow, paint, true, -1.0, true)
+		draw_colored_polygon(PackedVector2Array([Vector2(12, -16 - grow * 1.1), Vector2(38 + grow * 1.6, 0), Vector2(12, 16 + grow * 1.1)]), paint)
+	draw_set_transform(Vector2.ZERO)

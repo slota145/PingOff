@@ -97,7 +97,7 @@ func _send(shot: BattleShot, to: BattleFighter) -> void:
 
 func _home(shot: BattleShot) -> void:
 	shot.back = true
-	shot.marks = 63
+	shot.marks = -1
 
 
 func touched(shot: BattleShot, who: BattleFighter) -> void:

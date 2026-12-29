@@ -127,7 +127,7 @@ func _hunt(enemy: BattleFighter) -> void:
 
 ## Not all run after the same one: everybody likes some better.
 func _taste(other: BattleFighter) -> float:
-	return 1.0 + 0.6 * fmod(who.index * 0.37 + other.index * 0.61, 1.0)
+	return 1.0 + 0.6 * fmod(who.index * 0.37 + other.index * 0.61, 1.0) + (1.2 * (1.0 - skill) if other.human else 0.0)
 
 
 func _near(enemy: BattleFighter) -> void:

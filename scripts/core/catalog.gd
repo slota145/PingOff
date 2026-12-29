@@ -312,6 +312,8 @@ const BATTLE_MODES: Dictionary[String, Dictionary] = {
 ## Opponents get better after a won round and easier after a lost one: levels 0..BATTLE_LEVELS.
 const BATTLE_LEVELS := 12.0
 const BATTLE_START := 1.5
+## The same for the big maps.
+const BATTLE_HUNT := 1.0
 ## How well the friends play.
 const BATTLE_FRIENDS := 0.4
 ## Prices of the battle levels 2..5 of a penguin: snowballs come faster, one more heart, a bigger star, its own colours (BattleFighter).
@@ -347,6 +349,16 @@ static func battle_step(number: int) -> Dictionary:
 ## Coins for the fish the player has caught in a round.
 static func battle_fish(count: int) -> int:
 	return mini(count, BATTLE_FISH) * BATTLE_FISH_COINS
+
+
+## Coins for snowmen and fish on a big map.
+static func battle_hunted(points: int, fish: int) -> int:
+	return mini(points, 20) * 3 + mini(fish, BATTLE_FISH)
+
+
+## So many places on a big map bring a cup: three of ten, the first one of four or five.
+static func battle_podium(mode: String) -> int:
+	return 3 if int(BATTLE_MODES[mode].teams) >= 9 else 1
 
 
 # --- mini games ---

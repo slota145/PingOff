@@ -8,7 +8,7 @@ const CLIPS: Array[String] = ["belly_boing"]
 const COLOR := Color("#8fe88a")
 const RING := 2.6
 
-var _bumped := PackedFloat32Array([0, 0, 0, 0, 0, 0])
+var _bumped := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 
 func use(_to: Vector2) -> bool:
 	me.big = 4.5
@@ -19,7 +19,7 @@ func use(_to: Vector2) -> bool:
 func live(delta: float) -> void:
 	if me.big <= 0.0:
 		return
-	for i in 6:
+	for i in battle.fighters.size():
 		_bumped[i] = maxf(0.0, _bumped[i] - delta)
 	for who in enemies(me.at, 1.35):
 		if _bumped[who.index] <= 0.0:

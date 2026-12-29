@@ -93,7 +93,7 @@ func ready() -> void:
 	node.multimesh = _paws
 	node.material_override = BattleMeshes.film(Color(0.36, 0.56, 0.80, 0.75))
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.custom_aabb = AABB(Vector3(-20, -1, -16), Vector3(40, 12, 32))
+	node.custom_aabb = AABB(Vector3(-26, -1, -20), Vector3(52, 12, 40))
 	field.add_child(node)
 	_paw_at.resize(PRINTS)
 	_paw_turn.resize(PRINTS)

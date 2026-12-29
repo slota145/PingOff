@@ -61,7 +61,7 @@ func ready() -> void:
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = _skins
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.custom_aabb = AABB(Vector3(-20, -1, -16), Vector3(40, 12, 32))
+	node.custom_aabb = AABB(Vector3(-26, -1, -20), Vector3(52, 12, 40))
 	field.add_child(node)
 
 

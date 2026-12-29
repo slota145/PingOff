@@ -17,8 +17,8 @@ const WIDE := 1.75
 var _at: Vector2
 var _left := 0.0
 var _slept := 0
-var _under := PackedFloat32Array([0, 0, 0, 0, 0, 0])
-var _yawns := PackedFloat32Array([0, 0, 0, 0, 0, 0])
+var _under := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+var _yawns := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 ## Where the last pillow has burst, for the feathers.
 var _burst_at := Vector2.INF
 var _cloud: Node3D
@@ -48,7 +48,7 @@ func burst(shot: BattleShot) -> void:
 
 
 func step(delta: float) -> void:
-	for i in 6:
+	for i in battle.fighters.size():
 		_yawns[i] = maxf(0.0, _yawns[i] - delta) if battle.fighters[i].playing() else 0.0
 	if _left <= 0.0:
 		return
@@ -77,7 +77,7 @@ func step(delta: float) -> void:
 func ready() -> void:
 	_cloud = prop("dreamcloud")
 	_shade = piece(BattleMeshes.disc(0.0, 0.5, 26), BattleMeshes.film(Color(0.45, 0.35, 0.85, 0.42)))
-	for i in 12:
+	for i in battle.fighters.size() * 2:
 		_letters.append(prop("zzz"))
 	_feathers = spray(bead(Color("#ffffff"), 0.10, Vector3(0.55, 0.25, 1.5)), 22, 1.5, 1.2, 3.4, 80.0, -2.2, 0.3)
 	_feathers.one_shot = true
@@ -106,7 +106,7 @@ func show(delta: float) -> void:
 		_shade.position = spot3(_at, 0.06)
 		_shade.scale = Vector3(WIDE, 1, WIDE) * size
 		_dust.position = spot3(_at, 2.0)
-	for i in 6:
+	for i in battle.fighters.size():
 		var who := battle.fighters[i]
 		var tired := (_yawns[i] > 0.0 or who.asleep > 0.0 and who.team != me.team and _slept & (1 << i)) and who.playing() and who.visible
 		for k in 2:

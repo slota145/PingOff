@@ -24,7 +24,7 @@ var _from := Vector2.ZERO
 var _way := Vector2.RIGHT
 var _hit := 0
 ## Seconds left as a hen, for each penguin.
-var _hen := PackedFloat32Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+var _hen := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 var _hens: Array[Node3D] = []
 var _was := 0
 var _actors: Array[BattleActor] = []
@@ -59,7 +59,7 @@ func place(t: float) -> Vector2:
 
 
 func step(delta: float) -> void:
-	for i in 6:
+	for i in battle.fighters.size():
 		_hen[i] = maxf(0.0, _hen[i] - delta)
 	if _age > LONG:
 		return

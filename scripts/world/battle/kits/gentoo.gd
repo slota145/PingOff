@@ -83,7 +83,7 @@ func ready() -> void:
 	_balls_node = MultiMeshInstance3D.new()
 	_balls_node.multimesh = _balls
 	_balls_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_balls_node.custom_aabb = AABB(Vector3(-20, -1, -16), Vector3(40, 12, 32))
+	_balls_node.custom_aabb = AABB(Vector3(-26, -1, -20), Vector3(52, 12, 40))
 	_balls_node.hide()
 	field.add_child(_balls_node)
 

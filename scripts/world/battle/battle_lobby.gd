@@ -46,8 +46,15 @@ func _ready() -> void:
 	add_child(_flakes)
 
 
-func set_team(three: Array[String]) -> void:
+## A round of one or two: only so many stand here.
+func set_team(three: Array[String], count := 3) -> void:
 	for i in 3:
+		if i >= count:
+			team[i] = ""
+			if is_instance_valid(penguins[i]):
+				penguins[i].queue_free()
+			penguins[i] = null
+			continue
 		if team[i] == three[i] and is_instance_valid(penguins[i]):
 			continue
 		team[i] = three[i]

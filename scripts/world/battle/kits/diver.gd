@@ -21,14 +21,14 @@ const DIVE := 1.45
 const HALF := 1.7
 const SPLASH := 2.4
 
-var _up := PackedFloat32Array([0, 0, 0, 0, 0, 0])
-var _cool := PackedFloat32Array([0, 0, 0, 0, 0, 0])
+var _up := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+var _cool := PackedFloat32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 var _age := 9.0
 var _spot := Vector2.ZERO
 var _side := 1.0
 var _bubbles: Array[MeshInstance3D] = []
 var _fishes: Array[Node3D] = []
-var _was := PackedByteArray([0, 0, 0, 0, 0, 0])
+var _was := PackedByteArray([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 var _whale: Node3D
 var _tail: Node3D
 var _fins: Array[Node3D] = []
@@ -58,7 +58,7 @@ func fallen() -> void:
 
 
 func step(delta: float) -> void:
-	for i in 6:
+	for i in battle.fighters.size():
 		_up[i] = maxf(0.0, _up[i] - delta) if battle.fighters[i].playing() and battle.fighters[i].frozen > 0.0 else 0.0
 		_cool[i] = maxf(0.0, _cool[i] - delta)
 	if _age > DIVE + 1.0:
@@ -77,7 +77,7 @@ func step(delta: float) -> void:
 # --- the pictures ---
 
 func ready() -> void:
-	for i in 6:
+	for i in battle.fighters.size():
 		_bubbles.append(piece(_thin("soapbubble")))
 		var fish := prop("fish")
 		_fishes.append(fish)
@@ -105,7 +105,7 @@ func ready() -> void:
 func show(delta: float) -> void:
 	_time += delta
 	var on := not battle.over
-	for i in 6:
+	for i in battle.fighters.size():
 		_float(i, on and _up[i] > 0.0, delta)
 	var age := _age if on else 9.0
 	for i in 2:

@@ -95,7 +95,7 @@ func ready() -> void:
 	_fishes.instance_count = FISH
 	_node = MultiMeshInstance3D.new()
 	_node.multimesh = _fishes
-	_node.custom_aabb = AABB(Vector3(-20, -1, -16), Vector3(40, 12, 32))
+	_node.custom_aabb = AABB(Vector3(-26, -1, -20), Vector3(52, 12, 40))
 	_node.hide()
 	field.add_child(_node)
 
