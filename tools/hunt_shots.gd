@@ -1,6 +1,6 @@
 extends SceneTree
 ## The big maps of the snowball battle as the player sees them.
-## smash the safe: mode safe, map 1..3, words safe home burst end
+## smash the safe: mode safe, map 1..3, words safe home burst card end
 ## godot --path . --fixed-fps 30 -s res://tools/hunt_shots.gd -- <folder> <solo|duo|trio> <meadow|...> [choose modes lands play:<seconds> end podium crown pad hide] ...
 
 
@@ -35,7 +35,7 @@ func _run() -> void:
 			_save(args[0], what)
 			scene.hud.close_window()
 			continue
-		if not begun or scene.state != "play":
+		if not begun or scene.state != "play" and what != "card":
 			scene.start(7, number, args[1])
 			scene._age = 1.4
 			await _wait(8)
@@ -92,6 +92,8 @@ func _run() -> void:
 				safe.health = 11.0
 				battle.heist._hurt(safe, 99.0 if what == "burst" else 3.5, me)
 			await _wait(34 if what == "burst" else 9)
+		elif what == "card":  # after burst
+			await _wait(110)
 		elif what == "crates":  # the last penguin game: beside a crate, one has just been broken
 			var crate: Object = battle.royal.crate_near(me.at, 99.0)
 			me.at = battle.arena.keep(crate.at + Vector2(1.6, 0.6), 0.5)
