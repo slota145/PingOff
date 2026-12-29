@@ -1,5 +1,14 @@
 # Co nowego
 
+## 0.46.0 – Wesoły zamek z duszkami!
+
+- **Trzy nowe trasy w zamku** do ścigania się autkami! 🏰
+- **Dyniowy Ogród:** przejedź przez wielką dynię albo przez labirynt. 🎃
+- **Zamkowe Komnaty:** latające książki i jazda po stole pełnym ciast! 🍰
+- **Zamkowe Wieże:** wjedź do środka zegara i na świecący most duszków. 👻
+- **Uwaga na drogę!** Macha duszek, biegnie dynia i maszeruje rycerz. 🛡️
+- **Pod wodą** lecą teraz bąbelki dookoła autka. 🫧
+
 ## 0.45.0 – Podwodna kraina!
 
 - **Trzy nowe trasy na dnie morza** do ścigania się autkami! 🌊

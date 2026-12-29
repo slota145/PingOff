@@ -419,8 +419,10 @@ Szczegóły to propozycje:
 - Równy czas ustawiamy długością dróg i drobną zmianą prędkości na nich, a sprawdzamy przejazdami komputera (w obie strony, różnica do 0,65 s). Rywale dzielą się na obie drogi.
 - Osiem rodzajów dróg z obrazka `docs/references/kart_ways.jpg`: skok pod chorągiewkami, lodowa jaskinia, tuba z kulek, grające cymbałki, pień, wiszący mostek, świecące obręcze i szklana droga.
 - Na ostatnim kółku na każdej drugiej drodze zapala się dodatkowy pas przyspieszenia. Propozycja na później: jeszcze jedna droga, otwierana tylko na ostatnim kółku.
-- Kolejność nowych krain (autor zaczął od cukierkowej): cukierkowa (jest w 0.44.0), podwodna (jest w 0.45.0), wesoły zamek z duszkami. Od razu budujemy je z rozwidleniami.
+- Kolejność nowych krain (autor zaczął od cukierkowej): cukierkowa (jest w 0.44.0), podwodna (jest w 0.45.0), wesoły zamek z duszkami (jest w 0.46.0). Od razu budujemy je z rozwidleniami.
 - Podwodna kraina: Kolorowa Rafa (150 monet), Zatopiony Statek (180), Podwodny Zamek (200). Przeszkody: krab (chodzi bokiem i kłapie szczypcami), ryba najeżka (nadyma się i kurczy), ośmiornica.
+- Wesoły zamek z duszkami: Dyniowy Ogród (150 monet; drugie drogi: przez wydrążone dynie i przez labirynt, skrót: most nad stawem), Zamkowe Komnaty (200; biblioteka z latającymi książkami i długi stół,
+  skrót: czerwony dywan), Zamkowe Wieże (250; środek zegara i świecący most duszków, skrót: most zwodzony). Przeszkody: duszek z muszką, biegnąca dynia, pingwin-rycerz. Wszystko się śmieje, nic nie straszy.
 - Cukierkowa kraina: Mleczne Jezioro (120 monet), Czekoladowa Fontanna (150), Urodzinowy Tort (180). Przeszkody: pączek, piernikowy ludek i galaretka. Propozycja: mistrzowie nowych krain i druga mapa kariery przychodzą razem, gdy będą wszystkie trzy krainy. Prompty: `docs/PROMPTY.md`, część 38.
 
 **Warsztat z wyglądem i duch (wersja 0.39.0), bitwa z balonikami (wersja 0.40.0).** Plan zatwierdzony przez autora. Obrazki: `docs/references/kart_{workshop,wheels,spoilers,stickers,balloons,arenas}.jpg`,

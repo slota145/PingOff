@@ -3,9 +3,9 @@ extends Node3D
 ## The picture of one KartMover: assets/models/kart/mover_<kind>.glb (tools/blender/kart_movers.py) with its moving parts.
 
 ## How high its origin hangs over the road.
-const UP: Dictionary[String, float] = {"saucer": 2.6, "asteroid": 1.9, "puffer": 1.75}
+const UP: Dictionary[String, float] = {"saucer": 2.6, "asteroid": 1.9, "puffer": 1.75, "spook": 0.55}
 ## These look back at those who come from behind.
-const LOOKS_BACK: Array[String] = ["snowball", "asteroid", "saucer", "donut", "ginger", "jelly", "crab", "puffer", "octo"]
+const LOOKS_BACK: Array[String] = ["snowball", "asteroid", "saucer", "donut", "ginger", "jelly", "crab", "puffer", "octo", "spook", "jack"]
 
 var mover: KartMover
 var track: KartTrack
@@ -214,6 +214,32 @@ func pose(delta: float) -> void:
 			_parts.Body.scale = Vector3(1.0 - breath, 1.0 + breath, 1.0 - breath)
 			_parts.Body.rotation = Vector3(0.05 * sin(_time * 2.4), 0.22 * sin(_time * 1.4), 0.07 * sin(_time * 2.5))
 			position.y += 0.16 * absf(sin(_time * 2.5))
+		"spook":  # it floats, waves with both arms and turns its head
+			_parts.ArmL.rotation = Vector3(0, 0, 0.30 + 0.45 * sin(_time * 6.0))
+			_parts.ArmR.rotation = Vector3(0, 0, -0.30 + 0.45 * sin(_time * 6.0))
+			_parts.Tail.rotation = Vector3(0.10 * sin(_time * 2.0), 0.40 * sin(_time * 3.4), 0)
+			var tall := 0.05 * sin(_time * 3.0)
+			for part: Node3D in [_parts.Body, _parts.Face]:
+				part.scale = Vector3(1.0 - tall, 1.0 + tall, 1.0 - tall)
+			_parts.Bow.rotation = Vector3(0, 0, 0.16 * sin(_time * 6.0))
+			position.y += 0.30 * sin(_time * 2.2)
+			lean += 0.12 * sin(_time * 1.7)
+		"jack":  # it runs on its short legs
+			var run := sin(_time * 14.0)
+			_parts.LegL.rotation = Vector3(0.6 * run, 0, 0.15 + 0.55 * run)  # sideways, with its face to the drivers
+			_parts.LegR.rotation = Vector3(-0.6 * run, 0, -0.15 + 0.55 * run)
+			_parts.Body.rotation = Vector3(0.08, 0, 0.10 * run)
+			position.y += 0.26 * absf(cos(_time * 14.0))
+		"knight":  # it marches and looks about proudly
+			var march := sin(_time * 6.0)
+			_parts.LegL.rotation.x = 0.60 * march
+			_parts.LegR.rotation.x = -0.60 * march
+			_parts.ArmL.rotation = Vector3(-0.75 * march, 0, 0.10)
+			_parts.ArmR.rotation = Vector3(0.75 * march, 0, -0.10)
+			_parts.Head.rotation = Vector3(0.05 * sin(_time * 12.0), 0.50 * sin(_time * 1.5), 0)
+			_parts.Scarf.rotation.z = 0.06 * march
+			position.y += 0.10 * absf(cos(_time * 6.0))
+			lean += 0.05 * march
 		"saucer":
 			position.y += 0.22 * sin(_time * 2.2)
 			lean += 0.10 * sin(_time * 1.6)

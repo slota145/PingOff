@@ -19,6 +19,9 @@ const KINDS: Dictionary[String, Dictionary] = {
 	"crab": {"way": "walk", "speed": 3.8, "long": 1.0, "wide": 1.8},
 	"puffer": {"way": "walk", "speed": 2.6, "long": 1.3, "wide": 1.5},
 	"octo": {"way": "walk", "speed": 2.4, "long": 1.3, "wide": 1.7},
+	"spook": {"way": "walk", "speed": 2.8, "long": 1.1, "wide": 1.5},
+	"jack": {"way": "walk", "speed": 4.0, "long": 1.2, "wide": 1.5},
+	"knight": {"way": "walk", "speed": 2.4, "long": 0.9, "wide": 1.3},
 }
 ## A train begins and ends so far beside the middle of the road.
 const OUTSIDE := 14.0

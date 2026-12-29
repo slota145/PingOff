@@ -896,8 +896,8 @@ func _on_bumped(who: KartRacer, mover: KartMover, strong: bool) -> void:
 		return
 	var kind := mover.kind
 	var quiet := 0.0 if who == me else -9.0
-	Puff.burst(self, _movers[mover.index].position + Vector3(0, 1.0, 0), 26, 90.0, 5.0, {"egg": Color("#fff0cc"), "tricera": Color("#a9de62"), "asteroid": Color("#cfc6ee"), "robot": Color("#ffd35c"), "train": Color("#ffd35c"), "donut": Color("#ff9fcc"), "ginger": Color("#d99a55"), "jelly": Color("#ff5a6c"), "crab": Color("#ff8a4a"), "puffer": Color("#9fe4f0"), "octo": Color("#b98af0")}.get(kind, Color("#f4faff")), 0.14, 0.8)
-	Sounds.play(self, {"snowball": "snow_hit", "plow": "horn", "train": "kart_train", "robot": "kart_robot", "tricera": "kart_roar", "egg": "boing", "asteroid": "bumper", "donut": "boing", "ginger": "kart_crunch", "jelly": "kart_jelly", "crab": "kart_crab", "puffer": "kart_puffer", "octo": "kart_octo"}.get(kind, "bumper"), -5.0 + quiet)
+	Puff.burst(self, _movers[mover.index].position + Vector3(0, 1.0, 0), 26, 90.0, 5.0, {"egg": Color("#fff0cc"), "tricera": Color("#a9de62"), "asteroid": Color("#cfc6ee"), "robot": Color("#ffd35c"), "train": Color("#ffd35c"), "donut": Color("#ff9fcc"), "ginger": Color("#d99a55"), "jelly": Color("#ff5a6c"), "crab": Color("#ff8a4a"), "puffer": Color("#9fe4f0"), "octo": Color("#b98af0"), "spook": Color("#e8f6ff"), "jack": Color("#ff9a3a"), "knight": Color("#ffe08a")}.get(kind, Color("#f4faff")), 0.14, 0.8)
+	Sounds.play(self, {"snowball": "snow_hit", "plow": "horn", "train": "kart_train", "robot": "kart_robot", "tricera": "kart_roar", "egg": "boing", "asteroid": "bumper", "donut": "boing", "ginger": "kart_crunch", "jelly": "kart_jelly", "crab": "kart_crab", "puffer": "kart_puffer", "octo": "kart_octo", "spook": "kart_spook", "jack": "kart_jack", "knight": "kart_knight"}.get(kind, "bumper"), -5.0 + quiet)
 	if strong:
 		Sounds.play(self, "pillow_puff", -3.0 + quiet)
 	actors[who.index].car.bounce(1.0)

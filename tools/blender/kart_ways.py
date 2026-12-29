@@ -1,6 +1,6 @@
 """The second roads of the kart tracks (KartShape.WAYS, they take as long as the main road): what they lead through. Eight kinds as in docs/references/kart_ways.jpg:
 cave (blocks of ice and crystals), jump (striped walls and little flags), marbles (a glass tube with a marble run), xylophone, trunk (hollow, with mushrooms), bridge (planks on
-ropes), spiral (neon rings), glass (floating plates); the land of sweets has its own six in kart_sweet_ways.py, the land under the sea in kart_sea_ways.py. Used by kart_road.py for every world: prepare(track) before anything is built, surface(lane, colour) for the paint of
+ropes), spiral (neon rings), glass (floating plates); the land of sweets has its own six in kart_sweet_ways.py, the land under the sea in kart_sea_ways.py, the castle of the ghosts in kart_castle_ways.py. Used by kart_road.py for every world: prepare(track) before anything is built, surface(lane, colour) for the paint of
 the road, build(world) when the world is saved. Everything is built along the lane with its own metres s, u to the right, up."""
 import colorsys
 import math
@@ -28,9 +28,9 @@ def prepare(track):
     """Bridges do not touch the land; some pieces have walls of their own."""
     for c in track.ways:
         a, b = reach(c)
-        if c.kind in ("bridge", "marbles", "macarons", "pearls"):
+        if c.kind in ("bridge", "marbles", "macarons", "pearls", "ghosts"):
             c.lifted.append((a + 3, b - 3))
-        if c.kind in ("bridge", "marbles", "jump", "macarons", "cream", "pearls"):
+        if c.kind in ("bridge", "marbles", "jump", "macarons", "cream", "pearls", "banquet", "ghosts"):
             c.bare = [(a, b)]
 
 
@@ -614,9 +614,10 @@ KINDS = {"cave": cave, "jump": jump, "marbles": marbles, "xylophone": xylophone,
 
 def other(kind):
     """The file with the pieces of a newer land: every kind has a function, the colours of its arrows (RIMS) and a paint()."""
+    import kart_castle_ways
     import kart_sea_ways
     import kart_sweet_ways
-    return kart_sea_ways if kind in kart_sea_ways.RIMS else kart_sweet_ways
+    return next(q for q in (kart_castle_ways, kart_sea_ways, kart_sweet_ways) if kind in q.RIMS)
 
 
 def build(world):

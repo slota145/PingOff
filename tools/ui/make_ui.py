@@ -750,7 +750,7 @@ def kart():
         save("kart_" + name, np.dstack([part, (alpha * 255).astype(np.uint8)]))
     for sheet, three in {"town": (("town", 330), ("village", 230), ("mountain", 210)), "room": (("carpet", 330), ("room", 230), ("desk", 260)),
                          "dino": (("falls", 270), ("bones", 220), ("dino", 200)), "space": (("moon", 330), ("space", 230), ("station", 240)),
-                         "candy": (("milk", 280), ("choco", 260), ("cake", 230)), "sea": (("reef", 300), ("wreck", 440), ("atlantis", 440))}.items():
+                         "candy": (("milk", 280), ("choco", 260), ("cake", 230)), "sea": (("reef", 300), ("wreck", 440), ("atlantis", 440)), "castle": (("pumpkins", 560), ("hall", 350), ("towers", 380))}.items():
         art = reference("kart_tracks_" + sheet)
         for k, (name, y) in enumerate(three):  # the liveliest part of every island
             part = art[y:y + 535, 6 + 861 * k:6 + 861 * k + 842]

@@ -329,7 +329,7 @@ func _movers() -> void:
 			race.me.boost = 0.0
 			race.step(STEP)
 	check(race.me.boost > 1.0 and race.me.spun == 0.0, "the light of the saucer helps")
-	var lands: Dictionary[String, Array] = {"milk choco cake": ["donut", "ginger", "jelly"], "reef wreck atlantis": ["crab", "puffer", "octo"]}
+	var lands: Dictionary[String, Array] = {"milk choco cake": ["donut", "ginger", "jelly"], "reef wreck atlantis": ["crab", "puffer", "octo"], "pumpkins hall towers": ["jack", "spook", "knight"]}
 	for land in lands:
 		var kinds := {}
 		for id in land.split(" "):

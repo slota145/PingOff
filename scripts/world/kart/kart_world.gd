@@ -121,8 +121,6 @@ func build_arena(arena: KartArena) -> void:
 			if part.name.begins_with(flat):
 				part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fill_sea(model)
-	if data.has("bubbles"):
-		_make_bubbles()
 	_find_movers(model)
 	_hang_cloth(model)
 	_air()
@@ -156,6 +154,8 @@ func build(which: String) -> void:
 		node.hide()
 		_late.append(node)
 	_fill_sea(model)
+	if data.has("bubbles"):
+		_make_bubbles()
 	_find_movers(model)
 	_find_convoys(model)
 	_hang_cloth(model)
