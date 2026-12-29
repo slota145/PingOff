@@ -413,6 +413,13 @@ Szczegóły to propozycje:
 - Za każdy złoty puchar rzecz do warsztatu, której nie da się kupić (12 sezonów, potem 400 monet), a za pierwszy także odznaka z liczbą pucharów. Kto zdobył puchary wcześniej, dostaje zaległe nagrody.
 - Rywale przyspieszają tylko do piątego sezonu, a po przegranej łagodnieją jak dotąd. Gdy wszystkie części są gotowe, 10 śrubek wymienia się na 60 monet.
 
+**Drugie drogi (w planie, pomysł autora).** Ustalone: na każdej trasie kilka alternatywnych przejazdów, które nie skracają drogi, tylko zajmują tyle samo czasu, żeby każda trasa była bardzo ekscytująca. Skróty zostają. Propozycje:
+
+- Dwa rozwidlenia na trasie obok skrótu (na najkrótszych jedno). Każda droga ma swój charakter: jedna to górki, triki i monety, druga zakręty do driftu i kostki z mocami. Przed rozwidleniem dwa obrazkowe znaki.
+- Równy czas ustawiamy długością dróg i sprawdzamy przejazdami komputera. Rywale dzielą się na obie drogi.
+- Na ostatnim kółku może otwierać się jeszcze jedna, najbardziej efektowna droga.
+- Nowe krainy (cukierkowa, podwodna, wesoły zamek z duszkami) od razu budujemy z rozwidleniami. Prompty: `docs/PROMPTY.md`, część 38.
+
 **Warsztat z wyglądem i duch (wersja 0.39.0), bitwa z balonikami (wersja 0.40.0).** Plan zatwierdzony przez autora. Obrazki: `docs/references/kart_{workshop,wheels,spoilers,stickers,balloons,arenas}.jpg`,
 prompty: `docs/PROMPTY.md`, część 37.
 
