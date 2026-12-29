@@ -31,6 +31,8 @@ var _last: Dictionary[String, int] = {}
 var _loud_at := -9999
 ## Wind and birds, all the time and very quiet; a big snowball rolling (how near it is: 0..1).
 var rolling := 0.0
+## In the snowstorm the wind is loud: 0..1.
+var windy := 0.0
 var _wind: AudioStreamPlayer
 var _roll: AudioStreamPlayer
 
@@ -136,6 +138,7 @@ func sound(clip: String, volume := -8.0, pitch := 1.0, gap := 45) -> void:
 
 
 func _process(delta: float) -> void:
+	_wind.volume_db = move_toward(_wind.volume_db, lerpf(-20.0, -5.0, windy), delta * 40.0)
 	_roll.volume_db = move_toward(_roll.volume_db, lerpf(-34.0, -17.0, rolling) if rolling > 0.0 else -60.0, delta * 120.0)
 	if _roll.playing != (_roll.volume_db > -58.0):
 		_roll.playing = not _roll.playing

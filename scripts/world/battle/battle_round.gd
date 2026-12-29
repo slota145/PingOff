@@ -109,6 +109,8 @@ var baits: Array[BattleGadget.Thing] = []
 var together := 0
 var goal := GOAL
 var crown: BattleFighter
+## The last penguin on the snow wins (goal 0), or null.
+var royal: BattleRoyal
 var _next_fish := 1.0
 var _mirror := Vector2.INF
 var _born := 0
@@ -153,6 +155,9 @@ func _init(arena_: BattleArena, blue: Array, orange: Array, skill := 0.5, friend
 	for who in fighters:
 		if who.kit:
 			who.kit.begin()
+	if together > 0 and goal == 0:
+		royal = BattleRoyal.new(self)
+		royal.kind = clampf(remap(skill, 0.05, 0.7, 0.5, 1.0), 0.5, 1.0)
 
 
 func team_points(team: int) -> int:
@@ -172,7 +177,7 @@ func ranking() -> Array[int]:
 	var out: Array[int] = []
 	for team in teams():
 		out.append(team)
-	var points := out.map(func(team: int) -> int: return team_points(team) if together > 0 else team_fish(team))
+	var points := out.map(func(team: int) -> float: return royal.standing(team) if royal else float(team_points(team) if together > 0 else team_fish(team)))
 	out.sort_custom(func(a: int, b: int) -> bool: return points[a] > points[b] or points[a] == points[b] and a < b)
 	return out
 
@@ -208,6 +213,9 @@ func close() -> void:
 	over = true
 	bots.clear()
 	baits.clear()
+	if royal:
+		royal.close()
+	royal = null
 	for who in fighters:
 		if who.gadget:
 			who.gadget.close()
@@ -264,7 +272,10 @@ func step(delta: float) -> void:
 		if zone.alive:
 			_puddle(zone, delta)
 	_see()
-	if together > 0:
+	if royal:
+		_snacks(delta)
+		royal.step(delta)
+	elif together > 0:
 		_snacks(delta)
 		_judge_hunt()
 	else:
@@ -438,6 +449,8 @@ func throw(who: BattleFighter, way: Vector2, far := 99.0) -> bool:
 	_begin(who, who.numbers.throw, way.normalized(), clampf(far, 1.2, who.reach), false)
 	who.show_long = 0.0
 	thrown.emit(who)
+	if royal:
+		royal.thrown(who, who.show_way, far, false)
 	_go_on(who, 0.0)
 	for bot in bots:
 		if bot.who.team != who.team:
@@ -460,6 +473,8 @@ func use_star(who: BattleFighter, way: Vector2, far := 99.0) -> bool:
 	who.show_long = BattleStyles.seconds(who.species)
 	who.seen = who.show_long + 0.8
 	star_used.emit(who)
+	if royal:
+		royal.thrown(who, who.show_way, who.show_far, true)
 	_go_on(who, 0.0)
 	return true
 
@@ -726,6 +741,9 @@ func easy_aim(who: BattleFighter, star := false) -> Vector2:
 		for friend in fighters:
 			if friend != who and friend.team == who.team and friend.playing() and friend.health < friend.most and friend.at.distance_to(who.at) < who.reach:
 				return lead(who, friend, 0.8) - who.at
+	var crate := royal.crate_near(who.at, maxf(who.star_reach if star else who.reach, 3.0)) if royal else null
+	if crate:
+		return crate.at - who.at
 	return who.facing * minf(4.5, who.reach * 0.7)
 
 
@@ -1126,6 +1144,9 @@ func _strike(who: BattleFighter, damage: float, way: Vector2, strong: float, by:
 		damage *= 0.25
 		strong *= 0.3
 		guarded.emit(who)
+	damage *= (1.0 + BattleRoyal.HARDER * mini(by.power, BattleRoyal.MOST)) / (1.0 + BattleRoyal.TOUGHER * mini(who.power, BattleRoyal.MOST))
+	if royal and who.human:
+		damage *= royal.kind
 	who.health -= damage
 	who.rest = 0.0
 	who.seen = 1.0
@@ -1150,9 +1171,10 @@ func _cover(who: BattleFighter, by: BattleFighter) -> void:
 		var points := 2 if who == crown else 1
 		by.points += points
 		scored.emit(by, who, points)
-		_crown()
+		if royal == null:
+			_crown()
 	who.health = 0.0
-	who.snowman = BattleFighter.SNOWMAN
+	who.snowman = royal.fallen(who) if royal else BattleFighter.SNOWMAN
 	who.velocity = Vector2.ZERO
 	who.push = Vector2.ZERO
 	who.show = -1.0
@@ -1187,14 +1209,14 @@ func _cover(who: BattleFighter, by: BattleFighter) -> void:
 func _wake(who: BattleFighter) -> void:
 	who.snowman = 0.0
 	woke.emit(who)  # the old place is still there
-	who.at = _home(who) if together > 0 else arena.spawns[who.team][who.index % 3]
+	who.at = royal.home(who) if royal else _home(who) if together > 0 else arena.spawns[who.team][who.index % 3]
 	who.velocity = Vector2.ZERO
 	who.facing = Vector2.RIGHT if who.team == 0 else Vector2.LEFT
 	if together > 0:
 		who.facing = who.at.direction_to(arena._middle)
 	who.health = who.most
 	who.ammo = 3.0
-	who.safe = BattleFighter.SAFE
+	who.safe = BattleFighter.SAFE * (1.6 if royal else 1.0)
 	who.rest = 99.0
 
 
@@ -1268,7 +1290,7 @@ func _snacks(delta: float) -> void:
 		if lying < HUNT_FISHES:
 			var at := arena._middle + Vector2.from_angle(random.randf() * TAU) * arena.size * sqrt(random.randf()) * 0.88
 			at = arena.keep(at, 0.6)
-			if arena.roomy(at, 0.55) and arena.pad_at(at) == null:
+			if arena.roomy(at, 0.55) and arena.pad_at(at) == null and (royal == null or royal.inside(at, 1.0)):
 				_jump_out(at, at, 0.6, 1.4)
 	for one in fishes:
 		if not one.alive:

@@ -22,11 +22,26 @@ class Child:
 			think = 0.5
 			var best := who.at
 			var least := INF
+			if battle.royal:
+				if not battle.royal.inside(who.at, 0.0 if little else 1.0):  # a child runs when it snows on its head
+					way = battle.arena.way(who.at, battle.royal.calm(who.at, 3.5))
+					step = 1
+					dream = 0.0
+					return
+				var star := battle.royal.star_near(who.at, 5.0)
+				var crate := battle.royal.crate_near(who.at, 7.0)
+				if star:
+					least = 0.0
+					best = star.at
+				elif crate and battle.royal.inside(crate.at, 1.0):
+					least = 4.0
+					best = battle.arena.keep(crate.at + (who.at - crate.at).normalized() * maxf(1.1, who.reach * 0.6), 0.5)
 			for one in battle.fishes:
 				if one.lying() and one.at.distance_to(who.at) < 5.0 and one.at.distance_to(who.at) < least:
 					least = one.at.distance_to(who.at)
 					best = one.at
-			if least == INF:
+			if least == INF or battle.royal and least == 4.0 and battle.target(who, 5.0):
+				least = INF
 				for other in battle.fighters:
 					if other.team != who.team and other.playing() and other.at.distance_to(who.at) < least:
 						least = other.at.distance_to(who.at)
@@ -47,7 +62,7 @@ class Child:
 		tap -= delta
 		if tap <= 0.0:
 			tap = randf_range(1.6, 3.6) if little else randf_range(0.7, 1.6)
-			if battle.target(who, who.reach + 1.0) == null:
+			if battle.target(who, who.reach + 1.0) == null and (battle.royal == null or battle.royal.crate_near(who.at, who.reach) == null):
 				return
 			if who.gadget.charge >= 1.0 and randf() < 0.5:
 				battle.use_gadget(who)

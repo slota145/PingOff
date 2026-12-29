@@ -59,6 +59,8 @@ var _cold := PackedByteArray()
 var _yay := 0.0
 var _busy := false
 var _place := Vector2.ZERO
+## Crates, stars and the storm of the last penguin game, or null.
+var _royal: BattleRoyalView
 
 
 func _ready() -> void:
@@ -348,6 +350,13 @@ func start(seed_ := randi(), arena := 0, mode_ := "") -> void:
 			who.kit.effects = _effects
 			_effects.learn(who.kit.own("CLIPS", []))
 			who.kit.ready()
+	_royal = null
+	if battle.royal:
+		_royal = BattleRoyalView.new()
+		_field.add_child(_royal)
+		_royal.setup(battle.royal, _effects)
+		battle.royal.storm_began.connect(_on_storm)
+		battle.royal.gone.connect(_on_gone)
 	_effects.learn(["gadget_pop", "golden_star", "battle_crown", "battle_point", "bubble_lift", "pad_cannon"])
 	for who in battle.fighters:
 		who.gadget.field = _shows
@@ -382,6 +391,7 @@ func start(seed_ := randi(), arena := 0, mode_ := "") -> void:
 func _clear_field() -> void:
 	actors.clear()
 	demo = null
+	_royal = null
 	if is_instance_valid(_field):
 		_field.queue_free()
 	_field = null
@@ -430,6 +440,7 @@ func _process(delta: float) -> void:
 	_stage.uncover(seen)
 	_stage.see_through(battle.fighters[0].bush if runs else -1)
 	_shows.move(step, battle.fighters)
+	hud.marks.storm = _royal.deep if _royal else 0.0
 	for who in battle.fighters:
 		if who.kit:
 			who.kit.show(step)
@@ -507,6 +518,9 @@ func _play(delta: float) -> void:
 
 ## Fish of both teams, or the snowmen of the player's team and of the best other one.
 func _show_score() -> void:
+	if battle.royal:
+		hud.score.show_royal(battle.royal.left(), ceili(BattleRoyal.CALM - battle.time))
+		return
 	if battle.together == 0:
 		hud.score.show_state(battle.team_fish(0), battle.team_fish(1), ceili(battle.left()))
 		return
@@ -745,7 +759,9 @@ func _on_snowman(who: BattleFighter, by: BattleFighter) -> void:
 	_effects.puff(Vector3(who.at.x, 0.6, who.at.y), Color("#f6fbff"), 0.16, 5.5, 0.8, true, 85.0)
 	_effects.ring(who.at, 2.0, Color.WHITE, 0.4)
 	_effects.sound("snowman", -4.0 + _near(who.at))
-	if by.index == 0:
+	if battle.royal and who.index == 0 and not who.out:  # it gets up again
+		hud.shout("BATTLE_AGAIN_UP", Color("#8fd8ff"), true)
+	elif by.index == 0 and who != by:
 		hud.shout("BATTLE_SNOWMAN", Color("#8fd8ff"), false, camera.unproject_position(Vector3(who.at.x, 2.3, who.at.y)))
 		_cheer(-12.0, 1.0)
 	if who.index == 0 or by.index == 0:
@@ -754,7 +770,7 @@ func _on_snowman(who: BattleFighter, by: BattleFighter) -> void:
 
 ## A snowman counts: it flies up to the counter of the player's team.
 func _on_scored(by: BattleFighter, who: BattleFighter, points: int) -> void:
-	if by.team != 0:
+	if by.team != 0 or battle.royal:
 		return
 	for i in points:
 		hud.fish_flies(camera.unproject_position(Vector3(who.at.x, 1.2 + 0.5 * i, who.at.y)), 0, BattleScore.SNOWMAN)
@@ -856,6 +872,19 @@ func _on_guarded(who: BattleFighter) -> void:
 	_effects.sound("shield_dong", -11.0 + _near(who.at), 1.3, 120)
 
 
+func _on_storm() -> void:
+	hud.shout("BATTLE_STORM", Color("#d8f1ff"), true)
+	_effects.sound("storm_comes", -3.0)
+	Buzz.go(40)
+
+
+## One less: the counter jumps.
+func _on_gone(who: BattleFighter) -> void:
+	_show_score()
+	if who.team != 0 and battle.royal and battle.royal.left() in [5, 3]:
+		_effects.sound("battle_point", -9.0, 1.3)
+
+
 func _on_overtime() -> void:
 	hud.score.golden = true
 	hud.shout("BATTLE_GOLDEN", Color("#ffd23c"), true)
@@ -879,7 +908,10 @@ func _on_finished(winner: int) -> void:
 		good = result.cup
 	else:
 		result = Save.battle_over(team[0], good, me.taken)
-	hud.end_round(good, "BATTLE_PODIUM" if good and winner != 0 else "")
+	var text := "BATTLE_PODIUM" if good and winner != 0 else ""
+	if battle.royal and winner != 0:
+		text = tr("BATTLE_PLACE") % (int(result.place) + 1)
+	hud.end_round(good, text)
 	_place = _free_place()
 	Game.music.make_room(2.6)
 	_effects.sound("battle_won" if good else "battle_lost", -4.0)

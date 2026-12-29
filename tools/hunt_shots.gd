@@ -83,6 +83,33 @@ func _run() -> void:
 			me.at = battle.arena.pads[0].at
 			scene._look = me.at
 			await _wait(14)
+		elif what == "crates":  # the last penguin game: beside a crate, one has just been broken
+			var crate: Object = battle.royal.crate_near(me.at, 99.0)
+			me.at = battle.arena.keep(crate.at + Vector2(1.6, 0.6), 0.5)
+			me.power = 3
+			scene._look = me.at
+			var next: Object = battle.royal.crate_near(crate.at + Vector2(4, 0), 99.0)
+			if next == crate:
+				battle.royal._spill(crate.at + Vector2(-1.5, 1.5), 2)
+			else:
+				battle.royal._crack(next, 9)
+			await _wait(16)
+		elif what in ["storm", "edge"]:  # deep in it, or beside it
+			battle.time = 70.0
+			var far: float = battle.royal.radius() + (2.0 if what == "storm" else -2.5)
+			for i in 40:
+				var at: Vector2 = battle.royal.middle + Vector2.from_angle(i * TAU / 40.0) * far
+				if battle.arena.roomy(at, 0.6):
+					me.at = at
+					break
+			me.safe = 0.0
+			me.power = 5
+			scene._look = me.at
+			await _wait(14)
+		elif what == "lost":
+			battle.royal._out(me)
+			battle.royal._judge()
+			await _wait(80)
 		elif what in ["end", "podium"]:
 			for i in battle.fighters.size():
 				battle.fighters[i].points = [5, 1, 3, 4, 2, 6, 0, 3, 1, 2, 4, 1][i] if what == "podium" else maxi(1, 8 - i)

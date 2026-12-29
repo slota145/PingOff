@@ -6,6 +6,7 @@ const FISH := preload("res://assets/ui/battle_fish.png")
 const SNOWMAN := preload("res://assets/ui/battle_snowman.png")
 const CROWN := preload("res://assets/ui/battle_crown.png")
 const COLORS: Array[Color] = [Color("#2f8fff"), Color("#ff8420"), Color("#f03c3c")]
+const FLAKE := preload("res://assets/icons/snowflake.svg")
 const WIDE := 640.0
 
 var fish: Array[int] = [0, 0]
@@ -15,6 +16,9 @@ var golden := false
 ## The points that win; hunt = snowmen are counted (the player's team against the best of the others), not fish.
 var goal := BattleRound.GOAL
 var hunt := false
+## The last penguin game: only how many are left, and at first the seconds until the storm comes.
+var royal := false
+var face: Texture2D
 var _pop: Array[float] = [0.0, 0.0]
 var _font: Font = load("res://ui/fonts/baloo2_800.ttf")
 var _time := 0.0
@@ -48,11 +52,38 @@ func _process(delta: float) -> void:
 		if _pop[team] > 0.0:
 			_pop[team] = maxf(0.0, _pop[team] - delta * 3.5)
 			queue_redraw()
-	if golden or hunt or fish[0] >= goal - 2 or fish[1] >= goal - 2:
+	if golden or hunt and not royal or fish[0] >= goal - 2 or fish[1] >= goal - 2:
 		queue_redraw()
 
 
+func show_royal(left: int, wait: int) -> void:
+	if fish[0] == left and seconds == maxi(wait, 0):
+		return
+	if fish[0] != left:
+		_pop[0] = 1.0
+	fish[0] = left
+	seconds = maxi(wait, 0)
+	queue_redraw()
+
+
+func _draw_royal() -> void:
+	var wide := 176.0
+	draw_style_box(_plate(), Rect2(WIDE / 2.0 - wide / 2.0, 6, wide, 74))
+	var beat := 1.0 + 0.35 * _pop[0]
+	if face:
+		draw_texture_rect(face, Rect2(Vector2(WIDE / 2.0 - 40, 43) - Vector2(38, 38) * beat, Vector2(76, 76) * beat), false)
+	_text(str(fish[0]), Vector2(WIDE / 2.0 + 38, 64), int(60 * beat), Color.WHITE)
+	if seconds > 0:
+		var at := Vector2(WIDE / 2.0 + 150, 43)
+		draw_circle(at, 38, Color(0.35, 0.62, 0.92, 0.85), true, -1.0, true)
+		draw_texture_rect(FLAKE, Rect2(at - Vector2(36, 36), Vector2(72, 72)), false, Color(1, 1, 1, 0.35))
+		_text(str(seconds), at + Vector2(0, 15), 42, Color.WHITE)
+
+
 func _draw() -> void:
+	if royal:
+		_draw_royal()
+		return
 	var gap := 165.0 / goal
 	for team in 2:
 		var color := COLORS[2 if hunt and team == 1 else team]

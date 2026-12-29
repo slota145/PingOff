@@ -377,7 +377,11 @@ func show_round(battle: BattleRound, actors: Array[BattleActor], camera: Camera3
 	score.golden = false
 	score.hunt = battle.together > 0
 	score.goal = battle.goal
+	score.royal = battle.royal != null
+	score.face = load("res://assets/ui/penguin_%s.png" % battle.fighters[0].species)
 	score.show_state(0, 0, ceili(battle.left()))
+	if battle.royal:
+		score.show_royal(battle.royal.left(), int(BattleRoyal.CALM))
 	score.show()
 	marks.actors = actors
 	marks.camera = camera
@@ -616,7 +620,7 @@ func _all_teams(row: HBoxContainer, battle: BattleRound) -> void:
 		for who in battle.fighters:
 			if who.team == rank[i]:
 				faces.add_child(Hud.picture_of(load("res://assets/ui/penguin_%s.png" % who.species), wide))
-		var points := _number(str(battle.team_points(rank[i])), 44, Color.WHITE)
+		var points := _number("%d." % (i + 1) if battle.royal else str(battle.team_points(rank[i])), 44, Color.WHITE)
 		points.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		points.add_theme_constant_override("outline_size", 14)
 		column.add_child(points)

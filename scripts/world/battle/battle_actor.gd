@@ -196,7 +196,7 @@ func move(delta: float, moving: bool) -> void:
 	_squash_speed += (-_squash * 420.0 - _squash_speed * 19.0) * delta
 	_squash = clampf(_squash + _squash_speed * delta, -0.35, 0.35)
 	penguin.scale = Vector3(1.0 - _squash * 0.6, 1.0 + _squash, 1.0 - _squash * 0.6) * _size * grown
-	grown = move_toward(grown, 1.55 if fighter.big > 0.0 and moving else 1.0, delta * 2.6)
+	grown = move_toward(grown, (1.55 if fighter.big > 0.0 and moving else 1.0) + 0.045 * mini(fighter.power, BattleRoyal.MOST), delta * 2.6)
 	if not moving:
 		penguin.waddle = move_toward(penguin.waddle, 0.0, delta * 6.0)
 		return

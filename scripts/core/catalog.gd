@@ -308,6 +308,8 @@ const BATTLE_MODES: Dictionary[String, Dictionary] = {
 	"solo": {"teams": 10, "together": 1, "goal": 7, "coins": [70, 60, 50, 45, 40, 35, 30]},
 	"duo": {"teams": 5, "together": 2, "goal": 11, "coins": [70, 55, 45, 35, 30]},
 	"trio": {"teams": 4, "together": 3, "goal": 15, "coins": [70, 50, 40, 30]},
+	"last": {"teams": 10, "together": 1, "goal": 0, "coins": [80, 65, 55, 45, 40, 35, 30]},
+	"pair": {"teams": 5, "together": 2, "goal": 0, "coins": [80, 60, 50, 40, 30]},
 }
 ## Opponents get better after a won round and easier after a lost one: levels 0..BATTLE_LEVELS.
 const BATTLE_LEVELS := 12.0

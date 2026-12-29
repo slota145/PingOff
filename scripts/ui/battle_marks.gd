@@ -4,6 +4,8 @@ extends Control
 
 const HEART := preload("res://assets/ui/battle_heart.png")
 const FISH := preload("res://assets/ui/battle_fish.png")
+const STAR := preload("res://assets/ui/battle_star.png")
+
 const CROWN := preload("res://assets/ui/battle_crown.png")
 const PLATE: Array[Color] = [Color(0.10, 0.36, 0.78, 0.85), Color(0.86, 0.38, 0.06, 0.85), Color(0.78, 0.12, 0.14, 0.85)]
 
@@ -12,6 +14,9 @@ var actors: Array[BattleActor] = []
 ## On the big maps: who wears the crown, and arrows at the edge of the screen to the friends and, when nobody else is in sight, to the nearest rival.
 var battle: BattleRound
 var _alone := 0.0
+## In the storm: 0..1, snow comes in from the edges.
+var storm := 0.0
+var _frost: GradientTexture2D
 var _font: Font = load("res://ui/fonts/baloo2_800.ttf")
 var _plates: Array[StyleBoxFlat] = []
 
@@ -58,6 +63,13 @@ func _draw() -> void:
 		if battle and battle.crown == who:
 			var tall := big * 1.7 + 2.0 * sin(Time.get_ticks_msec() * 0.006)
 			draw_texture_rect(CROWN, Rect2(at - Vector2(tall * 0.6, big / 2.0 + 4.0 + tall), Vector2(tall * 1.2, tall)), false)
+		if who.power > 0 and who.playing():  # stars from crates
+			var box := Rect2(at + Vector2(wide / 2.0 - 4.0, -big), Vector2(big, big) * 2.0)
+			draw_texture_rect(STAR, box, false)
+			var count := str(who.power)
+			var middle := box.get_center() - Vector2(_font.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x / 2.0, -10.0)
+			draw_string_outline(_font, middle, count, HORIZONTAL_ALIGNMENT_LEFT, -1, 27, 9, Color("#26486b"))
+			draw_string(_font, middle, count, HORIZONTAL_ALIGNMENT_LEFT, -1, 27)
 		if who.fish > 0:
 			var box := Rect2(at + Vector2(-34, -big / 2.0 - 36.0), Vector2(38, 29))
 			draw_texture_rect(FISH, box, false)
@@ -70,6 +82,20 @@ func _draw() -> void:
 
 func _point() -> void:
 	var me := battle.fighters[0]
+	if battle.royal and storm > 0.0:
+		if _frost == null:
+			_frost = GradientTexture2D.new()
+			_frost.fill = GradientTexture2D.FILL_RADIAL
+			_frost.fill_from = Vector2(0.5, 0.5)
+			_frost.fill_to = Vector2(1.0, 1.0)
+			_frost.gradient = Gradient.new()
+			_frost.gradient.offsets = PackedFloat32Array([0.45, 1.0])
+			_frost.gradient.colors = PackedColorArray([Color(0.9, 0.96, 1.0, 0.0), Color(0.9, 0.96, 1.0, 0.95)])
+		draw_texture_rect(_frost, Rect2(Vector2.ZERO, size), false, Color(1, 1, 1, storm))
+		if me.playing():  # this way out
+			var from := camera.unproject_position(Vector3(me.at.x, 0.7, me.at.y))
+			var way := (camera.unproject_position(Vector3(battle.royal.middle.x, 0.7, battle.royal.middle.y)) - from).normalized()
+			_drop(from + way * (118.0 + 10.0 * sin(_alone * 9.0)), way.angle(), Color("#28b7ff"), 1.7)
 	var screen := Rect2(Vector2.ZERO, size.max(Vector2(80, 80))).grow(-20.0)
 	var rival: BattleFighter = null
 	var least := INF
@@ -96,7 +122,11 @@ func _arrow(to: Vector2, color: Color, big: float) -> void:
 	var way := to - middle
 	var room := middle - Vector2(74, 70)
 	var at := middle + way * minf(room.x / maxf(absf(way.x), 1.0), room.y / maxf(absf(way.y), 1.0))
-	draw_set_transform(at, way.angle(), Vector2.ONE * big)
+	_drop(at, way.angle(), color, big)
+
+
+func _drop(at: Vector2, turn: float, color: Color, big: float) -> void:
+	draw_set_transform(at, turn, Vector2.ONE * big)
 	for grow: float in [5.0, 0.0]:
 		var paint := Color.WHITE if grow > 0.0 else Color(color, 1.0)
 		draw_circle(Vector2.ZERO, 20.0 + grow, paint, true, -1.0, true)

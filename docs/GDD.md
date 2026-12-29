@@ -143,6 +143,16 @@ komputera z komputerem każdy pingwin wygrywa mniej więcej 40–60% rund.
   wozy i fontanna, która leczy (zamek), beczki i armaty, z których się leci (piraci). W trawie, parze i paprociach można się schować.
 - Domyślnie mapa jest niespodzianką (co rundę inna). Obrazki autora: `docs/references/battle_map_*.jpg`.
 
+### Ostatni pingwin i Ostatnia para (gotowe od 0.52.0, plan zatwierdzony przez autora)
+
+Battle royal na pięciu wielkich mapach: dziesięciu samotników albo pięć par, runda trwa do około dwóch minut.
+- **Skrzynki** (szesnaście) rozbijają dwa rzuty albo jedna supermoc, obojętnie czym pingwin rzuca. Wypadają gwiazdki, czasem rybka.
+- **Gwiazdki** działają do końca rundy: mocniejsze śnieżki, trafienia mniej bolą, kawałek serduszka i gwiazdy. Liczba stoi nad głową, a pingwin odrobinę rośnie. Bałwan gubi połowę.
+- **Śnieżyca** rusza po 20 sekundach i zwęża się do kółka na środku. Szczypie powoli, gracza słabiej; niebieska strzałka pokazuje drogę.
+- **Każdy wstaje jeden raz.** W parze można wstawać, dopóki gra przyjaciel: samo mija 7 sekund, a stojący obok odkopuje szybko.
+- Gdy gracz odpadnie, od razu jest karta z miejscem i monetami, bez czekania na resztę. Monety są za każde miejsce.
+- Na łatwych poziomach gracz obrywa o połowę słabiej. Poziom rywali dopasowuje się sam, tak jak w innych trybach.
+
 ### Co to robi? (gotowe od 0.51.0, pomysł autora)
 
 W wyborze pingwina trzy obrazki (rzut, supermoc, gadżet) mają mały znak zapytania. Stuknięcie otwiera pokaz: pingwin w kółko robi tę sztuczkę na

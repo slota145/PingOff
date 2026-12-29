@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.52.0 – Ostatni pingwin na placu!
+
+- Nowa zabawa w śnieżnej bitwie: **Ostatni pingwin**. Dziesięć pingwinów, wygrywa ten, kto zostanie! 🏆
+- **Ostatnia para:** to samo z przyjacielem. Gdy jest bałwanem, stań obok i go odkop! ⛄
+- Rozbijaj **skrzynki** śnieżkami. Wypadają z nich **gwiazdki**, od których rośnie siła! 📦⭐
+- Uwaga, idzie **śnieżyca**! Uciekaj tam, gdzie pokazuje strzałka. ❄️
+- Monety są za każde miejsce.
+
 ## 0.51.0 – Co to robi?
 
 - W śnieżnej bitwie **stuknij obrazek ze znakiem zapytania**, a pingwin sam pokaże swoją sztuczkę! ❓🐧

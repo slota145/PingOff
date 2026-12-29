@@ -6,6 +6,8 @@ const RADIUS := 0.42
 ## Seconds as a snowman, and seconds nobody can hit it after coming back.
 const SNOWMAN := 3.0
 const SAFE := 1.8
+## A snowman until the end of the round.
+const FOREVER := 9999.0
 ## So many usual star shows, then a golden one.
 const GOLD := 2
 
@@ -39,6 +41,11 @@ var star := 0.0
 var fish := 0
 ## In the hunt: snowmen made.
 var points := 0
+## The last penguin (battle_royal.gd): stars from crates; may it get up once more; out of the round, and since when.
+var power := 0
+var spare := true
+var out := false
+var out_at := 0.0
 ## Seconds since a pad has thrown it (below zero: still up).
 var landed := 9.0
 

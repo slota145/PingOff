@@ -78,6 +78,10 @@ func _gadget() -> void:
 
 func _decide() -> void:
 	var enemy := nearest(12.0)
+	if round_.royal and not round_.royal.inside(who.at, lerpf(0.3, 1.6, skill)):  # out of the storm, quickly
+		_idle = 0.0
+		_go(round_.royal.calm(who.at, 3.0))
+		return
 	var scared := who.health < who.most * 0.4 and brave < 0.85
 	if scared and enemy and enemy.at.distance_to(who.at) < 7.0:
 		_go(_hiding(enemy))
@@ -103,6 +107,8 @@ func _decide() -> void:
 
 ## On a big map: to a fish when it needs one, otherwise to where the others are.
 func _hunt(enemy: BattleFighter) -> void:
+	if round_.royal and _treasure(enemy):
+		return
 	var fish := _best_fish()
 	if fish and fish.at.distance_to(who.at) < (9.0 if who.health < who.most * 0.7 else 3.5):
 		_go(fish.at)
@@ -123,6 +129,25 @@ func _hunt(enemy: BattleFighter) -> void:
 			least = far
 			to = other.at
 	_go(round_.arena.keep(to + Vector2.from_angle(round_.random.randf() * TAU) * 2.0, 0.5))
+
+
+## Stars first, then crates, unless somebody is too near.
+func _treasure(enemy: BattleFighter) -> bool:
+	var far := enemy.at.distance_to(who.at) if enemy else 99.0
+	for friend in round_.fighters:  # dig it out
+		if friend != who and friend.team == who.team and friend.snowman > 1.0 and not friend.out and far > 3.0:
+			_go(friend.at)
+			return true
+	var star := round_.royal.star_near(who.at, minf(8.0, far + 1.5))
+	if star:
+		_go(star.at)
+		return true
+	var crate := round_.royal.crate_near(who.at, 11.0) if far > 6.0 and round_.random.randf() < lerpf(0.55, 0.95, skill) else null
+	if crate and round_.royal.inside(crate.at, 1.5):
+		var away := (who.at - crate.at).normalized()
+		_go(round_.arena.keep(crate.at + away * maxf(1.1, who.reach * 0.55), 0.5))
+		return true
+	return false
 
 
 ## Not all run after the same one: everybody likes some better.
@@ -168,6 +193,8 @@ func _hiding(enemy: BattleFighter) -> Vector2:
 
 
 func _go(to: Vector2) -> void:
+	if round_.royal:
+		to = round_.royal.calm(to)
 	if to.distance_squared_to(_goal) < 0.2 and _step < _way.size():
 		return
 	_goal = to
@@ -205,6 +232,12 @@ func _attack() -> void:
 		_throw_in = lerpf(2.6, 0.75, skill)
 		return
 	var enemy := nearest(reach * lerpf(1.1, 0.95, skill))
+	if enemy == null and round_.royal and who.can_throw():
+		var crate := round_.royal.crate_near(who.at, reach * 0.95)
+		if crate and round_.arena.clear(who.at, crate.at):
+			round_.throw(who, crate.at - who.at, crate.at.distance_to(who.at))
+			_throw_in = lerpf(1.8, 0.75, skill)
+			return
 	if enemy == null or not who.can_throw():
 		who.drawing = false
 		_throw_in = 0.15
