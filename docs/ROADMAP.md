@@ -110,7 +110,7 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
   - [x] podwodna kraina: trzy trasy z rozwidleniami, krab, najeżka i ośmiornica (wersja 0.45.0)
   - [x] wesoły zamek z duszkami: trzy trasy z rozwidleniami, duszek, dynia i rycerz (wersja 0.46.0)
   - [x] trzech nowych mistrzów (Babeczka, Bulbul, Hrabia) i druga mapa kariery (wersja 0.47.0)
-  - [ ] *propozycja: areny do bitwy z balonikami w nowych krainach, wtedy trafią też na drugą mapę*
+  - [ ] areny do bitwy z balonikami w nowych krainach (zatwierdzone przez autora, prompty: `docs/PROMPTY.md`, część 39); wtedy bitwy trafią też na drugą mapę
 - [ ] **Płynność** (prośba autora): pingwin ma średnio 20 tysięcy trójkątów i 37 osobnych części, więc 12 naraz to za dużo dla telefonu
   - [x] ostrość obrazu 3D sama dopasowuje się do telefonu, licznik klatek dla autora (`scripts/core/smooth.gd`)
   - [x] lekkie wersje pingwinów do patrzenia z daleka (`assets/models/light/`), na razie tylko w „Ostatnim na krze”
