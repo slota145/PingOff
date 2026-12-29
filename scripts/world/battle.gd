@@ -23,10 +23,11 @@ static var _land_turn := randi() % 5
 @onready var _world: Environment = ($Env as WorldEnvironment).environment
 @onready var hud: BattleHud = %Hud
 
-## choose, ready (get set), play, over (the winners dance), card.
+## choose, show (what the penguin can do), ready (get set), play, over (the winners dance), card.
 var state := "choose"
 var lobby: BattleLobby
 var battle: BattleRound
+var demo: BattleDemo
 var actors: Array[BattleActor] = []
 var team: Array[String] = ["kaniek", "", ""]
 var result: Dictionary = {}
@@ -69,6 +70,8 @@ func _ready() -> void:
 	hud.again_pressed.connect(go)
 	hud.change_pressed.connect(func() -> void: hud.curtain(open_lobby))
 	hud.upgrade_pressed.connect(upgrade)
+	hud.about_pressed.connect(tell)
+	hud.about_closed.connect(_told)
 	hud.mode_chosen.connect(func() -> void:
 		if state == "choose" and is_instance_valid(lobby):
 			lobby.set_team(team, _together()))
@@ -118,6 +121,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func go_back() -> void:
 	if hud.close_window():
+		return
+	if state == "show":
+		_told()
 		return
 	_bank()
 	Game.go(Game.ENCLOSURE)
@@ -212,6 +218,36 @@ func upgrade() -> void:
 	lobby.demo()
 
 
+# --- what the penguin can do ---
+
+## A small show instead of a round: the penguin does it again and again, the text stands beside it.
+func tell(kind: String) -> void:
+	if _busy or state != "choose":
+		return
+	_busy = true
+	Sounds.play(self, "click", -8.0)
+	hud.curtain(func() -> void:
+		_busy = false
+		start(7, 1)
+		_banked = true  # nothing counts here
+		state = "show"
+		demo = BattleDemo.new(battle, kind)
+		_look = demo.look()
+		hud.show_about(team[0], kind, func(other: String) -> void:
+			if demo:
+				demo.show(other))
+		_move_camera(1.0))
+
+
+func _told() -> void:
+	if _busy or state != "show":
+		return
+	_busy = true
+	hud.curtain(func() -> void:
+		_busy = false
+		open_lobby())
+
+
 # --- the round ---
 
 func go() -> void:
@@ -235,7 +271,7 @@ func start(seed_ := randi(), arena := 0, mode_ := "") -> void:
 	if mode == "fish":
 		var arenas := Save.battle_arenas()
 		arena_number = arena if arena > 0 else arenas[_turn % arenas.size()]
-		_turn += 1
+		_turn += int(arena == 0)
 	else:
 		var lands := BattleArena.lands()
 		var wished := BattleArena.FIRST_LAND + BattleArena.LANDS.find(Save.battle.land)
@@ -345,6 +381,7 @@ func start(seed_ := randi(), arena := 0, mode_ := "") -> void:
 
 func _clear_field() -> void:
 	actors.clear()
+	demo = null
 	if is_instance_valid(_field):
 		_field.queue_free()
 	_field = null
@@ -371,11 +408,15 @@ func _process(delta: float) -> void:
 				_effects.sound("whistle", -6.0, 1.3)
 		"play":
 			_play(step)
+		"show":
+			demo.step(step)
+			battle.step(step)
+	var runs := state in ["play", "show"]
 	if state in ["over", "card"]:
 		_dance(delta)
 	else:
 		for i in actors.size():
-			actors[i].move(step, state == "play")
+			actors[i].move(step, runs)
 			if battle.fighters[i].bush != _bushes[i]:
 				_bushes[i] = battle.fighters[i].bush
 				if _bushes[i] >= 0 or battle.fighters[i].velocity.length_squared() > 0.5:
@@ -387,13 +428,13 @@ func _process(delta: float) -> void:
 		if actor.visible:
 			seen.append(Vector2(actor.position.x, actor.position.z))
 	_stage.uncover(seen)
-	_stage.see_through(battle.fighters[0].bush if state == "play" else -1)
+	_stage.see_through(battle.fighters[0].bush if runs else -1)
 	_shows.move(step, battle.fighters)
 	for who in battle.fighters:
 		if who.kit:
 			who.kit.show(step)
 		who.gadget.show(step)
-	if state == "play":
+	if runs:
 		_quiet_sounds(step)
 	else:
 		_effects.rolling = 0.0
@@ -490,14 +531,19 @@ func _move_camera(delta: float) -> void:
 	var me := battle.fighters[0]
 	var goal := me.at + me.velocity * 0.25 + Vector2(0.7, 0.9)  # the thumbs cover the lower corners
 	var far := FAR
-	if state in ["over", "card"]:
+	if state == "show":  # the text covers the left side
+		far = 14.0
+		var view := get_viewport().get_visible_rect().size
+		var wide := 2.0 * far * tan(deg_to_rad(camera.fov) / 2.0) * view.x / view.y
+		goal = demo.look() - Vector2(wide * (BattleAbout.WIDE + 20.0) / view.x / 2.0, 0.4)
+	elif state in ["over", "card"]:
 		goal = _winners_place() - Vector2(0, 1.5)  # the card is above them
 		far = 9.5
 	elif battle.together > 0:
 		goal = Vector2(clampf(goal.x, 9.0 - size.x, size.x - 9.0), clampf(goal.y, 6.6 - size.y, size.y - 5.4))
 	else:
 		goal = Vector2(clampf(goal.x, -size.x * 0.36, size.x * 0.36), clampf(goal.y, -size.y * 0.30, size.y * 0.22))
-	_look = _look.lerp(goal, 1.0 - exp(-(4.0 if state == "play" else 2.6) * delta))
+	_look = _look.lerp(goal, 1.0 - exp(-(4.0 if state in ["play", "show"] else 2.6) * delta))
 	var now := camera.position.distance_to(Vector3(_look.x, 0, _look.y)) if delta < 1.0 else far
 	far = lerpf(now, far, 1.0 - exp(-2.6 * delta))
 	camera.rotation = Vector3(-PITCH, 0, 0)
@@ -540,13 +586,14 @@ func _on_star(who: BattleFighter) -> void:
 		_effects.sound({"olek": "star_olek", "ola": "star_ola", "daniel": "horn", "angel": "angel_choir", "devil": "kettle", "knight": "fanfare"}.get(who.species, "power"), (-5.0 if who.index == 0 else -12.0) + _near(who.at))
 	if who.index == 0:
 		_shake = maxf(_shake, 0.5)
-		Save.battle.gold = who.golden
+		if state != "show":
+			Save.battle.gold = who.golden
 
 
 func _on_gadget(who: BattleFighter) -> void:
 	who.gadget.used()
 	_effects.sound("gadget_pop", (-9.0 if who.index == 0 else -17.0) + _near(who.at), randf_range(0.95, 1.08))
-	if who.index == 0:
+	if who.index == 0 and state != "show":
 		Buzz.go(20)
 		if not Save.battle.pressed:
 			Save.battle.pressed = true
@@ -757,7 +804,7 @@ func _on_fish_taken(one: BattleRound.Fish, who: BattleFighter) -> void:
 		_effects.sound("fish", -15.0, 1.2)
 	if who.team == 0 and battle.team_fish(0) in [4, 7, 9]:  # the audience counts, too
 		_cheer(-17.0, 6.0)
-	if battle.together == 0:
+	if battle.together == 0 and state != "show":
 		hud.fish_flies(camera.unproject_position(Vector3(one.at.x, 0.6, one.at.y)), who.team)
 
 

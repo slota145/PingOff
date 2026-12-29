@@ -128,6 +128,7 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
   - [x] gadżet dla każdego pingwina jako trzeci przycisk i złota supermoc (**0.49.0**)
   - [x] tryby na wielkich mapach: każdy sam (10), dwójki (2v2v2v2v2) i trójki (3v3v3v3) (**0.50.0**)
   - [x] pięć wielkich map obok obecnych małych: łąka, fabryka, dno morza, zamkowe miasteczko, wyspa piratów (**0.50.0**)
+  - [x] pokazy i opisy rzutu, supermocy i gadżetu po stuknięciu w obrazek (**0.51.0**)
   - [ ] następne tryby: battle royal, rozbijanie sejfu, wspólna walka z bossem
   - wciągający system postępu bez końca i większy rozwój postaci
   - obrazki wszystkich pięciu dużych map są w docs/references/battle_map_*.jpg

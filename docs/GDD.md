@@ -143,6 +143,12 @@ komputera z komputerem każdy pingwin wygrywa mniej więcej 40–60% rund.
   wozy i fontanna, która leczy (zamek), beczki i armaty, z których się leci (piraci). W trawie, parze i paprociach można się schować.
 - Domyślnie mapa jest niespodzianką (co rundę inna). Obrazki autora: `docs/references/battle_map_*.jpg`.
 
+### Co to robi? (gotowe od 0.51.0, pomysł autora)
+
+W wyborze pingwina trzy obrazki (rzut, supermoc, gadżet) mają mały znak zapytania. Stuknięcie otwiera pokaz: pingwin w kółko robi tę sztuczkę na
+prawdziwej arenie, a obok jest nazwa i jedno, dwa krótkie zdania. Dzięki temu dziecko rozumie ją z samego patrzenia, a dorosły ma co przeczytać na głos.
+W pokazie nic się nie liczy i nic się nie zapisuje; co trzecia supermoc jest złota, jak w bitwie.
+
 ### Gadżety i złota supermoc (gotowe od 0.49.0, plan zatwierdzony przez autora)
 
 Trzeci przycisk, zielony. Każdy pingwin ma jeden własny gadżet, który po użyciu sam się odnawia (10–18 s). Konkretne gadżety to propozycje, ikonki

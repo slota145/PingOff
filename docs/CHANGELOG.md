@@ -1,5 +1,11 @@
 # Co nowego
 
+## 0.51.0 – Co to robi?
+
+- W śnieżnej bitwie **stuknij obrazek ze znakiem zapytania**, a pingwin sam pokaże swoją sztuczkę! ❓🐧
+- Obok przeczytasz, co robi jego **rzut**, **supermoc** i **gadżet**.
+- Każdy z 54 pingwinów ma swój pokaz!
+
 ## 0.50.0 – Pięć wielkich map w śnieżnej bitwie!
 
 - **Pięć nowych map:** łąka z wiatrakiem, fabryka, dno morza, zamkowe miasteczko i wyspa piratów! 🗺️

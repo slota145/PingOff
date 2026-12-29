@@ -528,3 +528,168 @@ GLIDER_OWL,Sowa,Owl
 GLIDER_SWING,Karuzela,Merry-go-round
 GLIDER_PHOENIX,Ognisty ptak,Fire bird
 GLIDER_SAUCER,Kosmiczny spodek,Flying saucer
+BATTLE_ATTACK_KANIEK,"Proca|Strzela śnieżką z procy. Trzymaj dłużej, a poleci dalej i mocniej!",Slingshot|Shoots a snowball. Hold longer: it flies farther and hits harder!
+BATTLE_POWER_KANIEK,"Wielki szalik|Szalik kręci się dookoła. Rywale odlatują, a koledzy zdrowieją.","Giant scarf|The scarf whirls around. Rivals fly away, friends get well."
+BATTLE_GADGET_KANIEK,Sanki|Szybki zjazd prosto przed siebie. Rywale odskakują na boki!,Sled|A fast ride straight ahead. Rivals jump aside!
+BATTLE_ATTACK_GENTOO,Szybka trójka|Rzuca trzy śnieżki jedna po drugiej i biegnie jeszcze szybciej.,Quick three|Throws three snowballs in a row and runs even faster.
+BATTLE_POWER_GENTOO,Lawina|Przez całą arenę toczy się śnieg i porywa rywali.,Avalanche|Snow rolls over the whole arena and carries rivals away.
+BATTLE_GADGET_GENTOO,Buty ze skrzydłami|Przez chwilę biega najszybciej ze wszystkich!,Winged shoes|For a moment nobody runs faster!
+BATTLE_ATTACK_ROCKHOPPER,Fala dźwięku|Fala robi się coraz szersza i przechodzi przez ściany.,Sound wave|The wave grows wider and goes through walls.
+BATTLE_POWER_ROCKHOPPER,"Gitara|Lecą nutki, a wszyscy rywale obok muszą tańczyć!","Guitar|Notes fly, and all rivals nearby have to dance!"
+BATTLE_GADGET_ROCKHOPPER,Głośnik|BUM! Rywale i ich śnieżki odlatują na boki.,Loudspeaker|BOOM! Rivals and their snowballs fly away.
+BATTLE_ATTACK_NINJA,Śnieżne gwiazdki|Rzuca dwie wirujące śnieżynki i na chwilę znika.,Snow stars|Throws two spinning snowflakes and vanishes for a moment.
+BATTLE_POWER_NINJA,"Czterech ninja|Z dymu wybiega czterech ninja. Nikt nie wie, który jest prawdziwy!",Four ninjas|Four ninjas run out of the smoke. Which one is real?
+BATTLE_GADGET_NINJA,"Kula dymu|Puf! Wraca tam, gdzie był trzy sekundy temu, i trochę zdrowieje.","Smoke ball|Poof! Back to where he was three seconds ago, and a bit healthier."
+BATTLE_ATTACK_EMPEROR,"Wielkie jajo|Jajo toczy się po śniegu i wraca. Złap je, a szybciej rzucisz znowu.",Big egg|The egg rolls out and comes back. Catch it to throw again sooner.
+BATTLE_POWER_EMPEROR,"Wielka kula|Kula rośnie i zabiera rywali. Kieruj nią, idąc!",Giant snowball|It grows and takes rivals along. Walk to steer it!
+BATTLE_GADGET_EMPEROR,Ciepły koc|Leczy ciebie i kolegów obok. Rozmraża też lód.,"Warm blanket|Heals you and friends beside you. It melts ice, too."
+BATTLE_ATTACK_CHUBBY,Na brzuch!|Robi BUM na brzuch i puszcza falę śniegu.,Belly flop|Flops on the belly and sends a wave of snow.
+BATTLE_POWER_CHUBBY,"Trzy skoki|Skacze trzy razy, za każdym razem mocniej. Wszyscy podskakują!","Three jumps|Jumps three times, each one bigger. Everybody hops!"
+BATTLE_GADGET_CHUBBY,Trampolina|Skacze nad ściankami. Koledzy też mogą z niej skoczyć!,"Trampoline|Jump over the walls. Friends can use it, too!"
+BATTLE_ATTACK_HUSKY,"Kopanie|Kopie w śniegu, a grudki lecą na rywali. Kopczyk zatrzymuje śnieżki.",Digging|Clods of snow fly at rivals. The heap stops snowballs.
+BATTLE_POWER_HUSKY,"Śnieżny husky|Wielki śnieżny husky wyje, a kości gonią rywali.","Snow husky|A big snow husky howls, and bones chase the rivals."
+BATTLE_GADGET_HUSKY,"Zakopana kość|Rywale muszą pobiec i sprawdzić, co to jest.",Buried bone|Rivals just have to run there and look.
+BATTLE_ATTACK_CHEF,Naleśnik|Przykleja się do dzioba. Rywal nic nie widzi i chodzi w kółko!,Pancake|It sticks to the beak. The rival sees nothing and staggers!
+BATTLE_POWER_CHEF,"Wieża naleśników|Rywale dostają naleśnikiem, a koledzy jedzą i zdrowieją.","Pancake tower|Rivals get hit, friends eat and get well."
+BATTLE_GADGET_CHEF,Garnek zupy|Stań obok z kolegami. Ciepła zupa leczy!,Pot of soup|Stand beside it with friends. Warm soup heals!
+BATTLE_ATTACK_LAVA,Kropla lawy|Toczy się i zostawia gorącą kałużę. Rywale jej nie lubią!,Lava drop|It rolls and leaves a hot puddle. Rivals hate it!
+BATTLE_POWER_LAVA,"Mały wulkan|Wyrasta tam, gdzie celujesz, i pluje lawą.",Little volcano|It grows where you aim and spits lava.
+BATTLE_GADGET_LAVA,"Ognisko|Stój przy ogniu, a śnieżki ulepią się szybciej.",Camp fire|Stay beside it: snowballs come faster.
+BATTLE_ATTACK_SLEEPY,"Poduszka|Leci nad ściankami. Kto jest obok, ten ziewa i zwalnia.",Pillow|Flies over walls. Whoever is near yawns and slows down.
+BATTLE_POWER_SLEEPY,Senna chmurka|Chmurka lata od rywala do rywala i ich usypia.,Sleepy cloud|A cloud floats from rival to rival and puts them to sleep.
+BATTLE_GADGET_SLEEPY,Budzik|DRYŃ! Rywale obok na chwilę stają jak wryci.,Alarm clock|RING! Rivals nearby stand still with fright.
+BATTLE_ATTACK_BEANIE,Pompon na gumce|Pompon leci i wraca. Po drodze zabiera rybki!,"Pompom|It flies out and back, and brings fish along!"
+BATTLE_POWER_BEANIE,"Zimna czapka|Wielka czapka dmucha lodem. Chodząc, obracasz ją.",Cold hat|A huge hat blows icy wind. Walk to turn it.
+BATTLE_GADGET_BEANIE,Kłębek wełny|Toczy się i zaplątuje nogi pierwszemu rywalowi.,Ball of wool|It rolls and tangles the feet of the first rival.
+BATTLE_ATTACK_ICE,Lodowe kolce|Wyrastają ze śniegu i zatrzymują śnieżki rywali.,Ice spikes|They grow from the snow and stop rivals' snowballs.
+BATTLE_POWER_ICE,Wielki kryształ|Dookoła wszyscy rywale zamarzają!,Great crystal|All rivals around freeze!
+BATTLE_GADGET_ICE,"Łyżwy|Szybka jazda. Za tobą zostaje lód, na którym rywale się ślizgają.",Skates|A fast ride. Rivals slip on the ice behind you.
+BATTLE_ATTACK_DRAGON,"Płomyk|Rośnie, kiedy leci. Najmocniejszy jest z daleka!",Little flame|It grows on its way. Strongest from far away!
+BATTLE_POWER_DRAGON,Mały smok|Wzlatuje i zieje ciepłym ogniem dookoła.,Little dragon|It flies up and breathes warm fire all around.
+BATTLE_GADGET_DRAGON,Skrzydełka|Krótki lot nad ściankami i gorące lądowanie.,Little wings|A short flight over walls and a hot landing.
+BATTLE_ATTACK_FIREFIGHTER,Wąż strażacki|Woda odpycha rywali i zbija ich śnieżki.,Fire hose|Water pushes rivals back and knocks down snowballs.
+BATTLE_POWER_FIREFIGHTER,"Hydrant|Fontanna zmywa rywali, a kolegów leczy.",Hydrant|The fountain washes rivals away and heals friends.
+BATTLE_GADGET_FIREFIGHTER,Syrena|Cała twoja drużyna biegnie szybciej!,Siren|Your whole team runs faster!
+BATTLE_ATTACK_BLUE,Świecące jojo|Leci i wraca. Trafia dwa razy!,Shining yo-yo|It flies out and back. It hits twice!
+BATTLE_POWER_BLUE,Gumowe piłki|Dziesiątki piłek skaczą po całej arenie.,Rubber balls|Dozens of balls hop all over the arena.
+BATTLE_GADGET_BLUE,Gumowe koło|Śnieżki odbijają się od koła i lecą z powrotem.,Swim ring|Snowballs bounce off and fly back.
+BATTLE_ATTACK_GOOFY,Zakręcone śnieżki|Dwie śnieżki lecą jak warkocz. Trafiony chodzi w kółko!,Dizzy snowballs|Two snowballs fly like a braid. Whoever is hit gets dizzy!
+BATTLE_POWER_GOOFY,"Wielkie konfetti|Bach, bach! Rywale z przodu dostają zawrotu głowy.","Party popper|Bang, bang! Rivals in front get dizzy."
+BATTLE_GADGET_GOOFY,"Śmieszne okulary|Widzi potrójnie, więc następny rzut też jest potrójny!","Funny glasses|Sees everything three times, so the next throw is triple!"
+BATTLE_ATTACK_ROBOT,"Rękawica na sprężynie|Wyskakuje daleko, popycha rywala i wraca.","Spring glove|Shoots far out, bumps a rival and comes back."
+BATTLE_POWER_ROBOT,"Tarcza i zębatki|Tarcza odbija śnieżki, a na końcu zębatki odlatują.","Shield and gears|The shield returns snowballs, then the gears fly off."
+BATTLE_GADGET_ROBOT,"Mały robocik|Chodzi za tobą i leczy tego, kto najbardziej potrzebuje.",Tiny robot|Walks along and heals whoever needs it most.
+BATTLE_ATTACK_BOTTLE,Trzy psiknięcia|Woda leci nad ściankami i robi lód. Rywale się ślizgają.,Three squirts|Water flies over walls and turns to ice. Rivals slip.
+BATTLE_POWER_BOTTLE,Gejzer|Bąbelki wyrzucają rywali w górę. Dwa razy!,Geyser|Bubbles lift rivals high into the air. Twice!
+BATTLE_GADGET_BOTTLE,"Sok ze słomką|Od razu masz wszystkie śnieżki, a nowe lepią się szybciej.","Juice|All snowballs are back, and new ones come faster."
+BATTLE_ATTACK_HAWAII,"Kokos|Leci nad ściankami, pęka, a połówki toczą się dalej.",Coconut|Flies over walls and breaks. The halves roll on.
+BATTLE_POWER_HAWAII,"Impreza|Krąg kwiatów idzie z tobą. Koledzy zdrowieją, rywale tańczą.","Party|A circle of flowers goes with you. Friends heal, rivals dance."
+BATTLE_GADGET_HAWAII,Deska|Surfuj przez całą arenę i rozpychaj rywali!,Surfboard|Ride right across the arena and push rivals aside!
+BATTLE_ATTACK_PROPELLER,"Latająca śnieżka|Śmigiełko niesie ją nad ściankami, a potem spada na rywala.","Flying snowball|A propeller carries it over walls, then it drops."
+BATTLE_POWER_PROPELLER,"Trąba powietrzna|Jedziesz na wirze, a rywale kręcą się dookoła.","Whirlwind|You ride a whirlwind, and rivals spin around in it."
+BATTLE_GADGET_PROPELLER,Wiatrak|Zdmuchuje rywali i ich śnieżki.,Big fan|Blows rivals and their snowballs away.
+BATTLE_ATTACK_CHICK,Skorupki|Rzuca skorupkami i na chwilę chowa się w jajku.,Eggshells|Throws shells and hides in the egg for a moment.
+BATTLE_POWER_CHICK,Trzej bracia|Trzy pisklaki same idą na rywali i trącają ich brzuszkami.,Three brothers|Three chicks march at the rivals and bump them.
+BATTLE_GADGET_CHICK,Jajko na sprężynach|Skacze nad ścianką i ląduje z hukiem.,Spring egg|Jumps over the wall and lands with a bump.
+BATTLE_ATTACK_DINO,Machnięcie ogonem|Wielki ogon odpycha wszystkich dookoła.,Tail sweep|A big tail pushes everybody around away.
+BATTLE_POWER_DINO,"Stopa dziadka|TUP, TUP! Lód pęka, a rywale odlatują.","Grandpa's foot|STOMP, STOMP! The ice cracks and rivals fly."
+BATTLE_GADGET_DINO,Mały dinuś|Wykluwa się z jaja i goni najbliższego rywala.,Baby dino|It hatches and chases the nearest rival.
+BATTLE_ATTACK_PIRATE,Armata|Mocny strzał! Po każdym odjeżdża trochę do tyłu.,Cannon|A strong shot! It rolls back a little every time.
+BATTLE_POWER_PIRATE,Statek|Piracki statek płynie przez arenę i strzela z obu stron.,Pirate ship|A ship sails over the arena and fires from both sides.
+BATTLE_GADGET_PIRATE,Beczka|Toczy się prosto i rozpycha wszystkich rywali.,Barrel|Rolls straight on and pushes all rivals aside.
+BATTLE_ATTACK_ALCHEMIST,"Kolorowa mikstura|Zielona klei, różowa puszcza bąbelki, niebieska robi lód.","Colour potion|Green is sticky, pink makes bubbles, blue makes ice."
+BATTLE_POWER_ALCHEMIST,Kipiący kocioł|Wyskakuje z niego tęcza i pada kolorowy deszcz.,Boiling cauldron|A rainbow jumps out and rains down.
+BATTLE_GADGET_ALCHEMIST,Mikstura wzrostu|Na chwilę robi się wielki i roztrąca rywali!,Growing potion|Becomes a giant for a while and bumps rivals away!
+BATTLE_ATTACK_WIZARD,"Mądra gwiazdka|Sama znajduje rywala, nawet za ścianką!","Clever star|Finds a rival by itself, even behind a wall!"
+BATTLE_POWER_WIZARD,"Magiczna różdżka|Rysuje świecącą wstęgę. Kto ją dotknie, zmienia się w kurę!",Magic wand|Draws a ribbon of light. Touch it and become a hen!
+BATTLE_GADGET_WIZARD,Kapelusz|Znika i wyskakuje kawałek dalej. Rywale celują w kapelusz.,Hat|Vanishes and pops up farther on. Rivals aim at the hat.
+BATTLE_ATTACK_HERO,Promienie z maski|Trafiają od razu i przechodzą przez wszystkich aż do ściany.,Mask beams|They hit at once and go through everybody up to the wall.
+BATTLE_POWER_HERO,"Lot bohatera|Leci nad śniegiem, a na końcu ląduje z wielkim BUM.",Hero flight|Flies over the snow and lands with a big BOOM.
+BATTLE_GADGET_HERO,Pas z gwiazdą|Zatrzymuje następne trafienie. Nic cię nie zaboli!,Star belt|Stops the next hit. It does not hurt at all!
+BATTLE_ATTACK_ASTRONAUT,"Sterowana rakieta|Leci tam, gdzie pokazujesz palcem!",Guided rocket|It flies where your finger points!
+BATTLE_POWER_ASTRONAUT,"Księżyc|Rywale unoszą się jak piórka, a potem księżyc siada. BUM!","Moon|Rivals float like feathers, then the moon sits down. BOOM!"
+BATTLE_GADGET_ASTRONAUT,Plecak odrzutowy|Przelatujesz daleko nad wszystkimi ściankami.,Jetpack|Fly far over all the walls.
+BATTLE_ATTACK_RAINBOW,Skacząca tęcza|Trafia rywala i przeskakuje na następnego.,Jumping rainbow|Hits a rival and jumps on to the next one.
+BATTLE_POWER_RAINBOW,"Tęczowy most|Koledzy zdrowieją i biegną szybciej, a na rywali spadają kule.","Rainbow bridge|Friends heal and run faster, balls drop on rivals."
+BATTLE_GADGET_RAINBOW,"Parasol|Kto pod nim stoi, tego śnieżki nie trafią.",Umbrella|No snowball hits whoever stands under it.
+BATTLE_ATTACK_DIVER,"Bąbel z rybką|Kogo dotknie, ten unosi się w bąblu, aż pęknie.",Fish bubble|Whoever it touches floats in the bubble until it pops.
+BATTLE_POWER_DIVER,"Wieloryb|Wyskakuje ze śniegu, chlapie rywali i nurkuje.","Whale|Jumps out of the snow, splashes rivals and dives."
+BATTLE_GADGET_DIVER,Peryskop|Chowasz się pod śniegiem i idziesz dalej. Nikt cię nie trafi!,Periscope|Walk on under the snow. Nobody can hit you!
+BATTLE_ATTACK_ADELIE,"Rybka jak szpada|Szybki skok z rybką. Kto trafi, może zaraz skoczyć znowu!",Fish sword|A quick lunge. Hit somebody and lunge again at once!
+BATTLE_POWER_ADELIE,Ławica|Srebrne rybki pędzą przez arenę i porywają rywali.,School of fish|Silver fish rush over the arena and carry rivals away.
+BATTLE_GADGET_ADELIE,Puszka z rybką|Mniam! Zdrowiejesz i przez chwilę biegniesz szybciej.,Tin of fish|Yummy! You heal and run faster for a moment.
+BATTLE_ATTACK_WATERMELON,"Arbuz|Leci nad ściankami, a potem plasterki lecą na boki.","Melon|Flies over walls, then slices fly to all sides."
+BATTLE_POWER_WATERMELON,"Arbuz olbrzym|Spada z nieba! Rywale dostają pestkami, a koledzy jedzą.","Giant melon|It falls from the sky! Seeds hit rivals, friends have a slice."
+BATTLE_GADGET_WATERMELON,"Sadzonka|Rośnie z niej arbuz. Pęka, kiedy podejdzie rywal!",Seedling|A melon grows. It bursts when a rival comes near!
+BATTLE_ATTACK_GOLD,Złota kula|Na końcu błyska. Rywale obok widzą gwiazdki!,Golden ball|It flashes at the end. Rivals nearby see stars!
+BATTLE_POWER_GOLD,Małe słońce|Wielka złota kula toczy się i chroni kolegów.,Little sun|A great golden ball rolls and protects friends.
+BATTLE_GADGET_GOLD,Magnes|Wszystkie rybki dookoła przylatują do ciebie.,Magnet|All the fish around come flying to you.
+BATTLE_ATTACK_RICH,"Skaczące monety|Dwie monety skaczą od rywala do rywala, coraz mocniej.","Hopping coins|Two coins hop from rival to rival, harder each time."
+BATTLE_POWER_RICH,"Wielki worek|Spada i pęka! Monety lecą na boki, a rybki do ciebie.","Huge sack|It falls and bursts! Coins fly out, fish come to you."
+BATTLE_GADGET_RICH,"Świnka skarbonka|Połyka śnieżki rywali, a potem wybucha monetami.","Piggy bank|Swallows snowballs, then bursts with coins."
+BATTLE_ATTACK_KING,Śnieżny strażnik|Staje obok i rzuca za króla. Zatrzyma też kilka śnieżek.,"Snow guard|Stands beside the king, throws for him and stops snowballs."
+BATTLE_POWER_KING,"Wielka korona|Leczy i chroni całą drużynę, a rywale obok odlatują.",Giant crown|Heals and protects your team. Rivals nearby fly away.
+BATTLE_GADGET_KING,"Czerwony dywan|Koledzy biegną po nim szybciej, a rywale się ślizgają.","Red carpet|Friends run faster on it, rivals slip."
+BATTLE_ATTACK_OLEK,Latający kursor|Sam skręca za rywalem.,Flying cursor|It turns after the rival by itself.
+BATTLE_POWER_OLEK,"Deszcz pikseli|Z góry spadają kolorowe kostki, tam gdzie celujesz.",Pixel rain|Colourful cubes rain down where you aim.
+BATTLE_GADGET_OLEK,Powerbank|Doładowuje supermoc. Szybciej jej użyjesz!,Power bank|Charges your super power. Use it sooner!
+BATTLE_ATTACK_OLA,"Mop|Odpycha rywali i ich śnieżki, a piana leci dalej.","Mop|Sweeps rivals and snowballs away, and foam flies on."
+BATTLE_POWER_OLA,"Taniec z mopem|Tańczy z mopem, rozpycha rywali i leczy kolegów.","Mop dance|Dances with the mop, pushes rivals and heals friends."
+BATTLE_GADGET_OLA,Wiadro piany|Ściana piany połyka śnieżki rywali.,Foam bucket|A wall of foam swallows rivals' snowballs.
+BATTLE_ATTACK_DANIEL,Rogi|Biegnie z rogami do przodu i wyrzuca grudki śniegu.,Antlers|Charges with the antlers and throws up clods of snow.
+BATTLE_POWER_DANIEL,Stado jeleni|Śnieżne jelenie biegną przez arenę i porywają rywali.,Herd of deer|Snow deer run over the arena and carry rivals away.
+BATTLE_GADGET_DANIEL,Krzak|Schowaj się w nim! Koledzy też mogą i zdrowieją.,"Bush|Hide in it! Friends can, too, and everybody heals."
+BATTLE_ATTACK_KRZYCHU,"Łuk|Trzymaj dłużej, a lodowa strzała poleci dalej i mocniej.",Bow|Hold longer: the ice arrow flies farther and harder.
+BATTLE_POWER_KRZYCHU,"Deszcz strzał|Spadają lodowe strzały i wyrasta gaj, który leczy kolegów.","Rain of arrows|Ice arrows fall, and a grove grows that heals friends."
+BATTLE_GADGET_KRZYCHU,Siatka|Spada na rywala. Przez chwilę nie może uciec!,"Net|It falls on a rival, who cannot run for a moment!"
+BATTLE_ATTACK_UNICORN,"Tęczowa kometa|Zostawia błyszczący pył. Koledzy na nim pędzą, rywale się ślizgają.","Rainbow comet|Leaves shining dust. Friends run on it, rivals slip."
+BATTLE_POWER_UNICORN,"Skok przez tęczę|Skacze tam, gdzie celujesz, i zrzuca komety.",Rainbow leap|Leaps to where you aim and drops comets.
+BATTLE_GADGET_UNICORN,Złota podkowa|Tęczowy galop! Rywale ślizgają się na śladach.,Golden horseshoe|A rainbow gallop! Rivals slip on the trail.
+BATTLE_ATTACK_ANGEL,"Skrzydlate serce|Trafia rywala, a kolegę leczy.",Winged heart|Hits rivals and heals friends.
+BATTLE_POWER_ANGEL,"Anielski chór|Leczy i chroni całą drużynę, wszędzie na arenie!","Angel choir|Heals and protects the whole team, everywhere!"
+BATTLE_GADGET_ANGEL,Piórko|Kolega bałwanek od razu wraca do gry.,Feather|A friend who is a snowman plays again at once.
+BATTLE_ATTACK_DEVIL,"Ostre papryczki|Skaczą po śniegu. Trafiony biega w kółko, bo go piecze!",Hot peppers|They hop. Whoever is hit runs in circles: hot!
+BATTLE_POWER_DEVIL,"Gorąca zupa|Bulgocze dookoła, a papryczki skaczą na wszystkie strony.","Hot soup|It bubbles all around, and peppers hop everywhere."
+BATTLE_GADGET_DEVIL,Psikus|Zamienia się miejscami z rywalem. Kto jest gdzie?,Prank|Changes places with a rival. Who is where?
+BATTLE_ATTACK_KNIGHT,"Tarcza|Odbija śnieżki, a potem mocno popycha.","Shield|Sends snowballs back, then gives a strong push."
+BATTLE_POWER_KNIGHT,Konik na kiju|Patataj! Rozpycha rywali na boki.,Hobby horse|Giddy-up! Pushes rivals aside.
+BATTLE_GADGET_KNIGHT,Zamkowy murek|Stawia ściankę. Śnieżki i rywale nie przejdą!,Castle wall|A wall! No snowballs and no rivals get through.
+BATTLE_ATTACK_VAMPIRE,Nietoperki|Lecą trzy. Każde trafienie trochę cię leczy.,Little bats|Three of them. Every hit heals you a little.
+BATTLE_POWER_VAMPIRE,"Lot chmurką|Leci wysoko, nikt go nie trafi. Potem ląduje między rywalami.","Cloud flight|Flies high, nobody can hit it, then lands among rivals."
+BATTLE_GADGET_VAMPIRE,Sok pomidorowy|Pięć następnych trafień oddaje ci serduszka.,Tomato juice|Your next five hits give you hearts back.
+BATTLE_ATTACK_VIKING,Wielka tarcza|Leci przez wszystkich i rozbija śnieżki.,Great shield|Flies through everybody and breaks snowballs.
+BATTLE_POWER_VIKING,Długa łódź|Płynie łodzią po śniegu i rozpycha rywali.,Longboat|Sails over the snow and pushes rivals aside.
+BATTLE_GADGET_VIKING,Róg|Tuuu! Następny rzut całej drużyny jest wielki.,Horn|Toot! The next throw of the whole team is giant.
+BATTLE_ATTACK_BEE,Miód|Klei się! Rywale chodzą po nim bardzo wolno.,Honey|Sticky! Rivals walk through it very slowly.
+BATTLE_POWER_BEE,Rój pszczółek|Lecą nad ściankami i gonią rywali.,Swarm of bees|They fly over walls and chase rivals.
+BATTLE_GADGET_BEE,"Ul|Pszczółki gonią każdego rywala, który podejdzie.",Hive|Bees chase every rival who comes near.
+BATTLE_ATTACK_FIJAP,Skarpetki|Przyklejają się do głowy i spowalniają.,Socks|They stick to the head and slow rivals down.
+BATTLE_POWER_FIJAP,"Wielka pralka|Wir piany wciąga rywali, kręci nimi i wypluwa. Czyści!",Big washing machine|A whirl of foam pulls rivals in and spits them out. Clean!
+BATTLE_GADGET_FIJAP,"Płyn do prania|Zmywa z ciebie i kolegów wszystko, co złe. I leczy!",Washing liquid|Washes off everything bad and heals you and friends!
+BATTLE_ATTACK_BANANA,Banan bumerang|Leci i wraca. Trafia w obie strony.,Banana boomerang|Flies out and back and hits both ways.
+BATTLE_POWER_BANANA,"Deszcz bananów|Zostają po nich skórki. Kto stanie, ten się poślizgnie!",Banana rain|They leave peels. Step on one and slip!
+BATTLE_GADGET_BANANA,Dmuchany banan|Rywale celują w niego zamiast w ciebie.,Inflatable banana|Rivals aim at it instead of you.
+BATTLE_ATTACK_CATFISH,Śnieżny kotek|Sam skacze do najbliższego rywala.,Snow kitten|Hops to the nearest rival by itself.
+BATTLE_POWER_CATFISH,"Wielka kociorybka|Płynie przez śnieg, a za nią skaczą małe kotki.",Giant cat fish|Swims through the snow with kittens hopping along.
+BATTLE_GADGET_CATFISH,Karton|W pudełku nikt cię nie widzi. Do tego zdrowiejesz!,Cardboard box|Nobody sees you in the box. And you heal!
+BATTLE_ATTACK_DOMKA,Puszek|Pęka w różową chmurkę. Rywale mają zawrót głowy.,Powder puff|Bursts into a pink cloud. Rivals get dizzy.
+BATTLE_POWER_DOMKA,"Złote lustro|Fala brokatu czaruje rywali, a kolegów leczy.",Golden mirror|A wave of glitter enchants rivals and heals friends.
+BATTLE_GADGET_DOMKA,"Torebka|Zawsze coś miłego: serce, szybkość, gwiazda albo ochrona.","Handbag|Always something nice: hearts, speed, a star or a shield."
+BATTLE_ATTACK_GOCHA,Fioletowa kula|Piorun przeskakuje z niej na drugiego rywala.,Violet ball|Its lightning leaps on to a second rival.
+BATTLE_POWER_GOCHA,"Portal|Otwiera się tam, gdzie celujesz, i sypie wielkimi śnieżkami.","Portal|It opens where you aim, and big snowballs fall out."
+BATTLE_GADGET_GOCHA,Kryształowa kula|Pokazuje schowanych rywali i ich spowalnia.,Crystal ball|Shows hidden rivals and slows them down.
+BATTLE_ATTACK_KACHA,"Jajko sadzone|BĘC patelnią! Jajko leży na śniegu, a rywale się ślizgają.","Fried egg|BONK! The egg lies on the snow, and rivals slip."
+BATTLE_POWER_KACHA,"Wielka patelnia|Sypie pierogami. Rywale obrywają, koledzy zajadają!","Giant pan|It rains dumplings. Rivals get hit, friends eat!"
+BATTLE_GADGET_KACHA,Pokrywka|Odbija śnieżki z powrotem do rywali.,Pot lid|Sends snowballs back to the rivals.
+BATTLE_ATTACK_WALDEK,Hantla|Toczy się przez wszystkich i odpycha ich na boki.,Dumbbell|Rolls through everybody and pushes them aside.
+BATTLE_POWER_WALDEK,Blok lodu|Rozbija go o ziemię. Wszyscy rywale odskakują!,Block of ice|Smashes it on the ground. All rivals bounce!
+BATTLE_GADGET_WALDEK,"Pas siłacza|Nikt cię nie przesunie, a śnieżki mniej bolą.","Strong belt|Nobody can move you, and snowballs hurt less."
+BATTLE_ATTACK_TOFINA,"Piłka tenisowa|Odbija się od rywali i wraca. Złap ją, a szybciej rzucisz znowu!",Tennis ball|Bounces between rivals and comes back. Catch it to throw sooner!
+BATTLE_POWER_TOFINA,"Mokre futro|Otrzepuje się! Woda odpycha rywali, a kolegów leczy.",Wet fur|Shake! The water pushes rivals and heals friends.
+BATTLE_GADGET_TOFINA,Latający dysk|Leci po rybkę i przynosi ją do ciebie.,Flying disc|It fetches a fish and brings it to you.
+BATTLE_ATTACK_PUG,A psik!|Śnieżna chmurka zdmuchuje wszystkich z drogi.,Achoo!|A cloud of snow blows everybody away.
+BATTLE_POWER_PUG,"Śpiąca kula|Śpi na kuli, a kula rośnie i toczy się. Kieruj, idąc!",Sleepy snowball|Naps on a snowball that rolls and grows. Walk to steer!
+BATTLE_GADGET_PUG,Piszcząca kaczuszka|KWAAAK! Rywale przed nią uciekają.,Squeaky duck|QUEEEAK! Rivals run away from it.
+BATTLE_ABOUT_ATTACK,Śnieżki same się dolepiają.,Snowballs come back by themselves.
+BATTLE_ABOUT_POWER,"Trafiaj rywali, a się naładuje. Co trzecia jest złota i większa!",Hit rivals to charge it. Every third one is golden and bigger!
+BATTLE_ABOUT_GADGET,Ładuje się sam. Używaj często!,It charges by itself. Use it often!

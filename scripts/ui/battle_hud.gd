@@ -9,6 +9,9 @@ signal again_pressed
 signal change_pressed
 signal upgrade_pressed
 signal mode_chosen
+## A tap on one of the three pictures of the penguin: "throw", "star" or "gadget". And: enough of it.
+signal about_pressed(kind: String)
+signal about_closed
 
 const ATTACK := "res://assets/ui/attack_%s.png"
 const POWER := "res://assets/ui/power_%s.png"
@@ -23,6 +26,7 @@ var marks: BattleMarks
 var _root: Control
 var _area: Control
 var _bar: CoinBar
+var _home: Control
 var _choose: Control
 var _pick: Control
 var _now := ""
@@ -45,6 +49,7 @@ var _mode: Button
 var _land: Button
 var _card: Control
 var _window: Screen
+var about: BattleAbout
 var _hint := false
 var _hint_time := 0.0
 var _hint_press := false
@@ -83,6 +88,7 @@ func _ready() -> void:
 	home.position = Vector2(-104, 0)
 	home.pressed.connect(back_pressed.emit)
 	_area.add_child(home)
+	_home = home
 	_make_choice()
 	_hand = Hud.picture_of(load(Hud.ART % "tool_hand"), 150)
 	_hand.size = Vector2(150, 150)
@@ -133,6 +139,12 @@ func _make_choice() -> void:
 	both.add_child(_star)
 	_gadget = Hud.picture_of(null, 100)
 	both.add_child(_gadget)
+	var asks := {"throw": _style, "star": _star, "gadget": _gadget}
+	for kind: String in asks:
+		var ask := Ask.new()
+		ask.name = "About" + kind.capitalize()
+		ask.pressed.connect(func() -> void: about_pressed.emit(kind))
+		(asks[kind] as Control).add_child(ask)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 2)
@@ -238,6 +250,8 @@ func _process(delta: float) -> void:
 
 func show_choice(species: String, others: bool) -> void:
 	_card_away()
+	_about_away()
+	_home.show()
 	_choose.show()
 	pad.hide()
 	score.hide()
@@ -349,6 +363,8 @@ func close_window() -> bool:
 
 func show_round(battle: BattleRound, actors: Array[BattleActor], camera: Camera3D) -> void:
 	_card_away()
+	_about_away()
+	_home.show()
 	_choose.hide()
 	_bar.hide()
 	pad.let_go()
@@ -367,6 +383,25 @@ func show_round(battle: BattleRound, actors: Array[BattleActor], camera: Camera3
 	marks.camera = camera
 	marks.battle = battle if battle.together > 0 else null
 	marks.show()
+
+
+## Instead of a round: what the penguin can do. turned is called when another picture is tapped.
+func show_about(species: String, kind: String, turned: Callable) -> void:
+	pad.hide()
+	score.hide()
+	_home.hide()
+	about = BattleAbout.new()
+	about.species = species
+	about.kind = kind
+	about.turned.connect(turned)
+	about.closed.connect(about_closed.emit)
+	_area.add_child(about)
+
+
+func _about_away() -> void:
+	if is_instance_valid(about):
+		about.queue_free()
+	about = null
 
 
 ## The hand shows the two gestures the first time: run with the left thumb, tap the big button with the right one.
@@ -630,6 +665,25 @@ func _piece(texture: Texture2D, wide: float, wait: float) -> TextureRect:
 	piece.scale = Vector2.ZERO
 	piece.create_tween().tween_property(piece, "scale", Vector2.ONE, 0.4).set_delay(wait).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	return piece
+
+
+## A tap on a picture tells what it does: an invisible button with a small question mark in the corner.
+class Ask:
+	extends Button
+	var _font: Font = load("res://ui/fonts/baloo2_800.ttf")
+
+	func _ready() -> void:
+		focus_mode = Control.FOCUS_NONE
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		for state: String in ["normal", "pressed", "hover", "hover_pressed", "disabled", "focus"]:
+			add_theme_stylebox_override(state, StyleBoxEmpty.new())
+
+	func _draw() -> void:
+		var at := Vector2(size.x - 14.0, 14.0)
+		draw_circle(at, 18.0, Color.WHITE, true, -1.0, true)
+		draw_circle(at, 15.0, Color("#2f86e0"), true, -1.0, true)
+		var wide := _font.get_string_size("?", HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
+		draw_string(_font, at + Vector2(-wide / 2.0, 9.5), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, 26)
 
 
 ## A green arrow: this will be better.
