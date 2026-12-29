@@ -1,20 +1,29 @@
 class_name KartCareerMap
 extends Screen
-## The map of the career (assets/ui/kart_career.jpg, the author's picture): sixteen stops, a cup for every land, the golden arena. The kart of the player
-## stands at the next stop and drives there after a race. A tap on a stop shows what waits there.
+## A map of the career (the author's pictures): the stops, a cup for every land, the golden arena. The kart of the player stands at the next stop and drives
+## there after a race. A tap on a stop shows what waits there; the small picture below leads to the other map.
 
 signal chosen(stop: int)
 signal closed
 
 ## The picture is always as big as this inside; the sheet fills the screen.
 const SHEET := Vector2(1600, 900)
+## Of both maps, in the order of KartCareer.
+const PICTURES: Array[String] = ["kart_career", "kart_career_2"]
 const STOPS: Array[Vector2] = [Vector2(122, 618), Vector2(213, 688), Vector2(344, 693), Vector2(480, 455), Vector2(642, 633), Vector2(720, 690), Vector2(830, 705), Vector2(929, 668),
-	Vector2(904, 500), Vector2(803, 433), Vector2(697, 378), Vector2(986, 399), Vector2(1180, 626), Vector2(1265, 686), Vector2(1387, 701), Vector2(1230, 389), Vector2(1335, 235)]
+	Vector2(904, 500), Vector2(803, 433), Vector2(697, 378), Vector2(986, 399), Vector2(1180, 626), Vector2(1265, 686), Vector2(1387, 701), Vector2(1230, 389), Vector2(1335, 235),
+	Vector2(506, 818), Vector2(334, 793), Vector2(197, 721), Vector2(272, 592), Vector2(660, 425), Vector2(822, 517), Vector2(1005, 628), Vector2(1342, 622),
+	Vector2(1313, 510), Vector2(1176, 472), Vector2(1057, 415), Vector2(1149, 340), Vector2(1392, 205)]
 ## Where the road bends on the way to a stop.
 const BENDS: Dictionary[int, Array] = {3: [Vector2(455, 640), Vector2(408, 520)], 4: [Vector2(590, 480), Vector2(640, 550)], 8: [Vector2(975, 610), Vector2(955, 540)],
-	11: [Vector2(650, 320), Vector2(780, 258), Vector2(930, 290)], 12: [Vector2(1090, 455), Vector2(1155, 530)], 15: [Vector2(1500, 650), Vector2(1430, 520), Vector2(1330, 420)], 16: [Vector2(1215, 330)]}
-const CUPS: Dictionary[String, Vector2] = {"snow": Vector2(434, 790), "room": Vector2(958, 796), "dino": Vector2(722, 338), "space": Vector2(1475, 788)}
+	11: [Vector2(650, 320), Vector2(780, 258), Vector2(930, 290)], 12: [Vector2(1090, 455), Vector2(1155, 530)], 15: [Vector2(1500, 650), Vector2(1430, 520), Vector2(1330, 420)], 16: [Vector2(1215, 330)],
+	18: [Vector2(420, 826)], 19: [Vector2(245, 765)], 20: [Vector2(180, 660), Vector2(215, 612)], 21: [Vector2(345, 545), Vector2(366, 490), Vector2(407, 425), Vector2(525, 392)], 22: [Vector2(745, 455)],
+	23: [Vector2(905, 585)], 24: [Vector2(1120, 662), Vector2(1235, 662)], 25: [Vector2(1388, 565)], 27: [Vector2(1100, 445)], 28: [Vector2(1030, 385), Vector2(1080, 352)], 29: [Vector2(1235, 310), Vector2(1318, 255)]}
+const CUPS: Dictionary[String, Vector2] = {"snow": Vector2(434, 790), "room": Vector2(958, 796), "dino": Vector2(722, 338), "space": Vector2(1475, 788),
+	"candy": Vector2(692, 778), "sea": Vector2(407, 432), "castle": Vector2(1408, 520)}
 
+## Which of the two maps this is.
+var map := 0
 var car := "red"
 var species := "kaniek"
 ## What the last race brought (Save.career_over() and "stop"), empty = just looking.
@@ -38,26 +47,27 @@ func _ready() -> void:
 	name = "Career"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
-	_next = Save.career_stop()
+	map = Save.kart.career.map
+	_next = Save.career_stop(map)
 	_sheet = Control.new()
 	_sheet.name = "Sheet"
 	_sheet.size = SHEET
 	_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_sheet)
 	var picture := TextureRect.new()
-	picture.texture = load("res://assets/ui/kart_career.jpg")
+	picture.texture = load(Hud.ART.replace(".png", ".jpg") % PICTURES[map])
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.size = SHEET
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sheet.add_child(picture)
-	for land in CUPS:
+	for land in KartCareer.lands(map):
 		_put_cup(land)
 	_ring = Control.new()
 	_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ring.position = STOPS[_next]
 	_ring.draw.connect(_draw_ring)
 	_sheet.add_child(_ring)
-	for i in STOPS.size():
+	for i in range(KartCareer.FIRST[map], KartCareer.FINALS[map] + 1):
 		_put_stop(i)
 	_put_pawn()
 	var safe := SafeArea.new()
@@ -90,7 +100,8 @@ func _ready() -> void:
 	_tools.pressed.connect(open_tools)
 	area.add_child(_tools)
 	Ice.badge(_tools)
-	if _next == KartCareer.FINAL and int(Save.kart.career.stars[KartCareer.FINAL]) > 0:
+	_other_map(area)
+	if KartCareer.is_final(_next) and int(Save.kart.career.stars[_next]) > 0:
 		_offer_season(area)
 	resized.connect(_fit)
 	_fit()
@@ -160,7 +171,7 @@ func _put_stop(i: int) -> void:
 	button.name = "Stop%d" % i
 	button.flat = true
 	button.focus_mode = Control.FOCUS_NONE
-	var room := Vector2(330, 190) if i == KartCareer.FINAL else Vector2(86, 84)
+	var room := Vector2(330, 190) if KartCareer.is_final(i) else Vector2(86, 84)
 	button.size = room
 	button.position = STOPS[i] - room / 2.0
 	button.disabled = i > _next
@@ -178,9 +189,9 @@ func _put_stop(i: int) -> void:
 		button.add_child(head)
 		if i > _next:
 			head.modulate = Color(0.55, 0.62, 0.75, 0.9)
-	var signs := KartSign.kinds(KartCareer.at(i, Save.kart.career.season))
+	var signs := KartSign.kinds(Save.career_at(i))
 	for k in signs.size():
-		var sign_ := KartSign.new(signs[k], 50.0 if i != KartCareer.FINAL else 60.0)
+		var sign_ := KartSign.new(signs[k], 50.0 if not KartCareer.is_final(i) else 60.0)
 		sign_.position = Vector2(room.x / 2.0 - sign_.size.x / 2.0 + (k - (signs.size() - 1) / 2.0) * 46.0, -40.0 if not KartCareer.is_champion(i) else -72.0)
 		button.add_child(sign_)
 		if i > _next:
@@ -214,7 +225,7 @@ func _put_pawn() -> void:
 func _draw_ring() -> void:
 	if _busy:
 		return
-	var big := Vector2(100, 46) if _next == KartCareer.FINAL else Vector2(38, 24)
+	var big := Vector2(100, 46) if KartCareer.is_final(_next) else Vector2(38, 24)
 	for i in 2:
 		var t := fmod(_time * 0.7 + i * 0.5, 1.0)
 		_ring.draw_set_transform(Vector2.ZERO, 0.0, big * (1.0 + 0.55 * t) / 40.0)
@@ -267,12 +278,12 @@ func _turn_pawn(left: bool) -> void:
 
 ## Which round of the map this is.
 func _season_sign(area: Control) -> void:
-	if int(Save.kart.career.season) < 2 or area.has_node("Season"):
+	if Save.career_season(map) < 2 or area.has_node("Season"):
 		return
 	var word := Label.new()
 	word.name = "Round"
 	Hud.outlined(word, 54)
-	word.text = tr("KART_SEASON") % int(Save.kart.career.season)
+	word.text = tr("KART_SEASON") % Save.career_season(map)
 	word.add_theme_color_override("font_color", Color("#ffe14d"))
 	word.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	word.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -299,7 +310,7 @@ func _offer_season(area: Control) -> void:
 	var button := Button.new()
 	button.name = "Season"
 	button.theme_type_variation = "BigButton"
-	button.text = tr("KART_SEASON") % (int(Save.kart.career.season) + 1)
+	button.text = tr("KART_SEASON") % (Save.career_season(map) + 1)
 	button.icon = load("res://assets/icons/play.svg")
 	button.add_theme_font_size_override("font_size", 40)
 	button.add_theme_constant_override("icon_max_width", 40)
@@ -307,11 +318,40 @@ func _offer_season(area: Control) -> void:
 	button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	button.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	button.pressed.connect(func() -> void:
-		Save.new_season()
-		var kart: GDScript = load("res://scripts/world/kart.gd")
-		kart.first = "map"
-		kart.news = {}
-		Game.go(Game.KART))
+		Save.new_season(map)
+		_again())
+	area.add_child(button)
+
+
+## Everything anew, with the map that is saved.
+func _again() -> void:
+	var kart: GDScript = load("res://scripts/world/kart.gd")
+	kart.first = "map"
+	kart.news = {}
+	Game.go(Game.KART)
+
+
+## A small picture of the other map with an arrow.
+func _other_map(area: Control) -> void:
+	var button := Button.new()
+	button.name = "OtherMap"
+	button.custom_minimum_size = Vector2(156, 114)
+	button.size = button.custom_minimum_size
+	button.focus_mode = Control.FOCUS_NONE
+	button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	button.position = Vector2(0, -114)
+	var look := Ice.card(button, Ice.SKY, Ice.ORANGE, true, false, 0.6)
+	look.picture = load("res://assets/ui/%s_card.jpg" % PICTURES[1 - map])
+	(button.get_theme_stylebox("pressed") as IceBox).picture = look.picture
+	var arrow := Hud.picture_of(load("res://assets/icons/play.svg"), 56)
+	arrow.name = "Arrow"
+	arrow.size = Vector2(56, 56)
+	arrow.position = Vector2(94, 50)
+	button.add_child(arrow)
+	button.pressed.connect(func() -> void:
+		Sounds.play(self, "click", -8.0)
+		Save.look_at_map(1 - map)
+		_again())
 	area.add_child(button)
 
 

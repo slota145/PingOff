@@ -3,7 +3,7 @@ extends Node3D
 ## A kart (assets/models/kart/car_<id>.glb, tools/blender/kart_cars.py): the game sets the variables below every frame, the kart turns its wheels, leans,
 ## bobs, dangles what dangles and throws sparks, flames and dust. Put the penguin into seat(). The front is +z, the origin on the ground in the middle.
 
-const IDS: Array[String] = ["red", "sledge", "fish", "bath", "egg", "rocket", "pirate", "donut", "dino", "fire", "monster", "royal", "plow", "blocks", "log", "hover"]
+const IDS: Array[String] = ["red", "sledge", "fish", "bath", "egg", "rocket", "pirate", "donut", "dino", "fire", "monster", "royal", "plow", "blocks", "log", "hover", "cake", "shell", "pumpkin"]
 const FILE := "res://assets/models/kart/car_%s.glb"
 const NUMBERS := "res://assets/models/kart/cars.json"
 const TURN := 0.42  # how far the front wheels turn

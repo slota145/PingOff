@@ -22,7 +22,7 @@ func _round(stop := 0, fails := 0) -> KartRound:
 
 
 func _rules() -> void:
-	check(KartCareer.TRACKS.size() == KartCareer.FINAL + 1 and KartCareer.TRACKS.all(func(id: String) -> bool: return Catalog.KART_TRACKS.has(id)), "every stop has a track")
+	check(KartCareer.TRACKS.size() == KartCareer.FINALS[1] + 1 and KartCareer.FIRST[1] == KartCareer.FINALS[0] + 1 and KartCareer.TRACKS.all(func(id: String) -> bool: return Catalog.KART_TRACKS.has(id)), "every stop has a track")
 	var places: Dictionary = (load("res://scripts/ui/kart_career_map.gd") as GDScript).get_script_constant_map()
 	check(places.STOPS.size() == KartCareer.TRACKS.size() and KartCareer.LANDS.all(func(land: String) -> bool: return places.CUPS.has(land)), "every stop and every cup has its place on the map")
 	var all := true
@@ -34,6 +34,9 @@ func _rules() -> void:
 	check(KartCareer.passed(0, 3, []) and not KartCareer.passed(0, 4, []), "a normal stop needs one of the first three places")
 	check(KartCareer.passed(3, 5, [6]) and not KartCareer.passed(3, 2, [1]), "a champion has to be behind the player")
 	check(KartCareer.passed(16, 1, [2, 3, 4, 5]) and not KartCareer.passed(16, 3, [2, 4, 5, 6]), "in the arena all four")
+	check(KartCareer.lands(1) == (["candy", "sea", "castle"] as Array[String]) and KartCareer.land_of(20) == "candy" and KartCareer.is_champion(28) and KartCareer.land_of(28) == "castle" and not KartCareer.is_champion(29) and KartCareer.land_of(29) == "gold" \
+		and KartCareer.rivals(29).size() == 3 and KartCareer.map_of(16) == 0 and KartCareer.map_of(17) == 1, "the second map has three lands and its own arena")
+	check(KartCareer.extra(17, 0, 1, 20) > KartCareer.extra(17, 0, 1, 0) + 1.5 and KartCareer.extra(5, 0, 1, 20) == KartCareer.extra(5, 0, 1, 0), "there the others know how good the kart is")
 	check(KartCareer.level(8, 2, 1) < KartCareer.level(8, 0, 1) and KartCareer.extra(8, 2, 1) < KartCareer.extra(8, 0, 1), "lost races make the others gentler")
 	check(_round(3).racers.filter(func(who: KartRacer) -> bool: return who.champion == "snow").size() == 1 and _round(16).champion_places().size() == 4, "champions race at their stops")
 	all = true
@@ -103,7 +106,7 @@ func _seasons() -> void:
 		var stops := KartCareer.plan(season)
 		var pops := stops.filter(func(at: Dictionary) -> bool: return at.balloons).size()
 		var duels := stops.filter(func(at: Dictionary) -> bool: return at.duel).size()
-		all = all and stops.size() == KartCareer.TRACKS.size() and stops == KartCareer.plan(season)
+		all = all and stops.size() == 17 and stops == KartCareer.plan(season)
 		for i in stops.size():
 			var at: Dictionary = stops[i]
 			all = all and (Catalog.KART_ARENAS if at.balloons else Catalog.KART_TRACKS).has(at.track) and at.sky in KartCareer.EVENING and not (at.balloons and (KartCareer.is_champion(i) or at.back))
@@ -112,6 +115,16 @@ func _seasons() -> void:
 		else:
 			all = all and pops == 2 and duels == 2 and stops[0].back and stops[1].sky == "night"
 	check(all, "the first season as always, later ones mixed: backwards, by night, balloons and duels")
+	all = true
+	for season in range(1, 40):
+		var stops := KartCareer.plan(season, 1)
+		all = all and stops.size() == 13 and stops[3] == KartCareer.at(20, season)
+		for i in stops.size():
+			var at: Dictionary = stops[i]
+			var land := KartCareer.land_of(17 + i)
+			all = all and Catalog.KART_TRACKS.has(at.track) and at.sky in KartCareer.EVENING and not at.balloons and (land == "gold" or at.track in KartCareer.TRACKS.slice(17 + i / 4 * 4, 20 + i / 4 * 4))
+		all = all and (stops.any(func(at: Dictionary) -> bool: return at.duel) == (season > 1))
+	check(all, "the seasons of the second map: always its own lands, no balloons")
 	check(KartCareer.plan(2) != KartCareer.plan(3), "every season is another one")
 	all = true
 	for id in KartCareer.PRIZES:
@@ -192,15 +205,24 @@ func _saved() -> void:
 	check(not save.buy_kart("hover") and not save.has_kart("hover"), "nobody can buy a champion's kart")
 	for stop in range(4, 17):
 		save.career_over(stop, 1, [2] as Array[int], 0, 0)
-	check(save.kart.career.gold == 1 and save.career_stop() == KartCareer.FINAL and save.kart.career.cups.size() == 4, "the golden cup")
+	check(save.kart.career.gold == 1 and save.career_stop() == KartCareer.FINALS[0] and save.kart.career.cups.size() == 4, "the golden cup")
 	save.new_season()
 	check(save.career_stop() == 0 and save.kart.career.season == 2 and save.has_kart("hover") and save.kart.career.cups.size() == 4, "a new season: the map begins again, everything else stays")
+	for i in 2:
+		save.career_over(17, 8, [] as Array[int], 0, 0)
+	check(save.kart.career.map == 1 and save.career_stop() == 17 and save.kart.career.fails2 == 2 and save.kart.career.fails == 0 and save.career_hard(17) == [17, 2, 1, 1], "the second map has its own lost races")
+	for stop in range(17, 30):
+		save.career_over(stop, 1, [2] as Array[int], 0, 0)
+	check(save.kart.career.gold == 2 and save.career_stop() == 29 and save.kart.career.cups.size() == 7 and save.has_kart("cake") and save.has_kart("shell") and save.has_kart("pumpkin"), "its cups, karts and a golden cup")
+	save.career_over(0, 1, [] as Array[int], 0, 0)
+	save.new_season(1)
+	check(save.kart.career.season == 2 and save.kart.career.season2 == 2 and save.kart.career.stars[0] == 3 and save.career_stop(0) == 1 and save.career_stop(1) == 17, "a new season there does not touch the first map")
 	var again: Dictionary = save._known_kart(JSON.parse_string(JSON.stringify(save.kart)))
 	(again.trims as Array).sort()
 	(save.kart.trims as Array).sort()
 	check(again == save.kart, "the save comes back the same")
 	var bad: Dictionary = save._known_career({"stars": [9, "x"], "screws": -4, "parts": {"engine": 99, "wings": 2}, "cups": ["mars", "dino"], "season": "x"})
-	check(bad.stars.size() == 17 and bad.stars[0] == 3 and bad.screws == 0 and bad.parts.engine == 5 and bad.parts.size() == 4 and bad.cups == ["dino"] and bad.season == 1, "a broken save does no harm")
+	check(bad.stars.size() == 30 and bad.season2 == 1 and bad.map == 0 and bad.stars[0] == 3 and bad.screws == 0 and bad.parts.engine == 5 and bad.parts.size() == 4 and bad.cups == ["dino"] and bad.season == 1, "a broken save does no harm")
 
 
 func _on_screen() -> void:
@@ -271,7 +293,39 @@ func _on_screen() -> void:
 	current_scene.go_back()
 	await wait_frames(4)
 	check(current_scene.name != "Kart", "and from there home")
+	await _other_map()
 	await _next_season()
+
+
+## The small picture leads to the second map and back.
+func _other_map() -> void:
+	save.path = "user://test_kart_career_4.json"
+	save.kart = save._known_kart({"career": {"stars": [1, 1]}})
+	var kart: GDScript = load("res://scripts/world/kart.gd")
+	kart.first = "map"
+	kart.news = {}
+	change_scene_to_file("res://scenes/kart.tscn")
+	await wait_frames(4)
+	(current_scene.hud._window.find_child("OtherMap", true, false) as Button).pressed.emit()
+	await wait_frames(6)
+	var map: Control = current_scene.hud._window
+	check(map.map == 1 and map._next == 17 and map.find_child("Stop0", true, false) == null and not (map.find_child("Stop17", true, false) as Button).disabled and (map.find_child("Stop18", true, false) as Button).disabled, "the second map is open from the beginning")
+	map.chosen.emit(17)
+	await wait_frames(3)
+	check(current_scene.state == "ready" and current_scene.track.id == "milk", "and its first race starts")
+	current_scene.go_back()
+	await wait_frames(6)
+	check(current_scene.hud._window.map == 1, "back on the same map")
+	for i in range(17, 29):
+		save.kart.career.stars[i] = 1
+	current_scene.hud._window.chosen.emit(29)
+	await wait_frames(3)
+	check(current_scene.state == "meet" and current_scene.race.champion_places().size() == 3, "three champions wait in the arena")
+	current_scene.go_back()
+	await wait_frames(6)
+	(current_scene.hud._window.find_child("OtherMap", true, false) as Button).pressed.emit()
+	await wait_frames(6)
+	check(current_scene.hud._window.map == 0 and current_scene.hud._window._next == 2, "and back to the first")
 
 
 func _next_season() -> void:

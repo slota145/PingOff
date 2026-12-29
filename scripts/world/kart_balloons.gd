@@ -83,11 +83,11 @@ func _ready() -> void:
 		where = "snow"
 	career = stop
 	stop = -1
-	if career >= 0 and not KartCareer.at(career, Save.kart.career.season).balloons:
+	if career >= 0 and not Save.career_at(career).balloons:
 		career = -1
 	if career >= 0:
 		_own = where
-		where = KartCareer.at(career, Save.kart.career.season).track
+		where = Save.career_at(career).track
 	_lay()
 	if career >= 0:
 		where = _own
@@ -152,7 +152,7 @@ func _grid() -> void:
 			cars.append(one)
 	cars.shuffle()
 	game = KartMelee.new(arena, ([species] as Array[String]) + others.slice(0, KartMelee.COUNT - 1), ([Save.kart.car] as Array[String]) + cars.slice(0, KartMelee.COUNT - 1),
-		Save.kart.balloons.level if career < 0 else KartCareer.level(career, Save.kart.career.fails, Save.kart.career.season), Save.kart.balloons.teams and career < 0, randi())
+		Save.kart.balloons.level if career < 0 else KartCareer.level.callv(Save.career_hard(career)), Save.kart.balloons.teams and career < 0, randi())
 	me = game.me
 	for part in KartCareer.PARTS:
 		me.set(part, int(Save.kart.career.parts[part]))

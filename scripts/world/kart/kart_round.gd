@@ -134,11 +134,11 @@ func _init(way: KartTrack, who: Array[String], cars: Array[String], hard: float,
 
 
 ## A race of the career: champions sit at the front, screws lie on the road, everybody is as quick as the stop wants.
-func make_career(stop: int, fails: int, season: int) -> void:
+func make_career(stop: int, fails: int, season: int, parts := 0) -> void:
 	var champions := KartCareer.rivals(stop)
 	for who in racers:
 		if not who.human:
-			who.extra = KartCareer.extra(stop, fails, season)
+			who.extra = KartCareer.extra(stop, fails, season, parts)
 	for i in champions.size():
 		var who := racers[CHAMPIONS[i] if racers.size() > 2 else DUEL]
 		who.champion = champions[i]

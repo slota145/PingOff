@@ -1,5 +1,14 @@
 # Co nowego
 
+## 0.47.0 – Druga mapa kariery!
+
+- **Nowa mapa kariery autek:** cukierki, morze i zamek! Kliknij obrazek na dole mapy. 🗺️
+- **Babeczka** jeździ tortem na kołach z ciastek. 🧁
+- **Bulbul** ma hełm nurka i auto z muszli. 🐚
+- **Hrabia** pędzi świecącą dynią. 🎃
+- Wyprzedź mistrza, a **jego auto i puchar będą twoje!** 🏆
+- Na końcu czeka złota arena z całą trójką. ⭐
+
 ## 0.46.0 – Wesoły zamek z duszkami!
 
 - **Trzy nowe trasy w zamku** do ścigania się autkami! 🏰

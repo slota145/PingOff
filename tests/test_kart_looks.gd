@@ -34,12 +34,12 @@ func _things() -> void:
 	all = true
 	for car in KartCar.IDS:
 		var at := KartLook.tail_place(car)
-		all = all and KartLook.OLD.has(car) and at.y > 0.3 and at.y < 1.3 and at.z < -0.9
+		all = all and tr("KART_" + car.to_upper()) != "KART_" + car.to_upper() and KartLook.OLD.has(car) and at.y > 0.3 and at.y < 1.3 and at.z < -0.9
 		var skin := KartLook.sticker(car, "star")
 		all = all and skin != null
 		if skin:
 			skin.free()
-	check(all, "every kart has a place for a tail and for a sticker")
+	check(all, "every kart has a name and a place for a tail and for a sticker")
 
 
 func _saved() -> void:

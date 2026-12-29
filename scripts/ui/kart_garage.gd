@@ -4,7 +4,7 @@ extends Screen
 
 signal chosen(id: String)
 
-const CARD := Vector2(178, 156)
+const CARD := Vector2(158, 156)
 
 var now := ""
 var _grid: GridContainer
@@ -15,8 +15,8 @@ func _ready() -> void:
 	var box := make_window("", 10)
 	_grid = GridContainer.new()
 	_grid.name = "Grid"
-	_grid.columns = 6
-	_grid.add_theme_constant_override("h_separation", 12)
+	_grid.columns = 7
+	_grid.add_theme_constant_override("h_separation", 8)
 	_grid.add_theme_constant_override("v_separation", 8)
 	box.add_child(_grid)
 	_bar = CoinBar.new()

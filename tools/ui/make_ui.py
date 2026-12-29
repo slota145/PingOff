@@ -796,8 +796,9 @@ def career():
             part = two[720:1000, 1390:1690]
         square(part, no_shadow(part, on_grey(part)), "kart_" + name, 256 if name.startswith("cup") else 192)
     cv2.imwrite(os.path.join(OUT, "kart_career.jpg"), cv2.resize(reference("kart_career_map"), (1600, 900), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 88])
-    card = reference("kart_career_map")[300:1000, 950:1790]
-    cv2.imwrite(os.path.join(OUT, "kart_career_card.jpg"), cv2.resize(card, (336, 280), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 88])
+    cv2.imwrite(os.path.join(OUT, "kart_career_2.jpg"), cv2.resize(reference("kart_career_map_2"), (1600, 900), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 88])
+    for name, card in (("kart_career_card", reference("kart_career_map")[300:1000, 950:1790]), ("kart_career_2_card", reference("kart_career_map_2")[230:1040, 30:1002])):
+        cv2.imwrite(os.path.join(OUT, name + ".jpg"), cv2.resize(card, (336, 280), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 88])
 
 
 def looks():

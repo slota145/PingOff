@@ -1,4 +1,4 @@
-"""The prizes of the kart career (docs/references/kart_career_icons.jpg): assets/models/kart/{cup_snow,cup_room,cup_dino,cup_space,cup_gold}.glb, 1.2 m high,
+"""The prizes of the kart career (docs/references/kart_career_icons.jpg, kart_champions_2.jpg): assets/models/kart/{cup_snow,cup_room,cup_dino,cup_space,cup_candy,cup_sea,cup_castle,cup_gold}.glb, 1.2 m high,
 the origin in the middle of the bottom, and screw.glb, the golden screw, 0.9 m long, the origin in its middle (many of them spin over the road).
 Painted like kart_things.py; the front is -Y. Usage: tools/blender/build.sh "kart_prizes.py [name ...]" """
 import math
@@ -355,6 +355,160 @@ def cup_space():
     group("Cup", parts)
 
 
+# --- the cup of the sweet world ---
+
+def spiral(p, twist, times, back=0.0):
+    return math.sin(times * (math.atan2(p.y, p.x) - twist * p.z) + back)
+
+
+def cup_candy():
+    red, white, choco = "#e8283c", "#fffaf4", "#6b3a22"
+    rows = [q for a, b in zip(CUP[:16], CUP[1:16]) for q in ((a, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) if b[1] - a[1] > 0.06 else (a,))] + list(CUP[15:])
+    n = len(rows) - 1
+
+    def candy(p, nn, c):
+        return mix(white, red, smooth(-0.15, 0.15, spiral(p, 3.0, 5)))
+    skin = sheet("cup", lambda u, v: (rows[round(v * n)][0] * math.cos(TAU * u + 3.0 * rows[round(v * n)][1]), rows[round(v * n)][0] * math.sin(TAU * u + 3.0 * rows[round(v * n)][1]), rows[round(v * n)][1]), 50, n, M(C(white)), closed=True)
+    parts = [paint(outward(skin), "paint", candy, 0.45)]
+    way = [(0.375, 0.875), (0.405, 0.835), (0.462, 0.850), (0.452, 0.920), (0.480, 0.965), (0.565, 0.950), (0.620, 0.860), (0.605, 0.740), (0.530, 0.630), (0.440, 0.565), (0.395, 0.505), (0.430, 0.455), (0.480, 0.470), (0.475, 0.515)]
+    for s in (-1, 1):
+        parts.append(paint(tube("handle", [(x * s, 0, z) for x, z in way], 0.044, M(C(white)), around=8, steps=5, up=(0, 1, 0)), "paint", lambda p, nn, c: mix(white, red, smooth(-0.2, 0.2, math.sin((abs(p.x) * 0.5 - p.z) * 46 + math.atan2(p.y, abs(p.x) - 0.5) * 0.8))), 0.4))
+    parts.append(paint(turned([(0.112, 0.325), (0.138, 0.335), (0.138, 0.375), (0.112, 0.385)], C(GOLD), 18), "gold", gold, 0.3))
+    # melted chocolate runs over the brim
+    rim = ((0.0, 1.075), (0.20, 1.078), (0.345, 1.085), (0.400, 1.112), (0.446, 1.095), (0.452, 1.040), (0.424, 0.985))
+    k = 48
+
+    def run(u, v):
+        a, j = TAU * u, round(v * (len(rim) - 1))
+        r, z = rim[j]
+        drop = (0.5 + 0.5 * math.sin(a * 7 + 0.8 * math.sin(a * 2 + 1.0))) ** 2 * (0.16 + 0.07 * math.sin(a * 3))
+        if j >= 5:
+            z -= drop * (0.35 if j == 5 else 1.0)
+            r = max(r, 0.0) if j == 5 else bowl(max(0.6, z)) + 0.020 if z < 0.98 else r
+        return r * math.cos(a), r * math.sin(a), z
+    parts.append(paint(outward(sheet("choco", run, k, len(rim) - 1, M(C(choco)), closed=True)), "ice", lambda p, nn, c: mix(mix(c, "#a5694a", 0.75 * max(0.0, nn.z) ** 2 * (math.hypot(p.x, p.y) > 0.33)), "#3f1f12", 0.45 * smooth(0.32, 0.1, math.hypot(p.x, p.y))), 0.4))
+    # a wafer and a sweet
+    wafer = paint(box((0.150, 0.045, 0.440), (0, 0, 0), C("#eab766")), "paint", lambda p, nn, c: mix(c, "#c98a3c", 0.4 * max(0.0, -nn.z)), 0.3)
+    group_ = [wafer]
+    for i in range(-3, 4):
+        for s in (-1, 1):
+            z0 = i * 0.075
+            ends = [(-0.070, z0 - s * 0.070), (0.070, z0 + s * 0.070)]
+            if max(abs(q[1]) for q in ends) < 0.23:
+                group_ += [paint(tube("line", [(x, y, z) for x, z in ends], 0.0075, M(C("#b87a30")), around=4, steps=1, up=(0, 1, 0)), "paint", None, 0.0) for y in (-0.024, 0.024)]
+    parts += [put(q, (-0.150, 0.06, 1.240), 0.15, 1.0, 0.10, -0.42) for q in group_]
+    sweet = paint(turned([(0.0, -0.055), (0.050, -0.054), (0.090, -0.050), (0.125, -0.038), (0.150, -0.015), (0.150, 0.015), (0.125, 0.038), (0.090, 0.050), (0.050, 0.054), (0.0, 0.055)], C(white), 40), "ice",
+                  lambda p, nn, c: mix(white, red, smooth(-0.25, 0.25, math.sin(5 * math.atan2(p.y, p.x) + 13 * math.hypot(p.x, p.y)))), 0.2)
+    parts.append(put(sweet, (0.155, -0.080, 1.215), 0.10, 1.0, math.radians(74)))
+    group("Cup", slim(parts))
+
+
+# --- the cup of the sea ---
+
+def cup_sea():
+    pink, light, deep = "#f58f96", "#ffc4bd", "#c9505f"
+
+    def reef(p, n, c):
+        k = noise.noise(p * 9.0)
+        return mix(mix(mix(c, light, 0.65 * smooth(0.05, 0.45, k) + 0.25 * max(0.0, n.z)), deep, 0.55 * smooth(0.0, -0.9, n.z)), "#ee6f7c", 0.4 * smooth(-0.05, -0.4, k))
+    rows = ((0.0, 0.0), (0.285, 0.0), (0.300, 0.030), (0.270, 0.070), (0.170, 0.120), (0.110, 0.220), (0.105, 0.330), (0.150, 0.440), (0.225, 0.560), (0.295, 0.700), (0.345, 0.840), (0.385, 0.930), (0.405, 0.955), (0.375, 0.960), (0.330, 0.850), (0.240, 0.720), (0.0, 0.660))
+    cup = body(pink, "paint", reef, 32, rows, "#b04050", (3,))
+    for v in cup.data.vertices:  # a frilled brim
+        a, r = math.atan2(v.co.y, v.co.x), math.hypot(v.co.x, v.co.y)
+        if v.co.z > 0.80:
+            k = smooth(0.80, 0.95, v.co.z)
+            v.co.z += 0.030 * math.sin(a * 9) * k
+            v.co.x, v.co.y = v.co.x * (1 + 0.05 * math.sin(a * 9 + 1.2) * k), v.co.y * (1 + 0.05 * math.sin(a * 9 + 1.2) * k)
+    parts = [cup]
+
+    def twig(points, r, last=True):
+        size = list(np.linspace(r, r * (0.62 if last else 0.78), len(points)))
+        top = points[-1][2]
+        parts.append(paint(tube("twig", points, size, M(C(pink)), around=7, steps=2), "paint", lambda p, n, c: mix(reef(p, n, c), light, 0.6 * smooth(top - 0.11, top, p.z) * last), 0.4))
+        parts.append(paint(blob("knob", (size[-1] * 1.04,) * 3, points[-1], M(C(light if last else pink)), around=8, rings=6), "paint", None, 0.2))
+
+    def tree(a, foot, high, out, r):
+        """A branch from the stem along the bowl, its twigs stand away from it."""
+        side = np.array((-math.sin(a), math.cos(a), 0.0))
+        way = np.array((math.cos(a), math.sin(a), 0.0))
+        line = [way * (0.08 + out * t ** 1.3) + side * 0.05 * math.sin(t * 5 + a * 3) + np.array((0, 0, foot + (high - foot) * t)) for t in np.linspace(0, 1, 5)]
+        twig([tuple(q) for q in line], r, False)
+        for t, s in ((1, 1), (2, -1), (3, 1)):
+            q = line[t]
+            twig([tuple(q), tuple(q + side * s * 0.075 + way * 0.045 + (0, 0, 0.055)), tuple(q + side * s * 0.095 + way * 0.060 + (0, 0, 0.150))], r * 0.72)
+        q = line[4]
+        for s in (-1, 1):
+            more = 0.16 + 0.05 * math.sin(a * 5 + s * 2)
+            twig([tuple(q), tuple(q + side * s * 0.055 + way * 0.02 + (0, 0, more * 0.45)), tuple(q + side * s * (0.115 if s > 0 else 0.080) + way * 0.03 + (0, 0, more))], r * 0.72)
+    for a, high, out in ((0.0, 0.93, 0.50), (math.pi, 0.93, 0.50), (-math.pi / 2, 0.62, 0.23), (math.pi / 2, 0.62, 0.23), (0.9, 0.78, 0.36), (math.pi - 0.9, 0.78, 0.36), (-0.9, 0.78, 0.36), (math.pi + 0.9, 0.78, 0.36)):
+        tree(a, 0.30, high, out, 0.050)
+    for s in (-1, 1):
+        tree(0.0 if s > 0 else math.pi, 0.80, 1.19, 0.26, 0.044)
+
+    def shine(p, n, c):
+        k = 0.5 + 0.5 * math.sin(n.x * 2.6 - n.z * 3.4 + 0.6)
+        c = mix(mix(c, "#ff9fd0", 0.75 * k ** 2), "#8fc0ff", 0.75 * (1 - k) ** 2)
+        return mix(c, "#ffffff", smooth(0.86, 0.95, float(n @ Vector((-0.42, -0.62, 0.66)))))
+    parts.append(paint(blob("pearl", (0.245, 0.245, 0.245), (0, 0, 1.055), M(C("#fff4ec")), around=32, rings=22), "ice", shine, 0.35))
+    for a, big in ((-2.15, 0.105), (-1.02, 0.135)):  # scallops at the foot
+        v, f, m = [(0, 0, 0)], [], 7
+        for i in range(2 * m + 1):
+            b = -1.15 + 2.3 * i / (2 * m)
+            for q, y in ((0.55, -0.42), (1.0, -0.20)):
+                k = (1.0 if i % 2 else 0.90) * q
+                v.append((big * 1.05 * k * math.sin(b), big * (y - (0.10 if i % 2 else 0.0)), big * 1.35 * k * math.cos(b)))
+        for i in range(2 * m):
+            f += [(0, 1 + 2 * i, 3 + 2 * i), (1 + 2 * i, 2 + 2 * i, 4 + 2 * i, 3 + 2 * i)]
+        fan = _object("fan", v, f, M(C("#ffe9d2")))
+        if sum(g.normal.y for g in fan.data.polygons) > 0:
+            fan.data.flip_normals()
+        back = _object("back", [(x, y + 0.012, z) for x, y, z in v], [tuple(reversed(q.vertices)) for q in fan.data.polygons], M(C("#f0b8a4")))
+        paint(fan, "paint", lambda p, n, c, big=big: mix(c, "#f0a49a", 0.7 * smooth(0.6, 1.0, math.hypot(p.x, p.z) / (big * 1.35))), 0.2)
+        parts += [put(q, (0.300 * math.cos(a), 0.300 * math.sin(a), 0.020), a + math.pi / 2, 1.0, -0.45) for q in (fan, paint(back, "paint", None, 0.2))]
+    group("Cup", slim(parts))
+
+
+# --- the cup of the castle ---
+
+def cup_castle():
+    def night(p, n, c):
+        side = 0.5 + 0.5 * math.sin(math.atan2(n.y, n.x) * 2.0 + 2.2 + n.z * 1.5)
+        c = mix(c, "#b98cff", 0.65 * side ** 4 + 0.45 * max(0.0, n.z))
+        return mix(c, "#41208a", 0.65 * smooth(0.0, -0.9, n.z) + 0.25 * (1 - side) ** 4)
+    size = (0.98, 0.98, 0.84)
+    parts = [put(body("#7a3fd2", "ice", night, 24, dark="#26124e"), (0, 0, 0), 0, size)]
+    parts += [put(p, (0, 0, 0), 0, size) for p in handles("#8447dc", "ice", night)]
+
+    def shape(z):
+        return bowl(z / 0.84) * 0.98
+    for turn in (0, math.pi):
+        for x, z, r, points in ((0, 0.640, 0.125, 5), (-0.215, 0.745, 0.052, 4), (0.215, 0.745, 0.052, 4), (-0.185, 0.545, 0.038, 4), (0.185, 0.545, 0.038, 4)):
+            place = on(x, z, 0.004, shape)
+            a = math.asin(max(-1.0, min(1.0, x / shape(z))))
+            one = star(r, r * 0.30, "#ffb21c", "#fff1a0", "gold", points, 0.50 if points == 5 else 0.30)
+            parts.append(put(put(one, place, a, 1.0, -0.16), (0, 0, 0), turn))
+    parts = slim(parts)
+    # a small ghost looks out of it
+    rows = ((0.020, 0.80), (0.130, 0.82), (0.185, 0.90), (0.200, 1.00), (0.196, 1.12), (0.180, 1.22), (0.140, 1.31), (0.075, 1.365), (0.001, 1.38))
+    n = len(rows) - 1
+
+    def ghost(u, v):
+        r, z = rows[round(v * n)]
+        return r * math.cos(TAU * u), r * 0.92 * math.sin(TAU * u), z
+    veil = lambda p, nn, c: mix(mix(c, "#9fdcf4", 0.75 * smooth(1.10, 0.84, p.z)), "#bfe6fa", 0.5 * smooth(0.6, 0.1, abs(nn.y)))  # noqa: E731
+    parts.append(paint(outward(sheet("ghost", ghost, 22, n, M(C("#ffffff")), closed=True)), "ice", veil, 0.25))
+    for s in (-1, 1):
+        parts.append(paint(blob("arm", (0.100, 0.046, 0.048), (s * 0.225, -0.02, 1.085), M(C("#ffffff")), rot=(0, -0.55 * s, 0), around=9, rings=6), "ice", veil, 0.25))
+        parts.append(paint(blob("eye", (0.026, 0.014, 0.042), (s * 0.066, -0.166, 1.195), M(C("#2a3550")), rot=(0.16, 0, 0.30 * s), around=9, rings=6), "ice", None, 0.0))
+        parts.append(paint(blob("glint", (0.009, 0.006, 0.011), (s * 0.066 - 0.007, -0.181, 1.212), M(C("#ffffff")), around=5, rings=4), "ice", None, 0.0))
+        parts.append(paint(blob("cheek", (0.022, 0.008, 0.014), (s * 0.115, -0.158, 1.135), M(C("#ffb4c0")), rot=(0, 0, 0.65 * s), around=7, rings=4), "ice", None, 0.0))
+        parts.append(paint(blob("bow", (0.052, 0.024, 0.036), (s * 0.050, -0.196, 1.020), M(C("#8a5fe0")), rot=(0, 0.25 * s, 0.2 * s), taper=0.0, around=8, rings=5), "ice", None, 0.4))
+    parts.append(paint(blob("mouth", (0.034, 0.014, 0.030), (0, -0.181, 1.130), M(C("#2a3550")), around=10, rings=6), "ice", None, 0.0))
+    parts.append(paint(blob("tongue", (0.020, 0.010, 0.012), (0, -0.189, 1.116), M(C("#ff7f8f")), around=8, rings=5), "ice", None, 0.0))
+    parts.append(paint(blob("knot", (0.020, 0.022, 0.024), (0, -0.206, 1.020), M(C("#6a3fc0")), around=7, rings=5), "ice", None, 0.4))
+    group("Cup", parts)
+
+
 # --- the big golden cup ---
 
 def cup_gold():
@@ -433,7 +587,7 @@ def screw():
     group("Screw", [put(p, (0, 0, 0), 0.35, 1.0, 0, math.radians(52)) for p in parts])
 
 
-THINGS = {f.__name__: f for f in (cup_snow, cup_room, cup_dino, cup_space, cup_gold, screw)}
+THINGS = {f.__name__: f for f in (cup_snow, cup_room, cup_dino, cup_space, cup_candy, cup_sea, cup_castle, cup_gold, screw)}
 
 if __name__ == "__main__":
     names = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []

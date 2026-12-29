@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import shapes  # noqa: E402
 from shapes import reset  # noqa: E402
 
-KARTS = "red sledge fish bath egg rocket pirate donut dino fire monster royal plow blocks log hover".split()
+KARTS = "red sledge fish bath egg rocket pirate donut dino fire monster royal plow blocks log hover cake shell pumpkin".split()
 SKIP = ("Wheel", "Steer", "Sway", "Spin", "Glow", "Glass")
 GRID = 9
 # where it looks (into the kart), what is up on the picture, half the size, where its middle may be: x, y, z from .. to (the front is -y)
@@ -26,7 +26,7 @@ SPOTS = {
     "back": ((0, -1, 0), (0, 0, 1), 0.21, ((0, 0), (2.5, 2.5), (0.40, 0.95))),
 }
 # karts on which the search finds a poor place: (kart, spot) -> middle, or None for no sticker there
-FIXED = {("rocket", "back"): None}
+FIXED = {("rocket", "back"): None, ("pumpkin", "bonnet"): None}
 # the tail stands on the back deck; by hand where something else is there
 TAILS = {"log": [0.0, 1.14, -1.12]}
 

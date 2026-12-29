@@ -8,7 +8,7 @@ var stop := 0
 
 
 func _ready() -> void:
-	var at := KartCareer.at(stop, Save.kart.career.season)
+	var at := Save.career_at(stop)
 	var box := make_window("", 14)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 26)
@@ -54,7 +54,7 @@ func _ready() -> void:
 			side.add_child(Ice.label("NAME_CHAMP_" + who[0].to_upper(), 36))
 		var cup := Hud.picture_of(load(Hud.ART % ("kart_cup_" + KartCareer.land_of(stop))), 190)
 		cup.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		if stop == KartCareer.FINAL and KartCareer.prize(int(Save.kart.career.gold) + 1) != "":  # and something to wear
+		if KartCareer.is_final(stop) and KartCareer.prize(int(Save.kart.career.gold) + 1) != "":  # and something to wear
 			var prizes := VBoxContainer.new()
 			prizes.alignment = BoxContainer.ALIGNMENT_CENTER
 			cup.custom_minimum_size *= 0.8

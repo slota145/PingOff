@@ -34,10 +34,10 @@ func _go() -> void:
 	camera.look_at(Vector3(0, 0.2, 0))
 	camera.make_current()
 	var script: GDScript = load("res://scripts/world/kart/kart_car.gd")
-	for i in 16:
+	for i: int in script.IDS.size():
 		var car: Node3D = script.make(script.IDS[i], look)
 		root.add_child(car)
-		car.position = Vector3((i % 4 - 1.5) * 4.9, 0, (i / 4 - 1.5) * 5.4)
+		car.position = Vector3((i % 5 - 2.0) * 4.1, 0, (i / 5 - 1.5) * 5.4)
 		car.rotation.y = 2.45 if back else 0.75
 		car.speed = 6.0
 	for i in 26:

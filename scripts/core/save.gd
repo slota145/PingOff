@@ -770,11 +770,13 @@ func dress_kart(car: String, kind: String, id: String) -> void:
 
 
 ## stars: 0..3 for every stop of the map, screws, parts: steps of each, cups: lands whose champion was beaten, fails: lost races at the next stop,
-## season: how often the map began again, gold: golden cups, told: of so many of them the map has already shown the prize.
+## season: how often the map began again, gold: golden cups, told: of so many of them the map has already shown the prize. fails2, season2: the same for the
+## second map (KartCareer), map: the one looked at last.
 static func _known_career(saved: Variant) -> Dictionary:
 	var data: Dictionary = saved if saved is Dictionary else {}
 	var out_ := {"stars": [], "screws": clampi(int(_number(data.get("screws"))), 0, 9999), "parts": {}, "cups": [], "fails": clampi(int(_number(data.get("fails"))), 0, 9),
-		"season": clampi(int(_number(data.get("season", 1))), 1, 9999), "gold": maxi(0, int(_number(data.get("gold"))))}
+		"season": clampi(int(_number(data.get("season", 1))), 1, 9999), "gold": maxi(0, int(_number(data.get("gold")))),
+		"season2": clampi(int(_number(data.get("season2", 1))), 1, 9999), "fails2": clampi(int(_number(data.get("fails2"))), 0, 9), "map": clampi(int(_number(data.get("map"))), 0, 1)}
 	out_.told = clampi(int(_number(data.get("told"))), 0, out_.gold)
 	var stars: Variant = data.get("stars")
 	for i in KartCareer.TRACKS.size():
@@ -790,10 +792,37 @@ static func _known_career(saved: Variant) -> Dictionary:
 	return out_
 
 
-## The first stop that is not done yet; after the last one the arena.
-func career_stop() -> int:
-	var next := (kart.career.stars as Array).find(0)
-	return next if next >= 0 else KartCareer.FINAL
+## The first stop of a map (-1 = the one looked at last) that is not done yet; after the last one the arena.
+func career_stop(map := -1) -> int:
+	if map < 0:
+		map = kart.career.map
+	var next := (kart.career.stars as Array).find(0, KartCareer.FIRST[map])
+	return next if next >= 0 and next < KartCareer.FINALS[map] else KartCareer.FINALS[map]
+
+
+## What a map has for itself: "season" or "fails".
+static func _of_map(what: String, map: int) -> String:
+	return what + ("2" if map == 1 else "")
+
+
+func career_season(map: int) -> int:
+	return kart.career[_of_map("season", map)]
+
+
+## The stop as it is in its season.
+func career_at(stop: int) -> Dictionary:
+	return KartCareer.at(stop, career_season(KartCareer.map_of(stop)))
+
+
+## What the opponents of a stop depend on, for KartCareer.level() and extra(): the stop, its lost races, its season and all steps of the parts.
+func career_hard(stop: int) -> Array:
+	var map := KartCareer.map_of(stop)
+	return [stop, int(kart.career[_of_map("fails", map)]), career_season(map), kart.career.parts.values().reduce(func(sum: int, one: int) -> int: return sum + one, 0)]
+
+
+func look_at_map(map: int) -> void:
+	kart.career.map = map
+	save_game()
 
 
 func part_price(part: String) -> int:
@@ -838,7 +867,9 @@ func new_prizes() -> Array[String]:
 ## "gold", car: "" or the new kart, first: passed for the first time}.
 func career_over(stop: int, place: int, champions: Array[int], found: int, screws: int, popped := 0) -> Dictionary:
 	var career: Dictionary = kart.career
-	var at := KartCareer.at(stop, career.season)
+	var at := career_at(stop)
+	var fails := _of_map("fails", KartCareer.map_of(stop))
+	career.map = KartCareer.map_of(stop)
 	var track: String = at.track
 	var level: float = kart.level
 	var out_: Dictionary
@@ -858,8 +889,8 @@ func career_over(stop: int, place: int, champions: Array[int], found: int, screw
 		if not at.balloons and not kart_open(track):
 			kart.tracks.append(track)
 	if fresh:
-		career.fails = 0
-		if stop == KartCareer.FINAL:
+		career[fails] = 0
+		if KartCareer.is_final(stop):
 			out_.cup = "gold"
 			career.gold += 1
 			KartLook.number = career.gold
@@ -881,20 +912,21 @@ func career_over(stop: int, place: int, champions: Array[int], found: int, screw
 				kart.cars.append(car)
 				out_.car = car
 	elif not good and stop == career_stop():
-		career.fails = mini(int(career.fails) + 1, 9)
+		career[fails] = mini(int(career[fails]) + 1, 9)
 	career.screws = mini(int(career.screws) + prize, 9999)
 	out_.screws = prize
 	save_game()
 	return out_
 
 
-## After the golden cup the map can begin again, with quicker opponents. Cups, karts and parts stay.
-func new_season() -> void:
-	if int(kart.career.stars[KartCareer.FINAL]) == 0:
+## After the golden cup the map can begin again, with quicker opponents. Cups, karts, parts and the other map stay.
+func new_season(map := 0) -> void:
+	if int(kart.career.stars[KartCareer.FINALS[map]]) == 0:
 		return
-	(kart.career.stars as Array).fill(0)
-	kart.career.season += 1
-	kart.career.fails = 0
+	for i in range(KartCareer.FIRST[map], KartCareer.FINALS[map] + 1):
+		kart.career.stars[i] = 0
+	kart.career[_of_map("season", map)] += 1
+	kart.career[_of_map("fails", map)] = 0
 	save_game()
 
 

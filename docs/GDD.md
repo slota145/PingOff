@@ -413,6 +413,14 @@ Szczegóły to propozycje:
 - Za każdy złoty puchar rzecz do warsztatu, której nie da się kupić (12 sezonów, potem 400 monet), a za pierwszy także odznaka z liczbą pucharów. Kto zdobył puchary wcześniej, dostaje zaległe nagrody.
 - Rywale przyspieszają tylko do piątego sezonu, a po przegranej łagodnieją jak dotąd. Gdy wszystkie części są gotowe, 10 śrubek wymienia się na 60 monet.
 
+**Druga mapa kariery (wersja 0.47.0, pomysł zatwierdzony przez autora).** Obrazki: `docs/references/kart_career_map_2.jpg`, `kart_champions_2.jpg`. Szczegóły to propozycje:
+
+- Mapa leży obok pierwszej i jest otwarta od razu: przełącza je mały obrazek na dole. 13 przystanków: cukierki, morze i zamek (po trzy trasy i mistrz), na końcu złota arena z całą trójką.
+- Mistrzowie: Babeczka (auto Torcik), Bulbul (Muszla) i Hrabia (Dynia). Jak dotąd za wyprzedzenie mistrza jest jego auto i puchar.
+- Śrubki, części, złote puchary i nagrody z sezonów są wspólne dla obu map. Każda mapa ma swoje gwiazdki i swój numer sezonu.
+- Rywale na drugiej mapie patrzą też na ulepszenia auta: jest dobra i na początek, i dla kogoś, kto ma już wszystko.
+- W kolejnych sezonach są tu jazdy pod prąd, noce i pojedynki. Baloników na razie nie ma, bo nowe krainy nie mają swoich aren.
+
 **Drugie drogi (wersja 0.43.0, pomysł autora).** Ustalone: na każdej trasie kilka alternatywnych przejazdów, które nie skracają drogi, tylko zajmują tyle samo czasu, żeby każda trasa była bardzo ekscytująca. Skróty zostają. Tak to działa:
 
 - Dwa rozwidlenia na trasie obok skrótu (na „Dino” jedno, bo na drugie nie ma miejsca). Każda droga ma swój charakter: jedna to górki, triki i monety, druga zakręty do driftu i kostki z mocami. Przed rozwidleniem dwa obrazkowe znaki.
@@ -423,7 +431,7 @@ Szczegóły to propozycje:
 - Podwodna kraina: Kolorowa Rafa (150 monet), Zatopiony Statek (180), Podwodny Zamek (200). Przeszkody: krab (chodzi bokiem i kłapie szczypcami), ryba najeżka (nadyma się i kurczy), ośmiornica.
 - Wesoły zamek z duszkami: Dyniowy Ogród (150 monet; drugie drogi: przez wydrążone dynie i przez labirynt, skrót: most nad stawem), Zamkowe Komnaty (200; biblioteka z latającymi książkami i długi stół,
   skrót: czerwony dywan), Zamkowe Wieże (250; środek zegara i świecący most duszków, skrót: most zwodzony). Przeszkody: duszek z muszką, biegnąca dynia, pingwin-rycerz. Wszystko się śmieje, nic nie straszy.
-- Cukierkowa kraina: Mleczne Jezioro (120 monet), Czekoladowa Fontanna (150), Urodzinowy Tort (180). Przeszkody: pączek, piernikowy ludek i galaretka. Propozycja: mistrzowie nowych krain i druga mapa kariery przychodzą razem, gdy będą wszystkie trzy krainy. Prompty: `docs/PROMPTY.md`, część 38.
+- Cukierkowa kraina: Mleczne Jezioro (120 monet), Czekoladowa Fontanna (150), Urodzinowy Tort (180). Przeszkody: pączek, piernikowy ludek i galaretka. Prompty: `docs/PROMPTY.md`, część 38.
 
 **Warsztat z wyglądem i duch (wersja 0.39.0), bitwa z balonikami (wersja 0.40.0).** Plan zatwierdzony przez autora. Obrazki: `docs/references/kart_{workshop,wheels,spoilers,stickers,balloons,arenas}.jpg`,
 prompty: `docs/PROMPTY.md`, część 37.

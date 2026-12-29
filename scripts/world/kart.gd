@@ -268,21 +268,21 @@ func _grid() -> void:
 	var with := ([Save.kart.car] as Array[String]) + cars.slice(0, KartRound.COUNT - 1)
 	var career: Dictionary = Save.kart.career
 	var champions := KartCareer.rivals(stop) if stop >= 0 else ([] as Array[String])
-	if stop >= 0 and KartCareer.at(stop, career.season).duel:
+	if stop >= 0 and Save.career_at(stop).duel:
 		who.resize(2)
 		with.resize(2)
 	for i in champions.size():
 		var spot := KartRound.CHAMPIONS[i] if who.size() > 2 else KartRound.DUEL
 		who[spot] = "champ_" + champions[i]
 		with[spot] = KartCareer.CARS[champions[i]]
-	race = KartRound.new(track, who, with, Save.kart.level if stop < 0 else KartCareer.level(stop, career.fails, career.season), randi())
+	race = KartRound.new(track, who, with, Save.kart.level if stop < 0 else KartCareer.level.callv(Save.career_hard(stop)), randi())
 	me = race.me
 	var better := 0
 	for part in KartCareer.PARTS:
 		me.set(part, int(career.parts[part]))
 		better += int(career.parts[part])
 	if stop >= 0:
-		race.make_career(stop, career.fails, career.season)
+		race.make_career.callv(Save.career_hard(stop))
 	else:
 		race.keep_up(better)
 	for node in _screws.values():
@@ -391,7 +391,7 @@ func start_stop(which: int) -> void:
 	if state != "choose":
 		return
 	stop = which
-	var at := KartCareer.at(stop, Save.kart.career.season)
+	var at := Save.career_at(stop)
 	if at.balloons:
 		load("res://scripts/world/kart_balloons.gd").stop = stop
 		where = _free
@@ -407,7 +407,7 @@ func start_stop(which: int) -> void:
 
 ## The track of a stop (a balloon battle has its own scene: then the map lies over the free track).
 func _go_to(which: int) -> void:
-	var at := KartCareer.at(which, Save.kart.career.season)
+	var at := Save.career_at(which)
 	where = _free if at.balloons else str(at.track)
 	_back = at.back
 	_sky = at.sky

@@ -1,5 +1,5 @@
 extends SceneTree
-## Plays the whole career without pictures: tools/kart/career_balance.gd -- [style of balance.gd] [seed] [most races]. Buys the cheapest part whenever there
+## Plays the whole career without pictures: tools/kart/career_balance.gd -- [style of balance.gd] [seed] [most races] [seasons] [map 0 or 1] [parts bought before, 0..20]. Buys the cheapest part whenever there
 ## are screws for it. Prints every stop: how many races it took, the places, the parts then.
 
 
@@ -17,27 +17,31 @@ func _go() -> void:
 	var drive: GDScript = load("res://tools/kart/balance.gd")
 	var races := 0
 	var seasons := int(args[3]) if args.size() > 3 else 1  # so many seasons, one after the other
+	var map := int(args[4]) if args.size() > 4 else 0
+	save.kart.career.map = map
+	for i in (int(args[5]) if args.size() > 5 else 0):
+		save.kart.career.parts[KartCareer.PARTS[i % 4]] += 1
 	var places: Array[int] = []
 	var time := 0.0
 	while races < most:
 		var stop: int = save.career_stop()
 		var career: Dictionary = save.kart.career
-		if int(career.stars[KartCareer.FINAL]) > 0:
-			if int(career.season) >= seasons:
+		if int(career.stars[KartCareer.FINALS[map]]) > 0:
+			if save.career_season(map) >= seasons:
 				break
-			print("--- season %d done, %d races, %.0f minutes, screws %d" % [career.season, races, time / 60.0, career.screws])
-			save.new_season()
+			print("--- season %d done, %d races, %.0f minutes, screws %d" % [save.career_season(map), races, time / 60.0, career.screws])
+			save.new_season(map)
 			continue
-		var fails: int = career.fails
-		var at := KartCareer.at(stop, career.season)
+		var at: Dictionary = save.career_at(stop)
+		var hard: Array = save.career_hard(stop)
 		if at.balloons:  # tools/kart/balloon_balance.gd measures these
 			save.career_over(stop, 3, [] as Array[int], 0, 3)
 			races += 1
 			time += 90.0
 			continue
 		var game := KartRound.new(KartTrack.new(at.track, at.back), _some(["kaniek", "chick", "king", "ninja", "bee", "gentoo", "olek", "ola"], at.duel), _some(["red", "red", "red", "red", "red", "red", "red", "red"], at.duel),
-			KartCareer.level(stop, fails, career.season), seed_ * 100 + races)
-		game.make_career(stop, fails, career.season)
+			KartCareer.level.callv(hard), seed_ * 100 + races)
+		game.make_career.callv(hard)
 		for part: String in KartCareer.PARTS:
 			game.me.set(part, int(career.parts[part]))
 		game.start()

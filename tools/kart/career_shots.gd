@@ -1,5 +1,6 @@
 extends SceneTree
 ## Pictures of the career: tools/kart/career_shots.gd -- <folder> choose map stop:<stop> tools garage meet:<stop> run:<stop> won:<stop> lost:<stop> back:<stop>
+## (a stop from 17 on: the second map)
 ## season=<number> before them: that season (its golden cups are already won). prize: the prizes on the map, look:<stop>: the track of the stop from four places, pops:<stop>: a balloon battle of the career
 
 
@@ -26,18 +27,20 @@ func _go() -> void:
 		save.kart.career.screws = 14
 		save.kart.career.parts = {"engine": 2, "start": 1, "tyres": 5, "turbo": 0}
 		save.kart.career.season = season
+		save.kart.career.season2 = season
+		save.kart.career.map = KartCareer.map_of(stop)
 		save.kart.career.gold = season - 1
 		save.kart.career.told = season - 1
 		save.kart = save._known_kart(save.kart)
 		load("res://scripts/world/kart/kart_look.gd").number = maxi(1, season - 1)
 		if season > 1:
-			save.kart.cars.assign(["plow", "blocks", "log", "hover"])
+			save.kart.cars.assign(KartCareer.CARS.values())
 			save.kart.career.cups.assign(KartCareer.LANDS)
 		if kind == "full":
 			save.kart.career.parts = {"engine": 5, "start": 5, "tyres": 5, "turbo": 5}
-		for i in stop:
+		for i in range(KartCareer.FIRST[KartCareer.map_of(stop)], stop):
 			save.kart.career.stars[i] = 1 + i * 7 % 3
-			if i % 4 == 3 and season == 1:
+			if KartCareer.is_champion(i) and season == 1:
 				save.kart.career.cups.append(KartCareer.land_of(i))
 				save.kart.cars.append(KartCareer.CARS[KartCareer.land_of(i)])
 		var script: GDScript = load("res://scripts/world/kart.gd")

@@ -430,9 +430,9 @@ const FOOTBALL_LEVEL: Array[float] = [0.08, -0.08]
 const KART_TRACKS: Dictionary[String, int] = {"town": 0, "room": 0, "dino": 150, "space": 200, "milk": 120, "reef": 150, "pumpkins": 150, "village": 60, "carpet": 60, "falls": 100, "moon": 120, "choco": 150, "wreck": 180, "hall": 200,
 	"mountain": 90, "desk": 90, "bones": 150, "station": 180, "cake": 180, "atlantis": 200, "towers": 250}
 const KARTS: Dictionary[String, int] = {"red": 0, "sledge": 0, "fish": 60, "bath": 80, "egg": 100, "donut": 120, "pirate": 150, "dino": 180, "rocket": 200, "fire": 220,
-	"monster": 250, "royal": 300, "plow": -1, "blocks": -1, "log": -1, "hover": -1}
+	"monster": 250, "royal": 300, "plow": -1, "blocks": -1, "log": -1, "hover": -1, "cake": -1, "shell": -1, "pumpkin": -1}
 const KART_HORNS: Dictionary[String, String] = {"fish": "bubbles", "bath": "duck", "egg": "boing", "pirate": "ship_horn", "dino": "kart_roar", "fire": "kart_siren", "monster": "horn",
-	"royal": "floe_trumpet", "sledge": "bell"}
+	"royal": "floe_trumpet", "sledge": "bell", "shell": "bubbles"}
 ## The balloon battle: arenas (price), coins and how the opponents change for each place (everybody alone) and for the team that wins or loses.
 const KART_ARENAS: Dictionary[String, int] = {"snow": 0, "room": 80, "dino": 120, "space": 160}
 const BALLOON_TEAM_COINS: Array[int] = [55, 34]

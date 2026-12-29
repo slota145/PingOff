@@ -806,7 +806,7 @@ def run(karts, argv):
         shapes.export("kart/car_" + one)
         everything = json.load(open(path)) if os.path.exists(path) else {}
         everything[one] = info
-        order = ["red", "sledge", "fish", "bath", "egg", "rocket", "pirate", "donut", "dino", "fire", "monster", "royal", "plow", "blocks", "log", "hover"]
+        order = ["red", "sledge", "fish", "bath", "egg", "rocket", "pirate", "donut", "dino", "fire", "monster", "royal", "plow", "blocks", "log", "hover", "cake", "shell", "pumpkin"]
         with open(path, "w") as out:
             out.write("{\n" + ",\n".join("\t%s: %s" % (json.dumps(k), json.dumps(everything[k])) for k in order if k in everything) + "\n}\n")
 

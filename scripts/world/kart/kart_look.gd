@@ -26,7 +26,8 @@ const OLD: Dictionary[String, Array] = {
 	"pirate": [8, 38, 0.3, 1.0, 0.2, 1.0, 0.55, 0.66], "donut": [300, 352, 0.15, 0.75, 0.6, 1.0, 0.45, 0.97], "dino": [80, 155, 0.35, 1.0, 0.3, 1.0, 0.68, 0.8],
 	"fire": [335, 372, 0.4, 1.0, 0.2, 1.0, 0.82, 0.88], "monster": [195, 230, 0.4, 1.0, 0.3, 1.0, 0.75, 0.93], "royal": [33, 52, 0.45, 1.0, 0.3, 1.0, 0.7, 0.93],
 	"plow": [180, 220, 0.12, 1.0, 0.4, 1.0, 0.4, 0.93], "blocks": [0, 360, 0.4, 1.0, 0.3, 1.0, 0.72, 0.88], "log": [10, 42, 0.45, 1.0, 0.15, 1.0, 0.62, 0.48],
-	"hover": [240, 295, 0.25, 1.0, 0.25, 1.0, 0.62, 0.74]}
+	"hover": [240, 295, 0.25, 1.0, 0.25, 1.0, 0.62, 0.74], "cake": [325, 343, 0.12, 0.7, 0.55, 1.0, 0.42, 0.97], "shell": [350, 398, 0.03, 0.46, 0.7, 1.0, 0.36, 0.96],
+	"pumpkin": [12, 42, 0.7, 1.0, 0.6, 1.0, 0.85, 0.95]}
 ## The light below a kart without wheels, by its wheels.
 const HAZES: Dictionary[String, Color] = {"donut": Color("#ff8fd0"), "melon": Color("#7be07a"), "star": Color("#ffd23c"), "daisy": Color("#fff2a8"), "snow": Color("#ff7a7a"), "orange": Color("#ffa53c"),
 	"neon": Color("#4f8dff"), "pinkneon": Color("#ff5fcf"), "ice": Color("#8fdcff"), "cookie": Color("#e0a56a")}

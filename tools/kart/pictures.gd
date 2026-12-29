@@ -1,6 +1,6 @@
 extends SceneTree
-## Pictures of the karts for the garage (assets/ui/kart_car_*.png). Run after changing them:
-## xvfb-run godot --path . --audio-driver Dummy -s res://tools/kart/pictures.gd
+## Pictures of the karts for the garage (assets/ui/kart_car_*.png) and of cups (kart_cup_*.png). Run after changing them:
+## xvfb-run godot --path . --audio-driver Dummy -s res://tools/kart/pictures.gd [-- red cup_candy ...]   (without names: all karts)
 
 
 func _initialize() -> void:
@@ -28,9 +28,28 @@ func _go() -> void:
 	var camera := Camera3D.new()
 	camera.fov = 22
 	view.add_child(camera)
-	camera.position = Vector3(5.4, 3.9, 7.4)
-	camera.look_at(Vector3(0, 0.6, 0))
+	var wanted: Array = OS.get_cmdline_user_args()
+	for id: String in wanted.filter(func(one: String) -> bool: return one.begins_with("cup_")):
+		var cup: Node3D = load("res://scripts/world/kart/kart_kit.gd").model(id)
+		view.add_child(cup)
+		camera.position = Vector3(0.9, 2.3, 7.4)
+		camera.look_at(Vector3(0, 0.68, 0))
+		for i in 4:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		var picture := view.get_texture().get_image()
+		var spot := picture.get_used_rect()
+		var side := maxi(spot.size.x, spot.size.y) + 12
+		var square := Image.create(side, side, false, picture.get_format())
+		square.blit_rect(picture, spot, (Vector2i(side, side) - spot.size) / 2)
+		square.resize(256, 256, Image.INTERPOLATE_LANCZOS)
+		square.save_png("res://assets/ui/kart_%s.png" % id)
+		cup.free()
 	for id: String in load("res://scripts/world/kart/kart_car.gd").IDS:
+		if not wanted.is_empty() and not id in wanted:
+			continue
+		camera.position = Vector3(5.4, 3.9, 7.4)
+		camera.look_at(Vector3(0, 0.6, 0))
 		var car: Node3D = load("res://scripts/world/kart/kart_car.gd").make(id)
 		view.add_child(car)
 		for i in 4:
