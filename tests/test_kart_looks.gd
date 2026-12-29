@@ -3,6 +3,8 @@ extends "res://tests/test_base.gd"
 
 
 func run() -> void:
+	(load("res://scripts/world/kart/kart_ghost.gd") as GDScript).set("where_", "user://looks_ghost_%s.dat")  # other tests drive at the same time
+	DirAccess.remove_absolute("user://looks_ghost_town.dat")
 	_things()
 	_saved()
 	_worn()
@@ -128,7 +130,7 @@ func _workshop() -> void:
 
 
 func _ghost() -> void:
-	var file := "user://kart_ghost_town.dat"
+	var file := "user://looks_ghost_town.dat"
 	if FileAccess.file_exists(file):
 		DirAccess.remove_absolute(file)
 	var who := Node3D.new()
@@ -139,7 +141,7 @@ func _ghost() -> void:
 	for i in 100:
 		who.position.x = i
 		ghost.go(i / 30.0, who, Vector3.ZERO)
-	check(not ghost.done(3.3, "kaniek", "red") and FileAccess.file_exists("user://kart_ghost_town.dat"), "the first drive becomes the ghost, nobody was beaten")
+	check(not ghost.done(3.3, "kaniek", "red") and FileAccess.file_exists("user://looks_ghost_town.dat"), "the first drive becomes the ghost, nobody was beaten")
 	ghost.free()
 	ghost = (load("res://scripts/world/kart/kart_ghost.gd") as GDScript).new()
 	root.add_child(ghost)
@@ -174,7 +176,7 @@ func _on_track() -> void:
 	game.me.s = game.race.finish() - 1.0
 	game.me.speed = 20.0
 	await wait_frames(20)
-	check(game.state == "finish" and FileAccess.file_exists("user://kart_ghost_town.dat"), "a finished race leaves a ghost")
+	check(game.state == "finish" and FileAccess.file_exists("user://looks_ghost_town.dat"), "a finished race leaves a ghost")
 	change_scene_to_file("res://scenes/kart.tscn")
 	await wait_frames(4)
 	game = current_scene
@@ -182,4 +184,4 @@ func _on_track() -> void:
 	game.hud._ghost.pressed.emit()
 	await wait_frames(2)
 	check(not save.kart.ghost and game._ghost._shape == null, "and can be switched off")
-	DirAccess.remove_absolute("user://kart_ghost_town.dat")
+	DirAccess.remove_absolute("user://looks_ghost_town.dat")

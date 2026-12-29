@@ -2,7 +2,7 @@ class_name KartGhost
 extends Node3D
 ## The player's own best drive on a track, as a see-through kart that drives it again. Every track has a file of its own beside the saved game.
 
-const FILE := "user://kart_ghost_%s.dat"
+static var where_ := "user://kart_ghost_%s.dat"  # tests have their own
 const STEP := 0.1
 const LONGEST := 400.0
 const SEEN := 0.66
@@ -17,12 +17,12 @@ var _film: StandardMaterial3D
 
 
 static func there(id: String) -> bool:
-	return FileAccess.file_exists(FILE % id)
+	return FileAccess.file_exists(where_ % id)
 
 
 func set_up(id: String) -> void:
 	track = id
-	var data := _read(FILE % id)
+	var data := _read(where_ % id)
 	if data.is_empty():
 		return
 	time = data.time
@@ -103,7 +103,7 @@ func done(took: float, species: String, car: String) -> bool:
 	if took <= 1.0 or _next.size() < 5 or (time > 0.0 and took >= time):
 		return false
 	var beaten := time > 0.0
-	var to := FileAccess.open(FILE % track, FileAccess.WRITE)
+	var to := FileAccess.open(where_ % track, FileAccess.WRITE)
 	if to:
 		to.store_var({"time": took, "way": _next, "car": car, "species": species})
 		to.close()

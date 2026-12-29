@@ -15,7 +15,7 @@ const KINDS: Dictionary[String, Dictionary] = {
 	"asteroid": {"way": "walk", "speed": 2.4, "long": 1.6, "wide": 1.6},
 }
 ## A train begins and ends so far beside the middle of the road.
-const OUTSIDE := 17.0
+const OUTSIDE := 14.0
 ## Seconds until a train comes again.
 const WAIT := 5.0
 const FLOWN := 4.0

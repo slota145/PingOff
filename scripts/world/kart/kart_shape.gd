@@ -62,7 +62,7 @@ const TRACKS: Dictionary[String, Dictionary] = {
 	"room": {
 		"points": [[0, 58, 0], [48, 60, 0], [84, 44, 0], [88, 8, 0], [62, -14, 1], [66, -48, 5], [36, -72, 9], [-14, -74, 9], [-52, -58, 7], [-58, -22, 2], [-28, 2, 0], [-44, 32, 0], [-28, 54, 0]],
 		"ramps": [660, 840], "cubes": [120, 450, 710, 930], "strips": [[60, 0], [390, 0], [650, -4], [650, 4], [890, 0]],
-		"movers": [["robot", 245], ["train", 500]],
+		"movers": [["robot", 245], ["train", 488]],
 		"cut": {"from": 40, "to": 215, "side": -1, "high": [0.8, 0.8], "ramps": [0.6], "strips": [[0.35, 0]], "coins": [0.44]},
 	},
 	# an eight on the desk, a ruler as a bridge; the shortcut: over the keys of the toy piano
