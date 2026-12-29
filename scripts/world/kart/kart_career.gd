@@ -77,11 +77,11 @@ static func plan(season: int, map := 0) -> Array:
 				var one := tracks[i]
 				tracks[i] = tracks[k]
 				tracks[k] = one
-			var pops := map == 0 and (season + l) % 2 == 0  # the lands of the second map have no arena for balloons
-			var duel := not pops if map == 0 else (season + l) % 2 == 0
+			var pops := (season + l) % 2 == 0
+			var duel := not pops
 			for i in 4:
 				if pops and i == 2:
-					out.append({"track": LANDS[l], "back": false, "sky": "", "balloons": true, "duel": false})
+					out.append({"track": LANDS[LAND_FROM[map] + l], "back": false, "sky": "", "balloons": true, "duel": false})
 				else:
 					var card: Array = cards.pop_front()
 					out.append({"track": tracks[i % 3], "back": card[0], "sky": card[1], "balloons": false, "duel": i == 3 and duel})

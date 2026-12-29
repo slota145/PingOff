@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.48.0 – Trzy nowe areny do balonów!
+
+- **Cukierkowa karuzela** kręci się na środku areny! Skacz z czekolady. 🍭
+- **Wieloryb** pod wodą puszcza fontannę bąbelków. 🐳
+- **Kocioł z duszkami** bulgocze na dziedzińcu zamku. Przejedź przez dynię! 🎃
+- **Wszystkie areny** są teraz w jednym oknie na dużych obrazkach.
+- W kolejnych sezonach **balony są też na drugiej mapie kariery!** 🎈
+
 ## 0.47.0 – Druga mapa kariery!
 
 - **Nowa mapa kariery autek:** cukierki, morze i zamek! Kliknij obrazek na dole mapy. 🗺️

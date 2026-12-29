@@ -2,7 +2,7 @@
 assets/models/kart/arenas.json. Every arena has its own file (kart_arena_snow.py, _room, _dino, _space); this one is what they share and the script that builds them.
 The picture and the rules come from the same numbers: the heights in the json are read from the triangles that are drawn, every obstacle is built from its solids,
 and check() stops the script if something is too narrow, a start looks into a wall or a way of the computer touches anything.
-Usage: tools/blender/build.sh "kart_arena.py snow" (or room, dino, space; without a name all four)
+Usage: tools/blender/build.sh "kart_arena.py snow" (or room, dino, space, candy, sea, castle; without a name all; the last three share kart_arena_plan.py)
 
 Places are written as in Godot (x, y up, z); an angle runs from +z to +x; yaw = rotation.y: forward is (sin yaw, cos yaw). Models are heaps (kart_soft.py).
 arenas.json, for every arena:
@@ -30,7 +30,7 @@ from shapes import OUT, reset  # noqa: E402
 
 FOLDER = os.path.join(OUT, "kart")
 FILE = os.path.join(FOLDER, "arenas.json")
-ORDER = ("snow", "room", "dino", "space")
+ORDER = ("snow", "room", "dino", "space", "candy", "sea", "castle")
 STEP = 0.5
 SIZE = 189                      # 47 m to every side
 FREE = 9.0                      # so much room is left between two obstacles and between an obstacle and the barrier

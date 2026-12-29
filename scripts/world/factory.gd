@@ -183,7 +183,8 @@ func go_back() -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
-		go_back()
+		if is_node_ready() and not hud.close_window():
+			go_back.call_deferred()  # nothing can be added to the scene while the news goes round
 	elif what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST] and works:
 		remember()
 

@@ -122,9 +122,13 @@ func _seasons() -> void:
 		for i in stops.size():
 			var at: Dictionary = stops[i]
 			var land := KartCareer.land_of(17 + i)
-			all = all and Catalog.KART_TRACKS.has(at.track) and at.sky in KartCareer.EVENING and not at.balloons and (land == "gold" or at.track in KartCareer.TRACKS.slice(17 + i / 4 * 4, 20 + i / 4 * 4))
-		all = all and (stops.any(func(at: Dictionary) -> bool: return at.duel) == (season > 1))
-	check(all, "the seasons of the second map: always its own lands, no balloons")
+			all = all and at.sky in KartCareer.EVENING
+			if at.balloons:
+				all = all and at.track == land and Catalog.KART_ARENAS.has(land) and not KartCareer.is_champion(17 + i)
+			else:
+				all = all and Catalog.KART_TRACKS.has(at.track) and (land == "gold" or at.track in KartCareer.TRACKS.slice(17 + i / 4 * 4, 20 + i / 4 * 4))
+		all = all and (stops.any(func(at: Dictionary) -> bool: return at.duel) == (season > 1)) and (stops.any(func(at: Dictionary) -> bool: return at.balloons) == (season > 1))
+	check(all, "the seasons of the second map: always its own lands, balloons and duels")
 	check(KartCareer.plan(2) != KartCareer.plan(3), "every season is another one")
 	all = true
 	for id in KartCareer.PRIZES:

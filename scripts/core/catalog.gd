@@ -434,7 +434,7 @@ const KARTS: Dictionary[String, int] = {"red": 0, "sledge": 0, "fish": 60, "bath
 const KART_HORNS: Dictionary[String, String] = {"fish": "bubbles", "bath": "duck", "egg": "boing", "pirate": "ship_horn", "dino": "kart_roar", "fire": "kart_siren", "monster": "horn",
 	"royal": "floe_trumpet", "sledge": "bell", "shell": "bubbles"}
 ## The balloon battle: arenas (price), coins and how the opponents change for each place (everybody alone) and for the team that wins or loses.
-const KART_ARENAS: Dictionary[String, int] = {"snow": 0, "room": 80, "dino": 120, "space": 160}
+const KART_ARENAS: Dictionary[String, int] = {"snow": 0, "room": 80, "dino": 120, "space": 160, "candy": 150, "sea": 180, "castle": 200}
 const BALLOON_TEAM_COINS: Array[int] = [55, 34]
 const BALLOON_TEAM_LEVEL: Array[float] = [0.10, -0.08]
 ## The looks of a kart (KartLook), bought once and worn on every kart one likes.

@@ -1114,7 +1114,7 @@ func reward(who: Resident, tool: String) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if not hud.close_window():
-			go_back()
+			go_back.call_deferred()  # nothing can be added to the scene while the news goes round
 	elif what == NOTIFICATION_APPLICATION_PAUSED:
 		Save.save_game()
 

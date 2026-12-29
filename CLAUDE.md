@@ -154,6 +154,7 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
 - Bitwa z balonikami: `scenes/kart_balloons.tscn`, `scripts/world/kart_balloons.gd` (obraz), zasady `scripts/world/kart/kart_melee.gd`, auto `kart_fighter.gd`, komputer `kart_hunter.gd`, arena `kart_arena.gd`
   (kąt: sin = x, cos = z, skręt w prawo zmniejsza kąt), wygląd auta z balonami `kart_fighter_actor.gd`, `scripts/ui/kart_balloons_hud.gd`, `kart_radar.gd`, ceny aren `Catalog.KART_ARENAS`, `Save.kart.balloons`. Areny: `tools/blender/kart_arena*.py`
   (piszą też `assets/models/kart/arenas.json`: mapa wysokości, ściany, miejsca, sieć dróg), podgląd `tools/kart/arena_sheet.gd`, wyrównanie sił `tools/kart/balloon_balance.gd -- <arena> [poziom] [solo|team] [ile]`,
+  areny krain z drugiej mapy (`kart_arena_{candy,sea,castle}.py`) mają wspólny plan `kart_arena_plan.py` (gdzie tunel, mostek, oczko i skocznie), jedna arena: `tools/blender/build.sh "kart_arena.py candy"`, okno z arenami to `kart_tracks.gd` (`arenas`),
   zrzuty `tools/kart/balloon_shots.gd -- <folder> <arena> <solo|team> choose 3 aim pop end card`, test `tests/test_kart_balloons.gd`.
 - Piracki galeon: `scenes/sea.tscn`, `scripts/world/sea.gd` (obraz), `scripts/world/sea/` (zasady bez grafiki: `sea_voyage.gd`, statki i liczby `sea_ship.gd`, mapa świata `sea_chart.gd`,
   zawody pingwinów `sea_crew.gd`: nowy pingwin musi mieć swój w `JOBS`), chodzenie po pokładzie `sea_deck.gd`, wygląd statku `sea_ship_actor.gd`, `scripts/ui/sea_*.gd`, ceny `Catalog.SHIPS`, `Save.sea`.

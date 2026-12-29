@@ -26,10 +26,6 @@ func _is_open(id: String) -> bool:
 	return Save.arena_open(id)
 
 
-func _tracks_here() -> Array:
-	return Catalog.KART_ARENAS.keys()
-
-
 func _best() -> Dictionary:
 	return {} if Save.kart.balloons.teams else Save.kart.balloons.best
 
@@ -57,6 +53,7 @@ func show_all(species: String, car: String, track: String, others: bool) -> void
 	show_choice(species, track, others)
 	_species = species
 	_here = track
+	_show_track(track, "KART_ARENA")
 	_show_garage(car)
 	_show_switch(_teams, "KART_TEAMS", Save.kart.balloons.teams)
 

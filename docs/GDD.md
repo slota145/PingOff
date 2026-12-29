@@ -419,7 +419,7 @@ Szczegóły to propozycje:
 - Mistrzowie: Babeczka (auto Torcik), Bulbul (Muszla) i Hrabia (Dynia). Jak dotąd za wyprzedzenie mistrza jest jego auto i puchar.
 - Śrubki, części, złote puchary i nagrody z sezonów są wspólne dla obu map. Każda mapa ma swoje gwiazdki i swój numer sezonu.
 - Rywale na drugiej mapie patrzą też na ulepszenia auta: jest dobra i na początek, i dla kogoś, kto ma już wszystko.
-- W kolejnych sezonach są tu jazdy pod prąd, noce i pojedynki. Baloników na razie nie ma, bo nowe krainy nie mają swoich aren.
+- W kolejnych sezonach są tu jazdy pod prąd, noce, pojedynki i (od 0.48.0) bitwy z balonikami na arenach tych krain: w jednym sezonie w dwóch krainach, w następnym w trzeciej.
 
 **Drugie drogi (wersja 0.43.0, pomysł autora).** Ustalone: na każdej trasie kilka alternatywnych przejazdów, które nie skracają drogi, tylko zajmują tyle samo czasu, żeby każda trasa była bardzo ekscytująca. Skróty zostają. Tak to działa:
 
@@ -439,6 +439,7 @@ prompty: `docs/PROMPTY.md`, część 37.
 - Wygląd: koła, kolor, naklejka, spoiler i dym. Kupuje się za monety, a śrubki zostają na osiągi. Każdą rzecz można założyć na każde auto.
   Stuknięcie tylko przymierza, kupuje duży przycisk z ceną. Każde auto pamięta swój wygląd. Dwaj rywale w wyścigu też jadą przebrani, żeby było widać, co można mieć.
 - Baloniki: każdy ma trzy. Trafienie przebija jeden i daje punkt. Kto straci wszystkie, dostaje nowe i jedzie dalej, więc nikt nie odpada. Wygrywa najwięcej punktów po około 90 sekundach.
+- Areny krain z drugiej mapy (wersja 0.48.0, obrazki `docs/references/kart_arena_{candy,sea,castle}.jpg`): karuzela z żelkami, wieloryb z fontanną bąbelków i kocioł z duszkami. Na środku zawsze coś się rusza, a skocznie, tunel i mostek stoją tak samo daleko od siebie, więc żadna arena nie jest trudniejsza. Siedem aren wybiera się w jednym oknie z dużymi obrazkami.
 - Każdy sam albo dwie drużyny. Balony swoich są niebieskie, rywali czerwone.
 - Duch: na każdej trasie jedzie półprzezroczyste auto z najlepszego przejazdu gracza, włączane i wyłączane przez gracza.
 

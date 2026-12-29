@@ -15,7 +15,7 @@ func _go() -> void:
 	save.penguins.assign(["kaniek", "chick"])
 	save.coins = 95
 	save.kart = save._known_kart(null)
-	save.kart.balloons.arenas = ["room", "dino", "space"]
+	save.kart.balloons.arenas = ["room", "dino", "space", "candy", "castle"]
 	save.kart.balloons.teams = args[2] == "team"
 	save.kart.balloons.level = 0.4
 	if args[1] == "races":
@@ -35,6 +35,11 @@ func _go() -> void:
 	for what in args.slice(3):
 		if what == "choose":
 			await _save(folder, name_ + what)
+			scene.hud.open_tracks()
+			await _wait(10)
+			await _save(folder, name_ + "list")
+			scene.go_back()
+			await _wait(4)
 			continue
 		if scene.state == "choose":
 			scene.robot = true

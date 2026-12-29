@@ -64,11 +64,13 @@ func _make_choice() -> void:
 	super()
 	(_pick.get_node("List") as Control).position = Vector2(-370, -40)  # not in front of the kart
 	_make_garage()
+	_make_track()
 	if _races():
 		_make_ways()
 
 
-func _make_ways() -> void:
+## The chosen track (or arena); it opens all the others.
+func _make_track() -> void:
 	_track = Button.new()
 	_track.name = "Track"
 	_track.custom_minimum_size = Vector2(230, 176)
@@ -77,6 +79,9 @@ func _make_ways() -> void:
 	_track.position = Vector2(4, -180)
 	_track.pressed.connect(open_tracks)
 	_choose.add_child(_track)
+
+
+func _make_ways() -> void:
 	_career = Button.new()
 	_career.name = "Career"
 	_career.custom_minimum_size = Vector2(190, 176)
@@ -255,6 +260,7 @@ func open_tracks() -> void:
 		return
 	var list := KartTracks.new()
 	list.now = _here
+	list.arenas = not _races()
 	list.chosen.connect(track_chosen.emit)
 	_window = list
 	_root.add_child(list)
@@ -317,13 +323,17 @@ func show_all(species: String, car: String, track: String, others: bool) -> void
 	_here = track
 	_ghost.visible = KartGhost.there(track)
 	_show_switch(_ghost, "KART_GHOST", Save.kart.ghost)
-	KartTracks.fill(_track, track, false)
+	_show_track(track, "KART_TRACK")
+	_show_garage(car)
+
+
+func _show_track(track: String, word: String) -> void:
+	KartTracks.fill(_track, track, false, not _races())
 	var sign_ := Label.new()  # there is more behind it
 	Hud.outlined(sign_, 34)
-	sign_.text = "KART_TRACK"
+	sign_.text = word
 	sign_.position = Vector2(16, 6)
 	_track.add_child(sign_)
-	_show_garage(car)
 
 
 func _show_garage(car: String) -> void:

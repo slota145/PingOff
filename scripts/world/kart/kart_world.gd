@@ -120,8 +120,12 @@ func build_arena(arena: KartArena) -> void:
 		for flat in FLAT:
 			if part.name.begins_with(flat):
 				part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_make_glass(model)
 	_fill_sea(model)
+	if data.has("bubbles"):
+		_make_bubbles()
 	_find_movers(model)
+	_find_convoys(model)
 	_hang_cloth(model)
 	_air()
 
@@ -143,13 +147,7 @@ func build(which: String) -> void:
 			part.visibility_range_end = SIMPLE
 		elif part.name.begins_with("Low"):
 			part.visibility_range_begin = SIMPLE
-	for tube: MeshInstance3D in model.find_children("Glass*", "MeshInstance3D", true, false):
-		var clear := StandardMaterial3D.new()
-		clear.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		clear.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		clear.vertex_color_use_as_albedo = true
-		clear.albedo_color = Color(1, 1, 1, 0.24)
-		tube.material_override = clear
+	_make_glass(model)
 	for node: Node3D in model.find_children("Late*", "Node3D", true, false):
 		node.hide()
 		_late.append(node)
@@ -249,6 +247,17 @@ func _fill_sea(model: Node3D) -> void:
 				for part: String in colors:
 					look.set_shader_parameter(part, Color(str(colors[part])))
 			sea.material_override = look
+
+
+## Light that falls through the water, bridges of glass.
+func _make_glass(model: Node3D) -> void:
+	for tube: MeshInstance3D in model.find_children("Glass*", "MeshInstance3D", true, false):
+		var clear := StandardMaterial3D.new()
+		clear.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		clear.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		clear.vertex_color_use_as_albedo = true
+		clear.albedo_color = Color(1, 1, 1, 0.24)
+		tube.material_override = clear
 
 
 func _find_movers(model: Node3D) -> void:

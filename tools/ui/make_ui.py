@@ -867,6 +867,12 @@ def balloons():
         x, y = w * (0.507 if i % 2 else 0.0), h * (0.51 if i > 1 else 0.0)
         part = sheet_[int(y + h * 0.01):int(y + h * 0.485), int(x + w * 0.055):int(x + w * 0.44)]
         cv2.imwrite(os.path.join(OUT, "kart_arena_%s.jpg" % name), cv2.resize(part, (330, 230), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 88])
+    for name in ("candy", "sea", "castle"):
+        one = cv2.imread(os.path.join(ROOT, "docs/references/kart_arena_%s.jpg" % name))
+        h, w = one.shape[:2]
+        x0 = int(w * 0.5 - h * 0.92 * 330 / 230 / 2)
+        part = one[int(h * 0.02):int(h * 0.94), x0:w - x0]
+        cv2.imwrite(os.path.join(OUT, "kart_arena_%s.jpg" % name), cv2.resize(part, (330, 230), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 88])
 
 
 def factory():

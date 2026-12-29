@@ -67,7 +67,7 @@ func _build(id: String, shadows: bool) -> void:
 		for flat: String in ["Ground", "Far", "Sea", "Cloth"]:
 			if part.name.begins_with(flat):
 				part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	for step: String in ["_fill_sea", "_find_movers", "_find_convoys", "_hang_cloth"]:
+	for step: String in ["_make_glass", "_fill_sea", "_find_movers", "_find_convoys", "_hang_cloth"]:
 		world.call(step, model)
 	world.call("_air")
 
