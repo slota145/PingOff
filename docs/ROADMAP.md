@@ -124,6 +124,15 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
 - [ ] Próba na telefonie: płynność meczu, czy rywale nie są za łatwi albo za trudni. Potem może: turniej, mecz we dwoje na jednym telefonie, stroje
 - [ ] **Album zdjęć:** aparat i śmieszne scenki do złapania
 
+- [ ] **Dopieszczanie śnieżnej bitwy** (wybór autora, po „Ostatnim na krze” i autkach). Ustalone z autorem:
+  - gadżet dla każdego pingwina jako trzeci przycisk i złota supermoc (pomysł zatwierdzony)
+  - nowe tryby: battle royal, każdy sam, drużyny (np. 2v2v2v2v2 albo 3v3v3v3), rozbijanie sejfu, wspólna walka z bossem
+  - większe mapy obok obecnych małych, każda w innym klimacie: zielona, przemysłowa, podwodna, średniowieczna, tropikalno-piracka
+  - wciągający system postępu bez końca i większy rozwój postaci
+
+  *Propozycje bez decyzji: siła pingwina ma szczyt, a bez końca są nagrody i ozdoby; swoi zawsze niebiescy, wszyscy inni czerwoni;
+  kolejność: 1) gadżety i złota supermoc, 2) tryby drużynowe i pierwsze duże mapy, 3) battle royal, sejf i boss, 4) droga bez końca.*
+
 Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, które rośnie dzięki opiece.
 
 ## Później
