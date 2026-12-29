@@ -18,7 +18,7 @@ func _things() -> void:
 			var there := true
 			match kind:
 				"wheel", "tail":
-					there = ResourceLoader.exists(KartLook.MODEL % [kind, id]) and ResourceLoader.exists("res://assets/ui/kart_%s_%s.png" % [kind, id])
+					there = (ResourceLoader.exists(KartLook.MODEL % [kind, id]) or KartLook.DYES.has(kind + "_" + id)) and ResourceLoader.exists("res://assets/ui/kart_%s_%s.png" % [kind, id])
 				"sticker":
 					there = ResourceLoader.exists("res://assets/ui/kart_sticker_%s.png" % id)
 				"paint":
@@ -27,7 +27,7 @@ func _things() -> void:
 					there = KartLook.SMOKES.has(id)
 			if not there:
 				print("missing: ", kind, " ", id)
-			all = all and there and int(Catalog.KART_LOOKS[kind][id]) > 0
+			all = all and there and int(Catalog.KART_LOOKS[kind][id]) != 0 and (Catalog.KART_LOOKS[kind][id] > 0 or kind + "_" + id in KartCareer.won(99))
 	check(all, "everything in the workshop has a model or a picture and a price")
 	all = true
 	for car in KartCar.IDS:

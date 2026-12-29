@@ -825,6 +825,35 @@ def looks():
     cv2.imwrite(os.path.join(OUT, "kart_shop_card.jpg"), cv2.resize(room[300:1100, 60:1020], (336, 280), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 88])
 
 
+def season():
+    """The sticker of the kart career: a golden badge with laurels, and the digits that KartLook puts on it."""
+    from PIL import Image, ImageDraw, ImageFont
+    k, size = 4, 256
+    art = Image.new("RGBA", (size * k, size * k), (0, 0, 0, 0))
+    pen = ImageDraw.Draw(art)
+    c = size * k / 2
+
+    def star(r, wave, colour, n=16):
+        pen.polygon([(c + r * (1 + wave * np.cos(n * a)) * np.sin(a), c - r * (1 + wave * np.cos(n * a)) * np.cos(a)) for a in np.linspace(0, 2 * np.pi, 720, endpoint=False)], fill=colour)
+    for r, wave, colour in ((122, 0.035, "#ffffff"), (113, 0.037, "#8a4a08"), (107, 0.038, "#ffb81f"), (98, 0.036, "#ffd84d")):
+        star(r * k, wave, colour)
+    for r, colour in ((84, "#8a4a08"), (79, "#2f6fd6"), (70, "#4a90f2")):
+        pen.ellipse([c - r * k, c - r * k, c + r * k, c + r * k], fill=colour)
+    pen.pieslice([c - 70 * k, c - 70 * k, c + 70 * k, c + 70 * k], 200, 340, fill="#6aa8ff")
+    pen.ellipse([c - 74 * k, c - 44 * k, c + 74 * k, c + 74 * k], fill="#4a90f2")
+    for a in (-0.62, 0.0, 0.62):  # three little stars above the number
+        x, y, r = c + 57 * k * np.sin(a), c - 57 * k * np.cos(a), (13 if a == 0 else 10) * k
+        for grow, colour in ((1.35, "#26486b"), (1.0, "#ffe14d")):
+            pen.polygon([(x + r * grow * (1 if i % 2 == 0 else 0.5) * np.sin(i * np.pi / 5), y - r * grow * (1 if i % 2 == 0 else 0.5) * np.cos(i * np.pi / 5)) for i in range(10)], fill=colour)
+    art.resize((size, size), Image.LANCZOS).save(os.path.join(OUT, "kart_sticker_season.png"))
+    font = ImageFont.truetype(os.path.join(ROOT, "ui/fonts/baloo2_800.ttf"), 112 * k)
+    digits = Image.new("RGBA", (62 * 10 * k, 100 * k), (0, 0, 0, 0))
+    pen = ImageDraw.Draw(digits)
+    for i in range(10):
+        pen.text(((i + 0.5) * 62 * k, 88 * k), str(i), font=font, fill="#ffffff", anchor="ms", stroke_width=6 * k, stroke_fill="#26486b")
+    digits.resize((620, 100), Image.LANCZOS).save(os.path.join(OUT, "kart_digits.png"))
+
+
 def balloons():
     """The balloon battle: its card and the cards of the arenas."""
     scene = cv2.imread(os.path.join(ROOT, "docs/references/kart_balloons.jpg"))
@@ -936,8 +965,8 @@ def sea():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"], ["race"], ["floe"], ["football"], ["kart"], ["sea"], ["factory"], ["flock"], ["trail"], ["career"], ["looks"], ["balloons"]):
-        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "trail": trail, "flock": flock, "career": career, "looks": looks, "balloons": balloons}[sys.argv[1]]()
+    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"], ["race"], ["floe"], ["football"], ["kart"], ["sea"], ["factory"], ["flock"], ["trail"], ["career"], ["looks"], ["balloons"], ["season"]):
+        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "trail": trail, "flock": flock, "career": career, "looks": looks, "balloons": balloons, "season": season}[sys.argv[1]]()
         sys.exit()
     battle_pictures()
     medals()

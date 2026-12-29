@@ -41,6 +41,9 @@ var _screws: Dictionary[int, Node3D] = {}
 ## The track of the free races, while the career drives somewhere else.
 var _free := "town"
 var _met := -1
+## The track is driven the other way round; "night", "dusk" or "".
+var _back := false
+var _sky := ""
 var _lights: Node3D
 var _shots: Array[Dictionary] = []
 var _age := 0.0
@@ -104,11 +107,11 @@ func _ready() -> void:
 	first = ""
 	if then == "map":
 		stop = -1
-		where = KartCareer.TRACKS[Save.career_stop()]
+		_go_to(Save.career_stop())
 	elif then != "stop":
 		stop = -1
 	elif stop >= 0:
-		where = KartCareer.TRACKS[stop]
+		_go_to(stop)
 	_lay()
 	if then == "map":
 		hud.open_map(species, news)
@@ -135,7 +138,7 @@ func _lay() -> void:
 	for actor in actors:
 		actor.queue_free()
 	actors.clear()
-	track = KartTrack.new(where)
+	track = KartTrack.new(where, _back)
 	_things = Node3D.new()
 	add_child(_things)
 	for strip in track.strips:
@@ -173,7 +176,15 @@ func _lay() -> void:
 	world = KartWorld.new()
 	world.shadows = Game.shadows()
 	add_child(world)
+	world.sky = _sky
 	world.build(where)
+	if _back:
+		for down in track.downs:
+			_things.add_child(KartRamp.slope(track, down, false))
+		for down in track.cut_downs:
+			_things.add_child(KartRamp.slope(track, down, true))
+	if _sky != "":
+		_things.add_child(KartRamp.lanterns(track))
 	_grid()
 
 
@@ -219,9 +230,13 @@ func _grid() -> void:
 	var with := ([Save.kart.car] as Array[String]) + cars.slice(0, KartRound.COUNT - 1)
 	var career: Dictionary = Save.kart.career
 	var champions := KartCareer.rivals(stop) if stop >= 0 else ([] as Array[String])
+	if stop >= 0 and KartCareer.at(stop, career.season).duel:
+		who.resize(2)
+		with.resize(2)
 	for i in champions.size():
-		who[KartRound.CHAMPIONS[i]] = "champ_" + champions[i]
-		with[KartRound.CHAMPIONS[i]] = KartCareer.CARS[champions[i]]
+		var spot := KartRound.CHAMPIONS[i] if who.size() > 2 else KartRound.DUEL
+		who[spot] = "champ_" + champions[i]
+		with[spot] = KartCareer.CARS[champions[i]]
 	race = KartRound.new(track, who, with, Save.kart.level if stop < 0 else KartCareer.level(stop, career.fails, career.season), randi())
 	me = race.me
 	var better := 0
@@ -243,12 +258,14 @@ func _grid() -> void:
 	var luck := RandomNumberGenerator.new()
 	luck.randomize()
 	for i: int in [2, 5]:  # two of the others show what there is in the workshop
-		if race.racers[i].champion == "":
+		if i < race.racers.size() and race.racers[i].champion == "":
 			race.racers[i].look = KartLook.surprise(luck)
 	for racer in race.racers:
 		var actor := KartActor.new()
 		add_child(actor)
 		actor.set_up(racer, track, Color(Color(world.data.get("dust", "#f4fbff")), 0.6))
+		if _sky == "night":
+			actor.add_child(KartRamp.beam())
 		actors.append(actor)
 		actor.visible = racer == me  # the others come with the lamps
 		actor.pose(0.0)
@@ -296,7 +313,7 @@ func _call_ghost() -> void:
 		_ghost.queue_free()
 	_ghost = KartGhost.new()
 	add_child(_ghost)
-	_ghost.set_up(where)
+	_ghost.set_up(where + ("_back" if _back else ""))
 
 
 func choose(one: String) -> void:
@@ -336,17 +353,33 @@ func start_stop(which: int) -> void:
 	if state != "choose":
 		return
 	stop = which
-	if where != KartCareer.TRACKS[stop]:
-		where = KartCareer.TRACKS[stop]
+	var at := KartCareer.at(stop, Save.kart.career.season)
+	if at.balloons:
+		load("res://scripts/world/kart_balloons.gd").stop = stop
+		where = _free
+		Game.go(Game.KART_BALLOONS)
+		return
+	if where != at.track or _back != at.back or _sky != at.sky:
+		_go_to(stop)
 		_lay()
 	else:
 		_grid()
 	start()
 
 
+## The track of a stop (a balloon battle has its own scene: then the map lies over the free track).
+func _go_to(which: int) -> void:
+	var at := KartCareer.at(which, Save.kart.career.season)
+	where = _free if at.balloons else str(at.track)
+	_back = at.back
+	_sky = at.sky
+
+
 func _leave_career() -> void:
-	if state == "choose" and where != _free:
+	if state == "choose" and (where != _free or _back or _sky != ""):
 		where = _free
+		_back = false
+		_sky = ""
 		_lay()
 
 

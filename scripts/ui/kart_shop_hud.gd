@@ -198,14 +198,18 @@ func _card(id: String, rows: int, now: bool) -> Button:
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.set_anchors_preset(Control.PRESET_FULL_RECT)
 	card.add_child(holder)
-	var big := (88.0 if not mine else 108.0) if rows == 1 else 56.0
+	var tight := _grid.columns > 7
+	var big := (88.0 if not mine else 108.0) if rows == 1 else 46.0 if tight else 56.0
 	var box := Control.new()
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(box)
 	_picture(box, kind, id, Rect2(0, 0, big, big))
 	var tag: Control = null
-	if not mine:
-		tag = Ice.price(Catalog.KART_LOOKS[kind][id], Save.coins >= Catalog.KART_LOOKS[kind][id], 24 if rows == 1 else 21)
+	if not mine and Catalog.KART_LOOKS[kind][id] < 0:  # only the golden cup brings it
+		tag = Hud.picture_of(load(Hud.ART % "kart_cup_gold"), 46 if rows == 1 else 40)
+		holder.add_child(tag)
+	elif not mine:
+		tag = Ice.price(Catalog.KART_LOOKS[kind][id], Save.coins >= Catalog.KART_LOOKS[kind][id], 24 if rows == 1 else 16 if tight else 21)
 		holder.add_child(tag)
 	holder.resized.connect(func() -> void:
 		var room := holder.size
@@ -215,8 +219,8 @@ func _card(id: String, rows: int, now: bool) -> Button:
 			box.position = Vector2((room.x - big) / 2.0, 6)
 			tag.position = Vector2((room.x - tag.get_combined_minimum_size().x) / 2.0, room.y - tag.get_combined_minimum_size().y - 5)
 		else:
-			box.position = Vector2(14, (room.y - big) / 2.0)
-			tag.position = Vector2(room.x - tag.get_combined_minimum_size().x - 12, (room.y - tag.get_combined_minimum_size().y) / 2.0))
+			box.position = Vector2(5 if tight else 14, (room.y - big) / 2.0)
+			tag.position = Vector2(room.x - tag.get_combined_minimum_size().x - (3 if tight else 12), (room.y - tag.get_combined_minimum_size().y) / 2.0))
 	card.pressed.connect(tapped.emit.bind(kind, id))
 	return card
 
@@ -248,7 +252,7 @@ func _picture(to: Control, what: String, id: String, where: Rect2) -> void:
 		none.size = where.size
 		to.add_child(none)
 		return
-	var picture := Hud.picture_of(load(Hud.ART % art), where.size.x)
+	var picture := Hud.picture_of(KartLook.season_picture() if art == "kart_sticker_season" else load(Hud.ART % art), where.size.x)
 	picture.position = where.position
 	picture.size = where.size
 	to.add_child(picture)

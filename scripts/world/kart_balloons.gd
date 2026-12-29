@@ -8,14 +8,20 @@ const TOPS: Array[Vector3] = [Vector3(0, 1.45, 0), Vector3(-1.75, 1.0, 0), Vecto
 const CONFETTI: Array[Color] = [Color("#ff5f6d"), Color("#ffd23c"), Color("#5fd0ff"), Color("#8be36b")]
 
 static var where := "snow"
+## A stop of the career that is played here (-1 = a free battle); only for the next time this scene is loaded.
+static var stop := -1
 
 @onready var camera: Camera3D = %Camera
 @onready var hud: KartBalloonsHud = %Hud
 
+## The stop that is played now, -1 = none.
+var career := -1
 ## choose, ready (lamps), run, finish (the time is over), card (podium)
 var state := "choose"
 var species := "kaniek"
 var arena: KartArena
+## The arena of the free battles, while the career plays somewhere else.
+var _own := "snow"
 var world: KartWorld
 var game: KartMelee
 var me: KartFighter
@@ -58,7 +64,7 @@ func _ready() -> void:
 	hud.car_chosen.connect(choose_car)
 	hud.track_chosen.connect(choose_arena)
 	hud.go_pressed.connect(start)
-	hud.again_pressed.connect(func() -> void: Game.go(Game.KART_BALLOONS))
+	hud.again_pressed.connect(_again)
 	hud.teams_changed.connect(_grid)
 	hud.power_pressed.connect(press)
 	hud.pad.drift_pressed.connect(hop)
@@ -75,7 +81,17 @@ func _ready() -> void:
 	species = kart.favourite
 	if not Save.arena_open(where):
 		where = "snow"
+	career = stop
+	stop = -1
+	if career >= 0 and not KartCareer.at(career, Save.kart.career.season).balloons:
+		career = -1
+	if career >= 0:
+		_own = where
+		where = KartCareer.at(career, Save.kart.career.season).track
 	_lay()
+	if career >= 0:
+		where = _own
+		start()
 
 
 func _on_quality_changed() -> void:
@@ -136,7 +152,7 @@ func _grid() -> void:
 			cars.append(one)
 	cars.shuffle()
 	game = KartMelee.new(arena, ([species] as Array[String]) + others.slice(0, KartMelee.COUNT - 1), ([Save.kart.car] as Array[String]) + cars.slice(0, KartMelee.COUNT - 1),
-		Save.kart.balloons.level, Save.kart.balloons.teams, randi())
+		Save.kart.balloons.level if career < 0 else KartCareer.level(career, Save.kart.career.fails, Save.kart.career.season), Save.kart.balloons.teams and career < 0, randi())
 	me = game.me
 	for part in KartCareer.PARTS:
 		me.set(part, int(Save.kart.career.parts[part]))
@@ -219,7 +235,7 @@ func choose_arena(id: String) -> void:
 func start() -> void:
 	if state != "choose":
 		return
-	if not Save.arena_open(where):
+	if career < 0 and not Save.arena_open(where):
 		if Save.buy_arena(where):
 			Sounds.play(self, "success", -4.0)
 			hud.show_all(species, Save.kart.car, where, Save.penguins.size() > 1)
@@ -635,7 +651,9 @@ func bank() -> void:
 		return
 	_banked = true
 	hud.hold_bank()
-	if game.over:
+	if game.over and career >= 0:  # every popped balloon is a screw
+		result = Save.career_over(career, me.place, [] as Array[int], me.coins, mini(me.points, KartCareer.ON_ROAD), me.points)
+	elif game.over:
 		result = Save.balloons_over(where, me.place, game.teams, me.points, me.coins)
 	else:
 		Save.ride = 0
@@ -644,11 +662,30 @@ func bank() -> void:
 		Save.save_game()
 
 
+## The big button on the last card.
+func _again() -> void:
+	if career >= 0 and result.get("passed", false):
+		_to_map()
+		return
+	stop = career
+	Game.go(Game.KART_BALLOONS)
+
+
+func _to_map() -> void:
+	var kart: GDScript = load("res://scripts/world/kart.gd")
+	kart.news = result.merged({"stop": career})
+	kart.first = "map"
+	Game.go(Game.KART)
+
+
 func go_back() -> void:
 	if hud.close_window():
 		return
 	bank()
 	Game.music.hurry(false)
+	if career >= 0:
+		_to_map()
+		return
 	Game.go(Game.KART)
 
 

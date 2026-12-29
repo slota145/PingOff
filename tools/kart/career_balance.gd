@@ -16,15 +16,26 @@ func _go() -> void:
 	save.path = "user://career_balance_%s_%d.json" % [style, seed_]
 	var drive: GDScript = load("res://tools/kart/balance.gd")
 	var races := 0
+	var seasons := int(args[3]) if args.size() > 3 else 1  # so many seasons, one after the other
 	var places: Array[int] = []
 	var time := 0.0
 	while races < most:
 		var stop: int = save.career_stop()
 		var career: Dictionary = save.kart.career
 		if int(career.stars[KartCareer.FINAL]) > 0:
-			break
+			if int(career.season) >= seasons:
+				break
+			print("--- season %d done, %d races, %.0f minutes, screws %d" % [career.season, races, time / 60.0, career.screws])
+			save.new_season()
+			continue
 		var fails: int = career.fails
-		var game := KartRound.new(KartTrack.new(KartCareer.TRACKS[stop]), ["kaniek", "chick", "king", "ninja", "bee", "gentoo", "olek", "ola"] as Array[String], ["red", "red", "red", "red", "red", "red", "red", "red"] as Array[String],
+		var at := KartCareer.at(stop, career.season)
+		if at.balloons:  # tools/kart/balloon_balance.gd measures these
+			save.career_over(stop, 3, [] as Array[int], 0, 3)
+			races += 1
+			time += 90.0
+			continue
+		var game := KartRound.new(KartTrack.new(at.track, at.back), _some(["kaniek", "chick", "king", "ninja", "bee", "gentoo", "olek", "ola"], at.duel), _some(["red", "red", "red", "red", "red", "red", "red", "red"], at.duel),
 			KartCareer.level(stop, fails, career.season), seed_ * 100 + races)
 		game.make_career(stop, fails, career.season)
 		for part: String in KartCareer.PARTS:
@@ -47,7 +58,13 @@ func _go() -> void:
 					best = part
 			save.buy_part(best)
 		if end.passed:
-			print("%s %2d %-8s %s races %s, %.0f s, parts %s" % [style, stop, KartCareer.TRACKS[stop], "CHAMPION" if KartCareer.is_champion(stop) else "", places, t, career.parts.values()])
+			print("%s %2d %-8s %s races %s, %.0f s, parts %s" % [style, stop, str(at.track) + ("<" if at.back else "") + str(at.sky) + (" 1:1" if at.duel else ""), "CHAMPION" if KartCareer.is_champion(stop) else "", places, t, career.parts.values()])
 			places.clear()
 	print("%s: %d races, %.0f minutes, cups %s, gold %d, waiting %s" % [style, races, time / 60.0, save.kart.career.cups, save.kart.career.gold, places])
 	quit()
+
+
+static func _some(all: Array, duel: bool) -> Array[String]:
+	var out: Array[String] = []
+	out.assign(all.slice(0, 2) if duel else all)
+	return out

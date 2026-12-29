@@ -20,7 +20,12 @@ func _draw() -> void:
 	draw_colored_polygon(edge, Color("#26486b"))
 	edge.append(edge[0])
 	draw_polyline(edge, Color("#26486b"), 2.0, true)
-	if paint != "rainbow":
+	if KartLook.BLENDS.has(paint):
+		var all: Array = KartLook.BLENDS[paint]
+		var rings := all.size() if paint != "candy" else 5
+		for i in rings:
+			draw_colored_polygon(_blob(middle, r * (0.86 - 0.80 / rings * i)), Color(all[i % all.size()] as String))
+	elif paint != "rainbow":
 		draw_colored_polygon(_blob(middle, r * 0.86), KartLook.PAINTS[paint])
 	else:
 		for i in 6:

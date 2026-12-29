@@ -29,6 +29,9 @@ var _next := 0
 var _time := 0.0
 var _ring: Control
 var _busy := false
+## Prizes of golden cups, still to be shown.
+var _prizes: Array[String] = []
+var _backed := -1
 
 
 func _ready() -> void:
@@ -92,8 +95,12 @@ func _ready() -> void:
 	resized.connect(_fit)
 	_fit()
 	_refresh()
+	_season_sign(area)
 	if not news.is_empty():
 		_tell()
+	_prizes = Save.new_prizes()
+	if not _prizes.is_empty():
+		create_tween().tween_callback(_show_prize).set_delay(1.1)
 
 
 ## The plate with the golden screws.
@@ -171,6 +178,13 @@ func _put_stop(i: int) -> void:
 		button.add_child(head)
 		if i > _next:
 			head.modulate = Color(0.55, 0.62, 0.75, 0.9)
+	var signs := KartSign.kinds(KartCareer.at(i, Save.kart.career.season))
+	for k in signs.size():
+		var sign_ := KartSign.new(signs[k], 50.0 if i != KartCareer.FINAL else 60.0)
+		sign_.position = Vector2(room.x / 2.0 - sign_.size.x / 2.0 + (k - (signs.size() - 1) / 2.0) * 46.0, -40.0 if not KartCareer.is_champion(i) else -72.0)
+		button.add_child(sign_)
+		if i > _next:
+			sign_.modulate = Color(0.75, 0.8, 0.9, 0.92)
 	for k in got:
 		var star := Hud.picture_of(load("res://assets/ui/battle_star.png"), 34)
 		star.name = "Star%d" % k
@@ -251,6 +265,36 @@ func _turn_pawn(left: bool) -> void:
 	_pawn.scale.x = -1.0 if left else 1.0
 
 
+## Which round of the map this is.
+func _season_sign(area: Control) -> void:
+	if int(Save.kart.career.season) < 2 or area.has_node("Season"):
+		return
+	var word := Label.new()
+	word.name = "Round"
+	Hud.outlined(word, 54)
+	word.text = tr("KART_SEASON") % int(Save.kart.career.season)
+	word.add_theme_color_override("font_color", Color("#ffe14d"))
+	word.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	word.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	area.add_child(word)
+
+
+func _show_prize() -> void:
+	if _prizes.is_empty() or is_instance_valid(_window) and not _window.is_queued_for_deletion():
+		return
+	var prize := KartPrize.new()
+	prize.id = _prizes.pop_front()
+	prize.done.connect(func(wear: bool) -> void:
+		if wear:
+			var kind := prize.id.get_slice("_", 0)
+			Save.dress_kart(Save.kart.car, kind, prize.id.trim_prefix(kind + "_"))
+			Sounds.play(self, "dress", -6.0)
+		if not _prizes.is_empty():
+			create_tween().tween_callback(_show_prize).set_delay(0.3))
+	_window = prize
+	add_child(prize)
+
+
 func _offer_season(area: Control) -> void:
 	var button := Button.new()
 	button.name = "Season"
@@ -264,9 +308,10 @@ func _offer_season(area: Control) -> void:
 	button.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	button.pressed.connect(func() -> void:
 		Save.new_season()
-		Sounds.play(get_parent(), "kart_rev", -5.0)
-		closed.emit()
-		queue_free())
+		var kart: GDScript = load("res://scripts/world/kart.gd")
+		kart.first = "map"
+		kart.news = {}
+		Game.go(Game.KART))
 	area.add_child(button)
 
 
@@ -294,6 +339,9 @@ func open_tools() -> void:
 
 
 func go_back() -> void:
+	if _backed == Engine.get_process_frames():  # the button of the phone tells the race and this map
+		return
+	_backed = Engine.get_process_frames()
 	if is_instance_valid(_window) and not _window.is_queued_for_deletion():
 		_window.go_back()
 		return

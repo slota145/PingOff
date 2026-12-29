@@ -1,5 +1,15 @@
 # Co nowego
 
+## 0.42.0 – Kariera samochodzików bez końca!
+
+- **Kariera nigdy się nie kończy!** Po złotym pucharze rusza nowy sezon, a każdy jest inny. 🏆
+- **Trasy pod prąd!** Jedziesz w drugą stronę, a na górkach robisz „hop!”.
+- **Jazda nocą:** księżyc, gwiazdy, kolorowe lampiony i światła w autach. 🌙
+- **Pojedynki 1:1 z mistrzami** i bitwy z balonikami na mapie kariery. 🎈
+- **Nagroda za każdy złoty puchar:** lakier jak zorza, złote skrzydła, nutki z rury… Nie da się ich kupić!
+- **Złota odznaka na auto** z liczbą twoich pucharów.
+- Masz już wszystkie części? Wymień śrubki na monety!
+
 ## 0.41.1 – Spokojny spacer po szlaku
 
 - **Pingwin idzie po szlaku wolniej**, więc przygoda trwa dłużej. 🐾

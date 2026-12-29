@@ -29,6 +29,12 @@ var shadows := true
 var data: Dictionary = {}
 var id := ""
 
+## "night" or "dusk": another sky, moon or evening sun; set before build().
+var sky := ""
+const SKIES: Dictionary[String, Dictionary] = {
+	"night": {"sky": {"top": "#0a1140", "horizon": "#3a4fae", "ground": "#26387c"}, "ambient": {"color": "#7f97f0", "energy": 0.50}, "sun": {"color": "#b9cdff", "energy": 0.42, "pitch": -0.85}, "fog": "#2b3c8c"},
+	"dusk": {"sky": {"top": "#5a4bb0", "horizon": "#ffb27a", "ground": "#e58a7c"}, "ambient": {"color": "#e3b4d8", "energy": 0.52}, "sun": {"color": "#ffb066", "energy": 0.80, "pitch": -0.42}, "fog": "#f5a688"}}
+
 var environment: Environment
 var sun: DirectionalLight3D
 var _fans: ShaderMaterial
@@ -316,15 +322,70 @@ func _seat_fans() -> void:
 		add_child(crowd)
 
 
+## The numbers of the world by night: its own fog stays as thick as it was.
+func _darken() -> void:
+	var new_ := SKIES[sky]
+	data.sky = new_.sky
+	data.ambient = new_.ambient
+	data.sun = (data.get("sun", {}) as Dictionary).merged(new_.sun, true)
+	data.dust = "#" + Color(str(data.get("dust", "#f4fbff"))).lerp(Color(str(new_.fog)), 0.5).to_html(false)
+	if data.has("fog") and not (data.fog as Dictionary).is_empty():
+		data.fog = (data.fog as Dictionary).merged({"color": new_.fog}, true)
+	if sky == "night":
+		data.fans = 0.0
+
+
+func _stars() -> void:
+	var luck := RandomNumberGenerator.new()
+	luck.seed = 7
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 240:
+		var way := Vector3.UP.rotated(Vector3.RIGHT, luck.randf_range(0.2, 1.42)).rotated(Vector3.UP, luck.randf() * TAU)
+		var side := way.cross(Vector3.UP).normalized()
+		var up := side.cross(way)
+		var big := luck.randf_range(0.7, 1.9) if i % 9 else 3.2
+		var color := Color("#fff6cf").lerp(Color("#bfe0ff"), luck.randf())
+		for k: int in [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]:  # two thin diamonds, crossed
+			var a := k % 4 * PI / 2
+			var far := 1.0 if (k % 2 == 0) == (k < 4) else 0.28
+			tool.set_color(color)
+			tool.add_vertex(way * 480.0 + (side * cos(a) + up * sin(a)) * big * far)
+	var moon := Vector3(-0.42, 0.40, 0.81).normalized()
+	var right := moon.cross(Vector3.UP).normalized()
+	var top := right.cross(moon)
+	for layer: Array in [[31.0, Color("#6f86d8"), 0.0, 0.0], [25.0, Color("#fff2c0"), 0.0, 1.0], [5.0, Color("#eed99a"), 9.0, 2.0], [3.5, Color("#eed99a"), -10.0, 2.0]]:
+		for i in 28:
+			for one: float in [-1.0, float(i), float(i + 1)]:
+				var off := Vector2(layer[2], float(layer[2]) * 0.6) + (Vector2.ZERO if one < 0.0 else Vector2.from_angle(one * TAU / 28) * float(layer[0]))
+				tool.set_color(layer[1])
+				tool.add_vertex(moon * (470.0 - float(layer[3]) * 2.0) + right * off.x + top * off.y)
+	var node := MeshInstance3D.new()
+	node.mesh = tool.commit()
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var film := StandardMaterial3D.new()
+	film.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	film.vertex_color_use_as_albedo = true
+	film.vertex_color_is_srgb = true
+	film.cull_mode = BaseMaterial3D.CULL_DISABLED
+	film.disable_fog = true
+	node.material_override = film
+	add_child(node)
+
+
 func _air() -> void:
-	var sky: Dictionary = data.get("sky", {})
+	if sky != "":
+		_darken()
+	if sky == "night":
+		_stars()
+	var above: Dictionary = data.get("sky", {})
 	var ambient: Dictionary = data.get("ambient", {})
 	var light: Dictionary = data.get("sun", {})
 	var look := ProceduralSkyMaterial.new()
-	look.sky_top_color = Color(str(sky.get("top", "#5aa9ea")))
-	look.sky_horizon_color = Color(str(sky.get("horizon", "#d6ecfb")))
+	look.sky_top_color = Color(str(above.get("top", "#5aa9ea")))
+	look.sky_horizon_color = Color(str(above.get("horizon", "#d6ecfb")))
 	look.ground_horizon_color = look.sky_horizon_color
-	look.ground_bottom_color = Color(str(sky.get("ground", "#cfe6f8")))
+	look.ground_bottom_color = Color(str(above.get("ground", "#cfe6f8")))
 	look.sky_curve = 0.12
 	look.ground_curve = 0.1
 	look.sun_angle_max = 0.0
@@ -342,7 +403,7 @@ func _air() -> void:
 	if not fog.is_empty():
 		environment.fog_enabled = true
 		environment.fog_mode = Environment.FOG_MODE_DEPTH
-		environment.fog_light_color = Color(str(fog.get("color", sky.get("horizon", "#d6ecfb"))))
+		environment.fog_light_color = Color(str(fog.get("color", above.get("horizon", "#d6ecfb"))))
 		environment.fog_density = float(fog.get("density", 0.4))
 		environment.fog_depth_begin = float(fog.get("begin", 40.0))
 		environment.fog_depth_end = float(fog.get("end", 220.0))

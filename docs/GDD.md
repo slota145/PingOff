@@ -406,6 +406,13 @@ Szczegóły to propozycje:
 - Warsztat: 4 części po 5 stopni, działają w każdym aucie i w każdym wyścigu, także zwykłym. Śrubki: za miejsce, za puchar i sześć na każdej trasie.
 - Zwykłe wyścigi, bitwa i cała reszta zostają osobno: kariera jest za jednym przyciskiem.
 
+**Kariera bez końca (wersja 0.42.0, plan zatwierdzony przez autora).** Sezon 1 jest taki jak był. Od drugiego każdy sezon miesza przystanki (tak samo u każdego, z numeru sezonu):
+
+- Trasy z krainy w innej kolejności, część pod prąd, część nocą albo o zachodzie słońca. Dwa przystanki od razu pokazują nowość: pierwszy jest pod prąd, drugi nocą.
+- W dwóch krainach bitwa z balonikami (przechodzą miejsca 1–3, każdy przebity balonik to śrubka, najwyżej sześć), w dwóch pozostałych pojedynek sam na sam z mistrzem. Znaczki na mapie mówią wszystko bez czytania.
+- Za każdy złoty puchar rzecz do warsztatu, której nie da się kupić (12 sezonów, potem 400 monet), a za pierwszy także odznaka z liczbą pucharów. Kto zdobył puchary wcześniej, dostaje zaległe nagrody.
+- Rywale przyspieszają tylko do piątego sezonu, a po przegranej łagodnieją jak dotąd. Gdy wszystkie części są gotowe, 10 śrubek wymienia się na 60 monet.
+
 **Warsztat z wyglądem i duch (wersja 0.39.0), bitwa z balonikami (wersja 0.40.0).** Plan zatwierdzony przez autora. Obrazki: `docs/references/kart_{workshop,wheels,spoilers,stickers,balloons,arenas}.jpg`,
 prompty: `docs/PROMPTY.md`, część 37.
 

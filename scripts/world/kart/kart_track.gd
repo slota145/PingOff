@@ -50,6 +50,10 @@ var split := 0.0
 var join := 0.0
 var cut_to := 0.0
 var cut_ramps: Array[float] = []
+## Driven the other way round: every ramp of the model is then a slope downwards that ends its hill here (metres). KartRamp builds the slope up to it.
+var back := false
+var downs: Array[float] = []
+var cut_downs: Array[float] = []
 ## Fresh ones for every race.
 var _movers: Array = []
 var _main := Line.new()
@@ -59,7 +63,7 @@ var _cut_s := PackedFloat32Array()
 var _open: Dictionary[int, float] = {}
 
 
-func _init(which: String) -> void:
+func _init(which: String, other_way := false) -> void:
 	id = which if FileAccess.file_exists(FILE % which) else "town"
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE % id))
 	metre = data.metre
@@ -84,8 +88,87 @@ func _init(which: String) -> void:
 	if data.has("cut"):
 		_read_cut(data.cut)
 	_movers = data.get("movers", [])
+	if other_way:
+		_turn_round()
 	_lay_coins()
 	_lay_late()
+
+
+## The same road from its end to its start. Metre 0 stays where the gate is; right becomes left.
+func _turn_round() -> void:
+	back = true
+	for i in range(1, (count + 1) / 2):
+		var k := count - i
+		_swap(_main.at, i, k)
+		_swap(_main.way, i, k)
+		_swap(_main.half, i, k)
+		_swap(_main.bend, i, k)
+	for i in count:
+		_main.way[i] = -_main.way[i]
+		_main.bend[i] = -_main.bend[i]
+	for ramp in ramps:
+		downs.append(long - ramp)
+	ramps.clear()
+	for down in downs:
+		ramps.append(long - jump.y if jump != Vector2.ZERO and absf(long - down - jump.x) < 1.0 else down)
+	jump = Vector2(long - jump.y, long - jump.x) if jump != Vector2.ZERO else jump
+	if has_cut:
+		side = -side
+		var was := [cut_from, split, join, cut_to]
+		cut_from = long - float(was[3])
+		split = long - float(was[2])
+		join = long - float(was[1])
+		cut_to = long - float(was[0])
+		_cut.at.reverse()
+		_cut.way.reverse()
+		_cut.half.reverse()
+		_cut.bend.reverse()
+		_cut_s.reverse()
+		for i in _cut_s.size():
+			_cut_s[i] = long - _cut_s[i]
+			_cut.way[i] = -_cut.way[i]
+			_cut.bend[i] = -_cut.bend[i]
+		for i in cut_ramps.size():
+			cut_ramps[i] = long - cut_ramps[i]
+		cut_downs = cut_ramps.duplicate()
+		var open: Dictionary[int, float] = {}
+		for i in _open:
+			open[(count - i) % count] = _open[i]
+		_open = open
+	for one: Dictionary in strips + cubes + coins:
+		one.s = long - float(one.s)
+		one.u = -float(one.u)
+		one.s = _off_the_hill(one.s, one.get("cut", false))
+	var turned: Array = []
+	for one: Array in _movers:
+		turned.append([one[0], count - one[2], count - one[1]] if one.size() > 2 else [one[0], count - one[1]])
+	_movers = turned
+
+
+static func _swap(list: Variant, i: int, k: int) -> void:
+	var one: Variant = list[i]
+	list[i] = list[k]
+	list[k] = one
+
+
+## Nothing lies in the slopes: it moves behind the hill.
+func _off_the_hill(s: float, cut: bool) -> float:
+	for i in (cut_ramps if cut else ramps).size():
+		var up: float = (cut_ramps if cut else ramps)[i]
+		var down: float = (cut_downs if cut else downs)[i]
+		var far := ramp_long * pace(down, cut)
+		if s > up - far - 3.0 and s < down + far + 4.0:
+			return down + far + 16.0
+	return s
+
+
+## Has one just driven over the top of a hill?
+func crest(before: float, s: float, cut := false) -> bool:
+	if not back:
+		return false
+	var on := fposmod(s, long)
+	var was := on - (s - before)
+	return (cut_downs if cut else downs).any(func(down: float) -> bool: return was < down and on >= down)
 
 
 func movers() -> Array[KartMover]:
@@ -222,6 +305,12 @@ func ramp_at(s: float, cut := false) -> float:
 		var t := (on - ramp + from) / from
 		if t > 0.0 and t <= 1.0:
 			return ramp_high * pow(t, 1.6)
+	if back:
+		for down: float in (cut_downs if cut else downs):
+			var to := ramp_long * pace(down + 1.0, cut)
+			var t := 1.0 - (on - down) / to
+			if t > 0.0 and t <= 1.0:
+				return ramp_high * pow(t, 1.6)
 	return 0.0
 
 

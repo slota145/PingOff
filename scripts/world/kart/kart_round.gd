@@ -64,6 +64,8 @@ const BOOST := 7.5
 ## What one step of a part is worth: m/s.
 ## Where the champions of the career stand.
 const CHAMPIONS: Array[int] = [4, 5, 6, 1]
+## Where the only opponent of a duel stands.
+const DUEL := 1
 const ENGINE := 0.55
 const TURBO := 0.45
 ## In the wind of somebody in front: from, to (metres), how far aside, seconds until it shoots out.
@@ -138,7 +140,7 @@ func make_career(stop: int, fails: int, season: int) -> void:
 		if not who.human:
 			who.extra = KartCareer.extra(stop, fails, season)
 	for i in champions.size():
-		var who := racers[CHAMPIONS[i]]
+		var who := racers[CHAMPIONS[i] if racers.size() > 2 else DUEL]
 		who.champion = champions[i]
 		who.skill = clampf(who.skill + 0.15, 0.0, 1.0)
 		who.extra += 0.9
@@ -416,7 +418,7 @@ func _height(who: KartRacer, before: float, delta: float) -> void:
 			who.push(1.2 if who.trick > 0 else 0.4)
 			boosted.emit(who, "trick" if who.trick > 0 else "landing")
 			who.trick = 0
-	elif ground < who.high - 0.3:
+	elif ground < who.high - 0.3 or track.crest(before, who.s, who.cut):
 		who.flying = true
 		who.climb = clampf(who.speed * 0.30, 3.0, 7.0)
 		if not who.human and random.randf() < 0.2 + 0.6 * who.skill:

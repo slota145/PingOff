@@ -8,7 +8,17 @@ const MODEL := "res://assets/models/kart/%s_%s.glb"
 const PLACES := "res://assets/models/kart/looks.json"
 const SKINS := "res://assets/models/kart/stickers.glb"
 const PAINTS: Dictionary[String, Color] = {"red": Color("#f0342f"), "orange": Color("#ff8a1c"), "yellow": Color("#ffd21f"), "green": Color("#3fc24a"), "mint": Color("#4fdcc0"),
-	"blue": Color("#2f86f5"), "violet": Color("#8c4be8"), "pink": Color("#ff6fb8"), "white": Color("#f4f7ff"), "black": Color("#3b404f"), "gold": Color("#ffbd17"), "rainbow": Color.WHITE}
+	"blue": Color("#2f86f5"), "violet": Color("#8c4be8"), "pink": Color("#ff6fb8"), "white": Color("#f4f7ff"), "black": Color("#3b404f"), "gold": Color("#ffbd17"), "rainbow": Color.WHITE, "aurora": Color("#4fe0b0"), "lava": Color("#ff6a1f"), "galaxy": Color("#5a3fd0"), "candy": Color("#ff8fc4")}
+## Paints of more than one colour, from the nose to the back; candy has stripes.
+const BLENDS: Dictionary[String, Array] = {"aurora": ["#38e8a0", "#35c8e8", "#7a5cf0", "#e060e0"], "lava": ["#ffe03c", "#ff9a1f", "#f0402a", "#a01f3c"],
+	"galaxy": ["#2f7ff0", "#4a3fd8", "#8a3fe0", "#ff6fd0"], "candy": ["#ff5f9a", "#fff2f8"]}
+## Things of the career are painted anew: [model, [hue from, to, new colour, brighter]...]; grey: what has no colour.
+const DYES: Dictionary[String, Dictionary] = {
+	"wheel_pinkneon": {"of": "neon", "rules": [[0.42, 0.62, "#ff4fc4", 1.1]], "dark": 0.45},
+	"wheel_ice": {"of": "orange", "rules": [[0.105, 0.2, "#f4fcff", 1.0], [0.0, 0.082, "#2f86f0", 1.0], [0.082, 0.105, "#5cc8ff", 1.0]]},
+	"tail_goldwings": {"of": "wings", "rules": [], "grey": "#ffb11a", "light": 0.55},
+	"tail_icedino": {"of": "dino", "rules": [[0.19, 0.5, "#4fb8ff", 1.5], [0.08, 0.19, "#ffffff", 1.4]]},
+}
 ## Which colours of a kart are its paint: hue from, to (degrees), saturation from, to, value from, to; then the saturation and value of its plain paint.
 const OLD: Dictionary[String, Array] = {
 	"red": [335, 372, 0.4, 1.0, 0.2, 1.0, 0.8, 0.9], "sledge": [8, 45, 0.25, 1.0, 0.2, 1.0, 0.52, 0.68], "fish": [12, 50, 0.42, 1.0, 0.3, 1.0, 0.75, 0.96],
@@ -19,7 +29,7 @@ const OLD: Dictionary[String, Array] = {
 	"hover": [240, 295, 0.25, 1.0, 0.25, 1.0, 0.62, 0.74]}
 ## The light below a kart without wheels, by its wheels.
 const HAZES: Dictionary[String, Color] = {"donut": Color("#ff8fd0"), "melon": Color("#7be07a"), "star": Color("#ffd23c"), "daisy": Color("#fff2a8"), "snow": Color("#ff7a7a"), "orange": Color("#ffa53c"),
-	"neon": Color("#4f8dff"), "cookie": Color("#e0a56a")}
+	"neon": Color("#4f8dff"), "pinkneon": Color("#ff5fcf"), "ice": Color("#8fdcff"), "cookie": Color("#e0a56a")}
 const SMOKES: Dictionary[String, Dictionary] = {
 	"hearts": {"shapes": ["heart"], "tints": ["#ff6fa6", "#ff3f7f", "#ff9cc4"], "up": 1.5},
 	"stars": {"shapes": ["star"], "tints": ["#ffe14d", "#ffc21f", "#fff3a8"], "up": 0.8},
@@ -27,8 +37,15 @@ const SMOKES: Dictionary[String, Dictionary] = {
 	"confetti": {"shapes": ["paper"], "tints": ["#ff4d4d", "#ffd23c", "#3fa9ff", "#43c463", "#b45cff"], "up": -1.5},
 	"fish": {"shapes": ["fish"], "tints": ["#ff8a2a", "#58c8ff", "#ffd23c"], "up": 0.4},
 	"fire": {"shapes": ["drop"], "tints": ["#ffd23c", "#ff8a1f", "#ff5a1f"], "up": 2.2},
-	"rainbow": {"shapes": ["ball"], "tints": ["#ff4d4d", "#ff9a2a", "#ffe03c", "#4bd05f", "#3f9dff", "#9a5cff"], "up": 0.5}}
+	"rainbow": {"shapes": ["ball"], "tints": ["#ff4d4d", "#ff9a2a", "#ffe03c", "#4bd05f", "#3f9dff", "#9a5cff"], "up": 0.5},
+	"notes": {"shapes": ["note"], "tints": ["#ff5fa8", "#ffd23c", "#4fb0ff", "#5fd06a"], "up": 1.4},
+	"paws": {"shapes": ["paw"], "tints": ["#ff9a3c", "#8a5c48", "#ffd0a0"], "up": 0.4},
+	"flowers": {"shapes": ["flower"], "tints": ["#ff8fc4", "#ffffff", "#ffd23c", "#b48fff"], "up": 0.3},
+	"coins": {"shapes": ["coin"], "tints": ["#ffd84d", "#ffe98a"], "up": -0.8}}
 
+## Golden cups so far: the number on the sticker of the seasons (Save sets it).
+static var number := 0
+static var _numbers: Dictionary[int, Texture2D] = {}
 static var _places: Dictionary = {}
 static var _films: Dictionary[String, Material] = {}
 ## The last painted meshes: the same kart is built again and again.
@@ -51,7 +68,7 @@ static func surprise(luck: RandomNumberGenerator) -> Dictionary:
 	var out := {}
 	for kind: String in ["wheel", "tail"]:
 		if luck.randf() < 0.6:
-			var ids: Array = Catalog.KART_LOOKS[kind].keys()
+			var ids: Array = Catalog.KART_LOOKS[kind].keys().filter(func(id: String) -> bool: return Catalog.KART_LOOKS[kind][id] > 0)
 			out[kind] = ids[luck.randi() % ids.size()]
 	return out
 
@@ -65,8 +82,42 @@ static func tail_place(car: String) -> Vector3:
 
 ## A wheel or a tail, painted with the colours of its points; null when there is no such model.
 static func model(kind: String, id: String) -> Node3D:
+	if DYES.has(kind + "_" + id):
+		return _dyed(kind, DYES[kind + "_" + id])
 	var file := MODEL % [kind, id]
 	return (load(file) as PackedScene).instantiate() if ResourceLoader.exists(file) else null
+
+
+static func _dyed(kind: String, dye: Dictionary) -> Node3D:
+	var node := model(kind, dye.of)
+	for part: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false) + ([node] if node is MeshInstance3D else []):
+		var key := "dye %s %d" % [dye.of, part.mesh.get_rid().get_id()]
+		if not _kept.has(key):
+			_kept[key] = FloeDye.dyed(part.mesh as ArrayMesh, dye)
+		part.mesh = _kept[key]
+	return node
+
+
+## The golden badge with the number of golden cups; it grows by itself.
+static func season_picture() -> Texture2D:
+	var now := maxi(1, number)
+	if not _numbers.has(now):
+		var badge: Image = (load("res://assets/ui/kart_sticker_season.png") as Texture2D).get_image()
+		var digits: Image = (load("res://assets/ui/kart_digits.png") as Texture2D).get_image()
+		var wide := digits.get_width() / 10
+		var high := digits.get_height()
+		var word := str(mini(now, 999))
+		var line := Image.create(wide * word.length(), high, false, Image.FORMAT_RGBA8)
+		for i in word.length():
+			line.blit_rect(digits, Rect2i(int(word[i]) * wide, 0, wide, high), Vector2i(i * wide, 0))
+		var most := badge.get_width() * 0.52
+		if line.get_width() > most:
+			line.resize(int(most), int(high * most / line.get_width()), Image.INTERPOLATE_LANCZOS)
+		badge.convert(Image.FORMAT_RGBA8)
+		badge.blend_rect(line, Rect2i(Vector2i.ZERO, line.get_size()), (badge.get_size() - line.get_size()) / 2)
+		badge.generate_mipmaps()
+		_numbers[now] = ImageTexture.create_from_image(badge)
+	return _numbers[now]
 
 
 static func sticker(car: String, id: String) -> MeshInstance3D:
@@ -77,13 +128,14 @@ static func sticker(car: String, id: String) -> MeshInstance3D:
 		node = MeshInstance3D.new()
 		node.mesh = skin.mesh
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if not _films.has(id):
+		var key := id if id != "season" else "season%d" % number
+		if not _films.has(key):
 			var film := StandardMaterial3D.new()
-			film.albedo_texture = load("res://assets/ui/kart_sticker_%s.png" % id)
+			film.albedo_texture = load("res://assets/ui/kart_sticker_%s.png" % id) if id != "season" else season_picture()
 			film.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
 			film.roughness = 0.6
-			_films[id] = film
-		node.material_override = _films[id]
+			_films[key] = film
+		node.material_override = _films[key]
 	all.free()
 	return node
 
@@ -108,7 +160,7 @@ static func painted(mesh: Mesh, car: String, paint: String) -> Mesh:
 					hue += 360.0
 				if hue > float(old[1]) or was.s < float(old[2]) or was.s > float(old[3]) or was.v < float(old[4]) or was.v > float(old[5]):
 					continue
-				var to := Color.from_hsv(fposmod(0.98 + (points[k].z + 1.4) / 3.3, 1.0), 0.72, 1.0) if paint == "rainbow" else new_
+				var to := Color.from_hsv(fposmod(0.98 + (points[k].z + 1.4) / 3.3, 1.0), 0.72, 1.0) if paint == "rainbow" else _blend(paint, points[k]) if BLENDS.has(paint) else new_
 				var pale := clampf(1.0 - was.s / float(old[6]), 0.0, 0.8) * 0.6 if float(old[6]) > 0.0 else 0.0
 				var dark := clampf(was.v / float(old[7]), 0.25, 1.2)
 				if car == "blocks":  # still blocks of different colours
@@ -122,6 +174,14 @@ static func painted(mesh: Mesh, car: String, paint: String) -> Mesh:
 		_kept.clear()
 	_kept[key] = out
 	return out
+
+
+static func _blend(paint: String, at: Vector3) -> Color:
+	var all: Array = BLENDS[paint]
+	if paint == "candy":
+		return Color(all[int(fposmod((at.z + at.x * 0.8 + at.y * 0.6) * 2.4, 2.0))] as String)
+	var t := clampf((1.4 - at.z) / 2.8, 0.0, 0.999) * (all.size() - 1)
+	return Color(all[int(t)] as String).lerp(Color(all[int(t) + 1] as String), t - int(t))
 
 
 ## Little pictures out of the exhaust. They fly along with the kart: left behind in the world nobody would see them at this speed.

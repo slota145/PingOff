@@ -21,11 +21,18 @@ const DYES: Dictionary[String, Dictionary] = {
 
 
 static func mesh(id: String) -> Mesh:
-	var dye := DYES[id]
-	var old := FloeScenery.mesh(dye.of) as ArrayMesh
+	return dyed(FloeScenery.mesh(DYES[id].of) as ArrayMesh, DYES[id])
+
+
+## A copy of any model painted with the colours of its points.
+static func dyed(old: ArrayMesh, dye: Dictionary) -> Mesh:
 	var made := ArrayMesh.new()
 	for i in old.get_surface_count():
 		var parts := old.surface_get_arrays(i)
+		if parts[Mesh.ARRAY_COLOR] == null:
+			made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, parts)
+			made.surface_set_material(i, old.surface_get_material(i))
+			continue
 		var colors: PackedColorArray = parts[Mesh.ARRAY_COLOR]
 		var known: Dictionary[Color, Color] = {}
 		for k in colors.size():

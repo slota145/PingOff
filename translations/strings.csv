@@ -182,6 +182,19 @@ KART_LOG,Kłoda,Log
 KART_HOVER,Ufolot,Hover
 KART_CAREER,Kariera,Career
 KART_SEASON,Sezon %d,Season %d
+KART_LOOK_PAINT_AURORA,Zorza,Aurora
+KART_LOOK_SMOKE_NOTES,Nutki,Notes
+KART_LOOK_TAIL_GOLDWINGS,Złote skrzydła,Golden wings
+KART_LOOK_WHEEL_PINKNEON,Różowy neon,Pink neon
+KART_LOOK_PAINT_LAVA,Lawa,Lava
+KART_LOOK_SMOKE_PAWS,Łapki,Paws
+KART_LOOK_TAIL_ICEDINO,Lodowy smok,Ice dragon
+KART_LOOK_PAINT_GALAXY,Galaktyka,Galaxy
+KART_LOOK_SMOKE_FLOWERS,Kwiatki,Flowers
+KART_LOOK_WHEEL_ICE,Lodowe koła,Icy wheels
+KART_LOOK_PAINT_CANDY,Cukierek,Candy
+KART_LOOK_SMOKE_COINS,Monety,Coins
+KART_LOOK_STICKER_SEASON,Złota odznaka,Golden badge
 KART_PART_ENGINE,Silnik,Engine
 KART_PART_START,Start,Start
 KART_PART_TYRES,Opony,Tyres

@@ -8,6 +8,7 @@ var stop := 0
 
 
 func _ready() -> void:
+	var at := KartCareer.at(stop, Save.kart.career.season)
 	var box := make_window("", 14)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 26)
@@ -18,10 +19,15 @@ func _ready() -> void:
 	card.custom_minimum_size = Vector2(430, 250)
 	card.focus_mode = Control.FOCUS_NONE
 	var look := Ice.card(card, Ice.SKY, Color.TRANSPARENT, false, false, 0.7)
-	look.picture = load("res://assets/ui/kart_track_%s.jpg" % KartCareer.TRACKS[stop])
+	look.picture = load(("res://assets/ui/kart_arena_%s.jpg" if at.balloons else "res://assets/ui/kart_track_%s.jpg") % at.track)
 	(card.get_theme_stylebox("pressed") as IceBox).picture = look.picture
 	card.pressed.connect(_start)
 	row.add_child(card)
+	var signs := KartSign.kinds(at)
+	for k in signs.size():
+		var sign_ := KartSign.new(signs[k], 104.0)
+		sign_.position = Vector2(-22 + k * 98.0, -26)
+		card.add_child(sign_)
 	var who := KartCareer.rivals(stop)
 	var side := VBoxContainer.new()
 	side.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -48,7 +54,17 @@ func _ready() -> void:
 			side.add_child(Ice.label("NAME_CHAMP_" + who[0].to_upper(), 36))
 		var cup := Hud.picture_of(load(Hud.ART % ("kart_cup_" + KartCareer.land_of(stop))), 190)
 		cup.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		row.add_child(cup)
+		if stop == KartCareer.FINAL and KartCareer.prize(int(Save.kart.career.gold) + 1) != "":  # and something to wear
+			var prizes := VBoxContainer.new()
+			prizes.alignment = BoxContainer.ALIGNMENT_CENTER
+			cup.custom_minimum_size *= 0.8
+			prizes.add_child(cup)
+			var thing := KartPrize.picture(KartCareer.prize(int(Save.kart.career.gold) + 1), 120.0)
+			thing.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			prizes.add_child(thing)
+			row.add_child(prizes)
+		else:
+			row.add_child(cup)
 	var start := Button.new()
 	start.name = "Go"
 	start.text = "SLIDE_GO"

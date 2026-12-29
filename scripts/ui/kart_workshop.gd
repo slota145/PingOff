@@ -8,6 +8,7 @@ const CARD := Vector2(226, 366)
 
 var _row: HBoxContainer
 var _plate: Control
+var _trade: Button
 
 
 func _ready() -> void:
@@ -16,6 +17,28 @@ func _ready() -> void:
 	_row.name = "Row"
 	_row.add_theme_constant_override("separation", 14)
 	box.add_child(_row)
+	_trade = Button.new()
+	_trade.name = "Trade"
+	_trade.custom_minimum_size = Vector2(380, 92)
+	_trade.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_trade.theme_type_variation = "BigButton"
+	_trade.pressed.connect(_sell)
+	var line := HBoxContainer.new()
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
+	line.add_theme_constant_override("separation", 10)
+	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_trade.add_child(line)
+	for one: Array in [["kart_screw", KartCareer.TRADE.x], ["", 0], ["coin", KartCareer.TRADE.y]]:
+		if one[0] == "":
+			line.add_child(Hud.picture_of(load("res://assets/icons/play.svg"), 40))
+			continue
+		var word := Label.new()
+		Hud.outlined(word, 46)
+		word.text = str(one[1])
+		line.add_child(word)
+		line.add_child(Hud.picture_of(load(Hud.ART % one[0]), 62))
+	box.add_child(_trade)
 	_plate = KartCareerMap.screw_box()
 	_plate.position = Vector2(24, 24)
 	add_child(_plate)
@@ -31,6 +54,8 @@ func _ready() -> void:
 
 func _fill() -> void:
 	(_plate.get_node("Number") as Label).text = str(int(Save.kart.career.screws))
+	_trade.visible = KartCareer.PARTS.all(func(part: String) -> bool: return Save.part_price(part) < 0)
+	_trade.modulate = Color.WHITE if int(Save.kart.career.screws) >= KartCareer.TRADE.x else Color(0.72, 0.78, 0.86)
 	for part in KartCareer.PARTS:
 		var card: Button = _row.get_node(part)
 		for old in card.get_children():
@@ -62,6 +87,16 @@ func _fill() -> void:
 			tick.size = Vector2(76, 76)
 			tick.position = Vector2((CARD.x - 76.0) / 2.0, 264)
 			card.add_child(tick)
+
+
+func _sell() -> void:
+	if not Save.sell_screws():
+		Ice.shake(_trade)
+		return
+	Sounds.play(self, "success", -7.0)
+	Buzz.go(40, 0.4)
+	_fill()
+	changed.emit()
 
 
 func _tap(part: String) -> void:

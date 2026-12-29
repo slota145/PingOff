@@ -112,6 +112,7 @@ func open_everything() -> void:
 		if not has_kart(id):
 			kart.cars.append(id)
 	kart.career.screws = 999
+	KartLook.number = maxi(1, kart.career.gold)
 	for kind in KartLook.KINDS:
 		for id: String in Catalog.KART_LOOKS[kind]:
 			if not has_look(kind, id):
@@ -409,6 +410,7 @@ func load_game() -> void:
 	floe = _known_floe(data.get("floe"))
 	football = _known_football(data.get("football"))
 	kart = _known_kart(data.get("kart"))
+	KartLook.number = kart.career.gold
 	sea = _known_sea(data.get("sea"))
 	factory = _known_factory(data.get("factory"))
 	flock = _known_flock(data.get("flock"))
@@ -685,7 +687,7 @@ static func _known_kart(saved: Variant) -> Dictionary:
 	var trims: Variant = data.get("trims")
 	for kind in KartLook.KINDS:
 		for id: String in Catalog.KART_LOOKS[kind]:
-			if trims is Array and kind + "_" + id in trims:
+			if trims is Array and kind + "_" + id in trims or kind + "_" + id in KartCareer.won(out_.career.gold):
 				out_.trims.append(kind + "_" + id)
 	var looks: Variant = data.get("looks")
 	if looks is Dictionary:
@@ -751,7 +753,7 @@ func has_look(kind: String, id: String) -> bool:
 
 
 func buy_look(kind: String, id: String) -> bool:
-	return not has_look(kind, id) and _buy_for_kart(kind + "_" + id, Catalog.KART_LOOKS[kind][id], kart.trims)
+	return not has_look(kind, id) and Catalog.KART_LOOKS[kind][id] > 0 and _buy_for_kart(kind + "_" + id, Catalog.KART_LOOKS[kind][id], kart.trims)
 
 
 ## id "" = as the kart was made.
@@ -768,11 +770,12 @@ func dress_kart(car: String, kind: String, id: String) -> void:
 
 
 ## stars: 0..3 for every stop of the map, screws, parts: steps of each, cups: lands whose champion was beaten, fails: lost races at the next stop,
-## season: how often the map began again, gold: golden cups.
+## season: how often the map began again, gold: golden cups, told: of so many of them the map has already shown the prize.
 static func _known_career(saved: Variant) -> Dictionary:
 	var data: Dictionary = saved if saved is Dictionary else {}
 	var out_ := {"stars": [], "screws": clampi(int(_number(data.get("screws"))), 0, 9999), "parts": {}, "cups": [], "fails": clampi(int(_number(data.get("fails"))), 0, 9),
-		"season": clampi(int(_number(data.get("season", 1))), 1, 99), "gold": maxi(0, int(_number(data.get("gold"))))}
+		"season": clampi(int(_number(data.get("season", 1))), 1, 9999), "gold": maxi(0, int(_number(data.get("gold"))))}
+	out_.told = clampi(int(_number(data.get("told"))), 0, out_.gold)
 	var stars: Variant = data.get("stars")
 	for i in KartCareer.TRACKS.size():
 		out_.stars.append(clampi(int(_number(stars[i])), 0, 3) if stars is Array and i < (stars as Array).size() else 0)
@@ -812,27 +815,60 @@ func buy_part(part: String) -> bool:
 	return true
 
 
+## Every part is ready: screws become coins.
+func sell_screws() -> bool:
+	if KartCareer.PARTS.any(func(part: String) -> bool: return part_price(part) > 0) or int(kart.career.screws) < KartCareer.TRADE.x:
+		return false
+	kart.career.screws -= KartCareer.TRADE.x
+	add_coins(KartCareer.TRADE.y)
+	save_game()
+	return true
+
+
+## The prizes of the golden cups that nobody has seen yet; from now on they are known.
+func new_prizes() -> Array[String]:
+	var out: Array[String] = KartCareer.won(kart.career.gold).filter(func(one: String) -> bool: return not one in KartCareer.won(kart.career.told))
+	if int(kart.career.told) != int(kart.career.gold):
+		kart.career.told = kart.career.gold
+		save_game()
+	return out
+
+
 ## A finished race of the career, saved at once. champions: their places. Returns what kart_over() does and {passed, stars, screws, cup: "" or the land or
 ## "gold", car: "" or the new kart, first: passed for the first time}.
-func career_over(stop: int, place: int, champions: Array[int], found: int, screws: int) -> Dictionary:
+func career_over(stop: int, place: int, champions: Array[int], found: int, screws: int, popped := 0) -> Dictionary:
 	var career: Dictionary = kart.career
-	var track := KartCareer.TRACKS[stop]
+	var at := KartCareer.at(stop, career.season)
+	var track: String = at.track
 	var level: float = kart.level
-	var out_ := kart_over(track, place, found)
-	kart.level = level  # the free races have their own opponents
+	var out_: Dictionary
+	if at.balloons:
+		level = kart.balloons.level
+		out_ = balloons_over(track, place, false, popped, found)
+		kart.balloons.level = level
+	else:
+		out_ = kart_over(track, place, found)
+		kart.level = level  # the free races have their own opponents
 	var good := KartCareer.passed(stop, place, champions)
 	var prize := KartCareer.SCREWS[clampi(place, 1, KartCareer.SCREWS.size()) - 1] + screws
 	var fresh: bool = good and int(career.stars[stop]) == 0
 	out_.merge({"passed": good, "stars": KartCareer.stars(place) if good else 0, "cup": "", "car": "", "first": fresh})
 	if good:
 		career.stars[stop] = maxi(int(career.stars[stop]), KartCareer.stars(place))
-		if not kart_open(track):
+		if not at.balloons and not kart_open(track):
 			kart.tracks.append(track)
 	if fresh:
 		career.fails = 0
 		if stop == KartCareer.FINAL:
 			out_.cup = "gold"
 			career.gold += 1
+			KartLook.number = career.gold
+			for thing in KartCareer.won(career.gold):
+				if not thing in kart.trims:
+					kart.trims.append(thing)
+			if KartCareer.prize(career.gold) == "":
+				out_.coins += KartCareer.SEASON_COINS
+				add_coins(KartCareer.SEASON_COINS)
 			prize += KartCareer.FINAL_SCREWS
 		elif KartCareer.is_champion(stop):
 			var land := KartCareer.land_of(stop)

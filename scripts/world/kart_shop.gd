@@ -120,7 +120,7 @@ func try_on(kind: String, id: String) -> void:
 
 ## The big button: what is tried on belongs to the player.
 func buy() -> void:
-	if tried[0] == "":
+	if tried[0] == "" or Catalog.KART_LOOKS[tried[0]][tried[1]] < 0:
 		return
 	if not Save.buy_look(tried[0], tried[1]):
 		hud.too_poor()

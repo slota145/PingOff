@@ -7,7 +7,10 @@ const STEP := 1.0 / 30.0
 func run() -> void:
 	_rules()
 	_parts()
+	_seasons()
+	_backwards()
 	_saved()
+	_golden()
 	await _on_screen()
 
 
@@ -94,6 +97,81 @@ func _parts() -> void:
 	check(slow[1] > slow[0] + 0.5, "better tyres: faster round bends (%.1f, %.1f)" % slow)
 
 
+func _seasons() -> void:
+	var all := true
+	for season in range(1, 40):
+		var stops := KartCareer.plan(season)
+		var pops := stops.filter(func(at: Dictionary) -> bool: return at.balloons).size()
+		var duels := stops.filter(func(at: Dictionary) -> bool: return at.duel).size()
+		all = all and stops.size() == KartCareer.TRACKS.size() and stops == KartCareer.plan(season)
+		for i in stops.size():
+			var at: Dictionary = stops[i]
+			all = all and (Catalog.KART_ARENAS if at.balloons else Catalog.KART_TRACKS).has(at.track) and at.sky in KartCareer.EVENING and not (at.balloons and (KartCareer.is_champion(i) or at.back))
+		if season == 1:
+			all = all and stops.all(func(at: Dictionary) -> bool: return not at.back and at.sky == "" and not at.balloons and not at.duel)
+		else:
+			all = all and pops == 2 and duels == 2 and stops[0].back and stops[1].sky == "night"
+	check(all, "the first season as always, later ones mixed: backwards, by night, balloons and duels")
+	check(KartCareer.plan(2) != KartCareer.plan(3), "every season is another one")
+	all = true
+	for id in KartCareer.PRIZES:
+		var kind := id.get_slice("_", 0)
+		all = all and Catalog.KART_LOOKS[kind].get(id.trim_prefix(kind + "_"), 0) == -1 and tr("KART_LOOK_" + id.to_upper()) != "KART_LOOK_" + id.to_upper()
+	check(all, "every prize of a season is in the workshop and has a name")
+	check(is_equal_approx(KartCareer.extra(5, 0, 5), KartCareer.extra(5, 0, 50)) and is_equal_approx(KartCareer.level(5, 0, 5), KartCareer.level(5, 0, 50)), "from the fifth season on the others do not get any quicker")
+
+
+func _backwards() -> void:
+	var all := true
+	for id: String in KartShape.TRACKS:
+		var there := KartTrack.new(id)
+		var back := KartTrack.new(id, true)
+		for i in 40:
+			var s := there.long * i / 40.0
+			all = all and there.at(s, 2.0).distance_to(back.at(there.long - s, -2.0)) < 0.6 and absf(there.bend_at(s) + back.bend_at(there.long - s)) < 0.01
+		all = all and back.ramps.size() == there.ramps.size() and back.movers().size() == there.movers().size()
+		for down in back.downs:
+			all = all and back.ramp_at(down - 0.1) > 1.2 and back.ramp_at(down + 0.3) > 1.2 or back.no_road(down + 1.0) or back.jump != Vector2.ZERO
+			KartRamp.slope(back, down, false).free()
+		KartRamp.lanterns(back).free()
+	check(all, "every track can be driven the other way round")
+	var race := KartRound.new(KartTrack.new("town", true), ["kaniek", "champ_snow"] as Array[String], ["red", "plow"] as Array[String], 0.3, 5)
+	race.make_career(3, 0, 2)
+	var jumps := [0]
+	race.jumped.connect(func(who: KartRacer) -> void: jumps[0] += int(who == race.me))
+	race.start()
+	var time := 0.0
+	while not race.me.done() and time < 120.0:
+		KartBrain.think(race, race.me, STEP)
+		race.step(STEP)
+		time += STEP
+	check(race.me.done() and jumps[0] >= 4 and race.champion_places().size() == 1 and race.me.place + race.champion_places()[0] == 3, "a duel backwards: over every hill and to the end (%d jumps, %.0f s)" % [jumps[0], time])
+
+
+## What the golden cups bring.
+func _golden() -> void:
+	save.kart = save._known_kart({"career": {"gold": 2, "season": 3, "parts": {"engine": 5, "start": 5, "tyres": 5, "turbo": 5}, "screws": 25}})
+	check(save.kart.trims == ["paint_aurora", "sticker_season", "smoke_notes"] or save.kart.trims.size() == 3 and save.has_look("paint", "aurora"), "golden cups from before the update bring their prizes, too")
+	check(save.new_prizes() == (["sticker_season", "paint_aurora", "smoke_notes"] as Array[String]) and save.new_prizes().is_empty(), "every prize is shown once")
+	save.coins = 1000
+	check(not save.buy_look("tail", "goldwings") and save.coins == 1000, "a prize cannot be bought")
+	check(save.sell_screws() and save.sell_screws() and not save.sell_screws() and save.coins == 1000 + 2 * KartCareer.TRADE.y and save.kart.career.screws == 5, "with all parts ready screws become coins")
+	for i in 16:
+		save.kart.career.stars[i] = 1
+	var won: Dictionary = save.career_over(16, 1, [2, 3, 4, 5] as Array[int], 0, 0)
+	check(won.cup == "gold" and save.has_look("tail", "goldwings") and KartLook.number == 3, "the third golden cup: golden wings and a 3 on the badge")
+	save.kart.career.stars[16] = 0
+	save.kart.career.gold = 40
+	save.coins = 0
+	won = save.career_over(16, 1, [2, 3, 4, 5] as Array[int], 0, 0)
+	check(save.coins == won.coins and won.coins > KartCareer.SEASON_COINS, "when all prizes are won: a heap of coins")
+	save.kart = save._known_kart({"career": {"gold": 1, "season": 2, "stars": [1, 1]}})
+	var free: float = save.kart.balloons.level
+	won = save.career_over(2, 3, [] as Array[int], 4, 5, 7)
+	check(won.passed and won.stars == 1 and won.screws == KartCareer.SCREWS[2] + 5 and save.kart.balloons.popped == 7 and is_equal_approx(save.kart.balloons.level, free) and save.career_stop() == 3, "a balloon battle is a stop like any other")
+	KartLook.number = 0
+
+
 func _saved() -> void:
 	save.path = "user://test_kart_career.json"
 	save.kart = save._known_kart(null)
@@ -117,7 +195,10 @@ func _saved() -> void:
 	check(save.kart.career.gold == 1 and save.career_stop() == KartCareer.FINAL and save.kart.career.cups.size() == 4, "the golden cup")
 	save.new_season()
 	check(save.career_stop() == 0 and save.kart.career.season == 2 and save.has_kart("hover") and save.kart.career.cups.size() == 4, "a new season: the map begins again, everything else stays")
-	check(save._known_kart(JSON.parse_string(JSON.stringify(save.kart))) == save.kart, "the save comes back the same")
+	var again: Dictionary = save._known_kart(JSON.parse_string(JSON.stringify(save.kart)))
+	(again.trims as Array).sort()
+	(save.kart.trims as Array).sort()
+	check(again == save.kart, "the save comes back the same")
 	var bad: Dictionary = save._known_career({"stars": [9, "x"], "screws": -4, "parts": {"engine": 99, "wings": 2}, "cups": ["mars", "dino"], "season": "x"})
 	check(bad.stars.size() == 17 and bad.stars[0] == 3 and bad.screws == 0 and bad.parts.engine == 5 and bad.parts.size() == 4 and bad.cups == ["dino"] and bad.season == 1, "a broken save does no harm")
 
@@ -190,3 +271,68 @@ func _on_screen() -> void:
 	current_scene.go_back()
 	await wait_frames(4)
 	check(current_scene.name != "Kart", "and from there home")
+	await _next_season()
+
+
+func _next_season() -> void:
+	save.path = "user://test_kart_career_3.json"
+	save.kart = save._known_kart({"career": {"season": 1, "gold": 1, "stars": range(17).map(func(_i: int) -> int: return 2)}})
+	var kart: GDScript = load("res://scripts/world/kart.gd")
+	kart.first = "map"
+	kart.news = {}
+	change_scene_to_file("res://scenes/kart.tscn")
+	await wait_frames(60)
+	game = current_scene
+	var map: Control = game.hud._window
+	check(map._window != null and map._window.name == "Prize", "the map shows the prize of the golden cup")
+	map._window.find_child("Wear", true, false).pressed.emit()
+	await wait_frames(30)
+	game.go_back()
+	await wait_frames(4)
+	check(save.kart_look("red") == {"sticker": "season"} and is_instance_valid(map) and not is_instance_valid(map._window), "put on at once; the button of the phone closes the next one")
+	(map.find_child("Season", true, false) as Button).pressed.emit()
+	await wait_frames(6)
+	game = current_scene
+	check(save.kart.career.season == 2 and game.hud._window.name == "Career" and game.hud._window.find_child("Sign_back", true, false) != null and game.hud._window.find_child("Round", true, false) != null, "the new season is on the map at once, with its signs")
+	for stop: int in [0, 1]:
+		game.hud._window.chosen.emit(stop)
+		await wait_frames(4)
+		check(game.state == "ready" and game.track.back == (stop == 0) and (game.world.sky == "night") == (stop == 1) and game.track.id == KartCareer.at(stop, 2).track, "backwards" if stop == 0 else "by night")
+		game.robot = true
+		for i in 150:
+			await process_frame
+		check(game.state == "run" and game.me.s > 5.0, "and it can be driven")
+		game.go_back()
+		await wait_frames(6)
+		game = current_scene
+		save.kart.career.stars[stop] = 1
+	game.hud._window.chosen.emit(2)
+	for i in 8:
+		await process_frame
+	game = current_scene
+	check(game.name == "KartBalloons" and game.career == 2 and game.state == "ready" and game.arena.id == "snow" and not game.game.teams, "the balloon battle of the career")
+	game.robot = true
+	while game.state != "run":
+		await process_frame
+	game.game.left = 0.1
+	while game.state != "card":
+		await process_frame
+	await wait_frames(40)
+	check(game.result.has("passed") and save.kart.career.screws > 0, "it brings screws")
+	game.result = {"passed": false}
+	game._again()
+	await wait_frames(6)
+	game = current_scene
+	check(game.name == "KartBalloons" and game.state == "ready" and game.career == 2, "again")
+	game.go_back()
+	await wait_frames(6)
+	check(current_scene.name == "Kart" and current_scene.hud._window.name == "Career", "and back to the map")
+	save.kart.career.stars.assign([1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+	current_scene.start_stop(7)
+	await wait_frames(3)
+	check(current_scene.state == "meet" and current_scene.actors.size() == 2 and current_scene.race.racers[1].champion == "room", "a duel: only the champion")
+	current_scene.go_back()
+	await wait_frames(4)
+	change_scene_to_file("res://scenes/kart_balloons.tscn")
+	await wait_frames(4)
+	check(current_scene.career == -1 and current_scene.state == "choose", "free battles stay free")
