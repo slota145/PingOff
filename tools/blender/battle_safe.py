@@ -61,7 +61,8 @@ def safe(name):
     made("Coins", heap)
 
 
-for team in COLORS:
-    shapes.reset()
-    safe(team)
-    shapes.export("battle/safe_" + team)
+if __name__ == "__main__":
+    for team in COLORS:
+        shapes.reset()
+        safe(team)
+        shapes.export("battle/safe_" + team)

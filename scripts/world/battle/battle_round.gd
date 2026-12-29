@@ -113,6 +113,8 @@ var crown: BattleFighter
 var royal: BattleRoyal
 ## Three against three, each team has a safe (goal BattleHeist.SAFES), or null.
 var heist: BattleHeist
+## Three together against the big yeti (goal BattleBoss.YETI; there is no other team), or null.
+var boss: BattleBoss
 var _next_fish := 1.0
 var _mirror := Vector2.INF
 var _born := 0
@@ -163,6 +165,10 @@ func _init(arena_: BattleArena, blue: Array, orange: Array, skill := 0.5, friend
 	if goal == BattleHeist.SAFES:
 		heist = BattleHeist.new(self)
 		heist.kind = clampf(remap(skill, 0.05, 0.6, 0.55, 1.0), 0.55, 1.0)
+	if goal == BattleBoss.YETI:
+		boss = BattleBoss.new(self, skill)
+		for who in fighters:
+			who.facing = Vector2.UP
 
 
 func team_points(team: int) -> int:
@@ -224,6 +230,9 @@ func close() -> void:
 	if heist:
 		heist.close()
 	heist = null
+	if boss:
+		boss.close()
+	boss = null
 	for who in fighters:
 		if who.gadget:
 			who.gadget.close()
@@ -257,7 +266,7 @@ func team_fish(team: int) -> int:
 
 
 func left() -> float:
-	return maxf(0.0, (HUNT_TIME if together > 0 else BattleHeist.TIME if heist else TIME) - time)
+	return maxf(0.0, (HUNT_TIME if together > 0 else BattleHeist.TIME if heist else BattleBoss.TIME if boss else TIME) - time)
 
 
 func step(delta: float) -> void:
@@ -283,6 +292,9 @@ func step(delta: float) -> void:
 	if royal:
 		_snacks(delta)
 		royal.step(delta)
+	elif boss:
+		_snacks(delta)
+		boss.step(delta)
 	elif together > 0:
 		_snacks(delta)
 		_judge_hunt()
@@ -464,6 +476,8 @@ func throw(who: BattleFighter, way: Vector2, far := 99.0) -> bool:
 		royal.thrown(who, who.show_way, far, false)
 	if heist:
 		heist.thrown(who, who.show_way, far, false)
+	if boss:
+		boss.thrown(who, who.show_way, far, false)
 	_go_on(who, 0.0)
 	for bot in bots:
 		if bot.who.team != who.team:
@@ -490,6 +504,8 @@ func use_star(who: BattleFighter, way: Vector2, far := 99.0) -> bool:
 		royal.thrown(who, who.show_way, who.show_far, true)
 	if heist:
 		heist.thrown(who, who.show_way, who.show_far, true)
+	if boss:
+		boss.thrown(who, who.show_way, who.show_far, true)
 	_go_on(who, 0.0)
 	return true
 
@@ -517,11 +533,15 @@ func use_gadget(who: BattleFighter, to := Vector2.ZERO) -> bool:
 		var enemy := target(who, 8.5) if who.gadget.own("AIM", "run") == "enemy" else null
 		if enemy:
 			to = lead(who, enemy, 0.7) - who.at
+		elif boss and who.gadget.own("AIM", "run") == "enemy":
+			to = boss.at - who.at
 		else:
 			to = (who.want if who.want != Vector2.ZERO else who.facing).normalized() * 4.0
 	if to == Vector2.ZERO or not who.gadget.use(to):
 		return false
 	who.gadget.charge = 0.0
+	if boss:
+		boss.gadget(who)
 	gadget_used.emit(who)
 	return true
 
@@ -755,6 +775,11 @@ func easy_aim(who: BattleFighter, star := false) -> Vector2:
 		var far := safe.at.distance_to(who.at) - BattleHeist.WIDE
 		if far < (who.star_reach if star else who.reach) and (enemy == null or enemy.at.distance_to(who.at) > far) and (who.numbers.aim == "spot" or star or arena.clear(who.at, safe.at)):
 			return safe.at - who.at
+	if boss:  # a kid that is very near, otherwise always him
+		var kid := boss.kid_near(who.at, 3.2)
+		if kid and boss.at.distance_to(who.at) > kid.at.distance_to(who.at) + BattleBoss.WIDE:
+			return kid.at - who.at
+		return boss.at - who.at
 	if enemy:
 		return lead(who, enemy, 0.8) - who.at
 	if not star and who.numbers.throw[0].has("shot") and who.numbers.throw[0].shot.has("mend"):  # nobody to hit: a friend may need it
@@ -1310,7 +1335,7 @@ func _snacks(delta: float) -> void:
 		var lying := 0
 		for one in fishes:
 			lying += int(one.alive)
-		if lying < HUNT_FISHES:
+		if lying < (3 if boss else HUNT_FISHES):
 			var at := arena._middle + Vector2.from_angle(random.randf() * TAU) * arena.size * sqrt(random.randf()) * 0.88
 			at = arena.keep(at, 0.6)
 			if arena.roomy(at, 0.55) and arena.pad_at(at) == null and (royal == null or royal.inside(at, 1.0)):

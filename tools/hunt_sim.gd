@@ -27,6 +27,12 @@ class Child:
 				if battle.target(who, 3.0) == null:
 					least = 0.0
 					best = battle.arena.keep(safe.at + Vector2(-1, 0) * clampf(who.reach * 0.6, 1.7, 5.0), 0.5)
+			if battle.boss:  # to him, off the red places when it is awake
+				least = 0.0
+				var out := (who.at - battle.boss.at).normalized().rotated(randf_range(-0.5, 0.5))
+				best = battle.arena.keep(battle.boss.at + out * clampf(who.reach * 0.7 + 0.8, 2.0, 5.0), 0.5)
+				if battle.boss.risky(who.at, 2.0) and randf() < (0.45 if little else 0.8):
+					best = battle.boss.refuge(who.at)
 			if battle.royal:
 				if not battle.royal.inside(who.at, 0.0 if little else 1.0):  # a child runs when it snows on its head
 					way = battle.arena.way(who.at, battle.royal.calm(who.at, 3.5))
@@ -67,7 +73,7 @@ class Child:
 		tap -= delta
 		if tap <= 0.0:
 			tap = randf_range(1.6, 3.6) if little else randf_range(0.7, 1.6)
-			if battle.heist == null and battle.target(who, who.reach + 1.0) == null and (battle.royal == null or battle.royal.crate_near(who.at, who.reach) == null):
+			if battle.heist == null and battle.boss == null and battle.target(who, who.reach + 1.0) == null and (battle.royal == null or battle.royal.crate_near(who.at, who.reach) == null):
 				return
 			if who.gadget.charge >= 1.0 and randf() < 0.5:
 				battle.use_gadget(who)
@@ -108,9 +114,9 @@ func _many(mode: String, lands: Array, rounds: int, level: float, little: bool) 
 		var all: Array = Catalog.THROWS.keys()
 		var each: int = how.get("together", 3)
 		if not how.has("teams"):
-			lands = [1, 2, 3]
+			lands = [int(how.arena)] if how.has("arena") else [1, 2, 3]
 		all.shuffle()
-		var battle := BattleRound.new(BattleArena.new(lands[turn % lands.size()]), all.slice(0, each), all.slice(each, each * int(how.get("teams", 2))),
+		var battle := BattleRound.new(BattleArena.new(lands[turn % lands.size()]), all.slice(0, each), all.slice(each, each * int(how.get("teams", 1 if how.has("arena") else 2))),
 			Catalog.battle_skill(level) * float(how.get("ease", 1.0)), Catalog.BATTLE_FRIENDS, true, randi(), [] as Array[int], how.get("together", 0), how.goal)
 		battle.launched.connect(func(_who: BattleFighter) -> void: pads[0] += 1)
 		var child := Child.new()
@@ -119,7 +125,7 @@ func _many(mode: String, lands: Array, rounds: int, level: float, little: bool) 
 			child.play(battle, STEP)
 			battle.step(STEP)
 			steps += 1
-		places[battle.ranking().find(0) if not battle.heist else 0 if battle.winner == 0 else 1] += 1
+		places[0 if battle.boss and battle.boss.beaten else 1 if battle.boss else battle.ranking().find(0) if not battle.heist else 0 if battle.winner == 0 else 1] += 1
 		cracks += battle.fighters[0].cracks
 		time += battle.time
 		longest = maxf(longest, battle.time)

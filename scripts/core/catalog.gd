@@ -303,11 +303,14 @@ const BATTLE_FISH := 10
 const BATTLE_FISH_COINS := 4
 ## Hits on the safe that are paid, one coin each.
 const BATTLE_CRACKS := 20
+## Coins for the big yeti: he went to bed by himself while he was grumpy, angry, sleepy; the penguins have put him to bed.
+const BATTLE_YETI: Array[int] = [25, 32, 40, 80]
 ## The ways to play: fish and safe = three against three on a small arena; the others on a big map, every team for itself: teams, how many are together,
 ## snowmen to win, coins for the first, second, third... place.
 const BATTLE_MODES: Dictionary[String, Dictionary] = {
 	"fish": {},
 	"safe": {"goal": -1},
+	"yeti": {"goal": -2, "arena": 10},
 	"solo": {"teams": 10, "together": 1, "goal": 7, "coins": [70, 60, 50, 45, 40, 35, 30]},
 	"duo": {"teams": 5, "together": 2, "goal": 11, "coins": [70, 55, 45, 35, 30]},
 	"trio": {"teams": 4, "together": 3, "goal": 15, "coins": [70, 50, 40, 30]},

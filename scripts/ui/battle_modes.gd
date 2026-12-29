@@ -8,7 +8,7 @@ const PICTURE := "res://assets/ui/battle_play_%s.jpg"
 ## What it is about, in the corner of its picture; all others: the crown.
 const STAMPS: Dictionary[String, String] = {
 	"fish": "res://assets/ui/battle_fish.png", "safe": "res://assets/ui/battle_safe_red.png", "last": "res://assets/ui/battle_cup.png", "pair": "res://assets/ui/battle_cup.png",
-	"solo": "res://assets/ui/battle_crown.png",
+	"solo": "res://assets/ui/battle_crown.png", "yeti": "res://assets/ui/battle_yeti.png",
 }
 
 

@@ -1135,14 +1135,16 @@ func football_over(won: bool, goals: int) -> Dictionary:
 
 ## battle = {cups: won rounds, never taken away; rounds; level: how good opponents are; seen: the hand has shown how to play; pressed: the green button is known, too; gold: star shows since
 ## the last golden one; road: rewards taken; gifts: free eggs; look: the funny snowball chosen; penguins: {species: [rounds, wins, level]}; day: {day, who, left};
-## mode: the way to play chosen last (Catalog.BATTLE_MODES); land: the big map, "" = another one every time; hunt: how good opponents are there}.
+## mode: the way to play chosen last (Catalog.BATTLE_MODES); land: the big map, "" = another one every time; hunt: how good opponents are there;
+## yeti: how strong the big yeti is; naps: how often he was put to bed}.
 static func _known_battle(saved: Variant) -> Dictionary:
 	var data: Dictionary = saved if saved is Dictionary else {}
 	var out_ := {"level": clampf(_number(data.get("level", Catalog.BATTLE_START)), 0.0, Catalog.BATTLE_LEVELS), "seen": data.get("seen") is bool and data.seen, "pressed": data.get("pressed") is bool and data.pressed,
 		"gold": clampi(int(_number(data.get("gold"))), 0, BattleFighter.GOLD), "look": "", "penguins": {}, "day": {},
 		"mode": data.mode if data.get("mode") is String and Catalog.BATTLE_MODES.has(data.mode) else "fish", "land": data.land if data.get("land") is String and data.land in BattleArena.LANDS else "",
-		"hunt": clampf(_number(data.get("hunt", Catalog.BATTLE_HUNT)), 0.0, Catalog.BATTLE_LEVELS)}
-	for what: String in ["cups", "rounds", "road", "gifts"]:
+		"hunt": clampf(_number(data.get("hunt", Catalog.BATTLE_HUNT)), 0.0, Catalog.BATTLE_LEVELS),
+		"yeti": clampf(_number(data.get("yeti", Catalog.BATTLE_HUNT)), 0.0, Catalog.BATTLE_LEVELS)}
+	for what: String in ["cups", "rounds", "road", "gifts", "naps"]:
 		out_[what] = maxi(0, int(_number(data.get(what))))
 	var some: Variant = data.get("penguins")
 	if some is Dictionary:
@@ -1215,6 +1217,13 @@ func battle_day(day := date()) -> Dictionary:
 func battle_over(species: String, won: bool, fish: int, cracks := 0) -> Dictionary:
 	battle.level = next_level(battle.level, won)
 	return _battle_paid(species, won, Catalog.BATTLE_COINS[0 if won else 1] + Catalog.battle_fish(fish) + mini(cracks, Catalog.BATTLE_CRACKS), fish)
+
+
+## The same for the big yeti: he is stronger next time when the penguins have put him to bed; stage = how far they came.
+func yeti_over(species: String, beaten: bool, fish: int, cracks: int, stage: int) -> Dictionary:
+	battle.yeti = next_level(battle.yeti, beaten)
+	battle.naps = int(battle.naps) + int(beaten)
+	return _battle_paid(species, beaten, (Catalog.BATTLE_YETI[3] if beaten else Catalog.BATTLE_YETI[clampi(stage, 0, 2)]) + Catalog.battle_fish(fish) + mini(cracks, Catalog.BATTLE_CRACKS), fish)
 
 
 ## The same for a round on a big map: place = 0 for the best team, points = snowmen made by the player.

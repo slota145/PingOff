@@ -4,15 +4,7 @@ extends Node3D
 ## bursts open in a fountain of coins.
 
 const GOLD := Color("#ffd23c")
-const COINS := 110
 const FALL := -13.0
-
-class Coin:
-	var at: Vector3
-	var speed: Vector3
-	var turn: Vector3
-	var age := 9.0
-	var long := 1.0
 
 var heist: BattleHeist
 var effects: BattleEffects
@@ -24,9 +16,7 @@ var _wheels: Array[Node3D] = []
 var _spin: Array[float] = [0.0, 0.0]
 var _open: Array[float] = [0.0, 0.0]
 var _fly := Vector3.ZERO
-var _coins: Array[Coin] = []
-var _many := MultiMesh.new()
-var _next := 0
+var _coins := BattleCoins.new()
 var _pour := 0.0
 var _time := 0.0
 
@@ -46,17 +36,7 @@ func setup(rules: BattleHeist, effects_: BattleEffects) -> void:
 		_safes.append(model)
 		_doors.append(door)
 		_wheels.append(wheel)
-	_many.transform_format = MultiMesh.TRANSFORM_3D
-	_many.mesh = BattleMeshes._merge(BattleModel.make("fishcoin"))
-	_many.instance_count = COINS
-	_many.visible_instance_count = 0
-	var node := MultiMeshInstance3D.new()
-	node.multimesh = _many
-	node.custom_aabb = AABB(Vector3(-16, -1, -12), Vector3(32, 12, 24))
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(node)
-	for i in COINS:
-		_coins.append(Coin.new())
+	add_child(_coins)
 	heist.safe_hit.connect(_on_hit)
 	heist.safe_broken.connect(_on_broken)
 
@@ -78,7 +58,6 @@ func _process(delta: float) -> void:
 		_doors[i].rotation.y = -_open[i]
 	if burst:
 		_move_burst(delta)
-	_move_coins(delta)
 
 var _ended := 0.0
 
@@ -103,31 +82,7 @@ func _move_burst(delta: float) -> void:
 
 func _throw_coins(safe: BattleHeist.Safe, count: int, strong := 1.0) -> void:
 	var front := Vector3(sin(_safes[safe.team].rotation.y), 0, cos(_safes[safe.team].rotation.y))
-	for i in count:
-		var coin := _coins[_next]
-		_next = (_next + 1) % COINS
-		coin.at = Vector3(safe.at.x, 1.0, safe.at.y) + front * 0.9
-		coin.speed = (front.rotated(Vector3.UP, randf_range(-1.1, 1.1)) * randf_range(1.2, 3.4) + Vector3(0, randf_range(3.8, 7.0), 0)) * strong
-		coin.turn = Vector3(randf() * TAU, randf() * TAU, randf_range(6.0, 13.0))
-		coin.age = 0.0
-		coin.long = randf_range(1.1, 1.6) * (1.5 if strong > 1.0 else 1.0)
-
-
-func _move_coins(delta: float) -> void:
-	var shown := 0
-	for coin in _coins:
-		if coin.age >= coin.long:
-			continue
-		coin.age += delta
-		coin.speed.y += FALL * delta
-		coin.at += coin.speed * delta
-		if coin.at.y < 0.16 and coin.speed.y < 0.0:
-			coin.at.y = 0.16
-			coin.speed *= Vector3(0.6, -0.42, 0.6)
-		var size := 0.62 * clampf((coin.long - coin.age) * 5.0, 0.01, 1.0)
-		_many.set_instance_transform(shown, Transform3D(Basis(Vector3.UP, coin.turn.y + coin.age * 3.0) * Basis(Vector3.RIGHT, coin.turn.x + coin.age * coin.turn.z * clampf(absf(coin.speed.y), 0.1, 1.0)) * Basis.from_scale(Vector3.ONE * size), coin.at))
-		shown += 1
-	_many.visible_instance_count = shown
+	_coins.throw(Vector3(safe.at.x, 1.0, safe.at.y) + front * 0.9, front, count, strong)
 
 
 func _near(at: Vector2) -> float:

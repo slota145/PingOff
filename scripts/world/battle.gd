@@ -64,6 +64,8 @@ var _royal: BattleRoyalView
 ## The two safes, or null. warned: for which safe the alarm has rung.
 var _heist: BattleHeistView
 var _warned: Array[bool] = [false, false]
+## The big yeti, or null.
+var _boss: BattleBossView
 
 
 func _ready() -> void:
@@ -275,8 +277,9 @@ func start(seed_ := randi(), arena := 0, mode_ := "") -> void:
 	mode = mode_ if mode_ != "" else Save.battle.mode if arena == 0 else "fish"
 	if not Catalog.BATTLE_MODES[mode].has("teams"):
 		var arenas := Save.battle_arenas()
-		arena_number = arena if arena > 0 else arenas[_turn % arenas.size()]
-		_turn += int(arena == 0)
+		var own: int = Catalog.BATTLE_MODES[mode].get("arena", 0)
+		arena_number = own if own > 0 else arena if arena > 0 else arenas[_turn % arenas.size()]
+		_turn += int(arena == 0 and own == 0)
 	else:
 		var lands := BattleArena.lands()
 		var wished := BattleArena.FIRST_LAND + BattleArena.LANDS.find(Save.battle.land)
@@ -298,11 +301,11 @@ func start(seed_ := randi(), arena := 0, mode_ := "") -> void:
 	var orange: Array[String] = []
 	var all: Array = Catalog.THROWS.keys().filter(func(species: String) -> bool: return not species in mine)
 	all.shuffle()
-	orange.assign(all.slice(0, (int(how.teams) - 1) * together if together > 0 else 3))
+	orange.assign(all.slice(0, (int(how.teams) - 1) * together if together > 0 else 0 if how.has("arena") else 3))
 	var levels: Array[int] = []
 	for species in mine:
 		levels.append(int(Save.battle_of(species)[2]))
-	battle = BattleRound.new(_stage.arena, mine, orange, Catalog.battle_skill(Save.battle.hunt if together > 0 else Save.battle.level), Catalog.BATTLE_FRIENDS, true, seed_, levels, together, how.get("goal", BattleRound.GOAL))
+	battle = BattleRound.new(_stage.arena, mine, orange, Catalog.battle_skill(Save.battle.hunt if together > 0 else Save.battle.yeti if how.has("arena") else Save.battle.level), Catalog.BATTLE_FRIENDS, true, seed_, levels, together, how.get("goal", BattleRound.GOAL))
 	battle.fighters[0].golden = Save.battle.gold
 	battle.thrown.connect(_on_thrown)
 	battle.gadget_used.connect(_on_gadget)
@@ -367,6 +370,13 @@ func start(seed_ := randi(), arena := 0, mode_ := "") -> void:
 		_field.add_child(_heist)
 		_heist.setup(battle.heist, _effects)
 		battle.heist.safe_hit.connect(_on_safe_hit)
+	_boss = null
+	if battle.boss:
+		_boss = BattleBossView.new()
+		_field.add_child(_boss)
+		_boss.setup(battle.boss, _effects)
+		_boss.shaken.connect(func(strong: float) -> void: _shake = maxf(_shake, strong))
+		battle.boss.got_dizzy.connect(func() -> void: hud.shout("BATTLE_TWICE", Color("#ffe14d")))
 	_effects.learn(["gadget_pop", "golden_star", "battle_crown", "battle_point", "bubble_lift", "pad_cannon"])
 	for who in battle.fighters:
 		who.gadget.field = _shows
@@ -403,6 +413,7 @@ func _clear_field() -> void:
 	demo = null
 	_royal = null
 	_heist = null
+	_boss = null
 	if is_instance_valid(_field):
 		_field.queue_free()
 	_field = null
@@ -535,6 +546,9 @@ func _show_score() -> void:
 	if battle.heist:
 		hud.score.show_safes(battle.heist.safes[0].part(), battle.heist.safes[1].part(), ceili(battle.left()))
 		return
+	if battle.boss:
+		hud.score.show_yeti(battle.boss.part(), battle.boss.dizzy(), ceili(battle.left()))
+		return
 	if battle.together == 0:
 		hud.score.show_state(battle.team_fish(0), battle.team_fish(1), ceili(battle.left()))
 		return
@@ -567,11 +581,21 @@ func _move_camera(delta: float) -> void:
 	elif state == "over" and _heist and _heist.burst and _age < 1.9:  # look at all the coins
 		goal = _heist.burst.at * Vector2(0.86, 1.0) + Vector2(0, 0.6)
 		far = 10.0
+	elif state in ["over", "card"] and _boss:
+		goal = _winners_place() - Vector2(0, 3.3 if state == "over" else 2.3)
+		far = 13.5 if state == "over" else 15.5
 	elif state in ["over", "card"]:
 		goal = _winners_place() - Vector2(0, 1.5)  # the card is above them
 		far = 9.5
 	elif battle.together > 0:
 		goal = Vector2(clampf(goal.x, 9.0 - size.x, size.x - 9.0), clampf(goal.y, 6.6 - size.y, size.y - 5.4))
+	elif battle.boss and battle.boss.act == "rise" and battle.boss.age < 0.9:  # first his cave
+		far = 12.5
+		goal = battle.boss._home - Vector2(0, 1.6)
+	elif battle.boss:  # both of them
+		far = 21.0
+		goal = goal.lerp(battle.boss.at, 0.38) - Vector2(0, 1.3)
+		goal = Vector2(clampf(goal.x, -size.x * 0.36, size.x * 0.36), clampf(goal.y, -size.y * 0.5, size.y * 0.2))
 	else:
 		goal = Vector2(clampf(goal.x, -size.x * 0.36, size.x * 0.36), clampf(goal.y, -size.y * 0.30, size.y * 0.22))
 	_look = _look.lerp(goal, 1.0 - exp(-(4.0 if state in ["play", "show"] else 2.6) * delta))
@@ -835,7 +859,7 @@ func _on_fish_taken(one: BattleRound.Fish, who: BattleFighter) -> void:
 		_effects.sound("fish", -5.0, 1.0 + 0.05 * who.fish)
 	elif who.team == 0:
 		_effects.sound("fish", -15.0, 1.2)
-	if battle.heist:
+	if battle.heist or battle.boss:
 		return
 	if who.team == 0 and battle.team_fish(0) in [4, 7, 9]:  # the audience counts, too
 		_cheer(-17.0, 6.0)
@@ -934,15 +958,20 @@ func _on_finished(winner: int) -> void:
 	var me := battle.fighters[0]
 	_show_score()
 	_banked = true
-	var good := winner == 0
+	var good := winner == 0 and (battle.boss == null or battle.boss.beaten)
 	if battle.together > 0:
 		result = Save.hunt_over(team[0], mode, battle.ranking().find(0), me.points, me.taken)
 		good = result.cup
+	elif battle.boss:
+		result = Save.yeti_over(team[0], good, me.taken, me.cracks, battle.boss.stage)
+		_boss.ended()
 	else:
 		result = Save.battle_over(team[0], good, me.taken, me.cracks)
 	var text := "BATTLE_PODIUM" if good and winner != 0 else ""
 	if battle.royal and winner != 0:
 		text = tr("BATTLE_PLACE") % (int(result.place) + 1)
+	if battle.boss:
+		text = "BATTLE_YETI_SLEEPS" if good else "BATTLE_YETI_BED"
 	hud.end_round(good, text)
 	_place = _free_place()
 	Game.music.make_room(2.6)
@@ -984,6 +1013,8 @@ func _free_place() -> Vector2:
 func _winners_place() -> Vector2:
 	if battle.together > 0:
 		return _place
+	if battle.boss:
+		return battle.arena.keep(battle.boss.at + Vector2(0, 2.7), 0.6)
 	return battle.arena.keep(Vector2(0, battle.arena.hole.y + battle.arena.hole_radius + 2.0), 0.5)
 
 
@@ -1018,7 +1049,7 @@ func _dance(delta: float) -> void:
 			p.rotation.y = lerp_angle(p.rotation.y, 0.0, 1.0 - exp(-9.0 * delta))
 			if not p.busy:
 				p.trick("dance" if front else "hop")
-	if state == "over" and _age > (3.0 if _heist and _heist.burst else 1.7):
+	if state == "over" and _age > (3.0 if _heist and _heist.burst or _boss else 1.7):
 		state = "card"
 		hud.show_card(result, battle, Save.battle_of(team[0]), camera.unproject_position(actors[0].position + Vector3(0, 0.9, 0)))
 		if result.cup:

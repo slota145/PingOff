@@ -379,6 +379,7 @@ func show_round(battle: BattleRound, actors: Array[BattleActor], camera: Camera3
 	score.goal = maxi(1, battle.goal)
 	score.heist = battle.heist != null
 	score.royal = battle.royal != null
+	score.yeti = battle.boss != null
 	score.face = load("res://assets/ui/penguin_%s.png" % battle.fighters[0].species)
 	score.show_state(0, 0, ceili(battle.left()))
 	if battle.royal:
@@ -387,6 +388,10 @@ func show_round(battle: BattleRound, actors: Array[BattleActor], camera: Camera3
 		score._shown.fill(1.0)
 		score._safes.fill(1.0)
 		score.show_safes(1.0, 1.0, ceili(battle.left()))
+	if battle.boss:
+		score._shown.fill(1.0)
+		score._safes.fill(1.0)
+		score.show_yeti(1.0, false, ceili(battle.left()))
 	score.show()
 	marks.alarm = 0.0
 	marks.actors = actors
@@ -590,6 +595,17 @@ func show_card(result: Dictionary, battle: BattleRound, one: Array, from: Vector
 
 
 func _two_teams(row: HBoxContainer, result: Dictionary, battle: BattleRound) -> void:
+	if battle.boss:  # one star for every mood the penguins have got through, the last one for the bed
+		row.add_child(_piece(load("res://assets/ui/battle_yeti_sleep.png"), 132, 0.1))
+		var got := 3 if battle.boss.beaten else battle.boss.stage
+		for i in 3:
+			var star := _piece(load("res://assets/ui/sea_star.png"), 88, 0.2 + 0.18 * i)
+			if i >= got:
+				star.self_modulate = Color(0.12, 0.25, 0.45, 0.55)
+			row.add_child(star)
+		if result.cup:
+			row.add_child(_piece(load("res://assets/ui/battle_cup.png"), 116, 0.75))
+		return
 	if battle.heist:
 		row.add_child(_piece(BattleScore.SAFES[0], 104, 0.1))
 		row.add_child(_number("%d%%" % ceili(battle.heist.safes[0].part() * 100.0), 72, Color("#7fc0ff")))

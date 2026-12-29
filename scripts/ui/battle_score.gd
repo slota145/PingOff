@@ -8,6 +8,7 @@ const CROWN := preload("res://assets/ui/battle_crown.png")
 const COLORS: Array[Color] = [Color("#2f8fff"), Color("#ff8420"), Color("#f03c3c")]
 const FLAKE := preload("res://assets/icons/snowflake.svg")
 const SAFES: Array[Texture2D] = [preload("res://assets/ui/battle_safe_blue.png"), preload("res://assets/ui/battle_safe_red.png")]
+const YETI := preload("res://assets/ui/battle_yeti.png")
 const WIDE := 640.0
 
 var fish: Array[int] = [0, 0]
@@ -22,6 +23,9 @@ var royal := false
 var face: Texture2D
 ## The two safes: how much of each is left (0..1), theirs on the right.
 var heist := false
+## The big yeti: one long bar, he sits dizzy (hits count twice).
+var yeti := false
+var _dizzy := false
 var _safes: Array[float] = [1.0, 1.0]
 var _shown: Array[float] = [1.0, 1.0]
 var _pop: Array[float] = [0.0, 0.0]
@@ -58,6 +62,9 @@ func _process(delta: float) -> void:
 		if _pop[team] > 0.0:
 			_pop[team] = maxf(0.0, _pop[team] - delta * 3.5)
 			queue_redraw()
+	if yeti:
+		_shown[0] = move_toward(_shown[0], _safes[0], delta * 0.30)
+		queue_redraw()
 	if heist:
 		for team in 2:
 			_shown[team] = move_toward(_shown[team], _safes[team], delta * 0.35)
@@ -84,6 +91,37 @@ func show_safes(ours: float, theirs: float, left: int) -> void:
 		_safes[team] = now
 	seconds = left
 	queue_redraw()
+
+
+func show_yeti(left_: float, dizzy: bool, left: int) -> void:
+	if left_ < _safes[0]:
+		_pop[0] = 1.0
+	_safes[0] = left_
+	_dizzy = dizzy
+	seconds = left
+	queue_redraw()
+
+
+## One long bar with his face and two notches: there he gets angry, there he gets sleepy.
+func _draw_yeti() -> void:
+	var bar := Rect2(78, 26, WIDE - 78.0 - 116.0, 38)
+	draw_style_box(_plate(), bar.grow(6))
+	var red := COLORS[2].lerp(Color("#ffb52e"), 0.5 + 0.5 * sin(_time * 12.0)) if _dizzy else COLORS[2]
+	for one: Array in [[_shown[0], Color.WHITE], [_safes[0], red]]:
+		var long := bar.size.x * float(one[0])
+		if long > 1.0:
+			_bar.bg_color = one[1]
+			draw_style_box(_bar, Rect2(bar.position, Vector2(long, bar.size.y)))
+	for part in BattleBoss.MOODS:
+		var x := bar.position.x + bar.size.x * part
+		draw_line(Vector2(x, bar.position.y - 3), Vector2(x, bar.end.y + 3), Color(1, 1, 1, 0.9), 5.0)
+	var big := 104.0 * (1.0 + 0.15 * _pop[0])
+	draw_set_transform(Vector2(46, 45), 0.16 * sin(_time * 7.0) if _dizzy else 0.10 * sin(_time * 45.0) * _pop[0])
+	draw_texture_rect(YETI, Rect2(-Vector2(big, big) / 2.0, Vector2(big, big)), false)
+	draw_set_transform(Vector2.ZERO)
+	var box := Rect2(WIDE - 98, 16, 98, 58)
+	draw_style_box(_plate(), box)
+	_text(str(seconds), Vector2(box.get_center().x, 61), 46, Color.WHITE if seconds > 10 else Color("#ffd23c"))
 
 
 ## A thick bar for each safe: it gets shorter towards its picture; what has just been knocked off is white for a moment.
@@ -120,6 +158,9 @@ func _draw_royal() -> void:
 func _draw() -> void:
 	if royal:
 		_draw_royal()
+		return
+	if yeti:
+		_draw_yeti()
 		return
 	if heist:
 		_draw_safes()

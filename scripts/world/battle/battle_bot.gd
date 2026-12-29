@@ -20,6 +20,9 @@ var _aside_way := Vector2.ZERO
 var _idle := 0.0
 var _stuck := 0.0
 var _last := Vector2.ZERO
+## Runs away from a red place on the snow (1), or has not seen it (-1).
+var _fright := 0.0
+var _refuge := Vector2.ZERO
 
 
 func _init(battle: BattleRound, fighter: BattleFighter, skill_: float) -> void:
@@ -36,6 +39,8 @@ func step(delta: float) -> void:
 	if not who.playing():
 		who.want = Vector2.ZERO
 		_way.clear()
+		return
+	if round_.boss and _flee(delta):
 		return
 	_think -= delta
 	if _think <= 0.0:
@@ -61,9 +66,52 @@ func step(delta: float) -> void:
 		_gadget()
 
 
+## Off the red places on the snow, though not always in time.
+func _flee(delta: float) -> bool:
+	if not round_.boss.risky(who.at, lerpf(0.75, 1.3, brave)):
+		_fright = 0.0
+		return false
+	if _fright == 0.0:  # a new one: sees it, or dreams
+		_fright = 1.0 if round_.random.randf() < 0.75 else -1.0
+		_refuge = round_.boss.refuge(who.at)
+	if _fright < 0.0:
+		return false
+	if who.at.distance_squared_to(_refuge) < 0.2:
+		_refuge = round_.boss.refuge(who.at)
+	who.want = who.at.direction_to(_refuge)
+	_think = minf(_think, 0.1)
+	_throw_in -= delta
+	return true
+
+
+## Together against the big yeti: near enough to throw, nearer when he is dizzy; a snowman of the team needs nobody, it comes back by itself.
+func _tease() -> void:
+	var boss := round_.boss
+	if boss.cup.alive and who.health < who.most * 0.5 and boss.cup.at.distance_to(who.at) < 9.0:
+		_go(boss.cup.at)
+		return
+	var fish := _best_fish()
+	if fish and fish.at.distance_to(who.at) < (7.0 if who.health < who.most * 0.7 else 2.0):
+		_go(fish.at)
+		return
+	var far := clampf(who.reach * 0.75 + BattleBoss.WIDE * 0.6, 2.0, 5.5)
+	var out := (who.at - boss.at).normalized().rotated(round_.random.randf_range(-0.6, 0.6))
+	for i in 5:
+		var spot := round_.arena.keep(boss.at + out * far, 0.5)
+		if not boss.risky(spot, 9.0) and round_.arena.clear(spot, boss.at + out * BattleBoss.WIDE):
+			_go(spot)
+			return
+		out = out.rotated(1.1)
+
+
 ## The green button, when it is good for something.
 func _gadget() -> void:
 	_gadget_in = 0.35
+	if round_.boss:
+		var far := round_.boss.at.distance_to(who.at)
+		if (far < 6.0 and round_.boss.open() or who.health < who.most * 0.6) and round_.use_gadget(who):
+			_gadget_in = 6.0
+		return
 	var enemy := nearest(9.0)
 	if not who.gadget.good(enemy):
 		return
@@ -77,6 +125,9 @@ func _gadget() -> void:
 
 
 func _decide() -> void:
+	if round_.boss:
+		_tease()
+		return
 	var enemy := nearest(12.0)
 	if round_.royal and not round_.royal.inside(who.at, lerpf(0.3, 1.6, skill)):  # out of the storm, quickly
 		_idle = 0.0
@@ -261,6 +312,9 @@ func _attack() -> void:
 		round_.throw(who, bait - who.at, who.at.distance_to(bait))
 		_throw_in = lerpf(2.6, 0.75, skill)
 		return
+	if round_.boss:
+		_pelt()
+		return
 	var enemy := nearest(reach * lerpf(1.1, 0.95, skill))
 	if round_.heist and who.can_throw() and (enemy == null or enemy.at.distance_to(who.at) > 2.5 and round_.random.randf() < 0.6):
 		var safe := round_.heist.other(who.team)
@@ -293,7 +347,27 @@ func _attack() -> void:
 	_throw_in = lerpf(2.6, 0.75, skill) * round_.random.randf_range(0.7, 1.35)
 
 
+func _pelt() -> void:
+	_throw_in = 0.2
+	var to := round_.easy_aim(who)
+	if not who.can_throw() or not round_.boss.open() or to.length() - BattleBoss.WIDE > who.reach or who.numbers.aim != "spot" and not round_.arena.clear(who.at, who.at + to):
+		who.drawing = false
+		return
+	if who.numbers.has("draw") and not who.drawing:
+		who.drawing = true
+		_throw_in = 0.6 * float(who.numbers.draw.seconds)
+		return
+	round_.throw(who, to.rotated(round_.random.randfn(0.0, 0.08)), to.length())
+	_throw_in = lerpf(2.4, 0.75, skill) * round_.random.randf_range(0.7, 1.35)
+
+
 func _star() -> void:
+	if round_.boss:
+		_star_in = 0.4
+		var to := round_.boss.at - who.at
+		if round_.boss.open() and to.length() - BattleBoss.WIDE < who.star_reach:
+			round_.use_star(who, to, to.length())
+		return
 	var enemy := nearest(who.star_reach)
 	if enemy == null and round_.heist and round_.heist.other(who.team).at.distance_to(who.at) < who.star_reach:
 		var safe := round_.heist.other(who.team)

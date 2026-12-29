@@ -699,5 +699,9 @@ BATTLE_STORM,Idzie śnieżyca!,A snowstorm!
 BATTLE_AGAIN_UP,Wstajesz!,Up again!
 BATTLE_PLACE,Miejsce %d!,Place %d!
 BATTLE_MODE_SAFE,Sejf,The safe
+BATTLE_MODE_YETI,Wielki Yeti,Big yeti
+BATTLE_TWICE,×2!,×2!
+BATTLE_YETI_SLEEPS,Yeti śpi!,Yeti sleeps!
+BATTLE_YETI_BED,"Dobranoc, Yeti!","Good night, Yeti!"
 BATTLE_SAFE_OURS,Broń sejfu!,Guard the safe!
 BATTLE_SAFE_THEIRS,Jeszcze trochę!,Almost there!

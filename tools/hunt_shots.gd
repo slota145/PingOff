@@ -1,6 +1,7 @@
 extends SceneTree
 ## The big maps of the snowball battle as the player sees them.
 ## smash the safe: mode safe, map 1..3, words safe home burst card end
+## the big yeti: mode yeti, map 10, words cave rise prank:<ball|stomp|icicles|slipper|kids>:<frames> dizzy angry tired cup bed clock card
 ## godot --path . --fixed-fps 30 -s res://tools/hunt_shots.gd -- <folder> <solo|duo|trio> <meadow|...> [choose modes lands play:<seconds> end podium crown pad hide] ...
 
 
@@ -42,6 +43,10 @@ func _run() -> void:
 			begun = true
 		var battle: Object = scene.battle
 		var me: Object = battle.fighters[0]
+		if battle.boss and not what.begins_with("play") and what != "card":
+			await _yeti(scene, what)
+			_save(args[0], what.replace(":", "_"))
+			continue
 		if what.begins_with("play"):
 			var bot: Object = load("res://scripts/world/battle/battle_bot.gd").new(battle, me, 0.6)
 			battle.bots.append(bot)
@@ -128,6 +133,55 @@ func _run() -> void:
 			await _wait(130 if battle.heist else 80)
 		_save(args[0], what.replace(":", "_"))
 	quit()
+
+
+func _yeti(scene: Node, what: String) -> void:
+	var boss: Object = scene.battle.boss
+	var me: Object = scene.battle.fighters[0]
+	if what == "cave":
+		return
+	if what == "rise":
+		await _wait(36)
+		return
+	if boss.act == "rise":
+		boss.at = Vector2(0.5, -0.8)
+		boss._do("walk", 1.0)
+		me.at = Vector2(-1.0, 3.2)
+		scene.battle.fighters[1].at = Vector2(-4.6, 1.0)
+		scene.battle.fighters[2].at = Vector2(4.4, 1.4)
+		scene.battle.bots.clear()
+	me.health = me.most
+	if what.begins_with("prank"):
+		boss.marks.clear()
+		boss.kids.clear()
+		boss.wave = null
+		boss.slipper = null
+		boss.facing = boss.at.direction_to(me.at)
+		boss.start(what.get_slice(":", 1))
+		await _wait(int(what.get_slice(":", 2)))
+	elif what == "dizzy":
+		boss._do("dizzy", 4.0)
+		boss.got_dizzy.emit()
+		await _wait(18)
+		boss.hurt(2.0, me)
+		await _wait(3)
+	elif what in ["angry", "tired"]:
+		boss._do("walk", 1.0)
+		boss.hurt(500.0, me)
+		await _wait(22)
+	elif what == "cup":
+		boss.cup.at = me.at + Vector2(1.5, 0.5)
+		boss.cup.age = 0.0
+		boss.cup.alive = true
+		await _wait(14)
+	elif what == "bed":
+		while not scene.battle.over:
+			boss._do("walk", 1.0)
+			boss.hurt(500.0, me)
+		await _wait(62)
+	elif what == "clock":
+		scene.battle.time = 121.0
+		await _wait(60)
 
 
 func _wait(frames: int) -> void:

@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.54.0 – Wielki Yeti!
+
+- Nowa zabawa w śnieżnej bitwie: **Wielki Yeti**. Ktoś go obudził i jest bardzo niewyspany! 😴
+- Trzy pingwiny **razem** rzucają śnieżkami, aż Yeti zaśnie z poduszką. ❄️
+- **Czerwone miejsce na śniegu?** Uciekaj! Zaraz spadnie tam śnieżka, sopel albo… kapeć! 🩴
+- Yeti siedzi i widzi gwiazdki? Rzucaj! Wszystko liczy się **podwójnie**! ⭐
+- Wypij **kakao**, gdy brakuje serduszek. A gdy Yeti zaśnie, otworzy się skrzynia monet! 💰
+
 ## 0.53.0 – Rozbij sejf!
 
 - Nowa zabawa w śnieżnej bitwie: **Sejf**. Trzech na trzech, każda drużyna ma swój! 💰

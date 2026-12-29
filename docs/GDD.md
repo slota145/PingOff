@@ -163,7 +163,7 @@ Trzech na trzech na małych arenach: każda drużyna ma przy bazie sejf. Runda t
 - Na łatwych poziomach niebieski sejf jest twardszy. Z każdej drużyny ktoś pilnuje sejfu, a gdy jest źle, wraca drugi.
 - W tym trybie rywale są czerwoni, zgodnie z zasadą „swoi niebiescy, inni czerwoni”.
 
-### Wspólna walka z bossem (zatwierdzony tryb, szczegóły to propozycje i czekają na opinię autora)
+### Wspólna walka z bossem (gotowe od 0.54.0, tryb zatwierdzony, szczegóły to propozycje)
 
 - Boss: Wielki Yeti, duży krewniak małego yeti z jajek. Ktoś go obudził i jest niewyspany. Król Bałwanów zostaje w „Ostatnim na krze”.
 - Trzy pingwiny w jednej drużynie przeciw jednemu olbrzymowi, w jego własnej dolinie. Prompty: `docs/PROMPTY.md`, część 42.
@@ -171,6 +171,9 @@ Trzech na trzech na małych arenach: każda drużyna ma przy bazie sejf. Runda t
 - Psoty zawsze widać wcześniej na śniegu czerwonym znakiem: wielka śnieżka, tupnięcie z falą, sople z góry, kapeć, który wraca jak bumerang, mali pomocnicy.
 - Po dużej psocie siada zakręcony i wtedy trafienia liczą się podwójnie.
 - Pingwin zamieniony w bałwanka wraca po chwili. Gdy skończy się czas, Yeti idzie spać sam i monety też są, tylko mniej.
+- Co jakiś czas pojawia się kubek kakao: pełne zdrowie i pół supermocy. Małe yeti jeżdżą na brzuchach; trafione śmieją się i biegną do domu.
+- Monety: 80 za uśpienie, 25–40 gdy zaśnie sam, do tego rybki i po monecie za trafienie. Yeti ma własny poziom (`Save.battle.yeti`): po uśpieniu jest
+  następnym razem silniejszy, po nieudanej walce łagodniejszy. Obrazki autora: `docs/references/battle_yeti*.jpg`.
 
 ### Co to robi? (gotowe od 0.51.0, pomysł autora)
 
