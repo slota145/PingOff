@@ -1117,3 +1117,43 @@ Game icon sheet for a cute penguin kart racing mobile game for small children, l
 ```text
 Character sheet of four funny racing champions for a cute penguin kart racing mobile game for small children, landscape 16:9, four separate pictures side by side, clearly separated, the same glossy soft 3D toy style as in the attached picture. Every picture shows one round friendly animal sitting in its own special small racing kart, full view, front three-quarter view. 1: a proud walrus with a long mustache and a snowflake helmet in a kart made of ice. 2: a clever teddy bear with goggles in a kart made of toy blocks. 3: a small cheerful green dinosaur with a racing scarf in a kart made of bones and stone. 4: a round violet alien with three eyes in a small hovering saucer kart. They look confident and friendly, never scary. Plain flat light grey background. Original design, no text, no letters, no logos, no watermark.
 ```
+
+## 37. Samochodziki: warsztat z wyglądem i bitwa z balonikami
+
+Do każdego promptu dołącz `docs/references/kart_scene.jpg` (styl). Kolory lakieru, dym i wyścig z duchem nie potrzebują obrazków.
+
+### 37a. Koła
+
+```text
+3D model reference sheet of funny wheels for small racing karts from a cute penguin kart racing mobile game for small children, landscape 16:9, a clean grid of exactly 4 columns and 2 rows, 8 separate single wheels, all the same size, clearly separated, nothing overlapping, the same glossy soft 3D toy style as in the attached picture. Every wheel is round, chunky and thick, seen from a front three-quarter view so that the rim and the tread are both visible. 1: a pink frosted donut with sprinkles. 2: a slice of watermelon. 3: a sheriff-like golden star rim with a black tyre. 4: a big smiling daisy flower. 5: a snowball with a red knitted scarf around the tread. 6: an orange slice of citrus fruit. 7: a black tyre with a glowing neon blue rim. 8: a chocolate cookie with chips. Plain flat light grey background, soft even light. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 37b. Spoilery i ozdoby na tył auta
+
+```text
+3D model reference sheet of rear spoilers and tail decorations for small racing karts from a cute penguin kart racing mobile game for small children, landscape 16:9, a clean grid of exactly 4 columns and 2 rows, 8 separate objects without any kart, all about the same size, clearly separated, nothing overlapping, the same glossy soft 3D toy style as in the attached picture. Simple big shapes, each one can be mounted on the back of a kart. 1: a classic red racing wing with white stripes. 2: a pair of small white feathered wings. 3: a big orange fish tail. 4: a green dinosaur tail with soft yellow spikes. 5: two small silver rocket engines side by side. 6: a spinning wind-up toy key made of gold. 7: a rainbow-shaped arch with a little cloud at each end. 8: a bunch of three colorful balloons on strings tied to a small bracket. Plain flat light grey background, front three-quarter view, soft even light. Original design, no text, no letters, no logos, no watermark.
+```
+
+### 37c. Naklejki
+
+```text
+Sticker sheet for painting small racing karts in a cute penguin kart racing mobile game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 flat stickers, all the same size, clearly separated, nothing overlapping, seen exactly from the front. Flat simple shapes in bright cheerful colors with a thick white sticker border, readable at a very small size. Row 1: orange and yellow racing flames; a yellow lightning bolt; a golden star; a red heart. Row 2: a smiling blue fish; a black and white checkered flag; a penguin face; a green dinosaur footprint. Row 3: a snowflake; a rainbow; a pirate fish skeleton with a bow; a purple planet with a ring. Plain flat light grey background, no shadows. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 37d. Warsztat (miejsce, w którym stoi auto)
+
+```text
+Background scene of a cozy car workshop for a cute penguin kart racing mobile game for small children, landscape 16:9, looks like an actual in-game screenshot without any interface, the same glossy soft 3D toy style as in the attached picture. Inside a big round igloo garage: in the middle one empty round turntable platform lit by a soft warm spotlight, a light wooden floor, ice brick walls with a big round window showing a snowy evening. Along the walls: shelves with colorful wheels, paint buckets with bright drips, a red tool chest, hanging wrenches, a small trophy shelf, string lights. One chubby penguin mechanic in blue overalls with a wrench stands at the side and waves. The middle is empty and calm, the camera looks straight at the platform from slightly above. Realistic to build for a mobile game. Original design, no text, no letters, no logos, no watermark.
+```
+
+### 37e. Cztery areny bitwy z balonikami
+
+```text
+Four battle arenas for a cute penguin kart mobile game for small children, landscape 16:9, a clean grid of 2 columns and 2 rows, four separate round islands, clearly separated, seen from high above at a slight angle, the same glossy soft 3D toy style as in the attached picture. Every arena is one wide open round driving area without any fixed road, with a low soft colorful barrier all around, a lot of free space between the obstacles, a few ramps and a few low walls to hide behind, and one big landmark in the middle. Arena 1: a frozen town square at sunset, a giant snowman in the middle, snow heaps, two small wooden bridges. Arena 2: the floor of a giant children's room, a castle of plain smooth wooden blocks without studs in the middle, books as ramps, a toy train tunnel. Arena 3: a sandy dinosaur crater, a small friendly smoking volcano in the middle, giant bones as arches, palms. Arena 4: a violet moon base, a glowing crystal in the middle, small craters, low ramps with neon edges. No karts, no characters. Original design, no text, no letters, no logos, no watermark.
+```
+
+### 37f. Baloniki i bitwa z bliska
+
+```text
+Concept art of a balloon battle in a cute penguin kart mobile game for small children, landscape 16:9, looks like an actual in-game screenshot without any interface, the same glossy soft 3D toy style as in the attached picture. Seen from behind and slightly above: a chubby black and white penguin with a red scarf drives a small red racing kart through an open snowy arena, three shiny blue balloons on strings are tied to the back of the kart. In front of it other funny penguins in different small karts drive in all directions, each one with one, two or three shiny red balloons. A snowball has just hit one kart and its balloon bursts into a cheerful cloud of confetti and small stars, the penguin in it looks surprised and laughs. Floating icy present cubes, playful, never scary, clear and not crowded. Original design, no text, no letters, no logos, no watermark.
+```

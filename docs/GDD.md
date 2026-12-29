@@ -402,6 +402,13 @@ Szczegóły to propozycje:
 - Warsztat: 4 części po 5 stopni, działają w każdym aucie i w każdym wyścigu, także zwykłym. Śrubki: za miejsce, za puchar i sześć na każdej trasie.
 - Zwykłe wyścigi, bitwa i cała reszta zostają osobno: kariera jest za jednym przyciskiem.
 
+**Warsztat z wyglądem i bitwa z balonikami (następny etap, propozycje).** Prompty: `docs/PROMPTY.md`, część 37.
+
+- Wygląd: koła, kolor, naklejka, spoiler i dym. Kupuje się za monety, a śrubki zostają na osiągi. Każdą rzecz można założyć na każde auto.
+- Baloniki: każdy ma trzy. Trafienie przebija jeden i daje punkt. Kto straci wszystkie, dostaje nowe i jedzie dalej, więc nikt nie odpada. Wygrywa najwięcej punktów po około 90 sekundach.
+- Każdy sam albo dwie drużyny. Balony swoich są niebieskie, rywali czerwone.
+- Duch: na każdej trasie jedzie półprzezroczyste auto z najlepszego przejazdu gracza, włączane i wyłączane przez gracza.
+
 ### Piracki galeon (wersja 0.21.0, etap 1: morze)
 
 Ustalenia autora: gracz prowadzi statek z wybraną wcześniej załogą z naszych pingwinów; woda ma ładnie falować; inne okręty można zaatakować, za wygraną
