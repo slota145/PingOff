@@ -8,6 +8,8 @@ const TALL := 1.42
 var fighter: BattleFighter
 var penguin: Penguin
 var is_player := false
+## The potion of the alchemist makes a giant.
+var grown := 1.0
 var _size := 1.0
 var _ring: MeshInstance3D
 var _arrow: MeshInstance3D
@@ -188,7 +190,8 @@ func move(delta: float, moving: bool) -> void:
 	# the squash is a spring: thrown, hit, landed
 	_squash_speed += (-_squash * 420.0 - _squash_speed * 19.0) * delta
 	_squash = clampf(_squash + _squash_speed * delta, -0.35, 0.35)
-	penguin.scale = Vector3(1.0 - _squash * 0.6, 1.0 + _squash, 1.0 - _squash * 0.6) * _size
+	penguin.scale = Vector3(1.0 - _squash * 0.6, 1.0 + _squash, 1.0 - _squash * 0.6) * _size * grown
+	grown = move_toward(grown, 1.55 if fighter.big > 0.0 and moving else 1.0, delta * 2.6)
 	if not moving:
 		penguin.waddle = move_toward(penguin.waddle, 0.0, delta * 6.0)
 		return
@@ -224,8 +227,8 @@ func move(delta: float, moving: bool) -> void:
 	penguin.rotation.y = _yaw + (_time * 11.0 if _turning > 0.0 else 0.0)  # the waltz with the mop
 	penguin.lean.y = lerpf(penguin.lean.y, 0.26 * sin(_time * 7.0) if fighter.dizzy > 0.0 else 0.07 * sin(_time * 5.0) if riding else 0.0, 1.0 - exp(-12.0 * delta))
 	penguin.lean.x = lerpf(penguin.lean.x, clampf(speed * 0.03, 0.0, 0.16) if not sliding else 0.0, 1.0 - exp(-10.0 * delta))
-	if fighter.flying():
-		penguin.hide()  # only bats
+	if fighter.flying() or fighter.veil > 0.0:
+		penguin.hide()  # only bats, or a box
 	elif fighter.hidden > 0.0:
 		penguin.visible = fmod(_time, 0.16) < 0.10  # flickers: only its own team sees it
 	elif not penguin.visible:
@@ -233,7 +236,7 @@ func move(delta: float, moving: bool) -> void:
 	_ice.visible = fighter.frozen > 0.0 and fighter.asleep <= 0.0
 	if _ice.visible:
 		_ice.position.x = 0.03 * sin(_time * 40.0) if fighter.frozen < 0.5 else 0.0
-	var safe := fighter.safe > 0.0 and fighter.leap <= 0.0 and not fighter.flying() and _high < 0.5 and (fighter.safe > 0.6 or fmod(_time, 0.2) < 0.12)
+	var safe := fighter.safe > 0.0 and fighter.leap <= 0.0 and fighter.under <= 0.0 and not fighter.flying() and _high < 0.5 and (fighter.safe > 0.6 or fmod(_time, 0.2) < 0.12)
 	_shield.visible = safe
 	if safe:
 		_shield.scale = Vector3.ONE * (1.0 + 0.03 * sin(_time * 7.0))

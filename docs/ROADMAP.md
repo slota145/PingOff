@@ -125,7 +125,7 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
 - [ ] **Album zdjęć:** aparat i śmieszne scenki do złapania
 
 - [ ] **Dopieszczanie śnieżnej bitwy** (wybór autora, po „Ostatnim na krze” i autkach). Plan zatwierdzony przez autora, prompty: `docs/PROMPTY.md`, części 40 i 41. Ustalone z autorem:
-  - gadżet dla każdego pingwina jako trzeci przycisk i złota supermoc (pomysł zatwierdzony)
+  - [x] gadżet dla każdego pingwina jako trzeci przycisk i złota supermoc (**0.49.0**)
   - nowe tryby: battle royal, każdy sam, drużyny (np. 2v2v2v2v2 albo 3v3v3v3), rozbijanie sejfu, wspólna walka z bossem
   - większe mapy obok obecnych małych, każda w innym klimacie: zielona, przemysłowa, podwodna, średniowieczna, tropikalno-piracka
   - wciągający system postępu bez końca i większy rozwój postaci

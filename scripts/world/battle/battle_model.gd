@@ -13,7 +13,7 @@ static var _dyed: Dictionary[String, ArrayMesh] = {}
 
 
 static func make(id: String) -> Node3D:
-	return painted((load(FILE % id) as PackedScene).instantiate())
+	return painted((load(FILE % id if not "/" in id else "res://assets/models/%s.glb" % id) as PackedScene).instantiate())
 
 
 ## Turns on the painted points of a model. The materials are shared, so this costs nothing the second time.

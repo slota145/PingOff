@@ -6,6 +6,8 @@ const RADIUS := 0.42
 ## Seconds as a snowman, and seconds nobody can hit it after coming back.
 const SNOWMAN := 3.0
 const SAFE := 1.8
+## So many usual star shows, then a golden one.
+const GOLD := 2
 
 var index: int
 var team: int
@@ -63,6 +65,34 @@ var cool := 0.0
 var guard := 0.0
 ## Staggers about: it does not go quite where it wants to.
 var dizzy := 0.0
+## The green button (battle_gadget.gd), and what gadgets do to somebody. human: nothing takes the feet of the player away, it only slows them.
+var gadget: BattleGadget
+var human := false
+## Snowballs bounce off all around; stops the next hit; stands like a rock; is a giant; tied up (can still throw).
+var mirror := 0.0
+var ward := 0.0
+var steady := 0.0
+var big := 0.0
+var rooted := 0.0
+## Runs away from somewhere, runs to look at something.
+var scared := 0.0
+var scare_from := Vector2.ZERO
+var lured := 0.0
+var lure_to := Vector2.ZERO
+## The others do not see it, though it does not flicker (behind a bush, in a box); the penguin itself is not drawn; it is under the snow.
+var cover := 0.0
+var veil := 0.0
+var under := 0.0
+## Snowballs come faster. The next throw is three throws, or a giant one; the next hits give hearts back.
+var load_fast := 0.0
+var triple := false
+var giant := false
+var drink := 0
+var show_triple := false
+var show_giant := false
+## Star shows since the last golden one; is this one golden?
+var golden := 0
+var gold := false
 ## Seen in the bush because it has just thrown or been hit.
 var seen := 0.0
 var pause := 0.0
@@ -103,6 +133,7 @@ var level := 1
 var load_time := 1.5
 var hearts := 3
 var star_more := 1.0
+var star_base := 1.0
 
 
 func _init(index_: int, team_: int, species_: String, level_ := 1) -> void:
@@ -120,7 +151,10 @@ func _init(index_: int, team_: int, species_: String, level_ := 1) -> void:
 	if level >= 3:
 		most *= 4.0 / 3.0
 		hearts = 4
-	star_more = 1.25 if level >= 4 else 1.0
+	star_base = 1.25 if level >= 4 else 1.0
+	star_more = star_base
+	gadget = BattleGadget.of(species)
+	gadget.me = self
 	health = most
 	speed = numbers.speed
 	reach = numbers.range
@@ -158,8 +192,35 @@ func flying() -> bool:
 
 
 func can_throw() -> bool:
-	return playing() and frozen <= 0.0 and pause <= 0.0 and dash <= 0.0 and leap <= 0.0 and not (show >= 0.0 and show_star) and ammo >= 1.0
+	return playing() and frozen <= 0.0 and scared <= 0.0 and lured <= 0.0 and under <= 0.0 and pause <= 0.0 and dash <= 0.0 and leap <= 0.0 and not (show >= 0.0 and show_star) and ammo >= 1.0
 
 
 func can_star() -> bool:
-	return playing() and frozen <= 0.0 and dash <= 0.0 and not (show >= 0.0 and show_star) and star >= 1.0
+	return playing() and frozen <= 0.0 and under <= 0.0 and dash <= 0.0 and leap <= 0.0 and not (show >= 0.0 and show_star) and star >= 1.0
+
+
+func can_gadget() -> bool:
+	return playing() and gadget != null and gadget.charge >= 1.0 and dash <= 0.0 and leap <= 0.0 and (frozen <= 0.0 or gadget.own("FREE", false))
+
+
+## Will the next star be the golden one?
+func gold_next() -> bool:
+	return golden >= GOLD
+
+
+## What gadgets have done to it ends.
+func forget() -> void:
+	mirror = 0.0
+	ward = 0.0
+	steady = 0.0
+	big = 0.0
+	rooted = 0.0
+	scared = 0.0
+	lured = 0.0
+	cover = 0.0
+	veil = 0.0
+	under = 0.0
+	load_fast = 0.0
+	triple = false
+	giant = false
+	drink = 0

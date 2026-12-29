@@ -49,7 +49,7 @@ func show_round(battle: BattleRound) -> void:
 	# everything these six can throw is made now, not in the middle of the round
 	for who in battle.fighters:
 		BattleMeshes.learn(who.species)
-		var pools: Dictionary = BattleStyles.own(who.species, "POOLS", {})
+		var pools: Dictionary = BattleStyles.own(who.species, "POOLS", {}).merged(who.gadget.own("POOLS", {}))
 		for look: String in pools:
 			_pool_looks[look] = BattleMeshes.film(pools[look])
 		var looks: Dictionary = BattleStyles.own(who.species, "LOOKS", {})

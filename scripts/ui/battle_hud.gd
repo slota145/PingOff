@@ -11,6 +11,7 @@ signal upgrade_pressed
 
 const ATTACK := "res://assets/ui/attack_%s.png"
 const POWER := "res://assets/ui/power_%s.png"
+const GADGET := "res://assets/ui/gadget_%s.png"
 ## What the bought levels 2..5 bring, as pictures.
 const GIFTS: Array[String] = ["res://assets/ui/throw_ball.png", "res://assets/ui/battle_heart.png", "res://assets/ui/battle_star.png", "res://assets/ui/throw_rainbow.png"]
 const MEDALS: Array[Color] = [Color("#d8894a"), Color("#c3d3e2"), Color("#ffc93a")]
@@ -32,6 +33,7 @@ var _count: Label
 var _panel: PanelContainer
 var _style: TextureRect
 var _star: TextureRect
+var _gadget: TextureRect
 var _flakes: Array[TextureRect] = []
 var _buy: Button
 var _gift: TextureRect
@@ -41,6 +43,7 @@ var _card: Control
 var _window: Screen
 var _hint := false
 var _hint_time := 0.0
+var _hint_press := false
 var _hint_moved := false
 var _time := 0.0
 
@@ -118,12 +121,14 @@ func _make_choice() -> void:
 	_panel.add_child(box)
 	var both := HBoxContainer.new()
 	both.alignment = BoxContainer.ALIGNMENT_CENTER
-	both.add_theme_constant_override("separation", 14)
+	both.add_theme_constant_override("separation", 8)
 	box.add_child(both)
-	_style = Hud.picture_of(null, 104)
+	_style = Hud.picture_of(null, 100)
 	both.add_child(_style)
-	_star = Hud.picture_of(null, 104)
+	_star = Hud.picture_of(null, 100)
 	both.add_child(_star)
+	_gadget = Hud.picture_of(null, 100)
+	both.add_child(_gadget)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 2)
@@ -208,6 +213,7 @@ func show_choice(species: String, others: bool) -> void:
 	_day.visible = day.who == species and int(day.left) > 0
 	_style.texture = picture_of_style(species)
 	_star.texture = picture_of_power(species)
+	_gadget.texture = load(GADGET % species)
 	for i in 5:
 		_flakes[i].modulate = Color.WHITE if i < int(one[2]) else Color(0.35, 0.5, 0.7, 0.35)
 	var price := Save.battle_price(species)
@@ -288,8 +294,10 @@ func show_round(battle: BattleRound, actors: Array[BattleActor], camera: Camera3
 	_choose.hide()
 	_bar.hide()
 	pad.let_go()
-	pad.set_style(picture_of_style(battle.fighters[0].species), picture_of_power(battle.fighters[0].species))
+	pad.set_style(picture_of_style(battle.fighters[0].species), picture_of_power(battle.fighters[0].species), load(GADGET % battle.fighters[0].species))
 	pad.ammo = 3.0
+	pad.gadget = 1.0  # no sound for this
+	pad.golden = battle.fighters[0].golden
 	pad.set_star(0.0)
 	pad.show()
 	score.golden = false
@@ -301,24 +309,30 @@ func show_round(battle: BattleRound, actors: Array[BattleActor], camera: Camera3
 
 
 ## The hand shows the two gestures the first time: run with the left thumb, tap the big button with the right one.
-func hint(on: bool, moved: bool, threw: bool) -> void:
+func hint(on: bool, moved: bool, threw: bool, press := false) -> void:
+	_hint_press = press
 	if on != _hint or moved != _hint_moved:
 		_hint_time = 0.0
-	_hint = on and not (moved and threw)
+	_hint = on and not (moved and threw) or press
 	_hint_moved = moved
 
 
 func _show_hand() -> void:
 	var t := fmod(_hint_time, 1.7) / 1.7
-	if not _hint_moved:
+	if _hint_press:
+		_tap_at(pad.gadget_at(), t)
+	elif not _hint_moved:
 		var from := pad.get_global_transform_with_canvas() * Vector2(170, pad.size.y - 160)
 		var way := Vector2.from_angle(-0.5 + sin(_hint_time * 2.2) * 1.2) * 78.0
 		_hand.position = from + way - Vector2(60, 22)
 		_hand.scale = Vector2.ONE
 	else:
-		var from := pad.get_global_transform_with_canvas() * pad.throw_at()
-		_hand.position = from - Vector2(60, 22) + Vector2(20, 34) * absf(cos(t * TAU))
-		_hand.scale = Vector2.ONE * (0.88 + 0.12 * absf(cos(t * TAU)))
+		_tap_at(pad.throw_at(), t)
+
+
+func _tap_at(button: Vector2, t: float) -> void:
+	_hand.position = pad.get_global_transform_with_canvas() * button - Vector2(60, 22) + Vector2(20, 34) * absf(cos(t * TAU))
+	_hand.scale = Vector2.ONE * (0.88 + 0.12 * absf(cos(t * TAU)))
 
 
 ## A caught fish flies to the counter of the team.

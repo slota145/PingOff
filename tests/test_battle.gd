@@ -8,6 +8,7 @@ func run() -> void:
 	_tables()
 	_rules()
 	_heaven()
+	_gadgets()
 	_saving()
 	await _scene()
 	await _all_stars()
@@ -49,7 +50,7 @@ func _rules() -> void:
 		while not battle.over and battle.time < 240.0:
 			battle.step(1.0 / 30.0)
 			for who: Object in battle.fighters:
-				fine = fine and arena.keep(who.at, 0.3).distance_to(who.at) < 0.25 and is_finite(who.at.x)
+				fine = fine and (who.leap > 0.0 or arena.keep(who.at, 0.3).distance_to(who.at) < 0.25) and is_finite(who.at.x)
 		check(battle.over and battle.winner in [0, 1] and battle.time < 200.0, "arena %d: the round ends (%.0f s)" % [number, battle.time])
 		check(fine, "arena %d: nobody walks through walls or water" % number)
 		battle.close()
@@ -116,6 +117,88 @@ func _heaven() -> void:
 	battle.close()
 
 
+## The green button of every penguin, and the golden star.
+func _gadgets() -> void:
+	var rounds: GDScript = load("res://scripts/world/battle/battle_round.gd")
+	var arena: Object = load("res://scripts/world/battle/battle_arena.gd").new(1)
+	var all: Array = load("res://scripts/core/catalog.gd").THROWS.keys()
+	var used: Array[String] = []
+	var odd: Array[String] = []
+	var clips: GDScript = load("res://scripts/core/sounds.gd")
+	for species: String in all:
+		var others: Array = all.filter(func(one: String) -> bool: return one != species)
+		var ours: Array[String] = [species, others[0], others[1]]
+		var theirs: Array[String] = [others[2], others[3], others[4]]
+		var battle: Object = rounds.new(arena, ours, theirs, 0.5, 0.5, true, 3)
+		var me: Object = battle.fighters[0]
+		if not ResourceLoader.exists("res://assets/ui/gadget_%s.png" % species) or not ResourceLoader.exists(clips.FOLDER % me.gadget.own("SOUND", ["power"])[0]):
+			odd.append(species)
+		for i in 120:  # some fish, a way behind it
+			me.want = Vector2.RIGHT
+			battle.step(1.0 / 30.0)
+		me.want = Vector2.ZERO
+		me.at = arena.keep(Vector2(-3, 1.8), 0.3)
+		battle.fighters[3].at = arena.keep(Vector2(0.5, 2.2), 0.3)
+		battle.fighters[3].safe = 0.0
+		battle.fishes[0].alive = true
+		battle.fishes[0].at = me.at + Vector2(2.5, 1.0)
+		battle.fishes[0].from = battle.fishes[0].at
+		battle.fishes[0].age = 9.0
+		me.health = me.most * 0.5
+		me.ammo = 0.0
+		me.star = 0.0
+		me.snowman = 0.0
+		me.frozen = 0.0
+		if battle.use_gadget(me):
+			used.append(species)
+		if me.gadget.charge > 0.0 or battle.use_gadget(me):
+			odd.append(species + " twice")
+		for i in 420:
+			battle.step(1.0 / 30.0)
+			if not is_finite(me.at.x) or arena.keep(me.at, 0.3).distance_to(me.at) > 0.3 and me.leap <= 0.0:
+				odd.append(species + " where?")
+				break
+		if not battle.over and me.gadget.charge < 0.5:
+			odd.append(species + " slow")
+		battle.close()
+	check(used.size() == all.size(), "every penguin has a gadget that works (not: %s)" % ", ".join(all.filter(func(one: String) -> bool: return not one in used)))
+	check(odd.is_empty(), "with a picture and a sound, once, and it fills up again " + ", ".join(odd))
+	var battle: Object = rounds.new(arena, ["blue", "hero", "king"], ["kaniek", "chef", "ice"], 0.0, 0.0, true, 1)
+	battle.bots.clear()
+	var me: Object = battle.fighters[0]
+	var other: Object = battle.fighters[3]
+	me.at = Vector2(-3.5, 3)
+	other.at = Vector2(-0.5, 3)
+	me.safe = 0.0
+	other.safe = 0.0
+	battle.use_gadget(me)
+	battle.throw(other, Vector2.LEFT, 3.0)
+	for i in 20:
+		battle.step(1.0 / 30.0)
+	check(me.health == me.most and other.health < other.most, "the rubber ring sends the snowball back")
+	me.mirror = 0.0
+	me.safe = 0.0
+	me.ward = 5.0
+	battle._strike(me, 2.0, Vector2.LEFT, 1.0, other, true)
+	check(me.health == me.most and me.ward == 0.0, "the belt stops one snowball")
+	me.safe = 0.0
+	battle._strike(me, 99.0, Vector2.LEFT, 1.0, other, true)
+	check(not me.playing() and not battle.use_gadget(me), "a snowman has no gadget")
+	var golds := ""
+	for i in 6:
+		other.star = 1.0
+		other.show = -1.0
+		other.dash = 0.0
+		other.leap = 0.0
+		check(battle.use_star(other, Vector2.LEFT, 3.0), "star %d" % (i + 1))
+		golds += "g" if other.gold else "."
+		for k in 60:
+			battle.step(1.0 / 30.0)
+			other.snowman = 0.0
+	check(golds == "..g..g", "every third star is golden (%s)" % golds)
+	battle.close()
+
+
 func _saving() -> void:
 	save.penguins.assign(["kaniek", "emperor", "blue"])
 	save.coins = 100
@@ -156,6 +239,7 @@ func _saving() -> void:
 	check(int(save.battle.cups) == 21 and save.battle.road == copy.road and save.battle_of("kaniek") == copy.penguins.kaniek and save.battle.look == copy.look, "everything is there after a restart")
 	var broken: Dictionary = save._known_battle({"cups": -4, "road": 9, "level": "x", "look": "poo", "penguins": {"kaniek": [1], "blue": ["a", 2.0, 99], "zebra": [1, 1, 1]}, "day": {"day": 4}, "gifts": NAN})
 	check(broken.cups == 0 and broken.road == 0 and broken.look == "" and broken.penguins == {"blue": [0, 2, 5]} and broken.day == {} and broken.gifts == 0, "a broken save is repaired")
+	check(save._known_battle({"gold": 9, "pressed": 3}).gold == 2 and save._known_battle({"gold": "x"}).gold == 0 and not save._known_battle({"pressed": 3}).pressed, "stars until the golden one, too")
 	check(save._known_battle("nothing").cups == 0 and save._known_battle({}).penguins == {}, "an old save starts at the beginning")
 
 
@@ -247,7 +331,14 @@ func _scene() -> void:
 	await wait_frames(1)
 	_touch(1, place * pad.star_at(), false)
 	await wait_frames(3)
-	check(me.stars == 1, "the star shines and works")
+	check(me.stars == 1 and save.battle.gold == 1, "the star shines and works")
+	await wait_frames(30)
+	me.health = me.most * 0.5
+	_touch(1, place * pad.gadget_at(), true)
+	await wait_frames(1)
+	_touch(1, place * pad.gadget_at(), false)
+	await wait_frames(3)
+	check(me.gadget.charge < 0.1 and save.battle.pressed and pad.gadget < 0.1, "the green button works while the left thumb walks")
 	_touch(0, place * Vector2(340, 400), false)
 	await wait_frames(2)
 	check(pad.stick == Vector2.ZERO, "the thumb is gone")
@@ -305,6 +396,11 @@ func _all_stars() -> void:
 				var to: Vector2 = scene.battle.easy_aim(who, true)
 				used += int(scene.battle.use_star(who, to, to.length()))
 				scene.battle.throw(who, to, to.length())
+				who.golden = 2 * (turn % 2)  # both halves see golden ones, too
+			await wait_frames(20)
+			for who: Object in scene.battle.fighters:
+				who.gadget.charge = 1.0
+				scene.battle.use_gadget(who)
 			await wait_frames(75)
 	check(used == all.size(), "all %d stars have been shown" % used)
 
@@ -324,6 +420,7 @@ func _leaving() -> void:
 			for who: Object in scene.battle.fighters:
 				who.star = 1.0
 				scene.battle.use_star(who, Vector2.RIGHT, 4.0)
+				scene.battle.use_gadget(who)
 			scene.battle.fighters[0].taken = 3
 			await wait_frames(8)
 		if moment in ["over", "card"]:

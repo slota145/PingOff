@@ -43,6 +43,8 @@ var _noted := 0.0
 var _shake := 0.0
 var _look := Vector2.ZERO
 var _wanted := {}  # a throw waiting for the hand: {star, way, left}
+var _pressed := 0.0  # the green button, waiting in the same way
+var _ready_for := 0.0
 var _moved := false
 var _threw := false
 var _banked := true
@@ -64,6 +66,7 @@ func _ready() -> void:
 	hud.change_pressed.connect(func() -> void: hud.curtain(open_lobby))
 	hud.upgrade_pressed.connect(upgrade)
 	hud.pad.released.connect(func(star: bool, way: Vector2) -> void: _wanted = {"star": star, "way": way, "left": PATIENCE})
+	hud.pad.gadget_pressed.connect(func() -> void: _pressed = PATIENCE)
 	open_lobby()
 
 
@@ -231,7 +234,10 @@ func start(seed_ := randi(), arena := 0) -> void:
 	for species in team:
 		levels.append(int(Save.battle_of(species)[2]))
 	battle = BattleRound.new(_stage.arena, team, orange, Catalog.battle_skill(Save.battle.level), Catalog.BATTLE_FRIENDS, true, seed_, levels)
+	battle.fighters[0].golden = Save.battle.gold
 	battle.thrown.connect(_on_thrown)
+	battle.gadget_used.connect(_on_gadget)
+	battle.golden_star.connect(_on_golden)
 	battle.star_used.connect(_on_star)
 	battle.block_done.connect(_on_block)
 	battle.hit.connect(_on_hit)
@@ -275,10 +281,19 @@ func start(seed_ := randi(), arena := 0) -> void:
 			who.kit.effects = _effects
 			_effects.learn(who.kit.own("CLIPS", []))
 			who.kit.ready()
+	_effects.learn(["gadget_pop", "golden_star"])
+	for who in battle.fighters:
+		who.gadget.field = _shows
+		who.gadget.actor = actors[who.index]
+		who.gadget.actors = actors
+		who.gadget.effects = _effects
+		who.gadget.ready()
 	_aim = BattleAim.new()
 	_field.add_child(_aim)
 	_banked = false
 	_wanted = {}
+	_pressed = 0.0
+	_ready_for = 0.0
 	_moved = false
 	_threw = false
 	_age = 0.0
@@ -341,6 +356,7 @@ func _process(delta: float) -> void:
 	for who in battle.fighters:
 		if who.kit:
 			who.kit.show(step)
+		who.gadget.show(step)
 	if state == "play":
 		_quiet_sounds(step)
 	else:
@@ -366,6 +382,12 @@ func _play(delta: float) -> void:
 			if me.playing() and not _wanted.star:
 				pad.refuse()
 			_wanted = {}
+	if _pressed > 0.0:
+		_pressed -= delta
+		if battle.use_gadget(me):
+			_pressed = 0.0
+		elif _pressed <= 0.0:
+			pad.refuse_gadget()
 	battle.step(delta)
 	if state != "play":
 		return
@@ -379,9 +401,13 @@ func _play(delta: float) -> void:
 	else:
 		_aim.hide()
 	pad.ammo = me.ammo
+	pad.golden = me.golden
 	pad.set_star(me.star)
+	pad.set_gadget(me.gadget.charge)
 	hud.score.show_state(battle.team_fish(0), battle.team_fish(1), ceili(battle.left()))
-	hud.hint(not Save.battle.seen, _moved, _threw)
+	# the green button is shown when the first two are known and somebody is near
+	_ready_for = _ready_for + delta if Save.battle.seen and not Save.battle.pressed and me.can_gadget() and battle.target(me, me.reach + 1.5) else 0.0
+	hud.hint(not Save.battle.seen, _moved, _threw, _ready_for > 0.0 and _threw)
 	if _moved and _threw and not Save.battle.seen:
 		Save.battle.seen = true
 	_dust += delta
@@ -465,6 +491,28 @@ func _on_star(who: BattleFighter) -> void:
 		_effects.sound({"olek": "star_olek", "ola": "star_ola", "daniel": "horn", "angel": "angel_choir", "devil": "kettle", "knight": "fanfare"}.get(who.species, "power"), (-5.0 if who.index == 0 else -12.0) + _near(who.at))
 	if who.index == 0:
 		_shake = maxf(_shake, 0.5)
+		Save.battle.gold = who.golden
+
+
+func _on_gadget(who: BattleFighter) -> void:
+	who.gadget.used()
+	_effects.sound("gadget_pop", (-9.0 if who.index == 0 else -17.0) + _near(who.at), randf_range(0.95, 1.08))
+	if who.index == 0:
+		Buzz.go(20)
+		if not Save.battle.pressed:
+			Save.battle.pressed = true
+
+
+## Every third star: a golden wave runs over the snow, stars fly everywhere.
+func _on_golden(who: BattleFighter) -> void:
+	for i in 3:
+		_effects.ring(who.at, BattleRound.GOLD_WIDE - 0.9 * i, [Color("#ffd23c"), Color("#fff3a8"), Color("#ff9ecb")][i], 0.55 + 0.15 * i)
+	for color: Color in [Color("#ffd23c"), Color("#7fe3ff"), Color("#ff8fc4")]:
+		_effects.puff(Vector3(who.at.x, 1.0, who.at.y), color, 0.10, 7.0, 0.9, true, 85.0)
+	_effects.sound("golden_star", (-4.0 if who.index == 0 else -11.0) + _near(who.at))
+	_shake = maxf(_shake, 0.7)
+	if who.index == 0:
+		Buzz.go(45)
 
 
 ## The gamer throws up his wings: win!

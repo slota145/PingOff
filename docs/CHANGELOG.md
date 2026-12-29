@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.49.0 – Gadżety w śnieżnej bitwie!
+
+- **Nowy zielony przycisk!** Każdy pingwin ma swój własny gadżet. 🟢
+- **Kaniek** wskakuje na sanki, **Mopsik** straszy kaczuszką, a **Kociorybka** chowa się w kartonie! 🛷🦆📦
+- Gadżet **sam się ładuje**, więc używaj go często.
+- **Złota supermoc:** co trzecia gwiazda jest złota i dużo większa! 🌟
+- Koledzy i rywale też mają gadżety. Uważaj na arbuza! 🍉
+
 ## 0.48.0 – Trzy nowe areny do balonów!
 
 - **Cukierkowa karuzela** kręci się na środku areny! Skacz z czekolady. 🍭

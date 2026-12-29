@@ -22,6 +22,8 @@ signal healed(who: BattleFighter)
 signal hopped(shot: BattleShot)
 signal got_hot(who: BattleFighter)
 signal guarded(who: BattleFighter)
+signal gadget_used(who: BattleFighter)
+signal golden_star(who: BattleFighter)
 signal overtime_began
 signal finished(winner: int)
 
@@ -36,6 +38,10 @@ const ZONES := 40
 const NEAR := 2.4
 const HEAL_AFTER := 3.8
 const HEAL := 1.1  # snow in a second
+## A golden star is so much bigger, and the snow it brings to everybody near.
+const GOLD_MORE := 1.4
+const GOLD_HEAL := 2.0
+const GOLD_WIDE := 4.0
 ## Seconds without a hot beak after one, and metres from hop to hop.
 const COOL := 3.0
 const HOP := 1.7
@@ -85,6 +91,8 @@ var overtime := false
 var over := false
 var winner := -1
 var random := RandomNumberGenerator.new()
+## Things the computer throws at though nobody is there (BattleGadget.Thing).
+var baits: Array[BattleGadget.Thing] = []
 var _next_fish := 1.0
 var _mirror := Vector2.INF
 var _born := 0
@@ -102,7 +110,11 @@ func _init(arena_: BattleArena, blue: Array, orange: Array, skill := 0.5, friend
 		fighters.append(who)
 		if i > 0 or not with_player:
 			bots.append(BattleBot.new(self, who, friends if team == 0 else skill))
+			who.gadget.charge = random.randf_range(0.2, 1.0)
+		else:
+			who.human = true
 	for who in fighters:
+		who.gadget.battle = self
 		if who.kit:
 			who.kit.battle = self
 	for i in SHOTS:
@@ -123,7 +135,11 @@ func _init(arena_: BattleArena, blue: Array, orange: Array, skill := 0.5, friend
 func close() -> void:
 	over = true
 	bots.clear()
+	baits.clear()
 	for who in fighters:
+		if who.gadget:
+			who.gadget.close()
+		who.gadget = null
 		if who.kit:
 			who.kit.battle = null
 			who.kit.me = null
@@ -165,6 +181,7 @@ func step(delta: float) -> void:
 		_live(who, delta)
 		if who.kit:
 			who.kit.step(delta)
+		who.gadget.step(delta)
 	_part()
 	for shot in shots:
 		if shot.alive:
@@ -193,13 +210,24 @@ func _live(who: BattleFighter, delta: float) -> void:
 	who.hot = maxf(0.0, who.hot - delta)
 	who.cool = maxf(0.0, who.cool - delta)
 	who.guard = maxf(0.0, who.guard - delta)
+	who.mirror = maxf(0.0, who.mirror - delta)
+	who.ward = maxf(0.0, who.ward - delta)
+	who.steady = maxf(0.0, who.steady - delta)
+	who.big = maxf(0.0, who.big - delta)
+	who.rooted = maxf(0.0, who.rooted - delta)
+	who.scared = maxf(0.0, who.scared - delta)
+	who.lured = maxf(0.0, who.lured - delta)
+	who.cover = maxf(0.0, who.cover - delta)
+	who.veil = maxf(0.0, who.veil - delta)
+	who.under = maxf(0.0, who.under - delta)
+	who.load_fast = maxf(0.0, who.load_fast - delta)
 	who.rest += delta
 	if who.snowman > 0.0:
 		who.snowman -= delta
 		if who.snowman <= 0.0:
 			_wake(who)
 		return
-	who.ammo = minf(3.0, who.ammo + delta / who.load_time)
+	who.ammo = minf(3.0, who.ammo + delta / who.load_time * (2.6 if who.load_fast > 0.0 else 1.0))
 	if who.rest > HEAL_AFTER and who.health < who.most:
 		var before := ceili(who.health / who.most * who.hearts)
 		who.health = minf(who.most, who.health + HEAL * delta)
@@ -209,6 +237,8 @@ func _live(who: BattleFighter, delta: float) -> void:
 		_go_on(who, delta)
 	if who.sweep > 0.0 or who.dash > 0.0 and who.dash_block.has("clean"):
 		_sweep_back(who)
+	if who.mirror > 0.0:
+		_send_back(who, 1.35)
 	if who.numbers.has("draw"):
 		who.draw = move_toward(who.draw, 1.0 if who.drawing else 0.0, delta / float(who.numbers.draw.seconds))
 	if who.leap > 0.0:
@@ -220,8 +250,12 @@ func _live(who: BattleFighter, delta: float) -> void:
 	elif who.dash > 0.0:
 		_dash(who, delta)
 	else:
-		var speed := who.speed * (BattleStyles.SLOWER if who.slow > 0.0 else 1.0) * (1.4 if who.fast > 0.0 or who.hidden > 0.0 else 1.0) * (0.85 if who.drawing else 1.0)
+		var speed := who.speed * (BattleStyles.SLOWER if who.slow > 0.0 else 1.0) * (1.4 if who.fast > 0.0 or who.hidden > 0.0 else 1.0) * (0.85 if who.drawing else 1.0) * (0.0 if who.rooted > 0.0 else 1.0)
 		var way := Vector2.from_angle(time * 7.5 + who.index) if who.hot > 0.0 else who.want.limit_length()
+		if who.scared > 0.0:
+			way = (who.at - who.scare_from).normalized()
+		elif who.lured > 0.0:
+			way = who.at.direction_to(who.lure_to) if who.at.distance_squared_to(who.lure_to) > 0.6 else Vector2.ZERO
 		var goal := way * speed
 		if who.dizzy > 0.0:
 			goal = goal.rotated(1.1 * sin(who.dizzy * 6.0))
@@ -233,7 +267,7 @@ func _live(who: BattleFighter, delta: float) -> void:
 	who.at += (who.velocity + who.push) * delta
 	who.push = who.push * exp(-7.0 * delta)
 	var kept := arena.keep_in(who.at, BattleFighter.RADIUS) if who.flying() else arena.keep(who.at, BattleFighter.RADIUS)
-	if kept != who.at and who.dash > 0.0 and who.dash_star:
+	if kept != who.at and who.dash > 0.0 and (who.dash_star or who.dash_block.has("steer")):
 		var out := (kept - who.at).normalized()  # bounces off the walls
 		if who.dash_way.dot(out) < 0.0:
 			who.dash_way = who.dash_way.bounce(out)
@@ -275,8 +309,8 @@ func _part() -> void:
 
 func _see() -> void:
 	for who in fighters:
-		who.visible = who.hidden <= 0.0 and (who.bush < 0 or who.seen > 0.0 or who.dash > 0.0) or not who.playing()
-		if who.visible:
+		who.visible = who.hidden <= 0.0 and who.under <= 0.0 and (who.bush < 0 and who.cover <= 0.0 or who.seen > 0.0 or who.dash > 0.0) or not who.playing()
+		if who.visible or who.under > 0.0:
 			continue
 		for other in fighters:
 			if other.team != who.team and other.playing() and other.at.distance_squared_to(who.at) < NEAR * NEAR:
@@ -294,6 +328,10 @@ func throw(who: BattleFighter, way: Vector2, far := 99.0) -> bool:
 	who.drawn = who.draw
 	who.draw = 0.0
 	who.drawing = false
+	who.show_triple = who.triple
+	who.show_giant = who.giant
+	who.triple = false
+	who.giant = false
 	_begin(who, who.numbers.throw, way.normalized(), clampf(far, 1.2, who.reach), false)
 	who.show_long = 0.0
 	thrown.emit(who)
@@ -310,12 +348,59 @@ func use_star(who: BattleFighter, way: Vector2, far := 99.0) -> bool:
 		return false
 	who.star = 0.0
 	who.stars += 1
+	who.gold = who.gold_next()
+	who.golden = 0 if who.gold else who.golden + 1
+	who.star_more = who.star_base * (GOLD_MORE if who.gold else 1.0)
+	if who.gold:
+		_golden(who)
 	_begin(who, BattleStyles.star_of(who.species).blocks, way.normalized(), clampf(far, 2.0, 8.5), true)
 	who.show_long = BattleStyles.seconds(who.species)
 	who.seen = who.show_long + 0.8
 	star_used.emit(who)
 	_go_on(who, 0.0)
 	return true
+
+
+## The golden star does what the usual one does, only bigger, and before that: a golden wave, hearts for everybody near.
+func _golden(who: BattleFighter) -> void:
+	who.safe = maxf(who.safe, 1.2)
+	for other in fighters:
+		if not other.playing() or other.at.distance_to(who.at) > GOLD_WIDE:
+			continue
+		if other.team == who.team:
+			if other.health < other.most:
+				other.health = minf(other.most, other.health + GOLD_HEAL)
+				healed.emit(other)
+		else:
+			_strike(other, 0.8, other.at - who.at, 11.0, who, false)
+	golden_star.emit(who)
+
+
+## The green button. to = metres from the penguin; zero = the gadget chooses. False = not now.
+func use_gadget(who: BattleFighter, to := Vector2.ZERO) -> bool:
+	if over or not who.can_gadget():
+		return false
+	if to == Vector2.ZERO:
+		var enemy := target(who, 8.5) if who.gadget.own("AIM", "run") == "enemy" else null
+		if enemy:
+			to = lead(who, enemy, 0.7) - who.at
+		else:
+			to = (who.want if who.want != Vector2.ZERO else who.facing).normalized() * 4.0
+	if to == Vector2.ZERO or not who.gadget.use(to):
+		return false
+	who.gadget.charge = 0.0
+	gadget_used.emit(who)
+	return true
+
+
+## The nearest thing the computer takes for somebody, or INF.
+func bait(who: BattleFighter, reach: float) -> Vector2:
+	var best := Vector2.INF
+	for one in baits:
+		if one.team != who.team and one.left > 0.0 and one.at.distance_to(who.at) < reach:
+			reach = one.at.distance_to(who.at)
+			best = one.at
+	return best
 
 
 func _begin(who: BattleFighter, blocks: Array, way: Vector2, far: float, star: bool) -> void:
@@ -351,9 +436,19 @@ func _go_on(who: BattleFighter, delta: float) -> void:
 
 
 func _do(who: BattleFighter, block: Dictionary, turn: int) -> void:
+	if who.show_triple and not who.show_star and block.do in ["own", "shots"]:
+		var straight := who.show_way
+		for side: float in [-0.32, 0.32]:
+			who.show_way = straight.rotated(side)
+			_do_once(who, block, turn)
+		who.show_way = straight
+	_do_once(who, block, turn)
+
+
+func _do_once(who: BattleFighter, block: Dictionary, turn: int) -> void:
 	var way := who.show_way
 	var there := who.at
-	var more := who.star_more if who.show_star else 1.0
+	var more := who.star_more if who.show_star else 1.35 if who.show_giant else 1.0
 	match block.do:
 		"own":
 			who.kit.act(block, turn)
@@ -398,7 +493,7 @@ func _do(who: BattleFighter, block: Dictionary, turn: int) -> void:
 		"sweep":
 			who.sweep = 0.26
 			who.sweep_way = way
-			who.sweep_radius = block.radius
+			who.sweep_radius = float(block.radius) * (1.35 if who.show_giant and not who.show_star else 1.0)
 			who.sweep_angle = block.angle
 			for other in fighters:
 				var to := other.at - who.at
@@ -534,7 +629,7 @@ func easy_aim(who: BattleFighter, star := false) -> Vector2:
 func _dash(who: BattleFighter, delta: float) -> void:
 	who.dash -= delta
 	var fly: float = who.dash_block.fly
-	if who.dash_star and who.want != Vector2.ZERO:
+	if (who.dash_star or who.dash_block.has("steer")) and who.want != Vector2.ZERO:
 		who.dash_way = Vector2.from_angle(rotate_toward(who.dash_way.angle(), who.want.angle(), 5.0 * delta))
 	who.facing = who.dash_way
 	who.velocity = who.dash_way * fly
@@ -556,13 +651,20 @@ func _dash(who: BattleFighter, delta: float) -> void:
 
 ## The mop turns the snowballs of the others back.
 func _sweep_back(who: BattleFighter) -> void:
-	var around := who.sweep <= 0.0
-	var far := 1.7 if around else who.sweep_radius
+	if who.sweep <= 0.0:
+		_send_back(who, 1.7)
+	else:
+		_send_back(who, who.sweep_radius, who.sweep_way, who.sweep_angle)
+
+
+## All snowballs of the others that come so near (all around, or only in front) fly home.
+func _send_back(who: BattleFighter, far: float, ahead := Vector2.ZERO, angle := 0.0) -> void:
+	var around := ahead == Vector2.ZERO
 	for shot in shots:
 		if not shot.alive or shot.team == who.team or shot.heavy or shot.soft or shot.way == BattleShot.ORBIT:
 			continue
 		var to := shot.at - who.at
-		if to.length_squared() > far * far or not around and absf(who.sweep_way.angle_to(to)) > who.sweep_angle or shot.height > 1.6:
+		if to.length_squared() > far * far or not around and absf(ahead.angle_to(to)) > angle or shot.height > 1.6:
 			continue
 		var home := (shot.owner.at - shot.at).normalized() if shot.owner.playing() else to.normalized()
 		if shot.spec.has("own"):  # only its kit knows how it flies: from now on a usual snowball
@@ -604,6 +706,13 @@ func _shoot(who: BattleFighter, what: Dictionary, at: Vector2, velocity: Vector2
 		shot.big *= who.star_more
 		shot.splash *= who.star_more
 		shot.damage *= who.star_more
+	elif who.show_giant and who.show >= 0.0:
+		shot.radius *= 1.8
+		shot.small = shot.radius
+		shot.big *= 1.5
+		shot.splash *= 1.3
+		shot.damage *= 1.4
+		shot.push *= 1.5
 	shot.at = at
 	shot.from = at
 	shot.velocity = velocity
@@ -902,6 +1011,14 @@ func _puddle(zone: Zone, delta: float) -> void:
 func _strike(who: BattleFighter, damage: float, way: Vector2, strong: float, by: BattleFighter, charges: bool) -> void:
 	if not who.playing() or who.safe > 0.0:
 		return
+	if who.ward > 0.0:  # the star on the belt takes it
+		who.ward = 0.0
+		who.safe = 0.35
+		guarded.emit(who)
+		return
+	if who.steady > 0.0 or who.big > 0.0:
+		damage *= 0.5
+		strong = 0.0
 	if who.guard > 0.0 and way.dot(who.sweep_way) < 0.0:  # onto the shield
 		damage *= 0.25
 		strong *= 0.3
@@ -913,6 +1030,11 @@ func _strike(who: BattleFighter, damage: float, way: Vector2, strong: float, by:
 	by.hits += damage
 	if charges:
 		by.star = minf(1.0, by.star + damage / by.need)
+	if by.drink > 0 and damage > 0.3 and by.playing():
+		by.drink -= 1
+		if by.health < by.most:
+			by.health = minf(by.most, by.health + 0.9)
+			healed.emit(by)
 	hit.emit(who, damage, by)
 	if who.health <= 0.01:
 		_cover(who, by)
@@ -942,6 +1064,8 @@ func _cover(who: BattleFighter, by: BattleFighter) -> void:
 	who.safe = 0.0
 	who.slow = 0.0
 	who.dizzy = 0.0
+	who.forget()
+	who.gadget.fallen()
 	if who.kit:
 		who.kit.fallen()
 	var count := ceili(who.fish / 2.0)  # the other half stays: nobody loses everything

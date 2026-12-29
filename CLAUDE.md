@@ -94,6 +94,9 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
 - Atak i supermoc jednego pingwina: `scripts/world/battle/kits/<gatunek>.gd` (wzór `kaniek.gd`, opis `battle_kit.gd`; połowa z zasadami bez węzłów i grafiki),
   modele `tools/blender/battle_{kaniek,kitchen,magic,sport,treasure}.py`, klatki: `tools/attack_sheet.gd`, medale na przyciskach: `attack_*.png` i `power_*.png`
   (`tools/ui/make_ui.py medals`). Nowy pingwin musi mieć oba medale.
+- Gadżety w bitwie (zielony przycisk): `scripts/world/battle/battle_gadget.gd` i `gadgets/<gatunek>.gd` (nowy pingwin musi mieć swój i obrazek `gadget_<id>.png`, `tools/ui/make_ui.py gadgets`),
+  modele `tools/blender/battle_gadgets.py` (podgląd `tools/gadget_sheet.gd`), klatki `tools/gadget_shots.gd -- <plik.png> <gatunek> ...` (`golden` = złota supermoc), ekran `tools/battle_shots.gd -- <folder> [gatunek]`.
+  Złota supermoc: `BattleFighter.GOLD`, `BattleRound._golden()`, `Save.battle.gold`.
 - Ostatni na krze: `scenes/floe.tscn`, `scripts/world/floe.gd` (obraz), `scripts/world/floe/` (zasady bez grafiki: `floe_round.gd`, komputer `floe_bot.gd`, wyrzutnie `floe_guns.gd`, celownik gracza `floe_aim.gd` (`Game.floe_aim()`, wybór w opcjach), poziomy `Catalog.FLOE_HARD`; smugi, błyski i kolory strzałów: `floe_sparks.gd`),
   kształt wyspy `floe_shape.gd` (po zmianie `godot --headless --path . -s res://tools/floe/bake.gd`), co gdzie stoi i jakie jest duże `floe_layout.gd`, `scripts/ui/floe_*.gd`, liczby `Catalog.FLOE_*`,
   ikonki `tools/ui/make_ui.py floe`. Modele `tools/blender/floe_*.py` (wspólne: `floe_kit.py`), podgląd `tools/floe/sheet.gd`, wyrównanie sił `tools/floe/balance.gd`, zrzuty meczu `tools/floe/shots.gd`.

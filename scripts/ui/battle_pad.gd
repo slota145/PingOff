@@ -5,10 +5,14 @@ extends Control
 
 ## way = where the finger points (length 0..1, zero = a tap: choose for me).
 signal released(star: bool, way: Vector2)
+## The green button.
+signal gadget_pressed
 
 const STICK := 92.0
 const THROW := 104.0
 const STAR := 74.0
+const GADGET := 62.0
+const GREEN := Color("#4fd35c")
 ## A finger moved less than this has only tapped.
 const TAP := 0.24
 
@@ -24,6 +28,13 @@ var ammo := 3.0:
 			queue_redraw()
 		ammo = value
 var star := 0.0
+## How full the gadget is; star shows since the last golden one (BattleFighter.GOLD of them: the next one is golden).
+var gadget := 0.0
+var golden := 0:
+	set(value):
+		if value != golden:
+			golden = value
+			queue_redraw()
 var time := 0.0
 var _drawn_ammo := 3.0
 var _stick_finger := -1
@@ -36,6 +47,9 @@ var _kick := 0.0
 var _shine := 0.0
 var _picture: Texture2D
 var _power: Texture2D
+var _tool: Texture2D
+var _tool_kick := 0.0
+var _tool_shine := 0.0
 var _throw: Texture2D = load("res://assets/ui/battle_button_throw.png")
 var _star: Texture2D = load("res://assets/ui/battle_button_star.png")
 
@@ -46,7 +60,8 @@ func _ready() -> void:
 
 
 ## The medals of this penguin on both buttons.
-func set_style(picture: Texture2D, power: Texture2D) -> void:
+func set_style(picture: Texture2D, power: Texture2D, tool: Texture2D) -> void:
+	_tool = tool
 	_picture = picture
 	_power = power
 	queue_redraw()
@@ -60,10 +75,16 @@ func star_at() -> Vector2:
 	return size - Vector2(352, 104)
 
 
+func gadget_at() -> Vector2:
+	return size - Vector2(122, 346)
+
+
 func _process(delta: float) -> void:
 	time += delta
 	_kick = maxf(0.0, _kick - delta * 6.0)
-	if star >= 1.0 or _kick > 0.0 or _shine > 0.0:
+	_tool_kick = maxf(0.0, _tool_kick - delta * 5.0)
+	_tool_shine = maxf(0.0, _tool_shine - delta)
+	if star >= 1.0 or gadget >= 1.0 or _kick > 0.0 or _shine > 0.0 or _tool_kick > 0.0:
 		_shine = maxf(0.0, _shine - delta)
 		queue_redraw()
 
@@ -72,9 +93,24 @@ func set_star(value: float) -> void:
 	if value != star:
 		if value >= 1.0:
 			_shine = 0.5
-			Sounds.play(self, "star_ready", -9.0)
+			Sounds.play(self, "golden_ready" if golden >= BattleFighter.GOLD else "star_ready", -7.0 if golden >= BattleFighter.GOLD else -9.0)
 		star = value
 		queue_redraw()
+
+
+func set_gadget(value: float) -> void:
+	if value >= 1.0 and gadget < 1.0:
+		_tool_shine = 0.5
+		Sounds.play(self, "gadget_ready", -13.0)
+	if absf(value - gadget) > 0.004 or value >= 1.0 and gadget < 1.0:
+		gadget = value
+		queue_redraw()
+
+
+## The gadget is of no use now.
+func refuse_gadget() -> void:
+	_tool_kick = 1.0
+	Sounds.play(self, "star_wait", -17.0, 1.3)
 
 
 ## No snowball ready: the button shakes its head.
@@ -137,6 +173,11 @@ func _press(finger: int, at: Vector2) -> void:
 			_stick_at = at
 			stick = Vector2.ZERO
 			queue_redraw()
+	elif at.distance_to(gadget_at()) < GADGET * 1.5 and at.distance_to(gadget_at()) < at.distance_to(throw_at()) - 40.0:
+		if gadget < 1.0:
+			refuse_gadget()
+		else:
+			gadget_pressed.emit()
 	elif _aim_finger < 0:
 		aims_star = at.distance_to(star_at()) < STAR * 1.35 and at.distance_to(star_at()) < at.distance_to(throw_at())
 		if not aims_star and at.distance_to(throw_at()) > THROW * 2.6:
@@ -191,18 +232,56 @@ func _draw() -> void:
 	_put(_picture if _picture else _throw, middle, (THROW - 12.0) * 2.0 * small if _picture else 128.0 * small, shade)
 	if held:
 		_knob(middle, THROW)
-	# the star
+	_draw_gadget()
+	# the star; every third one is golden
 	middle = star_at()
 	var ready := star >= 1.0
+	var gold := golden >= BattleFighter.GOLD
+	if gold:  # rays turn behind it
+		for i in 12:
+			var a := i * TAU / 12.0 + time * (0.9 if ready else 0.25)
+			var far := STAR + (42.0 + 7.0 * sin(time * 5.0 + i) if ready else 16.0)
+			var one := Vector2.from_angle(a)
+			draw_colored_polygon(PackedVector2Array([middle + one.rotated(-0.11) * (STAR - 6.0), middle + one * far, middle + one.rotated(0.11) * (STAR - 6.0)]),
+				Color.from_hsv(fmod(i / 12.0 + time * 0.3, 1.0), 0.70, 1.0, 1.0) if ready else Color(1.0, 0.82, 0.25, 0.55))
+	for i in BattleFighter.GOLD + 1:  # how many until then
+		var at := middle + Vector2.from_angle(-PI / 2.0 + (i - 1) * 0.42) * (STAR + 27.0)
+		if gold and ready:
+			break
+		_small_star(at, 15.0 if i == BattleFighter.GOLD else 11.0, i < golden, i == BattleFighter.GOLD)
 	var beat := 1.0 + (0.06 * sin(time * 7.0) if ready else 0.0) + _shine * 0.4
 	draw_circle(middle, (STAR + 8.0) * beat, Color(0.10, 0.27, 0.48, 0.28) if not ready else Color(1.0, 0.78, 0.15, 0.65), true, -1.0, true)
 	draw_arc(middle, STAR, 0, TAU, 40, Color(1, 1, 1, 0.25), 11.0, true)
 	if star > 0.01:
 		draw_arc(middle, STAR, -PI / 2.0, -PI / 2.0 + TAU * minf(star, 1.0), 40, Color("#ffd23c"), 11.0, true)
-	draw_circle(middle, STAR - 9.0, Color("#fff3c4") if ready else Color(0.66, 0.76, 0.85, 0.5), true, -1.0, true)
+	draw_circle(middle, STAR - 9.0, (Color("#ffd640") if gold else Color("#fff3c4")) if ready else Color(0.66, 0.76, 0.85, 0.5), true, -1.0, true)
 	_put(_power if _power else STAR_SIGN, middle, ((STAR - 10.0) * 2.0 if _power else 98.0) * beat, Color.WHITE if ready else Color(0.62, 0.70, 0.80, 0.8))
 	if aiming and aims_star:
 		_knob(middle, STAR)
+
+
+func _small_star(at: Vector2, wide: float, full: bool, last: bool) -> void:
+	var points := PackedVector2Array()
+	for k in 10:
+		points.append(at + Vector2.from_angle(-PI / 2.0 + k * PI / 5.0) * wide * (1.0 if k % 2 == 0 else 0.48))
+	draw_colored_polygon(points, Color("#ffd23c") if full or last and golden >= BattleFighter.GOLD else Color(0.08, 0.24, 0.46, 0.6))
+	points.append(points[0])
+	draw_polyline(points, Color("#ffc21f") if last else Color(1, 1, 1, 0.85), 3.0, true)
+
+
+## Green, fills up by itself, hops when it is ready.
+func _draw_gadget() -> void:
+	var ready := gadget >= 1.0
+	var middle := gadget_at() + Vector2(sin(time * 60.0) * 7.0 * _tool_kick, 0)
+	var beat := 1.0 + (0.05 * sin(time * 6.0) if ready else 0.0) + _tool_shine * 0.4
+	draw_circle(middle, (GADGET + 8.0) * beat, Color(0.42, 0.93, 0.45, 0.6) if ready else Color(0.10, 0.27, 0.48, 0.28), true, -1.0, true)
+	draw_arc(middle, GADGET, 0, TAU, 36, Color(1, 1, 1, 0.25), 10.0, true)
+	if gadget > 0.01:
+		draw_arc(middle, GADGET, -PI / 2.0, -PI / 2.0 + TAU * minf(gadget, 1.0), 36, GREEN, 10.0, true)
+	draw_circle(middle, GADGET - 8.0, Color("#e2ffdc") if ready else Color(0.66, 0.76, 0.85, 0.5), true, -1.0, true)
+	if _tool:
+		_put(_tool, middle, (GADGET - 8.0) * 2.0 * beat, Color.WHITE if ready else Color(0.62, 0.70, 0.80, 0.8))
+
 
 const STAR_SIGN := preload("res://assets/ui/battle_star.png")
 

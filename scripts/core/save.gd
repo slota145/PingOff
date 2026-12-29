@@ -1133,11 +1133,12 @@ func football_over(won: bool, goals: int) -> Dictionary:
 
 # --- the snowball battle ---
 
-## battle = {cups: won rounds, never taken away; rounds; level: how good opponents are; seen: the hand has shown how to play; road: rewards taken;
-## gifts: free eggs; look: the funny snowball chosen; penguins: {species: [rounds, wins, level]}; day: {day, who, left}}.
+## battle = {cups: won rounds, never taken away; rounds; level: how good opponents are; seen: the hand has shown how to play; pressed: the green button is known, too; gold: star shows since
+## the last golden one; road: rewards taken; gifts: free eggs; look: the funny snowball chosen; penguins: {species: [rounds, wins, level]}; day: {day, who, left}}.
 static func _known_battle(saved: Variant) -> Dictionary:
 	var data: Dictionary = saved if saved is Dictionary else {}
-	var out_ := {"level": clampf(_number(data.get("level", Catalog.BATTLE_START)), 0.0, Catalog.BATTLE_LEVELS), "seen": data.get("seen") is bool and data.seen, "look": "", "penguins": {}, "day": {}}
+	var out_ := {"level": clampf(_number(data.get("level", Catalog.BATTLE_START)), 0.0, Catalog.BATTLE_LEVELS), "seen": data.get("seen") is bool and data.seen, "pressed": data.get("pressed") is bool and data.pressed,
+		"gold": clampi(int(_number(data.get("gold"))), 0, BattleFighter.GOLD), "look": "", "penguins": {}, "day": {}}
 	for what: String in ["cups", "rounds", "road", "gifts"]:
 		out_[what] = maxi(0, int(_number(data.get(what))))
 	var some: Variant = data.get("penguins")

@@ -1,6 +1,6 @@
 extends SceneTree
 ## The throw and the star of one penguin on one picture, frame after frame (left to right, top to bottom), with three enemies that stand still.
-## xvfb-run -a -s "-screen 0 640x480x24" godot --path . --fixed-fps 30 -s res://tools/attack_sheet.gd -- <folder> <species> [throw|star|both] [frames between pictures]
+## xvfb-run -a -s "-screen 0 640x480x24" godot --path . --fixed-fps 30 -s res://tools/attack_sheet.gd -- <folder> <species> [throw|star|both|gadget|gold] [frames between pictures]
 ## Output: <folder>/<species>_throw.png and _star.png. Prints what everybody lost, too.
 
 const SMALL := Vector2i(480, 360)
@@ -22,8 +22,8 @@ func _run() -> void:
 	if not species in save.penguins:
 		save.penguins.append(species)
 	save.battle.seen = true
-	for what: String in ["throw", "star"]:
-		if args.size() > 2 and not args[2] in ["both", what]:
+	for what: String in ["throw", "star", "gadget"]:
+		if args.size() > 2 and not (args[2] == what or args[2] == "both" and what != "gadget"):
 			continue
 		change_scene_to_file(game.BATTLE)
 		await process_frame
@@ -61,6 +61,12 @@ func _run() -> void:
 			scene.hud.pad.let_go()
 		elif what == "throw":
 			battle.throw(me, way, way.length())
+		elif what == "gadget":
+			me.health = me.most * 0.5
+			me.facing = way.normalized()
+			me.ammo = 0.5
+			battle.step(1.0 / 30.0)
+			print("used: %s" % battle.use_gadget(me))
 		else:
 			me.star = 1.0
 			battle.use_star(me, way, way.length())

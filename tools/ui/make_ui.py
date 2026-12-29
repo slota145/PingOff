@@ -179,6 +179,32 @@ def medals():
         assert i in (6, 9, 12), sheet
 
 
+GADGETS = {
+    1: "kaniek emperor rockhopper chick blue gentoo chubby adelie chef sleepy goofy propeller",
+    2: "beanie hawaii firefighter diver dino watermelon bottle astronaut ninja wizard hero alchemist",
+    3: "husky rich pirate ice rainbow gold lava robot king dragon olek ola",
+    4: "angel devil knight daniel krzychu unicorn vampire viking bee fijap banana catfish",
+    5: "domka gocha kacha waldek tofina pug",
+}
+
+
+def gadgets():
+    """A round green picture of the gadget of every penguin, from the sheets battle_gadgets_*."""
+    size = 176
+    for sheet, words in GADGETS.items():
+        art = cv2.imread(os.path.join(ROOT, "docs/references/battle_gadgets_%d.jpg" % sheet))
+        k = art.shape[1] / 2000
+        row, r, left, top, right, down = (4, 183, 299.5, 298, 467, 452) if sheet < 5 else (3, 254, 388, 383, 612, 568)
+        words = words.split()
+        assert len(words) == (12 if sheet < 5 else 6), sheet
+        for i, word in enumerate(words):
+            x, y, q = (left + i % row * right) * k, (top + i // row * down) * k, (r + 1) * k
+            part = cv2.warpAffine(art, np.float32([[size / 2 / q, 0, size / 2 - x * size / 2 / q], [0, size / 2 / q, size / 2 - y * size / 2 / q]]), (size, size), flags=cv2.INTER_AREA)
+            ys, xs = np.mgrid[0:size, 0:size] - (size - 1) / 2
+            alpha = np.clip((r - 0.5) / (r + 1) * size / 2 - np.hypot(xs, ys) + 0.5, 0, 1)
+            save("gadget_%s" % word, np.dstack([part, (alpha * 255).astype(np.uint8)]))
+
+
 def app_icon():
     art = cv2.imread(os.path.join(ROOT, "docs/references/icon.jpg"))
     assets = os.path.join(ROOT, "assets")
@@ -973,11 +999,12 @@ def sea():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"], ["race"], ["floe"], ["football"], ["kart"], ["sea"], ["factory"], ["flock"], ["trail"], ["career"], ["looks"], ["balloons"], ["season"]):
-        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "trail": trail, "flock": flock, "career": career, "looks": looks, "balloons": balloons, "season": season}[sys.argv[1]]()
+    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"], ["gadgets"], ["race"], ["floe"], ["football"], ["kart"], ["sea"], ["factory"], ["flock"], ["trail"], ["career"], ["looks"], ["balloons"], ["season"]):
+        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "gadgets": gadgets, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "trail": trail, "flock": flock, "career": career, "looks": looks, "balloons": balloons, "season": season}[sys.argv[1]]()
         sys.exit()
     battle_pictures()
     medals()
+    gadgets()
     TOOLS = {"hand": (527, 850, 738, 1075), "sponge": (772, 850, 984, 1075), "brush": (1017, 850, 1229, 1075), "fish": (1261, 850, 1473, 1075)}
     for tool, box in TOOLS.items():
         save("button_" + tool, cut(box, 220))

@@ -132,9 +132,14 @@ komputera z komputerem każdy pingwin wygrywa mniej więcej 40–60% rund.
 | Strażak | wąż z wodą, ciągły strumień spycha | Nurek | bąbel, który unosi przeciwnika |
 | Dinuś | ryk, a za nim ogonem w koło | | |
 
-### Gadżety w bitwie (plan zatwierdzony przez autora)
+### Gadżety i złota supermoc (gotowe od 0.49.0, plan zatwierdzony przez autora)
 
-Trzeci przycisk, zielony. Każdy pingwin ma jeden własny gadżet, który po użyciu sam się odnawia. Konkretne gadżety to propozycje, ikonki: `docs/PROMPTY.md`, część 40.
+Trzeci przycisk, zielony. Każdy pingwin ma jeden własny gadżet, który po użyciu sam się odnawia (10–18 s). Konkretne gadżety to propozycje, ikonki
+autora: `docs/references/battle_gadgets_*.jpg`. Jedno stuknięcie działa od razu, bez celowania. Nad pingwinem wyskakuje obrazek gadżetu, żeby było widać, co się stało.
+Gracz nigdy nie traci sterowania: straszenie i wabienie tylko go na chwilę spowalniają.
+
+**Złota supermoc:** po dwóch zwykłych gwiazdach trzecia jest złota: o 40% mocniejsza, z falą, która odpycha rywali, i serduszkiem dla drużyny obok.
+Trzy małe gwiazdki przy przycisku pokazują, ile jeszcze brakuje; liczenie przechodzi na następną rundę.
 
 | Pingwin | Gadżet | Pingwin | Gadżet |
 |---|---|---|---|
@@ -152,7 +157,7 @@ Trzeci przycisk, zielony. Każdy pingwin ma jeden własny gadżet, który po uż
 | Bohater | pas z gwiazdą: zatrzymuje następne trafienie | Alchemik | mikstura: na chwilę robi się wielki |
 | Kyubi | zakopana kość: rywale biegną ją sprawdzić | Bogacz | świnka skarbonka: zbiera śnieżki, a potem wybucha monetami |
 | Pirat | beczka: toczy się i rozpycha | Lodek | łyżwy: szybka jazda, a za nim śliski lód |
-| Tęczuś | parasol: chroni wszystkich, którzy pod nim stoją | Złotek | magnes: przyciąga rybki i skrzynki |
+| Tęczuś | parasol: chroni wszystkich, którzy pod nim stoją | Złotek | magnes: przyciąga rybki |
 | Lawek | ognisko: przy nim śnieżki ładują się szybciej | Robot | mały robocik: chodzi za nim i leczy |
 | Król | czerwony dywan: koledzy biegną po nim szybciej | Smokuś | skrzydełka: krótki lot |
 | Olek | powerbank: doładowuje supermoc | Ola | wiadro piany: ściana piany połyka śnieżki |
@@ -164,7 +169,7 @@ Trzeci przycisk, zielony. Każdy pingwin ma jeden własny gadżet, który po uż
 | Banan | dmuchany banan: rywale celują w niego | Kociorybka | karton: chodzi schowana w pudełku |
 | Domka | torebka: wyskakuje z niej niespodzianka | Gocha | kryształowa kula: pokazuje schowanych i ich spowalnia |
 | Kacha | pokrywka: odbija śnieżki z powrotem | Waldek | pas siłacza: nikt go nie przesunie, a trafienia mniej bolą |
-| Tofina | latający dysk: przynosi rybkę albo skrzynkę | Mopsik | piszcząca kaczuszka: rywale na chwilę uciekają |
+| Tofina | latający dysk: przynosi rybkę | Mopsik | piszcząca kaczuszka: rywale na chwilę uciekają |
 
 ## Minigierki
 

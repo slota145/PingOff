@@ -14,6 +14,7 @@ var _way := PackedVector2Array()
 var _step := 0
 var _throw_in := 1.0
 var _star_in := 1.0
+var _gadget_in := 1.0
 var _aside := 0.0
 var _aside_way := Vector2.ZERO
 var _idle := 0.0
@@ -55,6 +56,24 @@ func step(delta: float) -> void:
 		_star_in -= delta
 		if _star_in <= 0.0:
 			_star()
+	_gadget_in -= delta
+	if _gadget_in <= 0.0 and who.gadget.charge >= 1.0:
+		_gadget()
+
+
+## The green button, when it is good for something.
+func _gadget() -> void:
+	_gadget_in = 0.35
+	var enemy := nearest(9.0)
+	if not who.gadget.good(enemy):
+		return
+	var to := Vector2.ZERO
+	if enemy and who.gadget.own("AIM", "run") == "enemy":
+		to = (round_.lead(who, enemy, skill) - who.at).rotated(round_.random.randfn(0.0, lerpf(0.25, 0.05, skill)))
+	elif enemy and who.gadget.own("WHEN", "fight") == "chase":
+		to = enemy.at - who.at
+	if round_.use_gadget(who, to):
+		_gadget_in = lerpf(9.0, 1.0, skill) * round_.random.randf_range(0.6, 1.4)
 
 
 func _decide() -> void:
@@ -143,6 +162,11 @@ func _attack() -> void:
 	var reach := who.reach
 	if who.numbers.has("draw"):
 		reach *= 1.3
+	var bait := round_.bait(who, reach)
+	if bait != Vector2.INF and who.can_throw():  # that must be somebody!
+		round_.throw(who, bait - who.at, who.at.distance_to(bait))
+		_throw_in = lerpf(2.6, 0.75, skill)
+		return
 	var enemy := nearest(reach * lerpf(1.1, 0.95, skill))
 	if enemy == null or not who.can_throw():
 		who.drawing = false

@@ -116,6 +116,8 @@ class Child:
 		tap -= delta
 		if tap <= 0.0:
 			tap = randf_range(1.6, 3.6) if little else randf_range(0.7, 1.6)
+			if who.gadget.charge >= 1.0 and randf() < 0.5:
+				battle.use_gadget(who)
 			var aim := battle.easy_aim(who, who.star >= 1.0)
 			if who.star >= 1.0:
 				battle.use_star(who, aim, aim.length())
