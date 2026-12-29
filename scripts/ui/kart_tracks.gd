@@ -1,10 +1,10 @@
 class_name KartTracks
 extends Screen
-## All tracks as pictures: five climates side by side, three tracks in each. A tap takes one; what is closed shows its price.
+## All tracks as pictures: six climates side by side, three tracks in each. A tap takes one; what is closed shows its price.
 
 signal chosen(id: String)
 
-const CARD := Vector2(214, 142)
+const CARD := Vector2(187, 126)
 
 var now := ""
 
@@ -13,9 +13,9 @@ func _ready() -> void:
 	var box := make_window("", 8)
 	var grid := GridContainer.new()
 	grid.name = "Grid"
-	grid.columns = 5
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 12)
+	grid.columns = 6
+	grid.add_theme_constant_override("h_separation", 9)
+	grid.add_theme_constant_override("v_separation", 9)
 	box.add_child(grid)
 	for id: String in Catalog.KART_TRACKS:
 		var card := Button.new()

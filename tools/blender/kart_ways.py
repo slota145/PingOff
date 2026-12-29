@@ -1,6 +1,6 @@
 """The second roads of the kart tracks (KartShape.WAYS, they take as long as the main road): what they lead through. Eight kinds as in docs/references/kart_ways.jpg:
 cave (blocks of ice and crystals), jump (striped walls and little flags), marbles (a glass tube with a marble run), xylophone, trunk (hollow, with mushrooms), bridge (planks on
-ropes), spiral (neon rings), glass (floating plates); six more for the land of sweets stand in kart_sweet_ways.py. Used by kart_road.py for every world: prepare(track) before anything is built, surface(lane, colour) for the paint of
+ropes), spiral (neon rings), glass (floating plates); the land of sweets has its own six in kart_sweet_ways.py, the land under the sea in kart_sea_ways.py. Used by kart_road.py for every world: prepare(track) before anything is built, surface(lane, colour) for the paint of
 the road, build(world) when the world is saved. Everything is built along the lane with its own metres s, u to the right, up."""
 import colorsys
 import math
@@ -28,9 +28,9 @@ def prepare(track):
     """Bridges do not touch the land; some pieces have walls of their own."""
     for c in track.ways:
         a, b = reach(c)
-        if c.kind in ("bridge", "marbles", "macarons"):
+        if c.kind in ("bridge", "marbles", "macarons", "pearls"):
             c.lifted.append((a + 3, b - 3))
-        if c.kind in ("bridge", "marbles", "jump", "macarons", "cream"):
+        if c.kind in ("bridge", "marbles", "jump", "macarons", "cream", "pearls"):
             c.bare = [(a, b)]
 
 
@@ -40,8 +40,7 @@ def surface(c, colour):
 
     def own(s, u, h):
         if c.kind not in KINDS:
-            import kart_sweet_ways
-            return kart_sweet_ways.paint(c, s, u, h)
+            return other(c.kind).paint(c, s, u, h)
         k = abs(u) / h
         wave = 0.5 + 0.5 * math.sin(s * 0.5 + u * 0.7)
         if c.kind == "cave":
@@ -185,7 +184,7 @@ def mushroom(size, cap="#f0503c", dots=True):
 def mouth(on):
     """Big arrows on the ground that lead into it, soft balls behind the tips of the walls."""
     c, track, world = on.c, on.track, on.world
-    rim, light = {"cave": ("#3f8ff0", "#ffffff"), "jump": ("#f0503c", "#ffffff"), "spiral": ("#8a3fe0", "#8ff4ff"), "glass": ("#3f6fe0", "#c8fff6"), **sweets()}.get(c.kind, ("#2f9fd8", "#ffffff"))
+    rim, light = {"cave": ("#3f8ff0", "#ffffff"), "jump": ("#f0503c", "#ffffff"), "spiral": ("#8a3fe0", "#8ff4ff"), "glass": ("#3f6fe0", "#c8fff6"), **({} if c.kind in KINDS else other(c.kind).RIMS)}.get(c.kind, ("#2f9fd8", "#ffffff"))
     for k in range(4):
         s = c.split_ - 13 + 5.0 * k
         for w, colour, up in ((1.5, rim, 0.05), (1.0, light, 0.065)):
@@ -613,10 +612,11 @@ def stack(on):
 KINDS = {"cave": cave, "jump": jump, "marbles": marbles, "xylophone": xylophone, "trunk": trunk, "bridge": bridge, "spiral": spiral, "glass": glass}
 
 
-def sweets():
-    """The colours of the arrows in the land of sweets (kart_sweet_ways.py)."""
+def other(kind):
+    """The file with the pieces of a newer land: every kind has a function, the colours of its arrows (RIMS) and a paint()."""
+    import kart_sea_ways
     import kart_sweet_ways
-    return kart_sweet_ways.RIMS
+    return kart_sea_ways if kind in kart_sea_ways.RIMS else kart_sweet_ways
 
 
 def build(world):
@@ -625,8 +625,7 @@ def build(world):
         if c.kind in KINDS:
             KINDS[c.kind](on)
         else:
-            import kart_sweet_ways
-            getattr(kart_sweet_ways, c.kind)(on)
+            getattr(other(c.kind), c.kind)(on)
         mouth(on)
         if world.track.id in ("room", "desk"):
             stack(on)

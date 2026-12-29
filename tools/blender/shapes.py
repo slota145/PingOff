@@ -14,6 +14,9 @@ def rgb(code):
 
 
 def linear(code):
+    """"#rrggbb" as linear values; a colour that is already linear stays."""
+    if not isinstance(code, str):
+        return code
     return tuple(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb(code))
 
 

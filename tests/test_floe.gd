@@ -543,6 +543,8 @@ func _on_screen() -> void:
 	_touch(3, pad.get_global_transform_with_canvas() * pad.throw_at(), true)
 	var threw := [false]
 	floe.game.shot.connect(func(who: FloeFighter, _kind: String) -> void: threw[0] = threw[0] or who == floe.me)
+	floe.me.tumble = 0.0  # a foe may have bowled the player over just now
+	floe.me.reload = 0.0
 	await wait_frames(40)
 	_touch(3, stick, false)
 	check(threw[0], "the big button throws")

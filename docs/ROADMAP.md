@@ -107,7 +107,8 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
   - [x] kariera bez końca (**0.42.0**): mieszane sezony, trasy pod prąd i nocą, pojedynki, baloniki na mapie, nagrody za złote puchary
   - [x] drugie drogi: rozwidlenia o tym samym czasie przejazdu na wszystkich trasach (pomysł autora, wersja 0.43.0)
   - [x] cukierkowa kraina: trzy trasy z rozwidleniami i trzy ruchome słodycze (wersja 0.44.0)
-  - [ ] nowe krainy: podwodna, wesoły nawiedzony zamek; po nich trzech nowych mistrzów i druga mapa kariery
+  - [x] podwodna kraina: trzy trasy z rozwidleniami, krab, najeżka i ośmiornica (wersja 0.45.0)
+  - [ ] nowa kraina: wesoły nawiedzony zamek; po niej trzech nowych mistrzów i druga mapa kariery
 - [ ] **Płynność** (prośba autora): pingwin ma średnio 20 tysięcy trójkątów i 37 osobnych części, więc 12 naraz to za dużo dla telefonu
   - [x] ostrość obrazu 3D sama dopasowuje się do telefonu, licznik klatek dla autora (`scripts/core/smooth.gd`)
   - [x] lekkie wersje pingwinów do patrzenia z daleka (`assets/models/light/`), na razie tylko w „Ostatnim na krze”

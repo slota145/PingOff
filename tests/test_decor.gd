@@ -226,10 +226,9 @@ func _play(bay: int) -> void:
 		check(still <= 3, name_ + "%s: they are free again (%d)" % [id, still])  # one may have come again on its own
 		if id == "mailbox":
 			check(save.coins - coins in ([5] if bay == 0 else [0, 5]), name_ + "five coins in the letter (%d)" % (save.coins - coins))
-			coins = save.coins
 			place.decor.play(id)
 			await wait_frames(60)
-			check(save.coins == coins, name_ + "but not at once again")
+			check(save.coins - coins <= 5, name_ + "but only once (%d)" % (save.coins - coins))  # on a big island the penguin may come late
 	# like a child: everything, all the time, in the middle of everything else
 	for i in 260:
 		var id: String = ids[i % ids.size()] if i % 3 else ids.pick_random()

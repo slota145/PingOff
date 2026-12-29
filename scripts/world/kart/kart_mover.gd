@@ -16,6 +16,9 @@ const KINDS: Dictionary[String, Dictionary] = {
 	"donut": {"way": "walk", "speed": 3.6, "long": 0.9, "wide": 1.7},
 	"ginger": {"way": "walk", "speed": 3.0, "long": 0.8, "wide": 1.3},
 	"jelly": {"way": "roll", "speed": 7.5, "long": 1.5, "wide": 1.5},
+	"crab": {"way": "walk", "speed": 3.8, "long": 1.0, "wide": 1.8},
+	"puffer": {"way": "walk", "speed": 2.6, "long": 1.3, "wide": 1.5},
+	"octo": {"way": "walk", "speed": 2.4, "long": 1.3, "wide": 1.7},
 }
 ## A train begins and ends so far beside the middle of the road.
 const OUTSIDE := 14.0

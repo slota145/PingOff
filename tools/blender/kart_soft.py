@@ -366,7 +366,7 @@ def wild(track, kind_="paint_both", **options):
             """low: what stands there when the piece is far away: another heap, False = nothing, None = the same."""
             who = sys._getframe(1).f_code.co_name
             caller = sys._getframe(2).f_code.co_name if who == "set_" else who
-            if caller not in ("mossy_barrier", "cane_barrier", "barrier", "glass", "deck", "hull", "belly", "bars", "fork") and not self.free:
+            if caller not in ("mossy_barrier", "cane_barrier", "shell_barrier", "barrier", "glass", "deck", "hull", "belly", "bars", "fork") and not self.free:
                 all_ = [v for parts in Heap().set(heap, at, turn, size, None, tilt, roll).parts.values() for v, *_ in parts]
                 if all_ and self.dropped(caller, np.vstack(all_)[:, [0, 2, 1]] * A((1, 1, -1))):
                     return

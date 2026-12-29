@@ -6,7 +6,7 @@ extends Node3D
 ## Late* (hidden until the last lap begins, then they pop up; their pivot is where they grow from),
 ## Drive<Path><number> (follows a closed path, several one behind the other), Sea, Lava. Materials glow* shine by themselves.
 ## json: sky {top, horizon, ground}, sun {color, energy, yaw, pitch}, ambient {color, energy}, fog {color, density, begin, end} (at will), seats [x, y, z, yaw],
-## paths {Path: {points: [[x, y, z], ...], speed: metres per second, gap: metres between two of them}}, sea or lava {deep, shallow, foam} (lava without colours: the shader
+## paths {Path: {points: [[x, y, z], ...], speed: metres per second, gap: metres between two of them}}, bubbles (at will: they rise round the camera), sea or lava {deep, shallow, foam} (lava without colours: the shader
 ## of the volcano), spin / bob / sway {node: speed} (at will), fans: own light 0..1, dust: colour behind the wheels, road: name of the ground for sounds.
 
 const FILE := "res://assets/models/kart/world_%s"
@@ -36,6 +36,7 @@ const SKIES: Dictionary[String, Dictionary] = {
 	"dusk": {"sky": {"top": "#5a4bb0", "horizon": "#ffb27a", "ground": "#e58a7c"}, "ambient": {"color": "#e3b4d8", "energy": 0.52}, "sun": {"color": "#ffb066", "energy": 0.80, "pitch": -0.42}, "fog": "#f5a688"}}
 
 var environment: Environment
+var _bubbles: CPUParticles3D
 var sun: DirectionalLight3D
 var _fans: ShaderMaterial
 var _flags: Array[ShaderMaterial] = []
@@ -120,6 +121,8 @@ func build_arena(arena: KartArena) -> void:
 			if part.name.begins_with(flat):
 				part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_fill_sea(model)
+	if data.has("bubbles"):
+		_make_bubbles()
 	_find_movers(model)
 	_hang_cloth(model)
 	_air()
@@ -184,6 +187,10 @@ func _process(delta: float) -> void:
 				one.node.position = one.at.origin + Vector3.UP * sin(t * 1.3) * 0.45
 			"Sway":
 				one.node.transform = one.at.rotated_local(Vector3.BACK, sin(t * 1.1) * 0.035).rotated_local(Vector3.RIGHT, sin(t * 0.7 + 1.0) * 0.02)
+	if _bubbles:
+		var eye := get_viewport().get_camera_3d()
+		if eye:
+			_bubbles.global_position = eye.global_position - eye.global_basis.z * 15.0 - Vector3.UP * 3.0
 	for row in _convoys:
 		for i in row.nodes.size():
 			var gone := _time * row.speed - i * row.gap
@@ -208,6 +215,28 @@ func finale() -> void:
 		node.scale = size * 0.02
 		node.show()
 		node.create_tween().tween_property(node, "scale", size, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT).set_delay(0.12 * i)
+
+
+## Under the sea bubbles rise everywhere round the one who looks.
+func _make_bubbles() -> void:
+	_bubbles = CPUParticles3D.new()
+	_bubbles.name = "Bubbles"
+	_bubbles.mesh = Puff.ball(Color("#d4f8ff"), 0.13)
+	_bubbles.amount = 34
+	_bubbles.lifetime = 4.0
+	_bubbles.preprocess = 4.0
+	_bubbles.local_coords = false
+	_bubbles.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_bubbles.emission_box_extents = Vector3(17, 1.5, 17)
+	_bubbles.direction = Vector3.UP
+	_bubbles.spread = 14.0
+	_bubbles.gravity = Vector3(0, 0.5, 0)
+	_bubbles.initial_velocity_min = 0.8
+	_bubbles.initial_velocity_max = 2.2
+	_bubbles.scale_amount_min = 0.35
+	_bubbles.scale_amount_max = 1.5
+	_bubbles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_bubbles)
 
 
 func _fill_sea(model: Node3D) -> void:

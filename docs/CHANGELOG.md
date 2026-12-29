@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.45.0 – Podwodna kraina!
+
+- **Trzy nowe trasy na dnie morza** do ścigania się autkami! 🌊
+- **Kolorowa Rafa:** las z wodorostów, szklany tunel z rybkami i skrót między muszlami. 🐚
+- **Zatopiony Statek:** przejedź przez dziurę w statku i znajdź złotą drogę! 🏴‍☠️
+- **Podwodny Zamek:** świecące obręcze, droga z pereł i wielki wieloryb. 🐳
+- **Uwaga na drogę!** Drepcze krab, nadyma się rybka i tańczy ośmiornica. 🦀🐡🐙
+
 ## 0.44.0 – Cukierkowa kraina!
 
 - **Trzy nowe trasy ze słodyczy** do ścigania się autkami! 🍭

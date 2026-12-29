@@ -233,13 +233,13 @@ MARKS = [("edge", 0.42, 0.20, "#ffffff", 0, 0), ("mid", 0.0, 0.24, "#ffffff", 3,
 CANES = ((RED, WHITE), (YELLOW, WHITE, BLUE, WHITE, PINK, WHITE))
 
 
-def cane_barrier(world, sets=CANES, long=2.7, skip=(), skip_cut=(), posts=None, change=11):
-    """Thick sugar canes that lie along the road, stretch by stretch in other colours. posts: colour of wooden posts between them (a fence)."""
+def stretches(world, long, skip=(), skip_cut=()):
+    """Every piece of a wall about long metres: (lane, side, from, to, number, does the wall begin here, does it end here)."""
     for track, side, gone in kit._walls(world, skip, skip_cut):
         spans = []
         if not track.closed:  # not into the other road
             gone = [(f - 1.3, t + 1.3) for f, t in gone]
-        for a, b, k in kit._spans(track, long, ()):  # a cane next to an opening is cut where that begins
+        for a, b, k in kit._spans(track, long, ()):  # a piece next to an opening is cut where that begins
             for f, t in gone:
                 if f <= a < t:
                     a = t
@@ -247,36 +247,42 @@ def cane_barrier(world, sets=CANES, long=2.7, skip=(), skip_cut=(), posts=None, 
                     b = f
             if b - a > 0.4:
                 spans.append((a, b, k))
-        there = {round(q, 3) for a, b, _ in spans for q in (a,)}, {round(b, 3) for _, b, _ in spans}
+        starts, ends = {round(a, 3) for a, _, _ in spans}, {round(b, 3) for _, b, _ in spans}
         for a, b, k in spans:
-            colours = sets[(k // change) % len(sets)]
-            v, f, c = [], [], []
-            shape = ((0.02, -0.10), (0.00, 0.62), (0.30, 0.95), (0.78, 0.50))
-            n = 3
-            for i in range(-1, n + 2):
-                for j, (q, y) in enumerate(shape):
-                    s = min(b, max(a, a + (b - a) * (i + 0.26 * j) / n))
-                    v.append(valley.P(track, s, side * (track.half(s) + 0.06 + q), y))
-            w = len(shape)
-            for i in range(n + 1):
-                for j in range(w - 1):
-                    p = i * w + j
-                    q = (p, p + w, p + w + 1, p + 1)
-                    if np.linalg.norm(np.cross(A(v[q[1]]) - A(v[q[0]]), A(v[q[2]]) - A(v[q[0]]))) + np.linalg.norm(np.cross(A(v[q[2]]) - A(v[q[0]]), A(v[q[3]]) - A(v[q[0]]))) < 1e-4:
-                        continue
-                    f.append(q if side > 0 else q[::-1])
-                    c.append(lin(colours[(k * n + i) % len(colours)]) * (0.86, 1.04, 0.95)[j])
-            h = Heap().faces(v, f, A(c), "paint")
-            for s, others in ((a, there[1]), (b, there[0])):  # closed where the wall ends
-                if round(s, 3) not in others and not (track.closed and (s < 0.1 or s > track.n - 0.1)):
-                    h.faces([valley.P(track, s, side * (track.half(s) + 0.06 + q), y) for q, y in shape], [tuple(range(w))], [lin(colours[0])] * w, "paint_both")
-            if posts:
-                x, y, z = track.at(a, side * (track.half(a) + 0.45))
-                h.set(lathe([(0.24, -0.3), (0.24, 1.38), (0.0, 1.46)], [mix(posts, COCOA, 0.3), posts, "#d9985a"], 4), (x, y, z), track.yaw(a) + 0.785)
-            e = [valley.P(track, s, side * (track.half(s) + 0.06 + q), y) for s in (a, b) for q, y in ((0.0, -0.1), (0.05, 0.8), (0.7, 0.8))]
-            tone = sum(lin(q) for q in colours) / len(colours)
-            simple = Heap().faces(e, [q if side > 0 else q[::-1] for q in ((0, 3, 4, 1), (1, 4, 5, 2))], [tone * 0.92] * 6)
-            world.set(h, (0, 0, 0), s=track.on((a + b) / 2), low=simple)
+            yield track, side, a, b, k, *(round(s, 3) not in others and not (track.closed and (s < 0.1 or s > track.n - 0.1)) for s, others in ((a, ends), (b, starts)))
+
+
+def cane_barrier(world, sets=CANES, long=2.7, skip=(), skip_cut=(), posts=None, change=11):
+    """Thick sugar canes that lie along the road, stretch by stretch in other colours. posts: colour of wooden posts between them (a fence)."""
+    for track, side, a, b, k, first, last in stretches(world, long, skip, skip_cut):
+        colours = sets[(k // change) % len(sets)]
+        v, f, c = [], [], []
+        shape = ((0.02, -0.10), (0.00, 0.62), (0.30, 0.95), (0.78, 0.50))
+        n = 3
+        for i in range(-1, n + 2):
+            for j, (q, y) in enumerate(shape):
+                s = min(b, max(a, a + (b - a) * (i + 0.26 * j) / n))
+                v.append(valley.P(track, s, side * (track.half(s) + 0.06 + q), y))
+        w = len(shape)
+        for i in range(n + 1):
+            for j in range(w - 1):
+                p = i * w + j
+                q = (p, p + w, p + w + 1, p + 1)
+                if np.linalg.norm(np.cross(A(v[q[1]]) - A(v[q[0]]), A(v[q[2]]) - A(v[q[0]]))) + np.linalg.norm(np.cross(A(v[q[2]]) - A(v[q[0]]), A(v[q[3]]) - A(v[q[0]]))) < 1e-4:
+                    continue
+                f.append(q if side > 0 else q[::-1])
+                c.append(lin(colours[(k * n + i) % len(colours)]) * (0.86, 1.04, 0.95)[j])
+        h = Heap().faces(v, f, A(c), "paint")
+        for s, open_ in ((a, first), (b, last)):  # closed where the wall ends
+            if open_:
+                h.faces([valley.P(track, s, side * (track.half(s) + 0.06 + q), y) for q, y in shape], [tuple(range(w))], [lin(colours[0])] * w, "paint_both")
+        if posts:
+            x, y, z = track.at(a, side * (track.half(a) + 0.45))
+            h.set(lathe([(0.24, -0.3), (0.24, 1.38), (0.0, 1.46)], [mix(posts, COCOA, 0.3), posts, "#d9985a"], 4), (x, y, z), track.yaw(a) + 0.785)
+        e = [valley.P(track, s, side * (track.half(s) + 0.06 + q), y) for s in (a, b) for q, y in ((0.0, -0.1), (0.05, 0.8), (0.7, 0.8))]
+        tone = sum(lin(q) for q in colours) / len(colours)
+        simple = Heap().faces(e, [q if side > 0 else q[::-1] for q in ((0, 3, 4, 1), (1, 4, 5, 2))], [tone * 0.92] * 6)
+        world.set(h, (0, 0, 0), s=track.on((a + b) / 2), low=simple)
 
 
 # --- the island ---
@@ -418,7 +424,7 @@ def sprinkles(world, level, count, dry=lambda x, z: True, colours=SPRINKLES, see
 
 # --- people ---
 
-def stand(world, s, side, seats, wide=9.0, out=3.4, rows=3):
+def stand(world, s, side, seats, wide=9.0, out=3.4, rows=3, bench=(BISCUIT, "#d99c58"), top_=(WHITE, PINK), pole=(RED, WHITE)):
     """Benches of biscuit with icing, sugar canes and little flags. Fills seats, returns the clear place."""
     track = world.track
     x, z = track.beside(s, side, out)
@@ -426,9 +432,9 @@ def stand(world, s, side, seats, wide=9.0, out=3.4, rows=3):
     h, low = Heap(), Heap()
     for r in range(rows):
         top, depth = 0.75 + 0.8 * r, 1.55 * r
-        h.set(boxy((wide, 1.5, top + 0.5), (0, depth, (top - 0.62) / 2 - 0.1), (BISCUIT, "#d99c58")[r % 2], 0.10))
-        h.set(boxy((wide + 0.2, 1.62, 0.24), (0, depth, top - 0.18), (WHITE, PINK)[r % 2], 0.10))
-        low.set(boxy((wide, 1.5, top + 0.5), (0, depth, (top - 0.2) / 2 - 0.1), BISCUIT, 0.01))
+        h.set(boxy((wide, 1.5, top + 0.5), (0, depth, (top - 0.62) / 2 - 0.1), bench[r % 2], 0.10))
+        h.set(boxy((wide + 0.2, 1.62, 0.24), (0, depth, top - 0.18), top_[r % 2], 0.10))
+        low.set(boxy((wide, 1.5, top + 0.5), (0, depth, (top - 0.2) / 2 - 0.1), bench[0], 0.01))
         n = int((wide - 0.6) / 1.25)
         for i in range(n):
             a = (i - (n - 1) / 2) * 1.25 + 0.3 * (r % 2)
@@ -436,7 +442,7 @@ def stand(world, s, side, seats, wide=9.0, out=3.4, rows=3):
             seats.append([round(px, 2), round(y + top + 0.02, 2), round(pz, 2), round(turn, 3)])
     back = 1.55 * rows + 0.1
     for e in (-1, 1):
-        h.set(cane(0.22, 5.4, (RED, WHITE), 0.7, 7), (e * (wide / 2 + 0.5), -0.6, -back))
+        h.set(cane(0.22, 5.4, pole, 0.7, 7), (e * (wide / 2 + 0.5), -0.6, -back))
     v, c, f = [], [], []
     for i in range(9):
         a0, a1 = (-wide / 2 - 0.4 + (wide + 0.8) * q / 9 for q in (i + 0.1, i + 0.9))

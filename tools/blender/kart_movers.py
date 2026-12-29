@@ -10,7 +10,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kart_beasts import body_, eyes, smile, smooth_, spots, way  # noqa: E402
-from kart_soft import A, TAU, Heap, ball, cone, cut, ell, lathe, lin, melt, mix, node, rope, skin, star  # noqa: E402
+from kart_soft import A, TAU, Heap, ball, cone, curve, cut, ell, lathe, lin, melt, mix, node, rope, skin, star  # noqa: E402
 from shapes import reset  # noqa: E402
 from stadium_snow import OUT  # noqa: E402
 
@@ -512,6 +512,120 @@ def jelly():
     node("Face", g)
 
 
+def _gaze(heap, at, r, wide=1.0):
+    """A big friendly eye that looks to the front; at = its middle."""
+    x, y, z = at
+    heap.pieces(ball((x, y, z), (r * wide, 0.62 * r, r * 1.12), "#ffffff", None, 14, 10), ball((x * 0.97, y - 0.42 * r, z), (0.60 * r, 0.34 * r, 0.72 * r), "#2a2036", None, 12, 8),
+                ball((x * 0.97 - 0.18 * r, y - 0.72 * r, z + 0.30 * r), (0.20 * r, 0.10 * r, 0.22 * r), "#ffffff", None, 7, 4))
+
+
+def _laugh(heap, y, z, wide, deep, curve_=0.0, dark="#7a2233", tongue="#ff8a94"):
+    """An open laughing mouth: a half moon, its middle at (0, y, z), curve_: how far its corners lie further back."""
+    v = [(-wide, y + curve_, z)] + [(wide * q, y + curve_ * q * q, z) for q in (-0.5, 0, 0.5)] + [(wide * math.cos(a), y + curve_ * math.cos(a) ** 2, z - deep * math.sin(a)) for a in np.linspace(0, math.pi, 13)[:-1]]
+    heap.faces(v, [tuple(range(len(v)))], [dark] * len(v), "paint_both")
+    heap.pieces(ball((0, y - 0.02, z - 0.66 * deep), (0.52 * wide, 0.05, 0.27 * deep), tongue, None, 9, 5))
+
+
+def crab():
+    """The orange crab, 2.6 m wide: Body, EyeL, EyeR, ArmL, ArmR (from the shoulder to the claw), ClawL, ClawR (the small fingers, they snap), Leg0..5 (left ones are even)."""
+    main, dark, light = "#f2702c", "#c94a1e", "#ffd2a0"
+    h = Heap().pieces(ball((0, 0, 1.12), (1.28, 0.86, 0.80), main, None, 26, 16, [(lambda p: np.hypot(p[:, 0] / 0.72, (p[:, 2] + 0.72) / 0.42) - 1 + 3.0 * (p[:, 1] > 0), light), (lambda p: 0.52 - p[:, 2] + 0.05 * np.sin(p[:, 0] * 5), "#ff8a3c")]))
+    _laugh(h, -0.95, 1.18, 0.44, 0.40, 0.06)
+    for x, z, r in ((-0.75, 1.62, 0.09), (-0.55, 1.74, 0.07), (0.8, 1.58, 0.09), (0.62, 1.72, 0.06), (0.95, 1.36, 0.07), (-0.95, 1.38, 0.07)):
+        h.pieces(ball((x, -0.86 * math.sqrt(max(0.05, 1 - (x / 1.28) ** 2 - ((z - 1.12) / 0.80) ** 2)) * 0.98, z), (r, 0.05, r), "#ffb070", None, 8, 4))
+    for s in (-1, 1):
+        h.pieces(ball((s * 0.80, -0.68, 1.02), (0.17, 0.08, 0.11), "#ff9a86", None, 8, 4))
+    node("Body", h)
+    for s, name in ((1, "L"), (-1, "R")):
+        e = Heap().pieces(rope([(0, 0, -0.1), (0, 0, 0.52)], [0.13, 0.10], main, 3, 8, (0, 1, 0)), ball((0, 0, 0.72), (0.33, 0.27, 0.34), main, None, 14, 9))
+        _gaze(e, (0, -0.15, 0.72), 0.25)
+        node("Eye" + name, e, (s * 0.44, 1.80, 0.22))
+        a = Heap().pieces(rope([(0, 0, 0), (s * 0.55, -0.06, 0.18), (s * 0.72, -0.08, 0.72)], [0.22, 0.25, 0.20], main, 9, 9, (0, 1, 0)))
+        a.pieces(ball((s * 0.78, -0.08, 1.12), (0.50, 0.32, 0.52), main, None, 16, 10))
+        a.pieces(rope([(s * 0.98, -0.08, 1.20), (s * 1.18, -0.08, 1.62), (s * 0.98, -0.08, 2.06), (s * 0.72, -0.08, 2.16)], [0.30, 0.29, 0.19, 0.03], main, 12, 9, (0, 1, 0)))
+        for k in range(3):
+            a.pieces(ball((s * (0.90 - 0.02 * k), -0.20, 1.60 + 0.17 * k), (0.07, 0.06, 0.07), light, None, 6, 4))
+        a.pieces(ball((s * 0.98, -0.38, 1.16), (0.12, 0.04, 0.16), "#ffa860", None, 8, 4))
+        node("Arm" + name, a, (s * 1.05, 1.12, 0.10))
+        c = Heap().pieces(rope([(0, 0, 0), (-s * 0.12, 0, 0.36), (s * 0.02, 0, 0.72)], [0.19, 0.17, 0.03], main, 9, 8, (0, 1, 0)))
+        node("Claw" + name, c, (s * 1.53, 2.46, 0.18))
+    for k in range(6):
+        s, j = (1 if k % 2 == 0 else -1), k // 2
+        y = -0.42 + 0.40 * j
+        g = Heap().pieces(rope([(0, 0, 0), (s * 0.50, 0, 0.26), (s * 0.80, 0, -0.18), (s * 0.90, 0, -0.80)], [0.14, 0.17, 0.12, 0.03], mix(main, dark, 0.25 + 0.15 * j), 12, 8, (0, 1, 0)))
+        node("Leg%d" % k, g, (s * 0.88, 0.80, -y))
+
+
+def puffer():
+    """The puffer fish, 2.3 m thick, its middle at 0: Body (it swells), FinL, FinR, Tail."""
+    top, low, yellow = "#6cc4d0", "#fbeec4", "#f8d666"
+    r = 1.12
+    h = Heap().pieces(ball((0, 0, 0), (r, r, r * 0.97), top, None, 30, 20, [(lambda p: p[:, 2] + 0.16 + 0.10 * np.cos(p[:, 0] * 1.6), low), (lambda p: 0.66 - p[:, 2], "#8ad8de")]))
+    k = 0
+    for z in (-0.86, -0.58, -0.26, 0.10, 0.44, 0.74, 0.97):
+        n = max(1, round(11 * math.sqrt(1 - z * z)))
+        for i in range(n):
+            a = TAU * (i + 0.5 * (k % 2)) / n
+            d = A((math.sqrt(1 - z * z) * math.cos(a), math.sqrt(1 - z * z) * math.sin(a), z))
+            if d[1] < -0.45 and -0.45 < z < 0.5 and abs(d[0]) < 0.75:
+                continue  # its face
+            side = np.cross(d, (0.3, 0.2, 1.0))
+            side /= np.linalg.norm(side)
+            other = np.cross(d, side)
+            tone = "#4fa6b8" if z > -0.2 else "#dcb870"
+            foot = [d * r * 0.95 + (side * math.cos(TAU * q / 6) + other * math.sin(TAU * q / 6)) * 0.13 for q in range(6)]
+            h.faces(foot + [d * r * 1.24], [(q, (q + 1) % 6, 6) for q in range(6)], [mix(tone, top if z > -0.2 else low, 0.5)] * 6 + [tone], "paint_both", shade=0.25)
+        k += 1
+    for s in (-1, 1):
+        _gaze(h, (s * 0.44, -0.93, 0.24), 0.25)
+        h.pieces(ball((s * 0.66, -0.88, -0.06), (0.17, 0.07, 0.11), "#ff9c8c", None, 9, 5))
+        h.pieces(rope([(s * 0.30, -0.94, 0.60), (s * 0.43, -0.92, 0.66), (s * 0.55, -0.86, 0.61)], [0.035] * 3, "#2f7486", 5, 5, (0, 1, 0)))
+    lips = [(0.25 * math.cos(a), -1.14, -0.14 + 0.19 * math.sin(a)) for a in np.linspace(0, TAU, 13)[:-1]]
+    h.faces(lips, [tuple(range(12))], ["#8a2c38"] * 12, "paint_both").pieces(rope(lips + lips[:1], [0.085], yellow, 26, 7, (0, 1, 0)), ball((0, -1.16, -0.23), (0.12, 0.03, 0.06), "#ff8a94", None, 7, 4))
+    node("Body", h)
+
+    def fan_(points, colour):
+        p = A(points, float)
+        n = len(p)
+        v = [p[0]] + [q for q in p[1:]]
+        return Heap().faces(v, [(0, i, i + 1) for i in range(1, n - 1)], [mix(colour, "#d99a34", 0.45)] + [mix(colour, "#ffffff", 0.45 if i % 2 else 0.0) for i in range(n - 1)], "paint_both")
+    for s, name in ((1, "L"), (-1, "R")):
+        node("Fin" + name, fan_([(0, 0, 0)] + [(s * 0.72 * math.cos(a) * (1.05 if i % 2 else 0.95), 0.10 + 0.05 * (i % 2), 0.62 * math.sin(a)) for i, a in enumerate(np.linspace(-1.0, 1.1, 8))], yellow), (s * 1.02, -0.05, 0.16))
+    node("Tail", fan_([(0, 0, 0)] + [(0.05 * (i % 2), 0.95 * math.cos(a) * (1.05 if i % 2 else 0.93), 0.78 * math.sin(a)) for i, a in enumerate(np.linspace(-1.05, 1.05, 9))], yellow), (0, 0.02, -1.0))
+
+
+def octo():
+    """The violet octopus, 2.9 m tall: Body, Arm0..Arm7 from the front left all round; each is modelled as if it pointed to +X and turned at its place."""
+    main, dark, light = "#a77ae0", "#7a4fc0", "#f6a8b8"
+    f = melt(0.28, ell((0, 0.10, 2.02), (0.98, 0.90, 0.94)), cone((0, 0, 1.3), (0, 0, 0.62), 0.74, 0.92))
+    h = Heap().pieces(body_(f, (-1.4, -1.4, 0.2), (1.4, 1.4, 3.3), 0.13, 900, main, [(lambda p: 2.72 - p[:, 2] + 0.4 * np.abs(p[:, 0]), "#c39cf0")]), field=f)
+    y = -0.80
+    for s in (-1, 1):
+        _gaze(h, (s * 0.36, y + 0.02, 1.62), 0.25)
+        h.pieces(ball((s * 0.66, y + 0.10, 1.32), (0.17, 0.08, 0.11), "#ff9ab4", None, 9, 5))
+        h.pieces(rope([(s * 0.22, y + 0.02, 1.98), (s * 0.35, y + 0.01, 2.05), (s * 0.48, y + 0.06, 1.99)], [0.035] * 3, dark, 5, 5, (0, 1, 0)))
+    _laugh(h, y - 0.07, 1.34, 0.25, 0.27, 0.05)
+    for x, z, r in ((0.62, 2.45, 0.13), (0.78, 2.18, 0.10), (0.70, 1.95, 0.07)):
+        h.pieces(ball((x, -0.52, z), (r, 0.10, r * 1.2), dark, None, 9, 5))
+    h.pieces(ball((-0.42, -0.62, 2.52), (0.20, 0.10, 0.13), "#ead6ff", None, 9, 5))
+    node("Body", h)
+    up = [(0, 0, 0), (0.55, 0, -0.22), (1.05, 0, -0.02), (1.22, 0, 0.55), (1.12, 0, 1.0), (1.36, 0, 1.24)]
+    down = [(0, 0, 0), (0.55, 0, -0.36), (1.10, 0, -0.48), (1.62, 0, -0.38), (1.90, 0, -0.02), (1.72, 0, 0.22)]
+    for k in range(8):
+        a = TAU * (k + 0.5) / 8 - math.pi / 2
+        pts, r = up if k in (1, 3, 4, 6) else down, [0.34, 0.30, 0.25, 0.19, 0.12, 0.05]
+        g = Heap().pieces(rope(pts, r, main if k % 2 else mix(main, dark, 0.22), 20, 9, (0, 1, 0)))
+        c = curve(pts, 20)
+        q = np.interp(np.linspace(0, 1, 20), np.linspace(0, 1, 6), r)
+        t = np.gradient(c, axis=0)
+        for i in range(5, 18, 2):  # suckers on its lower and outer side
+            n = A((t[i][2], 0, -t[i][0]))
+            n /= np.linalg.norm(n)
+            for side in (-0.5, 0.5):
+                g.pieces(ball(c[i] + n * q[i] * 0.86 + A((0, side * q[i], 0)), (0.42 * q[i],) * 3, light, None, 7, 4))
+        node("Arm%d" % k, Heap().set(g, turn=a), (0.62 * math.cos(a), 0.62, -0.62 * math.sin(a)))
+
+
 def crossing():
     """The post beside a railway; LampA and LampB burn in turn. The racers see its back (+Y)."""
     h = Heap()
@@ -555,7 +669,7 @@ def tunnel():
     node("Tunnel", h)
 
 
-KINDS = {f.__name__: f for f in (snowball, plow, train, robot, tricera, egg, saucer, asteroid, donut, ginger, jelly, crossing, rails, tunnel)}
+KINDS = {f.__name__: f for f in (snowball, plow, train, robot, tricera, egg, saucer, asteroid, donut, ginger, jelly, crab, puffer, octo, crossing, rails, tunnel)}
 
 if __name__ == "__main__":
     names = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []

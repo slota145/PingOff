@@ -3,9 +3,9 @@ extends Node3D
 ## The picture of one KartMover: assets/models/kart/mover_<kind>.glb (tools/blender/kart_movers.py) with its moving parts.
 
 ## How high its origin hangs over the road.
-const UP: Dictionary[String, float] = {"saucer": 2.6, "asteroid": 1.9}
+const UP: Dictionary[String, float] = {"saucer": 2.6, "asteroid": 1.9, "puffer": 1.75}
 ## These look back at those who come from behind.
-const LOOKS_BACK: Array[String] = ["snowball", "asteroid", "saucer", "donut", "ginger", "jelly"]
+const LOOKS_BACK: Array[String] = ["snowball", "asteroid", "saucer", "donut", "ginger", "jelly", "crab", "puffer", "octo"]
 
 var mover: KartMover
 var track: KartTrack
@@ -175,6 +175,45 @@ func pose(delta: float) -> void:
 			for part: Node3D in [_parts.Body, _parts.Face]:
 				part.scale = Vector3(1.0 + flat, 1.0 - flat, 1.0 + flat)
 				part.rotation = Vector3(0.05 * sin(_time * 6.8), 0, 0.09 * sin(_time * 3.4))
+		"crab":  # sideways, of course; its claws snap
+			for i in 6:
+				_parts["Leg%d" % i].rotation = Vector3(0, 0, 0.42 * sin(_time * 12.0 + i * 2.1)) + Vector3(0.18 * cos(_time * 12.0 + i * 2.1), 0, 0)
+			for side: String in ["L", "R"]:
+				var way_ := 1.0 if side == "L" else -1.0
+				var lift := 0.22 * sin(_time * 3.2 + way_)
+				_parts["Arm" + side].rotation = Vector3(0, 0, lift * way_)
+				var claw := _parts["Claw" + side]
+				if not claw.has_meta("home"):
+					claw.set_meta("home", claw.position)
+				var shoulder := _parts["Arm" + side].position
+				var from_: Vector3 = claw.get_meta("home")
+				claw.position = shoulder + (from_ - shoulder).rotated(Vector3.BACK, lift * way_)
+				claw.rotation = Vector3(0, 0, lift * way_ - way_ * 0.55 * maxf(0.0, sin(_time * 8.0 + way_ * 0.6)))
+				_parts["Eye" + side].rotation = Vector3(0.10 * sin(_time * 2.3), 0, 0.14 * sin(_time * 5.0 + way_))
+			position.y += 0.10 * absf(sin(_time * 12.0))
+			lean += 0.05 * sin(_time * 6.0)
+		"puffer":  # it takes a deep breath and lets it out again
+			var full := smoothstep(-0.2, 0.9, sin(_time * 2.0))
+			var big := 0.86 + 0.34 * full + 0.02 * sin(_time * 21.0) * full
+			for part in _parts:
+				if not _parts[part].has_meta("home"):
+					_parts[part].set_meta("home", _parts[part].position)
+				_parts[part].position = (_parts[part].get_meta("home") as Vector3) * big
+			_parts.Body.scale = Vector3.ONE * big
+			_parts.FinL.rotation = Vector3(0, 0.55 * sin(_time * 11.0), 0.20 * sin(_time * 11.0))
+			_parts.FinR.rotation = Vector3(0, -0.55 * sin(_time * 11.0), -0.20 * sin(_time * 11.0))
+			_parts.Tail.rotation = Vector3(0, 0.45 * sin(_time * 7.0), 0)
+			position.y += 0.22 * sin(_time * 2.6) + 0.12 * full
+			lean += 0.10 * sin(_time * 1.9)
+		"octo":  # its arms run in a wave round it
+			for i in 8:
+				var a := TAU * (i + 0.5) / 8.0 - PI / 2.0
+				var axis := Vector3(sin(a), 0, cos(a))  # across the arm
+				_parts["Arm%d" % i].basis = Basis(axis, 0.24 * sin(_time * 5.0 + i * 1.7) + 0.06) * Basis(Vector3.UP, 0.18 * cos(_time * 5.0 + i * 1.7))
+			var breath := 0.05 * sin(_time * 5.0)
+			_parts.Body.scale = Vector3(1.0 - breath, 1.0 + breath, 1.0 - breath)
+			_parts.Body.rotation = Vector3(0.05 * sin(_time * 2.4), 0.22 * sin(_time * 1.4), 0.07 * sin(_time * 2.5))
+			position.y += 0.16 * absf(sin(_time * 2.5))
 		"saucer":
 			position.y += 0.22 * sin(_time * 2.2)
 			lean += 0.10 * sin(_time * 1.6)
