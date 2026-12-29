@@ -129,6 +129,7 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
   - nowe tryby: battle royal, każdy sam, drużyny (np. 2v2v2v2v2 albo 3v3v3v3), rozbijanie sejfu, wspólna walka z bossem
   - większe mapy obok obecnych małych, każda w innym klimacie: zielona, przemysłowa, podwodna, średniowieczna, tropikalno-piracka
   - wciągający system postępu bez końca i większy rozwój postaci
+  - **przypomnieć autorowi przy mapach** (prosił o to): brakuje obrazków średniowiecznego grodu (41d) i pirackiej wyspy (41e); podać mu te prompty jeszcze raz
 
   *Zatwierdzone razem z planem: siła pingwina ma szczyt, a bez końca są nagrody i ozdoby; swoi zawsze niebiescy, wszyscy inni czerwoni;
   kolejność: 1) gadżety i złota supermoc, 2) tryby drużynowe i pierwsze duże mapy, 3) battle royal, sejf i boss, 4) droga bez końca.*
