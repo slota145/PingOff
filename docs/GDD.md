@@ -132,6 +132,40 @@ komputera z komputerem każdy pingwin wygrywa mniej więcej 40–60% rund.
 | Strażak | wąż z wodą, ciągły strumień spycha | Nurek | bąbel, który unosi przeciwnika |
 | Dinuś | ryk, a za nim ogonem w koło | | |
 
+### Gadżety w bitwie (plan zatwierdzony przez autora)
+
+Trzeci przycisk, zielony. Każdy pingwin ma jeden własny gadżet, który po użyciu sam się odnawia. Konkretne gadżety to propozycje, ikonki: `docs/PROMPTY.md`, część 40.
+
+| Pingwin | Gadżet | Pingwin | Gadżet |
+|---|---|---|---|
+| Kaniek | sanki: szybki zjazd do przodu | Cesarski | ciepły koc: serduszko dla niego i kolegi obok |
+| Czubek | głośnik: BUM odpycha wszystkich dookoła | Pisklak | jajko na sprężynach: skok nad ścianką |
+| Kropek | gumowe koło: śnieżki się odbijają | Smyk | buty ze skrzydłami: turbo |
+| Pulpet | trampolina: wyrzuca w górę, koledzy przeskoczą ściankę | Łatek | puszka z rybką: jedno serduszko |
+| Kucharz | garnek zupy: koledzy obok wracają do zdrowia | Śpioch | budzik: dzwoni i na chwilę zamraża ze strachu |
+| Zezik | śmieszne okulary: następny rzut leci potrójnie | Śmigiełko | wiatrak: zdmuchuje śnieżki i rywali |
+| Pompon | kłębek wełny: plącze nogi | Aloha | deska: surfuje przez całą arenę |
+| Strażak | syrena: cała drużyna biegnie szybciej | Nurek | peryskop: chowa się pod śniegiem i idzie dalej |
+| Dinuś | jajo: mały dinuś goni najbliższego rywala | Arbuzik | sadzonka: arbuz rośnie i pęka, gdy ktoś podejdzie |
+| Bidonek | sok ze słomką: od razu pełno śnieżek | Kosmo | plecak odrzutowy: przelatuje nad ściankami |
+| Ninja | kula dymu: wraca tam, gdzie był przed chwilą | Czarodziej | kapelusz: znika i wyskakuje kawałek dalej |
+| Bohater | pas z gwiazdą: zatrzymuje następne trafienie | Alchemik | mikstura: na chwilę robi się wielki |
+| Kyubi | zakopana kość: rywale biegną ją sprawdzić | Bogacz | świnka skarbonka: zbiera śnieżki, a potem wybucha monetami |
+| Pirat | beczka: toczy się i rozpycha | Lodek | łyżwy: szybka jazda, a za nim śliski lód |
+| Tęczuś | parasol: chroni wszystkich, którzy pod nim stoją | Złotek | magnes: przyciąga rybki i skrzynki |
+| Lawek | ognisko: przy nim śnieżki ładują się szybciej | Robot | mały robocik: chodzi za nim i leczy |
+| Król | czerwony dywan: koledzy biegną po nim szybciej | Smokuś | skrzydełka: krótki lot |
+| Olek | powerbank: doładowuje supermoc | Ola | wiadro piany: ściana piany połyka śnieżki |
+| Anioł | piórko: bałwanek z drużyny wraca od razu do gry | Diablik | psikus: zamienia się miejscami z rywalem |
+| Rycerz | murek: stawia kawałek zamku | Daniel | krzak: sadzi kryjówkę |
+| Krzychu | siatka: łapie na chwilę w pułapkę | Jednorożec | złota podkowa: tęczowy galop |
+| Wampirek | sok pomidorowy: następne trafienia oddają mu serduszka | Wiking | róg: następny rzut całej drużyny jest wielki |
+| Pszczółka | ul: pszczółki gonią, kto podejdzie | Fijap | płyn do prania: zmywa wszystko, co złe |
+| Banan | dmuchany banan: rywale celują w niego | Kociorybka | karton: chodzi schowana w pudełku |
+| Domka | torebka: wyskakuje z niej niespodzianka | Gocha | kryształowa kula: pokazuje schowanych i ich spowalnia |
+| Kacha | pokrywka: odbija śnieżki z powrotem | Waldek | pas siłacza: nikt go nie przesunie, a trafienia mniej bolą |
+| Tofina | latający dysk: przynosi rybkę albo skrzynkę | Mopsik | piszcząca kaczuszka: rywale na chwilę uciekają |
+
 ## Minigierki
 
 1. **Zjazd na brzuchu:** **gotowy (0.4.0), bez końca od 0.5.0.** Ustalone z autorem: pingwin jedzie sam, steruje się przeciąganiem palca

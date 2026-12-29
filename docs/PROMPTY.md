@@ -1227,3 +1227,83 @@ One battle arena for a cute penguin kart mobile game for small children, landsca
 ```text
 One battle arena for a cute penguin kart mobile game for small children, landscape 16:9, seen from high above at a slight angle so that the whole arena is visible and nothing is cut off, the same glossy soft 3D toy style and the same kind of layout as in the attached picture. The arena is one wide open round driving area without any fixed road, with a low soft barrier all around it and a lot of free flat space between the obstacles. Theme: a cheerful castle courtyard at night with friendly ghosts. The ground is smooth violet cobblestone with a few patches of grass. In the middle stands a huge round cauldron on a low stone platform, full of glowing green and violet bubbles, with two small smiling white ghosts peeking out of it. Around it, well apart from each other: two ramps made of big old closed books, two short low castle walls with battlements to hide behind, one tunnel through a giant hollow orange pumpkin with a smiling carved face that a kart can drive through, one small stone bridge over a narrow moat with glowing water, and two round haystacks with little pumpkins. The barrier is made of low castle wall pieces and wooden fences with warm lanterns lying in a ring. Around the arena: four round towers with violet pointed roofs and lit windows, string lights, a big smiling yellow moon and stars in a purple sky. Everything has simple, chunky, rounded shapes that are realistic to build for a mobile game, bright and cheerful, never scary, not crowded. No karts, no characters driving, no interface. Original design, no text, no letters, no numbers, no logos, no watermark.
 ```
+
+## 40. Śnieżna bitwa: ikonki gadżetów
+
+Do każdego promptu dołącz `docs/references/battle_attacks_2.jpg` (te same medale, tylko zielone: niebieski = atak, złoty = supermoc, zielony = gadżet).
+Kolejność pod nagłówkiem mówi, który obrazek jest czyj. Co robi który gadżet: tabela w `docs/GDD.md`.
+
+### 40a. Gadżety 1
+
+Kaniek, Cesarski, Czubek, Pisklak / Kropek, Smyk, Pulpet, Łatek / Kucharz, Śpioch, Zezik, Śmigiełko
+
+```text
+Game icon sheet for a cute penguin snowball game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 round icons, all the same size, clearly separated, nothing overlapping. Exactly the same drawing style, size and rim as the medallions in the attached picture: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. The only difference: every icon is a round fresh green medallion with a white rim and one object in the middle. Row 1: a small red wooden sled with speed lines; a folded cozy orange blanket with a heart; a big black loudspeaker with sound waves; half an eggshell standing on two metal springs. Row 2: a shiny blue inflatable swim ring; a pair of orange sneakers with little white wings; a round blue trampoline with a yellow edge; an open tin can with a silver fish. Row 3: a steaming soup pot with a ladle; a ringing yellow alarm clock with two bells; funny round glasses with spiral lenses; a light blue electric fan blowing wind. Plain light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 40b. Gadżety 2
+
+Pompon, Aloha, Strażak, Nurek / Dinuś, Arbuzik, Bidonek, Kosmo / Ninja, Czarodziej, Bohater, Alchemik
+
+```text
+Game icon sheet for a cute penguin snowball game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 round icons, all the same size, clearly separated, nothing overlapping. Exactly the same drawing style, size and rim as the medallions in the attached picture: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. The only difference: every icon is a round fresh green medallion with a white rim and one object in the middle. Row 1: a red ball of wool with a loose thread; a colorful surfboard with a flower on a small wave; a red flashing siren lamp; a yellow periscope sticking out of the snow. Row 2: a green dinosaur egg with orange spots and a tiny dinosaur peeking out; a tiny watermelon on a curly green vine in the snow; a tall glass of orange juice with a straw and small snowballs around it; a small white and red jetpack with two flames. Row 3: a round dark purple smoke ball with a curled arrow of smoke; a blue pointed wizard hat with golden stars and sparkles coming out of it; a red hero belt with a big golden star buckle and a blue glow; a small round green potion bottle with a big arrow pointing up. Plain light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 40c. Gadżety 3
+
+Kyubi, Bogacz, Pirat, Lodek / Tęczuś, Złotek, Lawek, Robot / Król, Smokuś, Olek, Ola
+
+```text
+Game icon sheet for a cute penguin snowball game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 round icons, all the same size, clearly separated, nothing overlapping. Exactly the same drawing style, size and rim as the medallions in the attached picture: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. The only difference: every icon is a round fresh green medallion with a white rim and one object in the middle. Row 1: a big white bone half buried in snow; a golden piggy bank with a coin showing a simple fish; a wooden barrel with iron rings rolling fast; a pair of light blue ice skates with frosty sparkles. Row 2: an open rainbow colored umbrella with a snowball bouncing off it; a red horseshoe magnet with a golden shine; a small cozy campfire with glowing stones; a tiny friendly repair robot holding a wrench. Row 3: a red royal carpet with golden fringe unrolling; a pair of small green dragon wings; a blue power bank with a glowing yellow lightning bolt; a blue bucket overflowing with white soap foam. Plain light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 40d. Gadżety 4
+
+Anioł, Diablik, Rycerz, Daniel / Krzychu, Jednorożec, Wampirek, Wiking / Pszczółka, Fijap, Banan, Kociorybka
+
+```text
+Game icon sheet for a cute penguin snowball game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 round icons, all the same size, clearly separated, nothing overlapping. Exactly the same drawing style, size and rim as the medallions in the attached picture: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. The only difference: every icon is a round fresh green medallion with a white rim and one object in the middle. Row 1: a glowing white feather with a golden halo above it; two curled arrows, one red and one purple, chasing each other in a circle around small red horns; a short grey castle wall with battlements; a round green bush with two brown antler tips sticking out. Row 2: a round rope net with small weights; a golden horseshoe with a rainbow trail; a small red tomato juice box with a straw and a tiny bat on it; a big curved viking war horn with golden rings. Row 3: a yellow beehive with two happy bees; a blue bottle of washing liquid with soap bubbles; a funny inflatable yellow banana with a smiling face; a brown cardboard box with two cat eyes and cat ears peeking out. Plain light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 40e. Gadżety 5
+
+Domka, Gocha, Kacha / Waldek, Tofina, Mopsik
+
+```text
+Game icon sheet for a cute penguin snowball game for small children, landscape 3:2, a clean grid of exactly 3 columns and 2 rows, 6 round icons, all the same size, clearly separated, nothing overlapping. Exactly the same drawing style, size and rim as the medallions in the attached picture: glossy soft look, bright cheerful colors, dark blue outline, simple big shapes readable at a very small size. The only difference: every icon is a round fresh green medallion with a white rim and one object in the middle. Row 1: an open pink handbag with a heart and sparkles coming out of it; a violet crystal ball on a small golden stand; a round shiny metal pot lid held like a shield. Row 2: a wide brown weightlifting belt with a big silver buckle; a red flying disc with a paw print and speed lines; a yellow rubber duck with sound waves. Plain light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+## 41. Śnieżna bitwa: duże mapy
+
+Do każdego promptu dołącz `docs/references/battle_arena.jpg`. Każda mapa to osobny obrazek. Propozycja: na każdej coś się rusza (skrzydła wiatraka,
+taśmociągi, gejzery bąbelków, zwodzone mosty, przypływ).
+
+### 41a. Zielona łąka z wiatrakiem
+
+```text
+One large battle map for a cute penguin snowball mobile game for small children, landscape 16:9, seen from high above at a slight angle, the whole map is visible and nothing is cut off, the same glossy soft 3D toy style as in the attached picture, but the map is about three times bigger, with many different places to discover. Theme: a sunny green countryside without any snow. The ground is fresh short grass with light sandy paths. In the middle stands a round low hill with a friendly white windmill with four big colorful sails. Around it: patches of tall soft grass to hide in, low hedges and round hay bales as cover, a small apple orchard with low round trees, a vegetable garden with giant carrots and pumpkins, a little pond with water lilies and two wooden bridges, white wooden fences and flower beds. The edge of the map is a ring of thick hedges and round trees, behind it soft green hills. The map is fair: similar cover and similar distances on every side, a big interesting place in the middle, start places all around the edge. Between the obstacles there are wide flat open paths, wide enough for three penguins side by side, no dead ends, no tall things that would hide a character. Simple, chunky, rounded shapes that are realistic to build for a mobile game, clear bright colors, cheerful, never scary, not crowded. No characters, no interface, no weapons. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 41b. Fabryka
+
+```text
+One large battle map for a cute penguin snowball mobile game for small children, landscape 16:9, seen from high above at a slight angle, the whole map is visible and nothing is cut off, the same glossy soft 3D toy style as in the attached picture, but the map is about three times bigger, with many different places to discover. Theme: a cheerful toy-like factory yard. The ground is smooth warm grey concrete with yellow painted lines and orange metal plates. In the middle stands one big round machine with large slowly turning colorful gears and a chimney puffing white clouds. Around it: four long flat conveyor belts with arrows without any text, stacks of wooden crates and colorful round barrels as cover, low brick walls, big blue and red pipes to walk between, a small round turntable on the floor, a yellow crane with a magnet at the edge, and corners with big coils and spare gears. The edge of the map is a low brick wall with metal railings and warm lamps, behind it factory roofs and a clear sky. The map is fair: similar cover and similar distances on every side, a big interesting place in the middle, start places all around the edge. Between the obstacles there are wide flat open paths, wide enough for three penguins side by side, no dead ends, no tall things that would hide a character. Simple, chunky, rounded shapes that are realistic to build for a mobile game, clear bright colors, cheerful, never scary, not crowded. No characters, no interface, no weapons. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 41c. Dno morza
+
+```text
+One large battle map for a cute penguin snowball mobile game for small children, landscape 16:9, seen from high above at a slight angle, the whole map is visible and nothing is cut off, the same glossy soft 3D toy style as in the attached picture, but the map is about three times bigger, with many different places to discover. Theme: the bottom of the sea. The ground is pale golden sand with soft ripples and patches of turquoise stone. In the middle lies a giant open pearl shell with a glowing pearl. Around it: fields of soft green seaweed to hide in, orange, pink and violet corals and round stones as cover, ruins of a small sunken temple with short broken columns, an old anchor, four round bubble vents in the sand that blow big bubbles upwards, a dark blue crevice with two stone bridges, and starfish and shells on the sand. The edge of the map is a ring of coral reef, behind it deep blue water with light rays and small fish. The map is fair: similar cover and similar distances on every side, a big interesting place in the middle, start places all around the edge. Between the obstacles there are wide flat open paths, wide enough for three penguins side by side, no dead ends, no tall things that would hide a character. Simple, chunky, rounded shapes that are realistic to build for a mobile game, clear bright colors, cheerful, never scary, not crowded. No characters, no interface, no weapons. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 41d. Średniowieczny gród
+
+```text
+One large battle map for a cute penguin snowball mobile game for small children, landscape 16:9, seen from high above at a slight angle, the whole map is visible and nothing is cut off, the same glossy soft 3D toy style as in the attached picture, but the map is about three times bigger, with many different places to discover. Theme: a cheerful medieval castle town on a sunny day. The ground is warm beige cobblestone with patches of grass. In the middle is a round market square with a stone fountain. Around it: market stalls with striped red and blue roofs, low stone walls with battlements as cover, four open wide stone gates without doors, wooden carts with hay, barrels and sacks, a small tournament field with colorful tents and pennants, a blacksmith corner with an anvil, a narrow moat with two wooden drawbridges, and garden corners with round bushes to hide in. The edge of the map is a low castle wall with short round towers and red pointed roofs, behind it green hills. The map is fair: similar cover and similar distances on every side, a big interesting place in the middle, start places all around the edge. Between the obstacles there are wide flat open paths, wide enough for three penguins side by side, no dead ends, no tall things that would hide a character. Simple, chunky, rounded shapes that are realistic to build for a mobile game, clear bright colors, cheerful, never scary, not crowded. No characters, no interface, no weapons. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 41e. Piracka wyspa
+
+```text
+One large battle map for a cute penguin snowball mobile game for small children, landscape 16:9, seen from high above at a slight angle, the whole map is visible and nothing is cut off, the same glossy soft 3D toy style as in the attached picture, but the map is about three times bigger, with many different places to discover. Theme: a tropical pirate island on a sunny day. The ground is bright yellow sand and patches of lush green jungle floor. In the middle lies the open wreck of a wooden pirate ship, broken into two parts, with a wide path between them. Around it: low palm trees, big jungle ferns to hide in, wooden crates, barrels and round rocks as cover, a small turquoise lagoon with two wooden plank bridges, a big smiling stone tiki head, a cave arch covered with vines, a small pirate camp with striped tents, and a big open treasure chest with golden coins. The edge of the map is a beach with a shallow turquoise sea, behind it blue water and tiny islands. The map is fair: similar cover and similar distances on every side, a big interesting place in the middle, start places all around the edge. Between the obstacles there are wide flat open paths, wide enough for three penguins side by side, no dead ends, no tall things that would hide a character. Simple, chunky, rounded shapes that are realistic to build for a mobile game, clear bright colors, cheerful, never scary, not crowded. No characters, no interface, no weapons. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
