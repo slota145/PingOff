@@ -163,6 +163,15 @@ Trzech na trzech na małych arenach: każda drużyna ma przy bazie sejf. Runda t
 - Na łatwych poziomach niebieski sejf jest twardszy. Z każdej drużyny ktoś pilnuje sejfu, a gdy jest źle, wraca drugi.
 - W tym trybie rywale są czerwoni, zgodnie z zasadą „swoi niebiescy, inni czerwoni”.
 
+### Wspólna walka z bossem (zatwierdzony tryb, szczegóły to propozycje i czekają na opinię autora)
+
+- Boss: Wielki Yeti, duży krewniak małego yeti z jajek. Ktoś go obudził i jest niewyspany. Król Bałwanów zostaje w „Ostatnim na krze”.
+- Trzy pingwiny w jednej drużynie przeciw jednemu olbrzymowi, w jego własnej dolinie. Prompty: `docs/PROMPTY.md`, część 42.
+- Trzy etapy: marudny, zły (szybszy, para z uszu), śpiący. Na końcu nie przegrywa, tylko zasypia z poduszką.
+- Psoty zawsze widać wcześniej na śniegu czerwonym znakiem: wielka śnieżka, tupnięcie z falą, sople z góry, kapeć, który wraca jak bumerang, mali pomocnicy.
+- Po dużej psocie siada zakręcony i wtedy trafienia liczą się podwójnie.
+- Pingwin zamieniony w bałwanka wraca po chwili. Gdy skończy się czas, Yeti idzie spać sam i monety też są, tylko mniej.
+
 ### Co to robi? (gotowe od 0.51.0, pomysł autora)
 
 W wyborze pingwina trzy obrazki (rzut, supermoc, gadżet) mają mały znak zapytania. Stuknięcie otwiera pokaz: pingwin w kółko robi tę sztuczkę na

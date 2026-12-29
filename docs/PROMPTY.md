@@ -1307,3 +1307,40 @@ One large battle map for a cute penguin snowball mobile game for small children,
 ```text
 One large battle map for a cute penguin snowball mobile game for small children, landscape 16:9, seen from high above at a slight angle, the whole map is visible and nothing is cut off, the same glossy soft 3D toy style as in the attached picture, but the map is about three times bigger, with many different places to discover. Theme: a tropical pirate island on a sunny day. The ground is bright yellow sand and patches of lush green jungle floor. In the middle lies the open wreck of a wooden pirate ship, broken into two parts, with a wide path between them. Around it: low palm trees, big jungle ferns to hide in, wooden crates, barrels and round rocks as cover, a small turquoise lagoon with two wooden plank bridges, a big smiling stone tiki head, a cave arch covered with vines, a small pirate camp with striped tents, and a big open treasure chest with golden coins. The edge of the map is a beach with a shallow turquoise sea, behind it blue water and tiny islands. The map is fair: similar cover and similar distances on every side, a big interesting place in the middle, start places all around the edge. Between the obstacles there are wide flat open paths, wide enough for three penguins side by side, no dead ends, no tall things that would hide a character. Simple, chunky, rounded shapes that are realistic to build for a mobile game, clear bright colors, cheerful, never scary, not crowded. No characters, no interface, no weapons. Original design, no text, no letters, no numbers, no logos, no watermark.
 ```
+
+## 42. Śnieżna bitwa: wspólna walka z bossem
+
+Propozycja: Wielki Yeti, duży krewniak małego yeti z jajek. Król Bałwanów zostaje w „Ostatnim na krze”, a bitwa dostaje własnego bossa.
+Najpierw 42a, reszta ma pasować do niego.
+
+### 42a. Walka z Yeti
+
+Dołącz `docs/references/battle_arena.jpg`.
+
+```text
+Mobile game screenshot concept of a funny boss fight for a cute penguin snowball game for small children, landscape 16:9, seen from high above at a slight angle, the same camera angle and the same glossy soft 3D toy style as in the attached picture. In the middle of a round snowy arena stands one gigantic fluffy white yeti, about five times taller than a penguin, with a pale blue face and belly, two small rounded blue horns, thick grumpy eyebrows, one big tooth sticking out, huge round hands and feet and a colorful striped knitted scarf. He is grumpy in a silly way, like somebody who has just been woken up, not scary at all. Exactly three tiny chubby penguins with blue scarves stand around him and throw snowballs, one snowball splashes on his nose and he pulls a funny face. He lifts one giant snowball above his head, a big soft red circle on the snow shows where it will land. Clear and easy to read at first sight, wide empty snow around him. Simple big smooth shapes, bright cheerful colors. Original design, no text, no letters, no numbers, no logos, no user interface, no watermark.
+```
+
+### 42b. Yeti z każdej strony i coraz bardziej śpiący
+
+Dołącz obrazek 42a.
+
+```text
+3D character reference sheet of one funny gigantic fluffy yeti for a cute penguin snowball game for small children, landscape 4:3, a clean grid of exactly 3 columns and 2 rows, 6 separate figures, clearly separated, nothing overlapping, exactly the same character as in the attached picture. Row 1, the same size and the same relaxed pose with arms held away from the body: front view; side view; back view. Row 2, all in front view: very angry in a silly way, red cheeks, puffs of steam from his ears, both fists up; dizzy, sitting on the snow with small stars around his head and his tongue out; asleep, curled up like a big fluffy ball, hugging a small blue pillow and smiling. White fur made of big chunky smooth tufts, not single hairs, pale blue face and belly, two small rounded blue horns, thick eyebrows, one big tooth, huge round hands and feet, striped knitted scarf. Glossy soft 3D toy style, simple big smooth shapes, very clear silhouette, easy to model and animate. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 42c. Jaskinia Yeti (arena)
+
+Dołącz `docs/references/battle_arena.jpg` i obrazek 42a.
+
+```text
+Battle map for a boss fight in a cute penguin snowball mobile game for small children, landscape 16:9, seen from high above at a slight angle, the whole map is visible and nothing is cut off, the same glossy soft 3D toy style as in the attached pictures. A wide oval snowy valley in the mountains, the home of a giant yeti. The middle is one large flat empty place of snow with a few big yeti footprints, where the giant will walk. Around it, far apart from each other, eight low chunky covers: round snow walls, ice blocks and fallen logs with snow. At the top the big round entrance of a cozy cave with warm orange light inside, a giant bed with a patchwork blanket and a huge pillow in it, and a giant alarm clock without any numbers beside it. Around the valley a ring of rounded snowy rocks and pine trees, clusters of glowing blue crystals and a few hanging lanterns. Wide flat open paths, no dead ends, no tall things that would hide a character. Simple, chunky, rounded shapes, clear bright colors, cheerful, never scary, not crowded. No characters, no interface. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 42d. Rzeczy Yeti
+
+Dołącz `docs/references/floe_boss_things.jpg` i obrazek 42a.
+
+```text
+3D model reference sheet of funny things for a yeti boss fight in a cute penguin snowball game for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 separate objects, all about the same size, clearly separated, nothing overlapping, all seen from the same front three-quarter view, the same style as in the attached pictures. Row 1: a giant snowball with a big handprint on it; a tiny cheeky fluffy white yeti kid with a blue face and a wool hat; another tiny yeti kid sliding on his belly; a round wave ring of snow and ice pieces rolling outwards. Row 2: a big blue icicle with a snowy tip; a huge soft fluffy blue slipper; a steaming mug of hot cocoa with marshmallows and a red heart; a big open wooden chest full of golden coins with a simple fish symbol and a striped scarf hanging over the edge. Friendly and silly, nothing scary. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors, very different silhouettes, easy to model. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```

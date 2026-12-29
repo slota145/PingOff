@@ -131,7 +131,7 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
   - [x] pokazy i opisy rzutu, supermocy i gadżetu po stuknięciu w obrazek (**0.51.0**)
   - [x] battle royal: „Ostatni pingwin” i „Ostatnia para”, skrzynki z gwiazdkami, śnieżyca (**0.52.0**)
   - [x] rozbijanie sejfu, trzech na trzech na małych arenach (**0.53.0**)
-  - [ ] następny tryb: wspólna walka z bossem
+  - [ ] następny tryb: wspólna walka z bossem (prompty: `docs/PROMPTY.md`, część 42; czeka na obrazki)
   - wciągający system postępu bez końca i większy rozwój postaci
   - obrazki wszystkich pięciu dużych map są w docs/references/battle_map_*.jpg
 
