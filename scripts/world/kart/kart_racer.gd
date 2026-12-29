@@ -11,8 +11,8 @@ var human := false
 ## Metres since the first crossing of the start line (all laps together) and to the right of the middle of the road.
 var s := 0.0
 var u := 0.0
-## On the shortcut (s goes on as on the main road beside it).
-var cut := false
+## The road it is on: 0 = the main one, or a side road (KartTrack.sides; s goes on as on the main road beside it).
+var cut := 0
 var speed := 0.0
 ## Where the nose points, away from the way of the road, plus = to the right.
 var turn := 0.0
@@ -76,10 +76,10 @@ var rubbing := false
 var lane := 0.0
 var skill := 0.5
 var think := 0.0
-## Wants to take the shortcut of this lap.
+## Wants to take the next side road.
 var sly := false
-## The lap for which it has decided.
-var planned := -9
+## The side road and the lap for which it has decided.
+var planned := Vector2i(-9, 0)
 
 
 func done() -> bool:

@@ -589,7 +589,7 @@ def main():
     room.late_balloons(world, "LateBalloons0", *track.beside(56, -1, 7), 1.1)
     room.late_lamps(world, "LateLamps", track, 150)
     x, y, z = track.at(655)
-    room.late_sky(world, "LateSky", x + 4, 27, z - 14, track.yaw(628) + math.pi, 1.3)
+    room.late_sky(world, "LateSky", x + 4, 40, z - 24, track.yaw(628) + math.pi, 1.3)
     room.late_top(world, "LateTop", -20, 52, 1.5)
     room.weld(world)
     world.save({"seats": seats, "fans": 0.10, "fan_size": 1.35,

@@ -37,4 +37,27 @@ func _initialize() -> void:
 				sharp = maxf(sharp, absf(cut.samples[i][5]))
 				up = maxf(up, absf(cut.samples[i][1] - cut.samples[i - 1][1]))
 			print("   shortcut %d-%d: %d m instead of %d (split %d, join %d), radius %.0f m, steepest %.2f" % [cut.from, cut.to, cut.samples.size(), (cut.to - cut.from) * data.metre, cut.split, cut.join, 1.0 / sharp, up])
+		var from_to: Array = []
+		if data.has("cut"):
+			from_to.append([data.cut.from, data.cut.to])
+		for way: Dictionary in data.ways:
+			for ramp: int in data.ramps:
+				if (ramp > way.from - 4 and ramp < way.split + 11) or (ramp > way.join - 1 and ramp < way.to + 14):
+					print("   ERROR ramp %d is where the way begins or ends" % ramp)
+			for one: Array in from_to:
+				if way.from < one[1] + 6 and way.to > one[0] - 6:
+					print("   ERROR two side roads at the same place: %s and %s" % [[way.from, way.to], one])
+			from_to.append([way.from, way.to])
+			var sharp := 0.0
+			var up := 0.0
+			var beside := INF
+			for i in range(1, way.samples.size()):
+				var p: Array = way.samples[i]
+				sharp = maxf(sharp, absf(p[5]))
+				up = maxf(up, absf(p[1] - way.samples[i - 1][1]))
+				if p[6] > way.split + 14 and p[6] < way.join - 14:
+					for k in data.samples.size():
+						var q: Array = data.samples[k]
+						beside = minf(beside, Vector2(q[0] - p[0], q[2] - p[2]).length() - q[5] - way.half)
+			print("   way %s %d-%d: %d m, %.2f times as long (split %d, join %d), radius %.0f m, steepest %.2f, nearest road %.1f m" % [way.kind, way.from, way.to, way.samples.size(), way.longer, way.split, way.join, 1.0 / sharp, up, beside])
 	quit()

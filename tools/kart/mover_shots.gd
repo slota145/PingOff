@@ -1,5 +1,5 @@
 extends SceneTree
-## Pictures of what is new on a track: tools/kart/mover_shots.gd -- <folder> <track> [movers|cut|finale ...]: every mover from behind, the drive over the shortcut, the last lap.
+## Pictures of what is new on a track: tools/kart/mover_shots.gd -- <folder> <track> [movers|cut|way1|way2|finale ...]: every mover from behind, the drive over all side roads (or one of them, 0 = the shortcut), the last lap.
 
 var _out := ""
 var _where := ""
@@ -55,22 +55,24 @@ func _go() -> void:
 			await _shot("mover_%d_hit" % mover.index)
 			me.bumped = 0.0
 			me.power = ""
-	if "cut" in what and track.has_cut:
-		_put(track.cut_from - 14.0, 0.0)
+	for k: int in track.sides.size():
+		var road: RefCounted = track.sides[k]
+		if not ("cut" in what or "way%d" % k in what):
+			continue
+		_put(road.from - 14.0, 0.0)
 		me.speed = 24.0
 		_game.robot = true
-		me.planned = 0
-		me.sly = true
 		var next: float = me.s
-		while me.s < track.cut_to:
+		while me.s < road.to:
+			me.planned = Vector2i(0, k + 1)
 			me.sly = true
 			await process_frame
 			if me.s > next:
 				next = me.s + 15.0
-				await _shot("cut_%04d" % int(me.s))
+				await _shot("way%d_%04d" % [k, int(me.s)])
 		_game.robot = false
 	if "finale" in what:
-		me.cut = false
+		me.cut = 0
 		_put(track.long - 8.0, 0.0)
 		me.speed = 26.0
 		_game.robot = true
@@ -90,7 +92,7 @@ func _put(s: float, u: float) -> void:
 	me.turn = 0.0
 	me.way = 0.0
 	me.high = 0.0
-	me.cut = false
+	me.cut = 0
 	me.spun = 0.0
 
 

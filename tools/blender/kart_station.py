@@ -20,7 +20,7 @@ from shapes import reset  # noqa: E402
 
 ASPHALT = "#4b5272"
 NIGHT, VIOLET, TEAL, ROSE = "#0c0a2c", "#2a1a5e", "#1f7f9a", "#8a3a8c"
-TUBES = ((186, 218), (338, 382), (903, 941))    # where the road runs through glass
+TUBES = ((186, 218), (328, 356), (942, 974))    # where the road runs through glass
 PORTALS = [0.0, 0.0]                            # metres of the shortcut, found by portals()
 
 
@@ -333,15 +333,15 @@ def platform(world, x, y, z, wide, deep, turn, s, link=None, hue=ORANGE):
 def rooms(world):
     """Everything beside the road; returns the clear places (x, y, z, radius)."""
     track = world.track
-    clear = []
+    clear = [(*q.at(m), 8.0) for q in track.ways for m in range(8, q.n - 8, 5)]
 
     def beside(s, side, out):
         x, z = track.beside(s, side, out)
         return x, track.at(s)[1], z
 
     # the towers: the great one in the middle, a smaller one in the upper bend
-    for x, z, foot, high, s in ((-36, 40, 2, 46, 960), (-46, -46, -2, 34, 800), (60, -90, 0, 26, 440)):
-        world.set(tower(0, 0, 0, high, int(high)), (x, foot, z), 0.5, 1.0 if high > 30 else 0.72, s=s, hush=True, low=tower_far(high))
+    for x, z, foot, high, s in ((-36, 40, 2, 46, 960), (-46, -46, -2, 34, 800), (64, -97, 0, 22, 440)):
+        world.set(tower(0, 0, 0, high, int(high)), (x, foot, z), 0.5, 1.0 if high > 30 else 0.72 if high > 30 or z > -90 else 0.55, s=s, hush=True, low=tower_far(high))
         clear.append((x, foot + 10, z, 19 if high > 30 else 14))
     # arms from the towers to the road
     for (x, y, z), s in (((-36, -4, 40), 986), ((-36, -4, 40), 226), ((-36, -6, 40), 846), ((-46, -8, -46), 292), ((-46, -8, -46), 790)):
@@ -356,7 +356,7 @@ def rooms(world):
                 h.pieces(rope([a + d * t - d / long * 0.7, a + d * t + d / long * 0.7], [w, w], tone, 2, 9, (0, 0, 1)))
         world.set(h, (0, 0, 0), s=s, hush=True)
     # rockets on their decks
-    for s, side, out, tall, k in ((62, -1, 17, 25, 0), (142, 1, 17, 22, 1), (452, 1, 16, 21, 2), (700, 1, 16, 20, 3), (884, 1, 15, 19, 4)):
+    for s, side, out, tall, k in ((62, -1, 17, 25, 0), (142, 1, 17, 22, 1), (452, 1, 16, 21, 2), (700, 1, 16, 20, 3), (884, 1, 36, 19, 4)):
         x, y, z = beside(s, side, out)
         y += 0.2
         size = tall * 0.42
@@ -461,7 +461,7 @@ def main():
     clear = [(x, 1.0, z, r) for x, z, r in clear]
     clear += rooms(world)
     flags(world)
-    for s, color in ((90, CYAN), (300, "#ffb04a"), (500, CYAN), (836, "#ffb04a")):
+    for s, color in ((90, CYAN), (262, "#ffb04a"), (500, CYAN), (778, "#ffb04a")):
         orbit.light_gate(world, track, s, color)
     space.floating(world, 26, (), clear + [(sx, track.level(sx, sz) + 3, sz, 6)], 12, "#a9a4c4")
     heaven(world)
@@ -471,7 +471,7 @@ def main():
     node("BobSaucer", Heap().set(planets.saucer(), size=4.4), (x, y + 9, z))
     orbit.late_moon("LateMoon", (215, -10, 118), 40, (60, 90))
     orbit.late_ring("LateStars", track, 232, 12.0)
-    orbit.late_ring("LateStars2", track, 860, 12.0)
+    orbit.late_ring("LateStars2", track, 930, 12.0)
     orbit.late_comets("LateComets", (-70, 62, -215), 6, 4, 3.8, 0.9)
     orbit.late_fireworks("LateFireworks", (-205, 40, 40))
     spin = {"SpinPortal0": 1.3, "SpinPortal1": 1.3, "SpinWhirl0": -0.8, "SpinWhirl1": -0.8}

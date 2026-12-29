@@ -14,7 +14,7 @@ const FAN := "res://assets/models/football/fan.glb"
 const SHADERS := "res://assets/shaders/"
 const HOME := "town"
 ## Things without shadows of their own.
-const FLAT: Array[String] = ["Late", "Ground", "Far", "Glow", "Sea", "Lava", "Cloth", "Low"]
+const FLAT: Array[String] = ["Late", "Ground", "Far", "Glow", "Sea", "Lava", "Cloth", "Low", "Glass"]
 ## From this distance to its middle a piece is drawn in its simple version.
 const SIMPLE := 84.0
 ## How long the wave runs once through all the stands and how fast the joy goes by (per second).
@@ -142,6 +142,13 @@ func build(which: String) -> void:
 			part.visibility_range_end = SIMPLE
 		elif part.name.begins_with("Low"):
 			part.visibility_range_begin = SIMPLE
+	for tube: MeshInstance3D in model.find_children("Glass*", "MeshInstance3D", true, false):
+		var clear := StandardMaterial3D.new()
+		clear.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		clear.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		clear.vertex_color_use_as_albedo = true
+		clear.albedo_color = Color(1, 1, 1, 0.24)
+		tube.material_override = clear
 	for node: Node3D in model.find_children("Late*", "Node3D", true, false):
 		node.hide()
 		_late.append(node)

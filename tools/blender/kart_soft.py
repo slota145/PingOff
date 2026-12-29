@@ -365,6 +365,11 @@ def wild(track, kind_="paint_both", **options):
         def set(self, heap, at, turn=0.0, size=1.0, s=None, tint=None, tilt=0.0, roll=0.0, low=None):
             """low: what stands there when the piece is far away: another heap, False = nothing, None = the same."""
             who = sys._getframe(1).f_code.co_name
+            caller = sys._getframe(2).f_code.co_name if who == "set_" else who
+            if caller not in ("mossy_barrier", "barrier", "glass", "deck", "hull", "belly", "bars", "fork") and not self.free:
+                all_ = [v for parts in Heap().set(heap, at, turn, size, None, tilt, roll).parts.values() for v, *_ in parts]
+                if all_ and self.dropped(caller, np.vstack(all_)[:, [0, 2, 1]] * A((1, 1, -1))):
+                    return
             s = self.track.near(at[0], at[2])[0] if s is None else s
             for k, (one, homes) in enumerate(((heap, self.heaps), (heap if low is None else low, self.simple))):
                 if not one:
@@ -392,6 +397,7 @@ def wild(track, kind_="paint_both", **options):
 
         def save(self, data):
             """Also prints how many triangles every function has put down."""
+            self.second_roads()
             self.check()
             self.check = lambda: None
             for name, lists, heaps in (("Part", self.parts, self.heaps), ("Low", self.low, self.simple)):

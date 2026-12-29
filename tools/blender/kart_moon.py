@@ -289,7 +289,7 @@ def main():
     seats = []
     clear = [orbit.stand(world, s, side, seats, base=level, floating=False, out=4.0, colors=("#59d8ff", "#ffd84a", "#ff8a5a")) for s, side in ((26, 1), (44, -1), (752, 1), (738, -1))]
     clear += base(world, level) + [(sx, sz, 5)] + [(q[0], q[1], q[2] * (0.95 if q[2] > 8 else 1.2)) for q in CRATERS[:1]]
-    for s, color in ((146, CYAN), (232, "#ffe07a"), (374, CYAN), (516, "#ffe07a"), (690, CYAN)):
+    for s, color in ((66, CYAN), (292, "#ffe07a"), (374, CYAN), (500, "#ffe07a"), (736, CYAN)):
         orbit.light_gate(world, track, s, color)
         for side in (-1, 1):
             clear.append((*track.beside(s, side, 2.2), 2.5))

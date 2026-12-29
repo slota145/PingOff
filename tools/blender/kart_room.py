@@ -478,7 +478,7 @@ def bed(world):
             c = rgb("#fff6ea") if mx > x1 - 28 else rgb("#4f9fd0")
         c = mix(c * (0.72 + 0.28 * smooth(0.0, 5.0, gap)), "#3f7fc0", 0.35 * smooth(0.01, 0.12, 1 - n[1]))
         return mix(c, "#4478b4", 0.55 * soft.at(x, z))
-    pillows = [(104, -116, 20, 0.12, "#ffffff"), (103, -80, 14, -0.1, "#ffffff"), (45, -66, 8.5, 0.5, "#ff9fb8"), (-22, -70, 8, -0.4, "#ffd95e")]
+    pillows = [(104, -116, 20, 0.12, "#ffffff"), (103, -80, 14, -0.1, "#ffffff"), (0, -119, 7.0, 0.5, "#ff9fb8"), (-62, -112, 8, -0.4, "#ffd95e")]
     soft = Shade()
     for x, z, r, t, _ in pillows:
         soft.add(x, z, r * 1.05, 0.7)
@@ -779,7 +779,7 @@ def shining(parts):
 def apron(world, colour, s0, s1, layers=6, step=2.4, lane=None):
     """skirt() of the kit down to the floor, without the walls that would stand under the other road at the forks."""
     lane = lane or track
-    other = (track if isinstance(lane, Cut) else track.cut).all
+    other = np.vstack([q.all for q in ([track] if isinstance(lane, Cut) else track.sides)])
 
     def hidden(x, z):
         return bool((np.hypot(other[:, 0] - x, other[:, 2] - z) - other[:, 5]).min() < 0.25)

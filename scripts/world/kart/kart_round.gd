@@ -1,6 +1,6 @@
 class_name KartRound
 extends RefCounted
-## The rules of the kart race: eight karts, two laps, presents with powers, a shortcut, big things that move, more to boost in the last lap. No pictures; kart.gd listens to the signals.
+## The rules of the kart race: eight karts, two laps, presents with powers, a shortcut and second roads, big things that move, more to boost in the last lap. No pictures; kart.gd listens to the signals.
 ## Made so that nobody gets angry: the barriers only slow a little, nobody can push the player, a hit slows it for a moment and then it is safe.
 
 signal coin(who: KartRacer, thing: Dictionary)
@@ -150,9 +150,12 @@ func make_career(stop: int, fails: int, season: int) -> void:
 		if track.no_road(on) or track.no_road(on + 4.0) or track.no_road(on - 4.0):
 			s += 45.0
 			on = fposmod(s, track.long)
-		# on the shortcut, where the two roads run side by side
-		var cut := track.has_cut and on > track.split + 12.0 and on < track.join - 12.0 and i % 2 == 0
-		screws.append({"id": i, "s": s, "u": random.randf_range(-2.0, 2.0) if cut else random.randf_range(-4.2, 4.2), "cut": cut})
+		# on a side road, where the two run side by side
+		var cut := 0
+		for k in track.sides.size():
+			if on > track.sides[k].split + 12.0 and on < track.sides[k].join - 12.0 and i % 2 == 0:
+				cut = k + 1
+		screws.append({"id": i, "s": s, "u": random.randf_range(-2.0, 2.0) if cut > 0 else random.randf_range(-4.2, 4.2), "cut": cut})
 
 
 ## A free race: whoever has many parts (all steps together) meets quicker opponents, but only the good drivers.
@@ -228,8 +231,13 @@ func top_speed(who: KartRacer) -> float:
 		speed += 1.0
 	if who.drift == 0:
 		speed *= 1.0 - (0.09 - 0.013 * who.tyres) * who.wheel * who.wheel  # a hard turn costs a bit, a drift does not
-	if who.cut:  # so a shortcut is always worth it, also against a long drift
-		speed += 3.0
+	if who.cut > 0:
+		if track.sides[who.cut - 1].kind == "":  # so a shortcut is always worth it, also against a long drift
+			speed += 3.0
+		else:
+			speed *= track.sides[who.cut - 1].quick
+	else:  # in the mouths of a second road, beside the main one
+		speed *= track.quick_at(who.s, who.u)
 	if who.draft > 0.0:
 		speed += 1.5
 	if who.human:
@@ -276,7 +284,7 @@ func _move(who: KartRacer, delta: float) -> void:
 		most = maxf(most, absf(who.u))
 	var rub := absf(who.u) > most
 	if rub:
-		who.u = clampf(who.u, -most, most)
+		who.u = move_toward(who.u, clampf(who.u, -most, most), 26.0 * delta)  # never a jerk
 		# the soft barrier turns it along the road
 		if signf(who.way) == signf(who.u):
 			var hard := sin(absf(who.way)) * who.speed
@@ -303,39 +311,46 @@ func _move(who: KartRacer, delta: float) -> void:
 				over = true
 
 
-## Off to the shortcut and back again.
+## Off to a side road and back again.
 func _fork(who: KartRacer, before: float, delta: float) -> void:
-	if not track.has_cut:
-		return
 	var on := fposmod(who.s, track.long)
 	var was := on - (who.s - before)
-	if who.cut:
-		if on >= track.join and was < track.join:
-			_change(who)
-	elif was < track.split and on >= track.split - 11.0 and who.u * track.side > 0.0:
+	if who.cut > 0:
+		var join := track.sides[who.cut - 1].join
+		var back_push := track.sides[who.cut - 1].kind != ""
+		if on >= join and was < join:
+			_change(who, 0)
+			if back_push:
+				who.push(1.0)
+		return
+	for i in track.sides.size():
+		var road := track.sides[i]
+		if was >= road.split or on < road.split - 11.0 or who.u * road.side <= 0.0:
+			continue
 		# in front of the wall between the two: softly to the nearer side
 		var wall := track.half_at(who.s) + 0.3
-		var by := who.u * track.side - wall
+		var by := who.u * road.side - wall
 		if absf(by) < WIDE + 0.4:
-			who.u += (6.0 if by > 0.0 else -6.0) * delta * track.side
-		if on >= track.split - 1.5 and by > 0.0:
-			_change(who)
+			who.u += (6.0 if by > 0.0 else -6.0) * delta * road.side
+		if on >= road.split - 1.5 and by > 0.0:
+			_change(who, i + 1)
 			who.push(1.3)
 			turned_off.emit(who)
+			return
 
 
-func _change(who: KartRacer) -> void:
+func _change(who: KartRacer, road: int) -> void:
 	var lap := floorf(who.s / track.long) * track.long
 	var on := fposmod(who.s, track.long)
-	var to := track.other_road(on, who.u, who.cut)
-	var by := track.turn_between(on, to.x, who.cut)
+	var to := track.other_road(on, who.u, who.cut, road)
+	var by := track.turn_between(on, who.cut, to.x, road)
 	who.s = lap + to.x
 	who.u = to.y
 	who.turn += by
 	who.way += by
-	who.cut = not who.cut
-	who.loose = 0.0 if who.cut else 0.4
-	who.lane = 0.0 if who.cut else clampf(who.u, -5.0, 5.0)
+	who.cut = road
+	who.loose = 0.0 if road > 0 else 0.4
+	who.lane = 0.0 if road > 0 else clampf(who.u, -5.0, 5.0)
 
 
 func _steer(who: KartRacer, delta: float) -> void:
@@ -404,7 +419,7 @@ func _trick(who: KartRacer, delta: float) -> void:
 
 func _height(who: KartRacer, before: float, delta: float) -> void:
 	var ground := track.ramp_at(who.s, who.cut)
-	var empty := not who.cut and track.no_road(who.s)
+	var empty := who.cut == 0 and track.no_road(who.s)
 	_trick(who, delta)
 	if who.flying:
 		who.climb -= GRAVITY * delta
@@ -442,7 +457,7 @@ func coin_there(one: Dictionary) -> bool:
 func _meet(who: KartRacer) -> void:
 	var wide := 1.0 if who.giant > 0.0 else 0.0
 	for cube in track.cubes:
-		if not who.cut and absf(track.ahead(who.s, cube.s)) < 1.4 and absf(who.u - float(cube.u)) < 1.5 + wide and who.high < 2.0 and there(cube):
+		if cube.cut == who.cut and absf(track.ahead(who.s, cube.s)) < 1.4 and absf(who.u - float(cube.u)) < 1.5 + wide and who.high < 2.0 and there(cube):
 			_taken[cube.id] = time + 2.6
 			if who.power == "" and who.rolling <= 0.0:
 				who.rolling = 1.0 if who.human else 1.6
@@ -464,7 +479,7 @@ func _meet(who: KartRacer) -> void:
 		if strip.cut == who.cut and absf(track.ahead(who.s, strip.s)) < 1.6 and absf(who.u - float(strip.u)) < 2.1 and who.high < 0.4 and who.boost < 0.8:
 			who.push(1.1)
 			boosted.emit(who, "strip")
-	if who.bumped <= 0.0 and not who.cut:
+	if who.bumped <= 0.0 and who.cut == 0:
 		for mover in movers:
 			var kind: Dictionary = KartMover.KINDS[mover.kind]
 			if absf(track.ahead(who.s, mover.s)) < float(kind.long) + 0.7 + wide and absf(who.u - mover.u) < float(kind.wide) + 0.5 + wide and (who.high < 1.7 or mover.helps()) and mover.there(time):
@@ -572,8 +587,8 @@ func _fly(delta: float) -> void:
 			shot.u = move_toward(shot.u, to.u, 7.0 * delta)
 			if shot.kind == "snowball" and shot.cut != to.cut and absf(to.s - float(shot.s)) < 12.0:
 				shot.cut = to.cut
-		if shot.cut and shot.kind == "snowball" and (fposmod(shot.s, track.long) > track.join or fposmod(shot.s, track.long) < track.split - 4.0):
-			shot.cut = false
+		if shot.cut > 0 and shot.kind == "snowball" and (fposmod(shot.s, track.long) > track.sides[shot.cut - 1].join or fposmod(shot.s, track.long) < track.sides[shot.cut - 1].split - 4.0):
+			shot.cut = 0
 		var ends: bool = shot.life <= 0.0
 		for who in racers:
 			if ends or who.done() or (who == shot.by and (shot.kind == "snowball" or shot.life > 14.8)):

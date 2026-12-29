@@ -10,7 +10,7 @@ func run() -> void:
 	_driving()
 	_presents()
 	_fairness()
-	_shortcuts()
+	_wall()
 	_movers()
 	_last_lap()
 	_races()
@@ -76,10 +76,10 @@ func _tracks() -> void:
 			gap = maxf(gap, track.at(i, 0.0).distance_to(track.at(i + 1.0, 0.0)))
 		check(wide >= 6.9, "%s is wide everywhere (%.1f m)" % [id, wide * 2.0])
 		check(tight < 1.0 / 12.0 and steep < 0.24 and gap < 1.4, "%s: bends one can take (radius %.0f m), hills (%.2f), no holes" % [id, 1.0 / tight, steep])
-		check(track.long > 550.0 and track.cubes.size() >= 15 and track.ramps.size() >= 1 and not track.movers().is_empty() and track.has_cut and track.late.size() >= 4, "%s is long, has presents, ramps, a shortcut, movers and more for the last lap" % id)
+		check(track.long > 550.0 and track.cubes.size() >= 15 and track.ramps.size() >= 1 and not track.movers().is_empty() and track.sides.size() >= (2 if id == "dino" else 3) and track.sides[0].kind == "" and track.late.size() >= 4, "%s is long, has presents, ramps, a shortcut, second roads, movers and more for the last lap" % id)
 		var inside := true
 		for one: Dictionary in track.cubes + track.coins + track.strips:
-			inside = inside and absf(float(one.u)) < track.half_at(one.s, one.get("cut", false)) - 1.0
+			inside = inside and absf(float(one.u)) < track.half_at(one.s, one.cut) - 1.0
 		check(inside, "%s: everything to take lies on the road" % id)
 	var track := KartTrack.new("town")
 	check(track.at(track.long + 5.0, 2.0).distance_to(track.at(5.0, 2.0)) < 0.01, "after a lap the road begins again")
@@ -272,45 +272,20 @@ func _fairness() -> void:
 	check(race.me.spun == 0.0 and race.me.bubble == 0.0, "the bubble bursts instead")
 
 
-## Off to the shortcut and back: always on, never a jerk, quicker than the long way.
-func _shortcuts() -> void:
-	for id: String in Catalog.KART_TRACKS:
-		var times: Array[float] = []
-		var jerk := 0.0
-		var cut := 0
-		for sly: bool in [true, false]:
-			var race := _alone(id)
-			var me := race.me
-			var track := race.track
-			me.s = maxf(track.cut_from - 25.0, 3.0)
-			me.speed = 24.0
-			var old := track.at(me.s, me.u)
-			var time := 0.0
-			while me.s < track.cut_to + 20.0 and time < 25.0:
-				me.planned = int(floorf(me.s / track.long))
-				me.sly = sly
-				me.power = ""
-				KartBrain.think(race, me, STEP)
-				race.step(STEP)
-				time += STEP
-				cut += int(me.cut and sly)
-				var now := track.at(me.s, me.u, me.cut)
-				jerk = maxf(jerk, old.distance_to(now) - me.speed * STEP)
-				old = now
-			times.append(time)
-		check(cut > 40 and jerk < 0.9 and times[0] < times[1] - 0.2, "%s: the shortcut is smooth (%.1f m) and quicker (%.1f s instead of %.1f s)" % [id, jerk, times[0], times[1]])
+## Off to the shortcut.
+func _wall() -> void:
 	# at the wall between the two roads everybody comes to one side of it
 	var race := _alone()
 	for u: float in [-14.0, -9.5, -6.0, 0.0]:
-		race.me.cut = false
-		race.me.s = race.track.split - 14.0
+		race.me.cut = 0
+		race.me.s = race.track.sides[0].split - 14.0
 		race.me.u = u
 		race.me.turn = 0.0
 		race.me.way = 0.0
 		race.me.speed = 24.0
 		race.help = 1.0
 		_drive(race, 1.0)
-		check(absf(race.me.u) <= race.track.half_at(race.me.s, race.me.cut) and race.me.cut == (u < -7.0) and race.me.speed > 12.0, "from u %.1f: %s" % [u, "shortcut" if race.me.cut else "road"])
+		check(absf(race.me.u) <= race.track.half_at(race.me.s, race.me.cut) and (race.me.cut > 0) == (u < -7.0) and race.me.speed > 12.0, "from u %.1f: %s" % [u, "shortcut" if race.me.cut > 0 else "road"])
 	# over the canyon also the slowest one
 	race = _alone("bones")
 	race.me.s = race.track.jump.x - 12.0

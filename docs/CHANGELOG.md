@@ -1,5 +1,14 @@
 # Co nowego
 
+## 0.43.0 – Którędy jedziemy?
+
+- **Nowe drogi na wszystkich trasach!** Jedź, którędy chcesz. Wszystkie są tak samo szybkie! 🏁
+- **Znak nad drogą podpowiada:** tu monety, a tam kostki z mocami!
+- **Wielkie cymbałki** grają pod kołami. Każdy kolor to inna nuta! 🎵
+- **Tuba z kulek, lodowa jaskinia, wielki pusty pień i wiszący mostek.**
+- **W kosmosie:** świecące obręcze i szklana droga wśród gwiazd. ✨
+- Skróty zostały tam, gdzie były. Ciii!
+
 ## 0.42.0 – Kariera samochodzików bez końca!
 
 - **Kariera nigdy się nie kończy!** Po złotym pucharze rusza nowy sezon, a każdy jest inny. 🏆

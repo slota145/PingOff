@@ -27,7 +27,7 @@ static func _film(shines: bool) -> StandardMaterial3D:
 
 
 ## The slope that ends at the ramp number i of a track driven backwards. Points are places in the world.
-static func slope(track: KartTrack, edge: float, cut: bool) -> MeshInstance3D:
+static func slope(track: KartTrack, edge: float, cut: int) -> MeshInstance3D:
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var far := track.ramp_long * track.pace(edge - 1.0, cut)
@@ -57,7 +57,7 @@ static func slope(track: KartTrack, edge: float, cut: bool) -> MeshInstance3D:
 				_quad(tool, points, ARROW, Vector3.UP)
 	# down again, over the ramp that belongs to the other way
 	for i in ROWS:
-		if not cut and track.no_road(edge + 1.0):
+		if cut == 0 and track.no_road(edge + 1.0):
 			break
 		var points: Array = []
 		var down := track.ramp_long * track.pace(edge + 1.0, cut)
@@ -67,7 +67,7 @@ static func slope(track: KartTrack, edge: float, cut: bool) -> MeshInstance3D:
 			points.append(track.at(s, float(one[1]) * track.half_at(s, cut) * 0.985, cut) + Vector3.UP * (high.call(1.0 - t) + 0.05))
 		_quad(tool, points, PLANKS[i % 2], Vector3.UP)
 	# the back, where nothing holds it: over the canyon
-	if not cut and track.no_road(edge + 1.0):
+	if cut == 0 and track.no_road(edge + 1.0):
 		for k in SIDES.size():
 			var way := track.way_at(edge)
 			_quad(tool, [spot.call(1.0, -1.0, track.ramp_high * k / 3.0), spot.call(1.0, 1.0, track.ramp_high * k / 3.0), spot.call(1.0, 1.0, track.ramp_high * (k + 1) / 3.0), spot.call(1.0, -1.0, track.ramp_high * (k + 1) / 3.0)], SIDES[k], Vector3(way.x, 0, way.y))
@@ -96,12 +96,13 @@ static func lanterns(track: KartTrack) -> MultiMeshInstance3D:
 		for side: float in [-1.0, 1.0]:
 			if absf(track.room_at(s, side) - track.half_at(s)) < 0.05:  # not in the way to the shortcut
 				places.append(track.at(s, side * (track.half_at(s) + 0.75)) + Vector3.UP * 1.0)
-	if track.has_cut:
-		var s := track.split + 6.0
-		while s < track.join - 6.0:
+	for i in track.sides.size():
+		var road := track.sides[i]
+		var s := road.split + 6.0
+		while s < road.join - 6.0:
 			for side: float in [-1.0, 1.0]:
-				places.append(track.at(s, side * (track.cut_half + 0.75), true) + Vector3.UP * 1.0)
-			s = track.go(s, GAP, true)
+				places.append(track.at(s, side * (road.broad + 0.75), i + 1) + Vector3.UP * 1.0)
+			s = track.go(s, GAP, i + 1)
 	var ball := SphereMesh.new()
 	ball.radius = 0.26
 	ball.height = 0.52

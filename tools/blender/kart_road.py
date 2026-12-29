@@ -11,6 +11,8 @@ Places are written as in Godot (x, y up, z). Along the lap: s = metres (samples)
 Shortcuts: track.cut (or None) is a second road, a Lane with own metres 0..n; road(), the barriers and land() build it by themselves with its mouths, places near it are
 found by gap() and near() like all others. Bridges: track.lift(from, to) and track.cut.lift(from, to) say that the land goes on below the road there (the ones of
 kart_shape.gd are known); then the script builds what carries it: skirt(), pillars, a roof, the back of a dinosaur. track.jump = (from, to): no road there.
+Second roads (KartShape.WAYS): track.ways, lanes like the shortcut; track.sides = all of them. They get their own surface, barriers and set pieces from kart_ways.py
+(World.save() calls it); scenery that would stand on them is left out by World.add() and printed as "dropped".
 Every piece exists twice: Part0.. (near, casts shadows) and Low0.. (the same from far away, simpler: see World.add), Ground0.. (road and land, no shadows), Glow (everything that shines by itself, material "glow"), Far (horizon, no light, material "glowfar");
 moving things keep their own node (world.moving): Spin*, Bob*, Sway*, Drive*, Cloth*, Sea, Lava. What they do: scripts/world/kart/kart_world.gd."""
 import json
@@ -113,6 +115,16 @@ class Cut(Lane):
         self.start, self.end, self.split, self.join = data["from"], data["to"], data["split"], data["join"]      # samples of the main road
         self.split_, self.join_ = (float(np.interp(q, self.on_, range(len(self.on_)))) for q in (self.split, self.join))  # its own metres
         self.ramps, self.ramp = data["ramps"], main.ramp
+        self.kind = data.get("kind", "")
+        self.tips = (self.split_, self.join_)   # its inner wall stands between these two metres, see _part()
+        self.bare = []                  # places without the walls of the world [(from, to)], in its own metres
+
+    def _part(self, room=1.35):
+        """The walls of a second road begin where there is room for both of them."""
+        a = self.main.all
+        free = np.array([(np.hypot(a[:, 0] - x, a[:, 2] - z) - a[:, 5]).min() for x, z in self.xz]) - self.half_
+        apart = np.flatnonzero(free > room)
+        self.tips = (float(apart[0]), float(apart[-1]))
 
     def on(self, s):
         """The place of the main road that belongs to it."""
@@ -140,6 +152,12 @@ class Track(Lane):
         self.lifted = [tuple(q) for q in self.data.get("lifted", [])]
         self.jump = tuple(self.data["jump"]) if "jump" in self.data else None
         self.cut = Cut(self.data["cut"], self) if "cut" in self.data else None
+        self.ways = [Cut(q, self) for q in self.data.get("ways", [])]
+        for q in self.ways:
+            q._part()
+        self.sides = ([self.cut] if self.cut else []) + self.ways
+        import kart_ways
+        kart_ways.prepare(self)
         self._collect()
 
     def on(self, s):
@@ -154,8 +172,8 @@ class Track(Lane):
         self._collect()
 
     def _collect(self):
-        """All samples that lie on the land, of both roads."""
-        lanes = [self] + ([self.cut] if self.cut else [])
+        """All samples that lie on the land, of all roads."""
+        lanes = [self] + self.sides
         keep = [q._low() for q in lanes]
         if self.jump:
             keep[0][self.jump[0]:self.jump[1] + 1] = False
@@ -164,9 +182,25 @@ class Track(Lane):
         self.high_ = np.vstack([q.all[~k] for q, k in zip(lanes, keep)])
 
     def opened(self, s, side):
-        """Is there no wall on this side, because the shortcut begins or ends here?"""
-        c = self.cut
-        return bool(c and side == c.side and (c.start <= s % self.n <= c.split or c.join <= s % self.n <= c.end))
+        """Is there no wall on this side, because a side road begins or ends here?"""
+        return any(side == c.side and (c.start <= s % self.n <= c.split or c.join <= s % self.n <= c.end) for c in self.sides)
+
+    def on_way(self, points):
+        """Which of the points (x, y, z) stand on a second road or hang too low over it (not the ones over the main road)."""
+        p = np.asarray(points, float).reshape(-1, 3)
+        bad = np.zeros(len(p), bool)
+        for c in self.ways:
+            a = c.all
+            near = np.flatnonzero((p[:, 0] > a[:, 0].min() - 7) & (p[:, 0] < a[:, 0].max() + 7) & (p[:, 2] > a[:, 2].min() - 7) & (p[:, 2] < a[:, 2].max() + 7))
+            if len(near):
+                d = np.hypot(p[near, None, 0] - a[None, :, 0], p[near, None, 2] - a[None, :, 2])
+                k = d.argmin(1)
+                bad[near] |= (d.min(1) < a[0, 5] + 0.85) & (p[near, 1] > a[k, 1] - 0.4) & (p[near, 1] < a[k, 1] + FREE + 2.5)
+        some = np.flatnonzero(bad)
+        for i in range(0, len(some), 500):
+            q, a = some[i:i + 500], self.all
+            bad[q] = (np.hypot(p[q, None, 0] - a[None, :, 0], p[q, None, 2] - a[None, :, 2]) - a[None, :, 5]).min(1) > 0.9
+        return bad
 
     def empty(self, s):
         return bool(self.jump and self.jump[0] < s % self.n < self.jump[1])
@@ -209,6 +243,22 @@ class World:
         self.glow, self.far, self.own = [], [], []
         self.flat = [[], [], [], 0]          # vertices, faces, colours of the ground, how many vertices
         self.tally = {}
+        self.bars = []                       # xylophones: [which side road (1 = the shortcut), from, to (metres on it), how many bars], the game plays them
+        self.gone = []                       # boxes round the stands that were left out: nobody sits there
+        self.free = False                    # True: what comes now belongs on the second roads
+
+    def dropped(self, name, points):
+        """Would it stand on a second road? Then it is left out, unless it is something long that follows the road."""
+        if self.free or not self.track.ways or name in ("barrier", "skirt", "ramp", "allowed") or not len(points):
+            return False
+        bad = self.track.on_way(points)
+        if not bad.any():
+            return False
+        if name == "stand":
+            self.gone.append((points.min(0) - 1.0, points.max(0) + 1.5))
+        size, i = float(np.ptp(points, axis=0).max()), int(np.argmax(bad))
+        print("model   %s: %s at (%.0f, %.0f, %.0f), %.0f m big" % ("dropped" if size < 45 else "ERROR? on a second road", name, *points[i], size))
+        return size < 45
 
     def piece(self, s):
         return int((s % self.track.n) * self.pieces / self.track.n) % self.pieces
@@ -218,6 +268,10 @@ class World:
         version of a piece is drawn: fine = names of parts (the first word before a dot) that are left out there, or True for all of them;
         coarse = a list of simple parts that stand there instead of all these."""
         parts = parts if isinstance(parts, list) else [parts]
+        if parts and self.dropped(name or parts[0].name.split(".")[0], np.array([(v.co.x, v.co.z, -v.co.y) for p in parts for v in p.data.vertices])):
+            for p in parts + (coarse or []):
+                bpy.data.objects.remove(p)
+            return
         for p in coarse or []:
             where = s if s is not None else self.track.near(p.data.vertices[0].co.x, -p.data.vertices[0].co.y)[0]
             self.low[self.piece(where)].append(p)
@@ -308,7 +362,25 @@ class World:
                 i = int(np.argmin(np.where(bad, gap, 9)))
                 print("model   ERROR? on the road: %s at (%.1f, %.1f, %.1f), gap %.1f" % (o.name, pts[i][0], pts[i][2], -pts[i][1], gap[i]))
 
+    def second_roads(self):
+        """The set pieces of the second roads, once."""
+        if self.track.ways and not self.free:
+            import kart_ways
+            self.free = True
+            kart_ways.build(self)
+
     def save(self, data):
+        self.second_roads()
+        self.free = False
+        for o in [o for o in bpy.data.objects if o.type == "MESH" and not o.parent and o.name.startswith(("Late", "Cloth", "Spin", "Bob", "Sway"))]:
+            if self.dropped(o.name, np.array([(q.x, q.z, -q.y) for q in (o.location + v.co for v in o.data.vertices)])):
+                self.own = [q for q in self.own if q != o]
+                bpy.data.objects.remove(o)
+        self.free = True
+        if self.bars:
+            data["bars"] = self.bars
+        if data.get("seats"):
+            data["seats"] = [q for q in data["seats"] if not self.track.ways or not (self.track.on_way([q[:3]])[0] or any((a <= q[:3]).all() and (q[:3] <= b).all() for a, b in self.gone))]
         print("model   ", sorted(self.tally.items(), key=lambda q: -q[1]))
         self.check()
         for k, parts in enumerate(self.parts):
@@ -358,6 +430,9 @@ def road(world, colour, marks=(), columns=8, step=2.0, shoulder=None, checks=("#
     main = world.track
     _checks(world, checks)
     _surface(world, main, colour, marks, columns, step, shoulder, (sides, lip, arrows))
+    import kart_ways
+    for c in main.ways:
+        _surface(world, c, kart_ways.surface(c, colour), (), 6, step, shoulder, (sides, lip, arrows))
     if main.cut:
         c = main.cut
         _surface(world, c, cut_colour or (lambda s, u, h: colour(c.on(s), u, h)), marks if cut_marks is None else cut_marks, max(4, round(columns * 0.65)), step, shoulder, (sides, lip, arrows))
@@ -502,16 +577,18 @@ def _ramp(world, track, r, stripes, lip, arrows):
 
 def _walls(world, skip, skip_cut):
     """All walls: [(road, side, places without one)]."""
-    track, c = world.track, world.track.cut
+    track = world.track
     out = []
     for side in (-1, 1):
         gone = list(skip) + ([track.jump] if track.jump else [])
-        if c and side == c.side:
-            gone += [(c.start, c.split), (c.join, c.end)]
+        for c in track.sides:
+            if side == c.side:
+                gone += [(c.start, c.on(c.tips[0]) if c.kind else c.split), (c.on(c.tips[1]) if c.kind else c.join, c.end)]
         out.append((track, side, gone))
-    if c:
-        out.append((c, c.side, list(skip_cut)))
-        out.append((c, -c.side, list(skip_cut) + [(-1, c.split_), (c.join_, c.n + 1)]))
+    for c in track.sides:
+        mine = list(skip_cut) if c is track.cut else c.bare
+        out.append((c, c.side, mine))
+        out.append((c, -c.side, mine + [(-1, c.tips[0]), (c.tips[1], c.n + 1)]))
     return out
 
 
@@ -724,7 +801,7 @@ def land(world, height, colour, bounds, lines=(), inside=None, spacing=lambda x,
                 edges.extend((base + k, base + k + 1) for k in range(len(run) - 1))
             run = []
     if cut:
-        for lane in [track] + ([track.cut] if track.cut else []):
+        for lane in [track] + track.sides:
             n = round(lane.n / step)
             for side in (-1, 1):
                 way = []

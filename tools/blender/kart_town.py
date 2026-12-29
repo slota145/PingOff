@@ -459,6 +459,8 @@ def fir(x, z, size, green, y, low=False):
 def lights(world, s):
     """Two poles and a string of lights high over the road."""
     ends = []
+    if any(world.track.gap(*world.track.beside(s, side, 1.7)) < 1.0 for side in (-1, 1)):
+        return
     for side in (-1, 1):
         x, z = world.track.beside(s, side, 1.7)
         y = world.track.at(s)[1]

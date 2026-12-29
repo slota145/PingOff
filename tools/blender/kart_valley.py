@@ -41,7 +41,7 @@ def valley(track, **options):
     def check():
         kit.World.check(world)
         said = set()
-        lanes = [track] + ([track.cut] if track.cut else [])
+        lanes = [track] + track.sides
         for heap in world.heaps + [world.shine]:
             for v, *_ in sum(heap.parts.values(), []):
                 if id(v) in quiet:
@@ -55,7 +55,7 @@ def valley(track, **options):
                         key = (q, int(near[i]) // 10)
                         if key not in said:
                             said.add(key)
-                            print("model   ERROR? %s %d at (%.1f, %.1f, %.1f), gap %.1f" % (("road", "cut")[q], near[i], v[i][0], v[i][2], -v[i][1], d.min(1)[i]))
+                            print("model   ERROR? %s %d at (%.1f, %.1f, %.1f), gap %.1f" % (("road", "cut", "way 1", "way 2")[q], near[i], v[i][0], v[i][2], -v[i][1], d.min(1)[i]))
     world.set, world.check = set_, check
     return world
 

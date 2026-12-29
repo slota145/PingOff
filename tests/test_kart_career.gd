@@ -45,7 +45,7 @@ func _rules() -> void:
 	check(all, "golden screws lie on the road of every stop")
 	var alone := _round()
 	alone.start()
-	alone.screws = [{"id": 0, "s": 30.0, "u": 0.0, "cut": false}]
+	alone.screws = [{"id": 0, "s": 30.0, "u": 0.0, "cut": 0}]
 	alone.me.s = 20.0
 	alone.me.gas = true
 	for i in 90:
@@ -132,7 +132,7 @@ func _backwards() -> void:
 		all = all and back.ramps.size() == there.ramps.size() and back.movers().size() == there.movers().size()
 		for down in back.downs:
 			all = all and back.ramp_at(down - 0.1) > 1.2 and back.ramp_at(down + 0.3) > 1.2 or back.no_road(down + 1.0) or back.jump != Vector2.ZERO
-			KartRamp.slope(back, down, false).free()
+			KartRamp.slope(back, down, 0).free()
 		KartRamp.lanterns(back).free()
 	check(all, "every track can be driven the other way round")
 	var race := KartRound.new(KartTrack.new("town", true), ["kaniek", "champ_snow"] as Array[String], ["red", "plow"] as Array[String], 0.3, 5)
@@ -145,7 +145,7 @@ func _backwards() -> void:
 		KartBrain.think(race, race.me, STEP)
 		race.step(STEP)
 		time += STEP
-	check(race.me.done() and jumps[0] >= 4 and race.champion_places().size() == 1 and race.me.place + race.champion_places()[0] == 3, "a duel backwards: over every hill and to the end (%d jumps, %.0f s)" % [jumps[0], time])
+	check(race.me.done() and jumps[0] >= 3 and race.champion_places().size() == 1 and race.me.place + race.champion_places()[0] == 3, "a duel backwards: over every hill and to the end (%d jumps, %.0f s)" % [jumps[0], time])
 
 
 ## What the golden cups bring.

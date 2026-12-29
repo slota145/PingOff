@@ -80,7 +80,7 @@ func _part(what: String, at: Vector3, size: float) -> Node3D:
 
 
 ## The way it looks from above, as a direction.
-static func direction(way: KartTrack, s: float, turn: float, cut := false) -> Vector3:
+static func direction(way: KartTrack, s: float, turn: float, cut := 0) -> Vector3:
 	var along := way.way_at(s, cut)
 	return Vector3(along.x, 0, along.y) * cos(turn) + Vector3(-along.y, 0, along.x) * sin(turn)
 
@@ -107,7 +107,7 @@ func _place(delta: float) -> void:
 	basis = Basis(Vector3.UP, atan2(to.x, to.z) - _spin) * Basis(Vector3.RIGHT, -_pitch)
 	_shadow.global_position = track.at(who.s, who.u, who.cut) + Vector3.UP * (track.ramp_at(who.s, who.cut) + 0.05)
 	_shadow.global_basis = Basis(Vector3.UP, atan2(to.x, to.z)) * Basis(Vector3.RIGHT, -atan(track.slope_at(who.s, who.cut)))
-	_shadow.visible = visible and (who.cut or not track.no_road(who.s))
+	_shadow.visible = visible and (who.cut > 0 or not track.no_road(who.s))
 
 
 ## The kart, the penguin and what the powers look like.

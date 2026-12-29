@@ -111,7 +111,7 @@ def bridge(world):
                 low.set(curb)
             world.set(h, (0, 0, 0), s=a + 1 if part == 0 else b - 1, hush=True, low=low)
     # the arches between the legs, the legs and what they stand on
-    s0, s1 = 263.0, 305.0
+    s0, s1 = 263.0, 317.0
     rows = 14
     h = Heap()
     for side in (-1, 1):
@@ -447,7 +447,7 @@ def main():
     valley.chevrons(world, "#ffffff", "#e0508a", c.split_ + 26, 3, 5.5)
     sx, sz, m = orbit.fork(world, ("#ff5fb4", "#ffe45c"), plate="#ffe2a0", size=1.1)
     gate(world, m + 5)
-    for s in (118, 395, 474, 762):
+    for s in (76, 395, 474, 762):
         arch(world, s)
     seats = []
     clear = [orbit.stand(world, s, side, seats) for s, side in ((32, 1), (56, -1), (776, 1), (790, -1))]
@@ -457,7 +457,7 @@ def main():
     heaven(world)
     node("DriveRocket0", Heap().set(planets.rocket(), size=5.0), (60, 30, 10))
     node("DriveComet0", Heap().set(planets.comet(), size=2.2), (-100, 70, 60))
-    x, y, z = track.at(655, 17)
+    x, y, z = track.at(655, -17)
     node("BobSaucer", Heap().set(planets.saucer(), size=4.2), (x, 7.0, z))
     orbit.late_comets("LateComets", (-150, 50, -60), 7, 2, 3.4, 0.9)
     orbit.late_ring("LateStars", track, 90, 12.0)

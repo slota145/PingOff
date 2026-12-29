@@ -1,6 +1,8 @@
 extends Node3D
 ## Kart racing (docs/references/kart_scene.jpg): the picture, the sounds and the thumbs. The rules are in kart/kart_round.gd.
 
+## Half tones of the bars of the xylophone, do re mi.
+const TONES: Array[int] = [0, 2, 4, 7, 9, 12, 14]
 const LAMP := 0.85
 const NOTE := 3.0
 ## The podium stands on the road after the start.
@@ -36,6 +38,10 @@ var _movers: Array[KartMoverActor] = []
 ## The strips of the last lap.
 var _late: Array[Node3D] = []
 var _cubes: Dictionary[int, Node3D] = {}
+## The pictures over the places where the road parts: {node, s, yaw, y}.
+var _signs: Array[Dictionary] = []
+## The bar of the xylophone under the wheels (-1 = none).
+var _bar := -1
 var _coins: Dictionary[int, MeshInstance3D] = {}
 var _screws: Dictionary[int, Node3D] = {}
 ## The track of the free races, while the career drives somewhere else.
@@ -134,6 +140,8 @@ func _lay() -> void:
 	_screws.clear()
 	_shots.clear()
 	_late.clear()
+	_signs.clear()
+	_bar = -1
 	_movers.clear()
 	for actor in actors:
 		actor.queue_free()
@@ -145,12 +153,12 @@ func _lay() -> void:
 		_put(KartKit.light("strip"), strip.s, strip.u, 0.03, strip.cut)
 	for strip in track.late:
 		var node := KartKit.light("strip")
-		_put(node, strip.s, strip.u, 0.03)
+		_put(node, strip.s, strip.u, 0.03, strip.cut)
 		node.hide()
 		_late.append(node)
 	for cube in track.cubes:
 		var node := KartKit.light("cube")
-		_put(node, cube.s, cube.u, 1.1)
+		_put(node, cube.s, cube.u, 1.1, cube.cut)
 		_cubes[cube.id] = node
 	for one in track.coins:
 		var node := MeshInstance3D.new()
@@ -159,6 +167,7 @@ func _lay() -> void:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_put(node, one.s, one.u, track.ramp_at(one.s, one.cut) + 0.75, one.cut)
 		_coins[one.id] = node
+	_lay_signs()
 	_put(KartKit.model("gate"), 0.0, 0.0, 0.0)
 	_lights = KartKit.model("lights")
 	_put(_lights, 5.0, -track.half_at(5.0) - 1.3, 0.0)
@@ -180,12 +189,40 @@ func _lay() -> void:
 	world.build(where)
 	if _back:
 		for down in track.downs:
-			_things.add_child(KartRamp.slope(track, down, false))
-		for down in track.cut_downs:
-			_things.add_child(KartRamp.slope(track, down, true))
+			_things.add_child(KartRamp.slope(track, down, 0))
+		for i in track.sides.size():
+			for down in track.sides[i].downs:
+				_things.add_child(KartRamp.slope(track, down, i + 1))
 	if _sky != "":
 		_things.add_child(KartRamp.lanterns(track))
 	_grid()
+
+
+## Big pictures over the two roads where they part: presents this way, coins that way.
+func _lay_signs() -> void:
+	for i in range(1, track.sides.size()):
+		var road := track.sides[i]
+		var own := "cube" if track.cubes.any(func(one: Dictionary) -> bool: return one.cut == i + 1) else "coin"
+		_sign(own, road.split + 3.0, 0.0, i + 1)
+		var other := "coin" if own == "cube" else "cube"
+		var there: Array = track.coins if other == "coin" else track.cubes
+		if there.any(func(one: Dictionary) -> bool: return one.cut == 0 and one.s > road.split and one.s < road.join):
+			_sign(other, road.split + 3.0, -road.side * 1.5, 0)
+
+
+func _sign(what: String, s: float, u: float, cut: int) -> void:
+	var node: Node3D
+	if what == "cube":
+		node = KartKit.light("cube")
+		node.scale = Vector3.ONE * 1.9
+	else:
+		var coin := MeshInstance3D.new()
+		coin.mesh = SlideTheme.common()["Coin"]
+		coin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		coin.scale = Vector3.ONE * 5.0
+		node = coin
+	_put(node, s, u, 5.4, cut)
+	_signs.append({"node": node, "s": s, "yaw": node.rotation.y, "y": node.position.y})
 
 
 ## Where a sign before a bend helps: the sharpest place of every long bend.
@@ -200,12 +237,13 @@ func _bends() -> Array[float]:
 	return out
 
 
-## Is the road open to this side, because the shortcut begins or ends here?
+## Is the road open to this side, because a side road begins or ends here?
 func _forked(s: float, to: float) -> bool:
-	return track.has_cut and to * track.side > 0.0 and ((s > track.cut_from - 4.0 and s < track.split + 8.0) or (s > track.join - 8.0 and s < track.cut_to + 4.0))
+	return track.sides.any(func(road: KartTrack.Road) -> bool:
+		return to * road.side > 0.0 and ((s > road.from - 4.0 and s < road.split + 22.0) or (s > road.join - 22.0 and s < road.to + 4.0)))
 
 
-func _put(node: Node3D, s: float, u: float, up: float, cut := false) -> void:
+func _put(node: Node3D, s: float, u: float, up: float, cut := 0) -> void:
 	var way := KartActor.direction(track, s, 0.0, cut)
 	node.position = track.at(s, u, cut) + Vector3.UP * up
 	node.rotation = Vector3(-atan(track.slope_at(s, cut)) if up < 0.1 and absf(u) < 6.0 else 0.0, atan2(way.x, way.z), 0)
@@ -542,6 +580,7 @@ func _run(delta: float) -> void:
 	hud.show_drive(race)
 	if state != "run":
 		return
+	_bars()
 	hud.wind.fast = clampf((me.speed - KartRound.TOP * 0.86) / 9.0, 0.0, 1.0)
 	hud.wind.draft = clampf(me.draft * 1.4, 0.0, 1.0)
 	_drifted = _drifted or me.drift != 0
@@ -621,6 +660,21 @@ func _noises(delta: float) -> void:
 	_marks.go_on(track.at(me.s, me.u, me.cut) - back * 0.8 + Vector3.UP * 0.035, side * 0.62, on and me.drift != 0 and me.car != "hover" and not me.flying and track.ramp_at(me.s, me.cut) == 0.0, delta)
 
 
+## The xylophone plays under the wheels: every bar has its own note, the same colour always the same one.
+func _bars() -> void:
+	var now := -1
+	if me.cut > 0 and not me.flying and me.speed > 3.0:
+		for one: Array in world.data.get("bars", []):
+			if int(one[0]) != me.cut:
+				continue
+			var m := track.metre_on(me.s, me.cut)
+			if m > float(one[1]) and m < float(one[2]):
+				now = int((m - float(one[1])) / (float(one[2]) - float(one[1])) * int(one[3]))
+	if now >= 0 and now != _bar:
+		Sounds.play(self, "kart_bar", -5.0, pow(2.0, TONES[now % 7] / 12.0))
+	_bar = now
+
+
 # --- what lies on the road ---
 
 func _seen(s: float) -> bool:
@@ -629,6 +683,12 @@ func _seen(s: float) -> bool:
 
 
 func _show_things() -> void:
+	for one in _signs:
+		var node: Node3D = one.node
+		node.visible = _seen(one.s) and state != "card"
+		if node.visible:
+			node.rotation.y = float(one.yaw) + 0.5 * sin(_age * 2.0)
+			node.position.y = float(one.y) + 0.25 * sin(_age * 3.0)
 	for one in race.screws:
 		var node := _screws[int(one.id)]
 		var far := float(one.s) - me.s
@@ -645,7 +705,7 @@ func _show_things() -> void:
 		node.visible = there and _seen(cube.s)
 		if node.visible:
 			node.rotation.y = _age * 1.5 + int(cube.id)
-			node.position.y = track.at(cube.s, cube.u).y + 1.1 + 0.12 * sin(_age * 2.6 + int(cube.id))
+			node.position.y = track.at(cube.s, cube.u, cube.cut).y + 1.1 + 0.12 * sin(_age * 2.6 + int(cube.id))
 	for one in track.coins:
 		var node := _coins[one.id]
 		node.visible = _seen(one.s) and race.coin_there(one)
@@ -862,7 +922,8 @@ func _on_lifted(who: KartRacer, _mover: KartMover) -> void:
 func _on_turned_off(who: KartRacer) -> void:
 	if who == me:
 		Sounds.play(self, "floe_combo", -8.0)
-		hud.shout("KART_CUT", Color("#ffe14d"))
+		if track.sides[who.cut - 1].kind == "":  # a second road takes as long as the main one
+			hud.shout("KART_CUT", Color("#ffe14d"))
 
 
 ## The last lap: golden strips, the world celebrates, the music is quicker.

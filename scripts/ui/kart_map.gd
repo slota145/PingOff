@@ -4,7 +4,8 @@ extends Control
 
 var heads: Array[Texture2D] = []
 var _line := PackedVector2Array()
-var _cut := PackedVector2Array()
+## The shortcut (golden), then the second roads.
+var _sides: Array[PackedVector2Array] = []
 ## Where the ghost drives (Vector2.INF = nowhere).
 var ghost := Vector2.INF
 var _at := PackedVector2Array()
@@ -18,25 +19,28 @@ func _init() -> void:
 
 func show_track(track: KartTrack) -> void:
 	_line.clear()
-	_cut.clear()
+	_sides.clear()
 	var box := Rect2()
 	for i in 90:
 		var at := track.at(i * track.long / 90.0, 0.0)
 		var flat := Vector2(at.x, at.z)
 		box = Rect2(flat, Vector2.ZERO) if i == 0 else box.expand(flat)
 		_line.append(flat)
-	if track.has_cut:
+	for k in track.sides.size():
+		var road := PackedVector2Array()
 		for i in 25:
-			var at := track.at(lerpf(track.cut_from, track.cut_to, i / 24.0), 0.0, true)
-			_cut.append(Vector2(at.x, at.z))
-			box = box.expand(_cut[-1])
+			var at := track.at(lerpf(track.sides[k].from, track.sides[k].to, i / 24.0), 0.0, k + 1)
+			road.append(Vector2(at.x, at.z))
+			box = box.expand(road[-1])
+		_sides.append(road)
 	var room := size - Vector2(44, 44)
 	_scale = minf(room.x / box.size.x, room.y / box.size.y)
 	_from = size / 2.0 - box.get_center() * _scale
 	for i in _line.size():
 		_line[i] = _line[i] * _scale + _from
-	for i in _cut.size():
-		_cut[i] = _cut[i] * _scale + _from
+	for road in _sides:
+		for i in road.size():
+			road[i] = road[i] * _scale + _from
 	_line.append(_line[0])
 
 
@@ -51,11 +55,11 @@ func show_race(race: KartRound) -> void:
 func _draw() -> void:
 	if _line.is_empty():
 		return
-	if not _cut.is_empty():
-		draw_polyline(_cut, Color("#26486b", 0.9), 15.0, true)
+	for road in _sides:
+		draw_polyline(road, Color("#26486b", 0.9), 15.0, true)
 	draw_polyline(_line, Color("#26486b", 0.9), 20.0, true)
-	if not _cut.is_empty():
-		draw_polyline(_cut, Color("#ffd35c"), 7.0, true)
+	for i in _sides.size():
+		draw_polyline(_sides[i], Color("#ffd35c") if i == 0 else Color("#7fe0ff"), 7.0, true)
 	draw_polyline(_line, Color("#e4f5fd"), 11.0, true)
 	draw_circle(_line[0], 9.0, Color("#ff5f6d"), true, -1.0, true)
 	if ghost != Vector2.INF:

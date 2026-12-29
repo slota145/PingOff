@@ -107,7 +107,7 @@ func _go() -> void:
 				for i in spots.size():
 					game.me.s = spots[i]
 					game.me.u = 0.0
-					game.me.cut = false
+					game.me.cut = 0
 					game.me.speed = 20.0
 					game._view = load("res://scripts/world/kart/kart_actor.gd").direction(game.track, spots[i], 0.0)
 					await _wait(7)

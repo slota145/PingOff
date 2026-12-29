@@ -16,9 +16,14 @@ const BIG := 1.32
 const CUT_HALF := 4.6
 const CUT_ZONE := 36
 
+## The second roads are wider: half of the width, and the length of their mouths.
+const WAY_HALF := 5.4
+const WAY_ZONE := 44
+
 ## points: x, z, height. Along the lap (0..1000 = once round): ramps, cubes (a row of presents across the road), strips (and their side).
 ## cut: a shortcut {from, to: samples of the lap, side: 1 leaves to the right, -1 to the left, high: heights between the two ends (none = a soft slope),
 ##   push: how strongly it keeps its way at the ends (0.36); along the shortcut itself, 0..1: ramps, strips (and their side), coins}.
+## ways: second roads that take as long as the main road beside them (WAYS below).
 ## lifted: [from, to] samples: there the road is a bridge, the land goes on below it. jump: [from, to] samples without a road; the first ramp ends there.
 ## movers: big things that move on the road, see KartMover: [kind, sample] or [kind, from, to].
 const TRACKS: Dictionary[String, Dictionary] = {
@@ -72,7 +77,7 @@ const TRACKS: Dictionary[String, Dictionary] = {
 	# round the pond with the stegosaurs; the shortcut: behind the waterfall
 	"falls": {
 		"points": [[0, 72, 0], [48, 74, 0], [86, 58, 0], [80, 26, 1], [104, 0, 2], [98, -36, 3], [64, -48, 3], [44, -22, 2], [10, -16, 1], [-16, -40, 1], [-50, -58, 1], [-84, -44, 1], [-82, -12, 0], [-50, 6, 0], [-58, 34, 0], [-90, 48, 0], [-72, 70, 0], [-36, 72, 0]],
-		"ramps": [260, 780], "cubes": [90, 330, 610, 850], "strips": [[50, 0], [230, 0], [450, 0], [660, 3], [820, 0]],
+		"ramps": [260, 713], "cubes": [90, 330, 610, 850], "strips": [[50, 0], [230, 0], [450, 0], [660, 3], [820, 0]],
 		"movers": [["tricera", 130], ["egg", 470, 590]],
 		"cut": {"from": 250, "to": 440, "side": 1, "high": [], "ramps": [], "strips": [[0.5, 0]], "coins": [0.34, 0.62]},
 	},
@@ -113,6 +118,61 @@ const TRACKS: Dictionary[String, Dictionary] = {
 		"movers": [["saucer", 130], ["asteroid", 400], ["saucer", 870]],
 		"cut": {"from": 590, "to": 770, "side": -1, "high": [], "ramps": [], "strips": [[0.35, 0], [0.68, 0]], "coins": [0.5]},
 	},
+}
+
+
+## The second roads of every track. Like a shortcut (from, to, side, ramps, strips, coins), but wider, and it runs beside the main road:
+## out: metres between the two middles, up: metres higher than the main road, both between the two mouths. kind: what it leads through or over (tools/blender/kart_ways.py); cubes: rows of three presents, 0..1 along it;
+## quick: how much quicker everybody is on it, so that both ways take the same
+## time (forwards and the other way round): tools/kart/ways_balance.gd measures it.
+const WAYS: Dictionary[String, Array] = {
+	"town": [
+		{"kind": "jump", "from": 262, "to": 400, "side": 1, "out": [24, 24], "up": [3, 3], "ramps": [0.56], "coins": [0.32, 0.72], "strips": [[0.15, 0], [0.85, 0]], "quick": [1.15, 1.29]},
+		{"kind": "cave", "from": 410, "to": 574, "side": 1, "out": [24, 28, 24], "up": [0], "cubes": [0.42], "strips": [[0.62, 0]], "quick": [1.04, 1.07]},
+	],
+	"village": [
+		{"kind": "jump", "from": 98, "to": 232, "side": 1, "out": [21, 21], "up": [2.6, 2.6], "ramps": [0.56], "coins": [0.32, 0.72], "strips": [[0.12, 0], [0.35, 0], [0.88, 0]], "quick": [1.3, 1.3]},
+		{"kind": "cave", "from": 558, "to": 688, "side": -1, "out": [18, 18], "up": [0], "cubes": [0.42], "strips": [[0.15, 0], [0.85, 0]], "quick": [1.09, 1.3]},
+	],
+	"mountain": [
+		{"kind": "jump", "from": 84, "to": 222, "side": 1, "out": [20, 20], "up": [3, 3], "ramps": [0.56], "coins": [0.32, 0.72], "strips": [[0.12, 0], [0.35, 0], [0.85, 0]], "quick": [1.3, 1.18]},
+		{"kind": "cave", "from": 378, "to": 540, "side": -1, "out": [22, 26, 22], "up": [0], "cubes": [0.42], "strips": [[0.62, 0]], "quick": [1.0, 0.88]},
+	],
+	"carpet": [
+		{"kind": "marbles", "from": 335, "to": 515, "side": -1, "out": [28, 34, 34, 28], "up": [2.4, 5.5, 5.5, 2.4], "coins": [0.32, 0.5, 0.68], "quick": [1.03, 1.03]},
+		{"kind": "xylophone", "from": 528, "to": 722, "side": -1, "out": [18, 34, 18], "up": [1.2], "cubes": [0.62], "strips": [[0.2, 0], [0.55, 0], [0.8, 0]], "quick": [1.3, 1.18]},
+	],
+	"room": [
+		{"kind": "marbles", "from": 221, "to": 401, "side": -1, "out": [20, 31, 20], "up": [1, 2, 1], "coins": [0.32, 0.5, 0.68], "quick": [0.88, 0.88]},
+		{"kind": "xylophone", "from": 407, "to": 560, "side": 1, "out": [22, 22], "up": [1], "cubes": [0.62], "strips": [[0.25, 0], [0.8, 0]], "quick": [1.05, 1.22]},
+	],
+	"desk": [
+		{"kind": "xylophone", "from": 58, "to": 226, "side": 1, "out": [22, 20, 22], "up": [1.2], "cubes": [0.62], "strips": [[0.15, 0], [0.4, 0], [0.8, 0]], "quick": [1.23, 1.25]},
+		{"kind": "marbles", "from": 598, "to": 718, "side": -1, "out": [17, 17], "up": [2.4, 2.4], "coins": [0.32, 0.5, 0.68], "strips": [[0.2, 0], [0.8, 0]], "quick": [1.19, 1.16]},
+	],
+	"falls": [
+		{"kind": "bridge", "from": 60, "to": 222, "side": -1, "out": [21, 36, 26], "up": [1.4, 4, 2.2], "coins": [0.32, 0.5, 0.68], "strips": [[0.5, 0]], "quick": [1.05, 1.19]},
+		{"kind": "trunk", "from": 470, "to": 628, "side": -1, "out": [19, 27, 19], "up": [0], "cubes": [0.42], "strips": [[0.25, 0], [0.8, 0]], "quick": [1.26, 1.05]},
+	],
+	"bones": [
+		{"kind": "trunk", "from": 98, "to": 236, "side": 1, "out": [20, 20], "up": [0], "cubes": [0.42], "strips": [[0.15, 0], [0.62, 0], [0.85, 0]], "quick": [1.3, 1.27]},
+		{"kind": "bridge", "from": 562, "to": 704, "side": -1, "out": [18, 18], "up": [3, 3], "coins": [0.32, 0.5, 0.68], "strips": [[0.2, 0], [0.8, 0]], "quick": [1.01, 1.3]},
+	],
+	"dino": [
+		{"kind": "trunk", "from": 112, "to": 278, "side": 1, "out": [22, 28, 22], "up": [0], "cubes": [0.42], "strips": [[0.6, 0]], "quick": [1.08, 0.96]},
+	],
+	"moon": [
+		{"kind": "glass", "from": 90, "to": 256, "side": 1, "out": [22, 24, 22], "up": [2.4, 4.4, 2.4], "coins": [0.32, 0.5, 0.68], "strips": [[0.2, 0], [0.8, 0]], "quick": [1.13, 1.2]},
+		{"kind": "spiral", "from": 530, "to": 718, "side": 1, "out": [24, 30, 24], "up": [2, 3, 2], "cubes": [0.42], "strips": [[0.62, 0]], "quick": [1.09, 1.01]},
+	],
+	"space": [
+		{"kind": "spiral", "from": 94, "to": 232, "side": 1, "out": [20, 20], "up": [0], "cubes": [0.42], "strips": [[0.15, 0], [0.62, 0], [0.85, 0]], "quick": [1.24, 1.19]},
+		{"kind": "glass", "from": 568, "to": 732, "side": 1, "out": [22, 26, 22], "up": [2, 3, 2], "coins": [0.32, 0.5, 0.68], "strips": [[0.8, 0]], "quick": [0.92, 1.16]},
+	],
+	"station": [
+		{"kind": "spiral", "from": 272, "to": 418, "side": -1, "out": [20, 20], "up": [0], "cubes": [0.42], "strips": [[0.2, 0], [0.8, 0]], "quick": [1.26, 1.0]},
+		{"kind": "glass", "from": 804, "to": 932, "side": 1, "out": [18, 18], "up": [1.6, 1.6], "coins": [0.32, 0.5, 0.68], "strips": [[0.15, 0], [0.4, 0], [0.85, 0]], "quick": [1.3, 1.3]},
+	],
 }
 
 
@@ -192,6 +252,16 @@ static func bake(id: String) -> Dictionary:
 		out.ramps[0] = shape.jump[0]
 	if shape.has("cut"):
 		out.cut = _cut(shape.cut, line, ways, samples, step)
+	out.ways = []
+	for way: Dictionary in WAYS.get(id, []):
+		var spec := {"half": WAY_HALF, "zone": WAY_ZONE, "ramps": [], "strips": [], "coins": []}
+		spec.merge(way, true)
+		var road := _cut(spec, line, ways, samples, step)
+		road.kind = way.kind
+		road.longer = snappedf((road.samples.size() - 1) / ((spec.to - spec.from) * step), 0.001)
+		road.quick = way.get("quick", [road.longer, road.longer])
+		road.cubes = way.get("cubes", []).map(func(t: float) -> int: return int(t * road.samples.size()))
+		out.ways.append(road)
 	return out
 
 
@@ -203,29 +273,33 @@ static func _cut(cut: Dictionary, line: PackedVector3Array, ways: PackedVector2A
 	var from: int = cut.from
 	var to: int = cut.to
 	var side: int = cut.side
+	var broad: float = cut.get("half", CUT_HALF)
+	var zone: int = cut.get("zone", CUT_ZONE)
 	var fine := PackedVector3Array()
 	var on := PackedFloat32Array()
 	var own := func(i: int, t: float) -> void:
 		var half: float = samples[i][5]
-		var u := side * (half - CUT_HALF + (2.0 * CUT_HALF + 1.2) * t * t)
+		var u := side * (half - broad + (2.0 * broad + 1.2) * t * t)
 		fine.append(line[i] + Vector3(-ways[i].y, 0, ways[i].x) * u)
 		on.append(i)
-	for k in CUT_ZONE + 1:
-		own.call(from + k, float(k) / CUT_ZONE)
-	var first := fine[CUT_ZONE]
-	var lead := (fine[CUT_ZONE] - fine[CUT_ZONE - 3]).normalized()
+	for k in zone + 1:
+		own.call(from + k, float(k) / zone)
+	var first := fine[zone]
+	var lead := (fine[zone] - fine[zone - 3]).normalized()
 	var ends := PackedVector3Array()
 	var there := fine.size()
-	for k in range(CUT_ZONE, -1, -1):
-		own.call(to - k, float(k) / CUT_ZONE)
+	for k in range(zone, -1, -1):
+		own.call(to - k, float(k) / zone)
 	var last := fine[there]
 	var tail := (fine[there + 3] - fine[there]).normalized()
 	ends = fine.slice(there)
 	fine = fine.slice(0, there)
 	# between the two ends
 	var far := first.distance_to(last) * float(cut.get("push", 0.36))
-	var heights: Array = [first.y] + cut.high + [last.y]
-	for i in range(1, 160):
+	var heights: Array = [first.y] + cut.get("high", []) + [last.y]
+	var through := _beside(cut, line, ways, samples, zone, first, last)
+	fine.append_array(through)
+	for i in range(1, 160 if through.is_empty() else 0):
 		var t := i / 160.0
 		var p := first.bezier_interpolate(first + lead * far, last - tail * far, last, t)
 		var part := t * (heights.size() - 1)
@@ -236,7 +310,7 @@ static func _cut(cut: Dictionary, line: PackedVector3Array, ways: PackedVector2A
 	fine.append_array(ends)
 	for turn in 10:  # softer up and down
 		var soft := fine.duplicate()
-		for i in range(CUT_ZONE + 1, middle):
+		for i in range(zone + 1, middle):
 			var sum := 0.0
 			for k in range(-9, 10):
 				sum += fine[i + k].y / 19.0
@@ -246,7 +320,7 @@ static func _cut(cut: Dictionary, line: PackedVector3Array, ways: PackedVector2A
 	var gone := PackedFloat32Array([0.0])
 	for i in range(1, fine.size()):
 		gone.append(gone[i - 1] + fine[i].distance_to(fine[i - 1]))
-	var before := gone[CUT_ZONE]
+	var before := gone[zone]
 	var after := gone[middle]
 	var long := gone[gone.size() - 1]
 	var points: Array = []
@@ -261,9 +335,9 @@ static func _cut(cut: Dictionary, line: PackedVector3Array, ways: PackedVector2A
 		if m <= before:
 			s = from + at + t
 		elif m >= after:
-			s = to - CUT_ZONE + (at - middle) + t
+			s = to - zone + (at - middle) + t
 		else:
-			s = lerpf(from + CUT_ZONE, to - CUT_ZONE, (m - before) / (after - before))
+			s = lerpf(from + zone, to - zone, (m - before) / (after - before))
 		places.append(s)
 	var out: Array = []
 	var last_ := points.size() - 1
@@ -287,23 +361,67 @@ static func _cut(cut: Dictionary, line: PackedVector3Array, ways: PackedVector2A
 	var open: Array = []
 	var split := 0
 	var join := 0
-	for zone: Array in [range(from, from + CUT_ZONE + 12), range(to, to - CUT_ZONE - 12, -1)]:
-		for i: int in zone:
+	for part: Array in [range(from, from + zone + 12), range(to, to - zone - 12, -1)]:
+		for i: int in part:
 			var half: float = samples[i][5]
 			var right := Vector3(-ways[i].y, 0, ways[i].x) * side
-			if near.call(line[i] + right * half) > CUT_HALF:
-				if absi(i - int(zone[0])) < 6:
+			if near.call(line[i] + right * half) > broad:
+				if absi(i - int(part[0])) < 6:
 					continue
-				if zone[0] == from:
+				if part[0] == from:
 					split = i
 				else:
 					join = i
 				break
 			var u := half
-			while near.call(line[i] + right * (u + 0.1)) <= CUT_HALF:
+			while near.call(line[i] + right * (u + 0.1)) <= broad:
 				u += 0.1
 			open.append([i, snappedf(u, 0.01)])
 	open.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	return {"side": side, "half": CUT_HALF, "from": from, "to": to, "split": split, "join": join, "open": open, "samples": out,
+	return {"side": side, "half": broad, "from": from, "to": to, "split": split, "join": join, "open": open, "samples": out,
 		"ramps": cut.ramps.map(func(t: float) -> int: return int(t * long)), "strips": cut.strips.map(func(one: Array) -> Array: return [int(one[0] * long), one[1]]),
 		"coins": cut.coins.map(func(t: float) -> int: return int(t * long))}
+
+
+
+## A second road between its two mouths: it keeps away from the main road, out: metres from middle to middle, up: metres higher, both at the same distances from each other.
+static func _beside(cut: Dictionary, line: PackedVector3Array, ways: PackedVector2Array, samples: Array, zone: int, first: Vector3, last: Vector3) -> PackedVector3Array:
+	if not cut.has("out"):
+		return PackedVector3Array()
+	var from: int = cut.from + zone
+	var to: int = cut.to - zone
+	var broad: float = cut.half
+	var steep := 2.0 * (2.0 * broad + 1.2) / zone
+	var out: Array = [float(samples[from][5]) + broad + 1.2] + cut.out + [float(samples[to][5]) + broad + 1.2]
+	var up: Array = [0.0] + cut.get("up", [0.0]) + [0.0]
+	var p := PackedVector3Array()
+	for i in range(from, to + 1):
+		var t := float(i - from) / (to - from)
+		var u := _bow(out, t, steep * (to - from), -steep * (to - from))
+		p.append(line[i] + Vector3(-ways[i].y, 0, ways[i].x) * u * float(cut.side) + Vector3.UP * _bow(up, t, 0.0, 0.0))
+	for turn in 22:  # soft bends; the mouths stay as they are
+		var soft := p.duplicate()
+		for i in range(1, p.size() - 1):
+			var k := mini(3, mini(i, p.size() - 1 - i))
+			var sum := Vector3.ZERO
+			for j in range(i - k, i + k + 1):
+				sum += p[j]
+			soft[i] = sum / (2 * k + 1)
+		p = soft
+	p[0] = first
+	p[-1] = last
+	return p.slice(1, p.size() - 1)
+
+
+## A soft curve through numbers that stand at the same distances, with the steepness at its two ends.
+static func _bow(list: Array, t: float, steep: float, steep_end: float) -> float:
+	var n := list.size() - 1
+	var k := mini(int(t * n), n - 1)
+	var x := t * n - k
+	var a: float = steep / n if k == 0 else (float(list[k + 1]) - float(list[k - 1])) / 2.0
+	var b: float = steep_end / n if k == n - 1 else (float(list[k + 2]) - float(list[k])) / 2.0
+	return hermite(float(list[k]), a, float(list[k + 1]), b, x)
+
+
+static func hermite(p: float, a: float, q: float, b: float, x: float) -> float:
+	return (2.0 * x * x * x - 3.0 * x * x + 1.0) * p + (x * x * x - 2.0 * x * x + x) * a + (3.0 * x * x - 2.0 * x * x * x) * q + (x * x * x - x * x) * b
