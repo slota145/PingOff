@@ -688,6 +688,19 @@ def trail():
             else:
                 alpha = on_grey(part)
             square(part, alpha, name, big)
+    # a present in the empty bubble of the heart
+    bubble = cv2.imread(os.path.join(OUT, "shout_heart.png"), -1)
+    size = bubble.shape[0]
+    ys, xs = np.mgrid[0:size, 0:size]
+    inside = (((xs - size * 0.51) / (size * 0.37)) ** 2 + ((ys - size * 0.47) / (size * 0.36)) ** 2 < 1)
+    inside |= (bubble[:, :, 2].astype(int) - bubble[:, :, 0] > 12)  # the little sparks beside the heart
+    bubble[inside, :3] = np.median(bubble[int(size * 0.12):int(size * 0.17), int(size * 0.45):int(size * 0.55), :3].reshape(-1, 3), axis=0)
+    box = cv2.resize(cv2.imread(os.path.join(OUT, "trail_gift.png"), -1), (int(size * 0.6),) * 2, interpolation=cv2.INTER_AREA)
+    x, y = int(size * 0.215), int(size * 0.15)
+    a = box[:, :, 3:] / 255.0
+    part = bubble[y:y + box.shape[0], x:x + box.shape[1], :3]
+    part[:] = (box[:, :, :3] * a + part * (1 - a)).astype(np.uint8)
+    cv2.imwrite(os.path.join(OUT, "shout_gift.png"), bubble)
 
 
 def football():

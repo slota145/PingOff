@@ -382,7 +382,8 @@ const FLOE_CUBE: Dictionary[String, int] = {"last": 5, "team": 3, "solo": 3, "bo
 ## What one glides down with: price (0 = everybody has it). Models: assets/models/floe/<id>.glb.
 const GLIDERS: Dictionary[String, int] = {"umbrella": 0, "balloons": 0, "paper_wings": 0, "glider_pizza": 80, "glider_lolly": 100, "glider_carpet": 130, "glider_goldfish": 160,
 	"glider_plane": 200, "glider_stars": 240, "glider_rainbow": 290, "glider_dragon": 350,
-	"glider_owl": -1, "glider_swing": -1, "glider_phoenix": -1, "glider_saucer": -1}
+	"glider_owl": -1, "glider_swing": -1, "glider_phoenix": -1, "glider_saucer": -1,
+	"glider_nightowl": -1, "glider_sunset": -1, "glider_icebird": -1, "glider_candysaucer": -1, "glider_golddragon": -1}
 ## The snowy trail (docs/references/trail_*.jpg): lands of 20 stones each, what waits at every stone: coins, or gun_ = looks of the launchers,
 ## smoke_ = what flies behind one's snowballs, dance_ = on the podium, shout_ = a picture over the head; the last one of a land is a glider nobody sells (-1 above).
 const TRAIL_LANDS: Array[String] = ["forest", "park", "volcano", "space"]
@@ -392,8 +393,17 @@ const TRAIL: Array[Array] = [
 	[40, "smoke_fire", 40, "gun_volcano", 45, "dance_robot", 45, "shout_stars", 50, "smoke_rainbow", 50, "dance_guitar", 55, 55, 60, "gun_rainbow", 60, 70, 80, "glider_phoenix"],
 	[50, "smoke_stars", 50, "gun_night", 55, "dance_wave", 55, "shout_sleep", 60, "smoke_comet", 60, 65, 65, "dance_head", 70, "gun_gold", 80, "shout_cup", 100, "glider_saucer"],
 ]
-## On the second and every later walk there are only coins, and this in the chest at the end of a land.
+## The trail has no end. On every later lap: coins on the stones, a present on every fourth one, and in the four chests something new as long as there
+## is something (a row = a lap); after that coins.
+const TRAIL_MORE: Array[Array] = [
+	["smoke_snow", "gun_frost", "smoke_notes", "glider_nightowl"],
+	["smoke_flowers", "gun_orange", "smoke_candy", "glider_sunset"],
+	["gun_glacier", "smoke_paws", "gun_ghost", "glider_icebird"],
+	["smoke_leaves", "gun_mint", "shout_gift", "glider_candysaucer"],
+	["gun_ruby", "smoke_gold", "gun_aurora", "glider_golddragon"],
+]
 const TRAIL_AGAIN := 30
+const TRAIL_GIFT := 60
 const TRAIL_CHEST := 200
 ## Three little tasks: how often, and whether they can be done on the big island only. Each is worth so many steps.
 const FLOE_TASKS: Dictionary[String, Dictionary] = {

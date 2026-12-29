@@ -14,6 +14,7 @@ var _back: TextureButton
 var _prize: Control
 var _done := Callable()
 var _window: Screen
+var _lap: TrailLap
 
 
 func _ready() -> void:
@@ -69,6 +70,10 @@ func _ready() -> void:
 	_play.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_play.pressed.connect(play_pressed.emit)
 	_root.add_child(_play)
+	_lap = TrailLap.new()
+	_lap.hide()
+	add_child(_lap)
+	move_child(_lap, 0)
 	_back = Hud.button_of("button_return", 104)
 	_back.name = "ToPenguin"
 	_back.pivot_offset = Vector2(52, 52)
@@ -76,6 +81,40 @@ func _ready() -> void:
 	_back.pressed.connect(home_pressed.emit)
 	_back.hide()
 	_root.add_child(_back)
+
+
+## The number of the walk over the head of the penguin, from the second one on.
+func show_lap(number: int) -> void:
+	_lap.number = number
+	_lap.visible = number > 1
+	_lap.queue_redraw()
+
+
+func lap_at(at: Vector2) -> void:
+	_lap.position = at
+
+
+func new_lap(number: int) -> void:
+	show_lap(number)
+	var word := Label.new()
+	word.text = tr("TRAIL_LAP") % number
+	Hud.outlined(word, 110)
+	word.add_theme_constant_override("outline_size", 30)
+	word.add_theme_color_override("font_color", Color("#ffe14d"))
+	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	word.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	word.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	word.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	word.grow_vertical = Control.GROW_DIRECTION_BOTH
+	word.position.y -= 90
+	add_child(word)
+	word.pivot_offset = word.size / 2.0
+	word.scale = Vector2.ONE * 0.2
+	var pop := word.create_tween()
+	pop.tween_property(word, "scale", Vector2.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	pop.tween_interval(1.3)
+	pop.tween_property(word, "modulate:a", 0.0, 0.3)
+	pop.tween_callback(word.queue_free)
 
 
 ## Coins that wait on the stones are not in the plate yet.

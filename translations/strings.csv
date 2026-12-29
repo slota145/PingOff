@@ -437,6 +437,27 @@ CLOSET_DANCE,Tańce,Dances
 CLOSET_SHOUT,Okrzyki,Shouts
 TRAIL_GO,Na szlak!,To the trail!
 TRAIL_WEAR,Zakładam!,Put it on!
+TRAIL_LAP,%d. okrążenie!,Lap %d!
+NAME_GUN_FROST,Lodowy krokodyl,Ice crocodile
+NAME_GUN_ORANGE,Pomarańcza,Orange
+NAME_GUN_GLACIER,Lodowiec,Glacier
+NAME_GUN_GHOST,Duch pirata,Pirate ghost
+NAME_GUN_MINT,Mięta,Mint
+NAME_GUN_RUBY,Rubin,Ruby
+NAME_GUN_AURORA,Zorza,Aurora
+NAME_SMOKE_SNOW,Płatki śniegu,Snowflakes
+NAME_SMOKE_NOTES,Nutki,Notes
+NAME_SMOKE_FLOWERS,Kwiatki,Flowers
+NAME_SMOKE_CANDY,Cukierki,Sweets
+NAME_SMOKE_PAWS,Łapki,Paws
+NAME_SMOKE_LEAVES,Liście,Leaves
+NAME_SMOKE_GOLD,Złote monety,Golden coins
+NAME_SHOUT_GIFT,Prezent!,A present!
+GLIDER_NIGHTOWL,Nocna sowa,Night owl
+GLIDER_SUNSET,Różowy dywan,Pink carpet
+GLIDER_ICEBIRD,Lodowy ptak,Ice bird
+GLIDER_CANDYSAUCER,Różowy spodek,Pink saucer
+GLIDER_GOLDDRAGON,Złoty smok,Golden dragon
 NAME_GUN_CANDY,Cukierek,Candy
 NAME_GUN_CROC,Krokodyl,Crocodile
 NAME_GUN_MELON,Arbuz,Watermelon

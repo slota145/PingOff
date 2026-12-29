@@ -32,6 +32,8 @@ static func mesh(kind: String) -> Mesh:
 		for i in found.get_surface_count():
 			if not found.surface_get_name(i).begins_with("Glass"):
 				found.surface_set_material(i, _paint())
+	elif FloeDye.DYES.has(kind):
+		found = FloeDye.mesh(kind)
 	else:
 		found = _block(kind)
 	_meshes[kind] = found

@@ -20,6 +20,12 @@ const KINDS: Dictionary[String, Dictionary] = {
 		"sparks": ["#ff5f5f", "#ffd23c", "#5fd06a", "#4fb0ff"], "from": Vector3(1.2, 1.6, -0.6), "sound": "carousel"},
 	"glider_phoenix": {"fit": true, "flaps": 0.55, "speed": 6.5, "rock": 0.05, "sparks": ["#ff8a2a", "#ffd23c", "#ff5a3c", "#ffe89a"], "from": Vector3(0.5, 1.45, -1.5), "sound": "flame_puff"},
 	"glider_saucer": {"fit": true, "rock": 0.07, "dome": true, "beam": true, "sparks": ["#8ff0e0", "#fff3a0", "#ff7a6a", "#7fc0ff"], "from": Vector3(1.72, -0.5, -0.4), "sound": "portal"},
+	# from the later laps of the trail (FloeDye)
+	"glider_nightowl": {"fit": true, "flaps": 0.50, "speed": 5.0, "rock": 0.05, "sparks": ["#ffe98a", "#b9a4ff", "#7a55e8"], "from": Vector3(1.15, 1.7, -0.3), "sound": "pet_owl"},
+	"glider_sunset": {"flaps": 0.22, "speed": 6.0, "waves": 3.0, "sparks": ["#ff8fc4", "#ffd84d", "#ff6a4a"], "sound": "wizard_star"},
+	"glider_icebird": {"fit": true, "flaps": 0.55, "speed": 6.5, "rock": 0.05, "sparks": ["#7fd8ff", "#ffffff", "#2f9dff", "#c4f3ff"], "from": Vector3(0.5, 1.45, -1.5), "sound": "star_dust"},
+	"glider_candysaucer": {"fit": true, "rock": 0.07, "dome": true, "beam": true, "sparks": ["#ff8fc4", "#ffffff", "#ffd23c", "#8ff0e0"], "from": Vector3(1.72, -0.5, -0.4), "sound": "portal"},
+	"glider_golddragon": {"flaps": 0.55, "speed": 8.0, "sparks": ["#ffe14d", "#fff6c0", "#ffb01f", "#ff5a3c"], "sound": "pet_dragonet"},
 }
 
 static var _looks: Dictionary[String, ShaderMaterial] = {}

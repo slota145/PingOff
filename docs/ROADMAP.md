@@ -94,7 +94,9 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
     przyklejony śnieg, finał ze zwolnieniem i monetami, wibracje, nowe dźwięki
   - [x] **część 2** (0.34.0): zderzenie ze ślizgu (wróg robi fikołka), trafienie w głowę, kopanie zamrożonych kostek, serie („Podwójnie!”)
   - [x] **Porządek w oknie przed meczem** (0.35.0, prośba autora)
-  - Na razie nic nowego w tym trybie (decyzja autora). W zamrażarce: supermoce i pieczątki (autor nie jest przekonany), niespodzianka w każdym meczu, beczki do chowania
+  - [x] **Szlak bez końca** (0.41.0, zatwierdzone przez autora): okrążenia o różnych porach, prezenty, 20 nowych rzeczy w skrzyniach. Potem: kariera samochodzików bez końca,
+    a po niej nowe światy tras (cukierkowy, podwodny, wesoły zamek z duszkami; najpierw prompty)
+  - Poza tym na razie nic nowego w tym trybie (decyzja autora). W zamrażarce: supermoce i pieczątki (autor nie jest przekonany), niespodzianka w każdym meczu, beczki do chowania
 - [ ] **Dopieszczanie samochodzików** (wybór „szefa” na drugą grę): model jazdy i prędkość, żywsze trasy i po kilka w klimacie, kariera z ulepszeniami, warsztat i puchary.
   Opis: `docs/GDD.md`
   - [x] nowa jazda: szybciej, prawdziwe skręcanie, drift na guzik, triki, wiatr za rywalem (0.36.0)

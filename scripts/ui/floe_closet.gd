@@ -67,7 +67,7 @@ func _fill() -> void:
 		_grid.remove_child(old)
 		old.queue_free()
 	var all := things(page)
-	_grid.columns = 8 if page == "glider" else 5
+	_grid.columns = 5 if all.size() <= 10 else 8 if all.size() <= 16 else 10
 	for id in all:
 		_grid.add_child(_card(id))
 
@@ -77,28 +77,28 @@ func _card(id: String) -> Button:
 	var now: bool = Save.floe[page] == id
 	var card := Button.new()
 	card.name = id if id else "plain"
-	card.custom_minimum_size = Vector2(128, 172) if page == "glider" else Vector2(196, 172)
+	card.custom_minimum_size = Vector2({5: 196, 8: 128, 10: 102}[_grid.columns], 172)
 	Ice.card(card, Color("#ffe48a") if now else Ice.PAPER if mine else Ice.SKY, Ice.ORANGE if now else Color.TRANSPARENT)
-	var picture := Hud.picture_of(load(Hud.ART % (id if id else PLAIN[page])), 130)
+	var picture := Hud.picture_of(load(Hud.ART % (id if id else PLAIN[page])), {5: 130, 8: 100, 10: 76}[_grid.columns])
 	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	picture.offset_left = 13
-	picture.offset_right = -13
+	picture.offset_left = 13 if _grid.columns < 10 else 10
+	picture.offset_right = -13 if _grid.columns < 10 else -10
 	picture.offset_top = 13
 	picture.offset_bottom = -13 if mine else -58
 	card.add_child(picture)
 	if not mine:
 		var tag: Control
 		if page == "glider" and Catalog.GLIDERS[id] > 0:
-			tag = Ice.price(Catalog.GLIDERS[id], Save.coins >= Catalog.GLIDERS[id], 26)
+			tag = Ice.price(Catalog.GLIDERS[id], Save.coins >= Catalog.GLIDERS[id], 26 if _grid.columns < 10 else 20)
 		else:
 			picture.modulate = Color(0.75, 0.84, 0.95, 0.75)
 			tag = Hud.picture_of(load(Hud.ART % "trail_path"), 62)
 			tag.name = "FromTrail"
-		tag.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-		tag.grow_horizontal = Control.GROW_DIRECTION_BOTH
-		tag.grow_vertical = Control.GROW_DIRECTION_BEGIN
-		tag.position.y -= 9
-		card.add_child(tag)
+		if tag is PanelContainer and _grid.columns == 10:
+			var paper := tag.get_theme_stylebox("panel") as StyleBoxFlat
+			paper.content_margin_left = 6.0
+			paper.content_margin_right = 7.0
+		Ice.hang(tag, card, 9.0)
 	card.pressed.connect(_tap.bind(id, card))
 	return card
 

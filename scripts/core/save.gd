@@ -473,7 +473,7 @@ static func _known_floe(saved: Variant) -> Dictionary:
 	return {"hard": clampi(int(_number(data.get("hard", 1 if played else 0))), 0, 2), "swapped": data.get("swapped") is bool and data.swapped, "rounds": maxi(0, int(_number(data.get("rounds")))), "wins": maxi(0, int(_number(data.get("wins")))),
 		"best": clampi(int(_number(data.get("best"))), 0, 10), "pals": 3 if int(_number(data.get("pals"))) == 3 else 2, "rode": data.get("rode") is bool and data.rode, "slid": data.get("slid") is bool and data.slid,
 		"friend_2": data.friend_2 if data.get("friend_2") is String and Catalog.RARITY.has(data.friend_2) else "", "friend": data.friend if data.get("friend") is String and Catalog.RARITY.has(data.friend) else "",
-		"mode": data.mode if data.get("mode") in ["last", "team", "solo", "boss"] else "last"}.merged(_known_gliders(data)).merged(_known_trail(data))
+		"mode": data.mode if data.get("mode") in ["last", "team", "solo", "boss"] else "last"}.merged(_known_trail(data)).merged(_known_gliders(data))
 
 
 static func _known_trail(data: Dictionary) -> Dictionary:
@@ -484,6 +484,20 @@ static func _known_trail(data: Dictionary) -> Dictionary:
 		for id: Variant in won:
 			if id is String and trail_things().has(id) and not id in out_.won:
 				out_.won.append(id)
+	# chests one passed when there were only coins in them: their things are there now, the trail shows them (gifts)
+	out_.gifts = []
+	var gifts: Variant = data.get("gifts")
+	for id in trail_things():
+		if gifts is Array and id in gifts and id in out_.won:
+			out_.gifts.append(id)
+	var long := Catalog.TRAIL.size() * Catalog.TRAIL[0].size()
+	for i in Catalog.TRAIL_MORE.size() * Catalog.TRAIL.size():
+		var step: int = long + (i + 1) * Catalog.TRAIL[0].size() - 1
+		var id: String = trail_prize(step).id
+		if step < steps and not id in out_.won:
+			out_.won.append(id)
+			if step < int(out_.seen):
+				out_.gifts.append(id)
 	for slot in LOOKS:
 		var now: Variant = data.get(slot)
 		out_[slot] = now if now is String and now in out_.won and (now as String).begins_with(slot + "_") else ""
@@ -507,15 +521,23 @@ static func trail_things() -> Array[String]:
 		for prize: Variant in land:
 			if prize is String:
 				all.append(prize)
+	for lap: Array in Catalog.TRAIL_MORE:
+		all.append_array(lap)
 	return all
 
 
-## What waits at the stone one reaches with this step (from 0): {coins, id}. On the second walk along the trail there are only coins.
+## What waits at the stone one reaches with this step (from 0): {coins, id}, and gift = in a box. The trail begins again and again.
 static func trail_prize(step: int) -> Dictionary:
 	var long := Catalog.TRAIL.size() * Catalog.TRAIL[0].size()
 	var one: Variant = Catalog.TRAIL[(step % long) / Catalog.TRAIL[0].size()][step % Catalog.TRAIL[0].size()]
 	if step >= long:
-		return {"coins": Catalog.TRAIL_CHEST if step % Catalog.TRAIL[0].size() == Catalog.TRAIL[0].size() - 1 else Catalog.TRAIL_AGAIN, "id": ""}
+		var lap := step / long - 1
+		var stone := step % Catalog.TRAIL[0].size()
+		if stone < Catalog.TRAIL[0].size() - 1:
+			return {"coins": Catalog.TRAIL_GIFT, "id": "", "gift": true} if stone % 4 == 2 else {"coins": Catalog.TRAIL_AGAIN, "id": ""}
+		if lap < Catalog.TRAIL_MORE.size():
+			return {"coins": 0, "id": Catalog.TRAIL_MORE[lap][(step % long) / Catalog.TRAIL[0].size()]}
+		return {"coins": Catalog.TRAIL_CHEST, "id": ""}
 	return {"coins": 0, "id": one} if one is String else {"coins": int(one), "id": ""}
 
 
@@ -592,6 +614,9 @@ static func _known_gliders(data: Dictionary) -> Dictionary:
 		for id: Variant in saved:
 			if id is String and Catalog.GLIDERS.has(id) and not id in mine:  # -1: from the trail
 				mine.append(id)
+	for id: String in _known_trail(data).won:
+		if id.begins_with("glider_") and not id in mine:
+			mine.append(id)
 	var now: Variant = data.get("glider")
 	return {"gliders": mine, "glider": now if now is String and Catalog.GLIDERS.has(now) and (Catalog.GLIDERS[now] == 0 or now in mine) else "umbrella"}
 

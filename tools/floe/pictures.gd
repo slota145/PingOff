@@ -4,7 +4,8 @@ extends SceneTree
 ## xvfb-run godot --path . --audio-driver Dummy -s res://tools/floe/pictures.gd [-- <folder or -> [name ...]]   (a folder: big pictures from the
 ## front and the back; "-": the pictures of the game, only of these names)
 
-const GUNS: Array[String] = ["gun_candy", "gun_croc", "gun_melon", "gun_pirate", "gun_rainbow", "gun_volcano", "gun_night", "gun_gold"]
+const GUNS: Array[String] = ["gun_candy", "gun_croc", "gun_melon", "gun_pirate", "gun_rainbow", "gun_volcano", "gun_night", "gun_gold",
+	"gun_frost", "gun_orange", "gun_glacier", "gun_ghost", "gun_mint", "gun_ruby", "gun_aurora"]
 
 
 func _initialize() -> void:
@@ -58,13 +59,13 @@ func _go() -> void:
 		var middle := node.mesh.get_aabb().get_center()
 		if treasure:
 			node.mesh = null
-			middle.y -= {"glider_swing": 0.25, "glider_saucer": -0.05}.get(id, 0.0)
+			middle.y -= {"glider_swing": 0.25, "glider_saucer": -0.05, "glider_candysaucer": -0.05}.get(id, 0.0)
 		for back in 2 if big else 1:
 			camera.position = middle + Vector3(2.6, 2.3, 6.2 if (back == 0) != (id == "glider_pizza") else -6.2)  # the pizza lies towards the one who flies
 			if other:
 				camera.position = middle + Vector3(-7.5, 4.0, 7.5)
 			elif treasure:
-				camera.position = middle + Vector3(3.6, 1.6 if id != "glider_saucer" else 3.4, 10.4 if back == 0 else -10.4)
+				camera.position = middle + Vector3(3.6, 1.6 if not id in ["glider_saucer", "glider_candysaucer"] else 3.4, 10.4 if back == 0 else -10.4)
 			elif id in GUNS:
 				camera.position = middle + (Vector3(-3.3, 0.75, 2.0) if back == 0 else Vector3(1.2, 1.5, -3.4))
 			camera.look_at(middle)

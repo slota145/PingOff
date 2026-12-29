@@ -222,7 +222,7 @@ func _on_screen() -> void:
 	check(scene.actors[0]._glider.id == "glider_pizza" and scene.actors[0]._glider.visible and scene.actors[0].position.y > 0.3, "and shown at once")
 	check(save._known_floe({"glider": "glider_dragon", "gliders": ["x", 3]}).glider == "umbrella" and save._known_floe(save.floe).glider == "glider_pizza", "a saved glider only if it is one's own")
 	for id: String in Catalog.GLIDERS:
-		check(ResourceLoader.exists("res://assets/ui/%s.png" % id) and ResourceLoader.exists("res://assets/models/floe/%s.glb" % id) and FloeGlider.KINDS.has(id) and tr("GLIDER_" + id.trim_prefix("glider_").to_upper()) != "GLIDER_" + id.trim_prefix("glider_").to_upper(), "%s has everything" % id)
+		check(ResourceLoader.exists("res://assets/ui/%s.png" % id) and ResourceLoader.exists("res://assets/models/floe/%s.glb" % (FloeDye.DYES[id].of if FloeDye.DYES.has(id) else id)) and FloeGlider.KINDS.has(id) and tr("GLIDER_" + id.trim_prefix("glider_").to_upper()) != "GLIDER_" + id.trim_prefix("glider_").to_upper(), "%s has everything" % id)
 	scene.hud.go_pressed.emit()
 	await wait_frames(2)
 	var window: Node = scene.hud._window

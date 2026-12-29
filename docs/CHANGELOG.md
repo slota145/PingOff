@@ -1,5 +1,14 @@
 # Co nowego
 
+## 0.41.0 – Śnieżny Szlak bez końca!
+
+- **Szlak nigdy się nie kończy!** Za ostatnią bramą ruszasz na nowe okrążenie. Medal nad pingwinem pokazuje, które.
+- **Każde okrążenie wygląda inaczej:** noc z zorzą, zachód słońca, zamieć, tęcza i fajerwerki!
+- **Prezenty na kamieniach!** Pyk i sypią się monety. 🎁
+- **Nowa rzecz w każdej skrzyni:** lodowy krokodyl, nocna sowa, rubinowa wyrzutnia, smugi z cukierków, nutek i łapek…
+- **Na końcu szóstego okrążenia czeka złoty smok!** 🐉
+- **Masz już za sobą kilka skrzyń?** Nowe rzeczy z nich czekają na Ciebie na szlaku.
+
 ## 0.40.0 – Autka: BITWA Z BALONAMI!
 
 - **Każde auto ma trzy balony.** Przebijaj czerwone, broń niebieskich! 🎈

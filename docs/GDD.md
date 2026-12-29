@@ -329,9 +329,13 @@ płynnie na telefonie. Wygląd: `docs/references/floe_*.jpg`. Reszta to propozyc
 - Obok: trzy zadania obrazkowe, pieczątki pingwinów za wygrane, supermoce, niespodzianka w każdym meczu.
 - Nic nie przepada, nie ma kar za dzień bez grania i nie da się kupić siły.
 - Zrobione: 4 krainy po 20 kamieni, nagrody `Catalog.TRAIL`, na końcu krainy lotnia (sowa, karuzela, ognisty ptak, spodek). Kroki za mecz: 1 zawsze,
-  +1 za 8 trafień, +1 za miejsce w trójce (wyspa, każdy sam), +1 za wygraną, +1 za każde zadanie. Po 80 kamieniach szlak zaczyna się od nowa i daje same monety.
+  +1 za 8 trafień, +1 za miejsce w trójce (wyspa, każdy sam), +1 za wygraną, +1 za każde zadanie. Po 80 kamieniach szlak zaczyna się od nowa.
 - Trzy zadania: dwa do zrobienia w każdym trybie, jedno na wyspie; licznik zostaje na następny mecz. Gdy zadaniem jest Kociorybka, daje ją pierwsza skrzynia.
 - Szafa: lotnie, wygląd wyrzutni, smugi, tańce i okrzyki. Wygląd niczego nie wzmacnia.
+- **Szlak bez końca (0.41.0, zatwierdzone przez autora):** po 80 kamieniach zaczyna się nowe okrążenie w innej porze: noc z zorzą, zachód słońca, zamieć, tęcza,
+  fajerwerki, potem od początku (`Trail.TIMES`). Medal nad pingwinem pokazuje numer. Co czwarty kamień prezent, a w skrzyniach okrążeń 2–6 dwadzieścia nowych rzeczy
+  (`Catalog.TRAIL_MORE`); dalej są monety. Kto minął skrzynię, gdy były w niej same monety, dostaje jej rzecz przy następnej wizycie.
+- Nowe lotnie i wyrzutnie to znane modele w innych kolorach (`FloeDye`), nadal nic nie wzmacniają.
 - Szlak, zadania i tańce są w grze. Na skarb na końcu szlaku czekamy na pomysł „szefa”.
 
 ### Piłka nożna (wersja 0.19.0)

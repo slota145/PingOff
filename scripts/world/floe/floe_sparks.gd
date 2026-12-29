@@ -26,6 +26,13 @@ const SMOKES: Dictionary[String, Dictionary] = {
 	"smoke_fish": {"tail": "#38b6e8", "shapes": ["fish", "drop"], "tints": ["#ff8a2a", "#bff0ff"], "fall": -5.0, "size": 0.26},
 	"smoke_fire": {"tail": "#ff6a00", "shapes": ["drop"], "tints": ["#ffd23c", "#ff8a1f", "#ff5a1f"], "fall": 2.2, "size": 0.22},
 	"smoke_comet": {"tail": "#7a34ff", "shapes": ["star", "moon"], "tints": ["#d9b8ff", "#ffe98a"], "fall": 0.0, "size": 0.19},
+	"smoke_snow": {"tail": "#5fc8ff", "shapes": ["flake"], "tints": ["#ffffff", "#c9efff", "#9fdcff"], "fall": -1.2, "size": 0.22, "spins": true},
+	"smoke_notes": {"tail": "#2fc4b0", "shapes": ["note"], "tints": ["#ff5fa8", "#ffd23c", "#4fb0ff", "#5fd06a"], "fall": 1.0, "size": 0.24},
+	"smoke_flowers": {"tail": "#ff8fc4", "shapes": ["flower"], "tints": ["#ff8fc4", "#ffffff", "#ffd23c", "#b48fff"], "fall": -1.5, "size": 0.21, "spins": true},
+	"smoke_candy": {"tail": "#ff5fa8", "shapes": ["candy"], "tints": ["#ff4d6a", "#4fd0a0", "#ffb03c", "#6fb4ff"], "fall": -3.5, "size": 0.25, "spins": true},
+	"smoke_paws": {"tail": "#ff9a3c", "shapes": ["paw"], "tints": ["#ff9a3c", "#7a5040", "#ffd0a0"], "fall": 0.3, "size": 0.22},
+	"smoke_leaves": {"tail": "#8fcf3a", "shapes": ["leaf"], "tints": ["#ff8a2a", "#e2503c", "#ffc83c", "#7fbf3a"], "fall": -1.4, "size": 0.23, "spins": true},
+	"smoke_gold": {"tail": "#ffc21f", "shapes": ["coin"], "tints": ["#ffd84d", "#ffe98a"], "fall": -4.0, "size": 0.20, "spins": true},
 }
 const RAINBOW: Array[Color] = [Color("#ff4d4d"), Color("#ff9a2a"), Color("#ffe03c"), Color("#4bd05f"), Color("#3f9dff"), Color("#9a5cff")]
 const BITS := 140
@@ -124,6 +131,29 @@ static func outlined(shape: String) -> ArrayMesh:
 				points.append(Vector2.from_angle(PI * 0.32 + i * PI * 1.36 / 10))
 			for i in 9:
 				points.append(Vector2(0.42, 0) + Vector2.from_angle(PI * 1.60 - i * PI * 1.20 / 8) * 0.72)
+		"flake":
+			for i in 6:
+				for one: Array in [[-0.52, 0.24], [-0.17, 0.46], [-0.40, 0.70], [-0.24, 0.80], [-0.09, 0.66], [-0.09, 1.0], [0.09, 1.0], [0.09, 0.66], [0.24, 0.80], [0.40, 0.70], [0.17, 0.46]]:
+					points.append(Vector2.from_angle(PI / 2 + i * TAU / 6 + float(one[0])) * float(one[1]))
+		"flower":
+			for i in 30:
+				points.append(Vector2.from_angle(PI / 2 + i * TAU / 30) * (0.62 + 0.38 * absf(cos(i * PI * 5 / 30))))
+		"leaf":
+			points = PackedVector2Array([Vector2(0, 1), Vector2(0.45, 0.45), Vector2(0.58, -0.05), Vector2(0.4, -0.45), Vector2(0.09, -0.62), Vector2(0.07, -1),
+				Vector2(-0.07, -1), Vector2(-0.09, -0.62), Vector2(-0.4, -0.45), Vector2(-0.58, -0.05), Vector2(-0.45, 0.45)])
+		"candy":
+			points = PackedVector2Array([Vector2(-0.5, 0.12), Vector2(-1, 0.5), Vector2(-0.9, 0), Vector2(-1, -0.5), Vector2(-0.5, -0.12)])
+			for i in 7:
+				points.append(Vector2.from_angle(-PI * 0.86 + i * PI * 0.72 / 6) * 0.55)
+			points.append_array([Vector2(0.5, -0.12), Vector2(1, -0.5), Vector2(0.9, 0), Vector2(1, 0.5), Vector2(0.5, 0.12)])
+			for i in 7:
+				points.append(Vector2.from_angle(PI * 0.14 + i * PI * 0.72 / 6) * 0.55)
+		"note":
+			for i in 11:
+				points.append(Vector2(-0.3, -0.62) + Vector2.from_angle(0.2 - i * 1.75 * PI / 10) * Vector2(0.44, 0.34))
+			points.append_array([Vector2(-0.08, -0.2), Vector2(-0.08, 1.0), Vector2(0.75, 0.62), Vector2(0.75, 0.15), Vector2(0.12, 0.5), Vector2(0.12, -0.55)])
+		"paw":
+			return _paw_print()
 		_:
 			for i in 16:
 				points.append(Vector2.from_angle(i * TAU / 16))
@@ -135,12 +165,33 @@ static func outlined(shape: String) -> ArrayMesh:
 		tool.set_color(Color(0.42, 0.30, 0.42) if layer == 0 else Color.WHITE)
 		for i in corners:
 			tool.add_vertex(Vector3(points[i].x, points[i].y, 0) if layer == 0 else Vector3((points[i].x - inside.x) * 0.78, (points[i].y - inside.y) * 0.78, 0.01))
+	if shape in ["flower", "coin"]:  # the middle
+		for i in 10:
+			for k in 3:
+				var p := Vector2.ZERO if k == 0 else Vector2.from_angle((i + k - 1) * TAU / 10) * (0.26 if shape == "flower" else 0.52)
+				tool.set_color(Color(1.0, 0.86, 0.35) if shape == "flower" else Color(0.86, 0.72, 0.62))
+				tool.add_vertex(Vector3(p.x, p.y, 0.02))
 	if shape in ["bubble", "fish"]:  # a shine, an eye
 		tool.set_color(Color.WHITE * 1.0 if shape == "bubble" else Color(0.1, 0.1, 0.2))
 		for i in 8:
 			for one: Vector2 in [Vector2.ZERO, Vector2.from_angle(i * TAU / 8), Vector2.from_angle((i + 1) * TAU / 8)]:
 				var p := one * (0.2 if shape == "bubble" else 0.09) + (Vector2(-0.35, 0.4) if shape == "bubble" else Vector2(0.55, 0.12))
 				tool.add_vertex(Vector3(p.x, p.y, 0.02))
+	return tool.commit()
+
+
+## A paw with a dark edge.
+static func _paw_print() -> ArrayMesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for layer in 2:
+		tool.set_color(Color(0.42, 0.30, 0.42) if layer == 0 else Color.WHITE)
+		var more := 0.12 if layer == 0 else 0.0
+		for pad: Array in [[0.0, -0.32, 0.50, 0.38], [-0.68, 0.18, 0.18, 0.25], [-0.25, 0.55, 0.19, 0.28], [0.25, 0.55, 0.19, 0.28], [0.68, 0.18, 0.18, 0.25]]:
+			for i in 10:
+				for one: float in [-1.0, float(i), float(i + 1)]:
+					var far := Vector2.ZERO if one < 0.0 else Vector2(cos(one * TAU / 10) * (float(pad[2]) + more), sin(one * TAU / 10) * (float(pad[3]) + more))
+					tool.add_vertex(Vector3(float(pad[0]) + far.x, float(pad[1]) + far.y, 0.01 * layer))
 	return tool.commit()
 
 
@@ -155,7 +206,7 @@ func _leave(at: Vector3, away: Vector3, life: float, big := 1.0) -> void:
 	if smoke == "smoke_fish":  # orange fish in blue drops
 		tint = Color(tints[shape] as String)
 	_bits.append({"at": at, "move": away, "tint": tint, "shape": shape, "age": 0.0, "life": life, "size": float(look.size) * big * randf_range(0.75, 1.25), "turn": randf_range(-0.6, 0.6),
-		"spin": randf_range(-4.0, 4.0) if smoke in ["smoke_confetti", "smoke_stars", "smoke_comet"] else 0.0})
+		"spin": randf_range(-4.0, 4.0) if look.has("spins") or smoke in ["smoke_confetti", "smoke_stars", "smoke_comet"] else 0.0})
 
 
 ## Where one of the player's snowballs lands.

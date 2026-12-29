@@ -48,13 +48,25 @@ func _steps() -> void:
 	save.trail_walk(16)
 	check(save.has_glider("glider_owl") and save.floe.steps == 20, "the treasure of the forest is a glider")
 	save.trail_walk(60)
-	var all := true
-	for id: String in save.trail_things():
-		all = all and (id in save.floe.won)
-	check(all, "after the last stone everything is won")
+	check(save.floe.won.size() == save.trail_things().size() - 20, "after the last stone everything of the first walk is won")
 	var before: int = save.coins
 	save.trail_walk(20)
-	check(save.coins == before + 19 * Catalog.TRAIL_AGAIN + Catalog.TRAIL_CHEST, "the second walk gives coins")
+	check(save.coins == before + 14 * Catalog.TRAIL_AGAIN + 5 * Catalog.TRAIL_GIFT and Catalog.TRAIL_MORE[0][0] in save.floe.won, "the second walk: coins, presents and a new thing in the chest")
+	save.trail_walk(5 * 80 - 20)
+	var all := true
+	for id: String in save.trail_things():
+		all = all and (id in save.floe.won) and (not id.begins_with("glider_") or save.has_glider(id))
+	check(all, "after six laps everything is won")
+	before = save.coins
+	save.trail_walk(4000)
+	check(save.coins == before + 50 * 4 * (14 * Catalog.TRAIL_AGAIN + 5 * Catalog.TRAIL_GIFT + Catalog.TRAIL_CHEST), "and the trail goes on for ever")
+	# who had walked further when the chests had only coins
+	var old: Dictionary = save.get_script()._known_floe({"steps": 125, "seen": 101, "won": ["smoke_bubbles"]})
+	check(old.won.has("smoke_snow") and old.won.has("gun_frost") and old.gifts == ["smoke_snow"], "chests passed before give their things now")
+	var again: Dictionary = save.get_script()._known_floe(JSON.parse_string(JSON.stringify(old)))
+	check(again.gifts == ["smoke_snow"] and again.won == old.won, "once")
+	old = save.get_script()._known_floe({"steps": 170, "won": ["glider_nightowl"]})
+	check("glider_nightowl" in old.gliders, "a glider that is won can be flown")
 	save.coins = 5000
 	_fresh()
 	save.coins = 5000
@@ -149,6 +161,30 @@ func _walk() -> void:
 		if trail.state == "wait":
 			break
 	check(save.floe.seen == 81 and trail.penguin.position.x < 3.0, "behind the last gate the trail begins again")
+	check(trail.lap_number() == 2 and trail.hud._lap.visible, "and the medal says 2")
+	for lap in range(2, 8):  # every time of the day, a present, a chest with something new
+		_fresh()
+		save.trail_walk(lap * 80 - 1 - 60 + 1)
+		save.floe.seen = save.floe.steps - 3
+		trail = await _open("res://scenes/trail.tscn")
+		var prizes := 0
+		for i in 1500:
+			await wait_frames(1)
+			prizes += int(is_instance_valid(trail.hud._prize))
+			trail.hud.close_prize()
+			if trail.state == "wait":
+				break
+		check(save.floe.seen == save.floe.steps and trail.lap_number() == lap and (prizes > 0) == (lap < 7), "lap %d can be walked" % lap)
+	save.floe.gifts = ["smoke_snow", "gun_frost"]
+	trail = await _open("res://scenes/trail.tscn")
+	var handed := 0
+	for i in 600:
+		await wait_frames(1)
+		handed += int(is_instance_valid(trail.hud._prize))
+		trail.hud.close_prize()
+		if trail.state == "wait":
+			break
+	check(handed == 2 and save.floe.gifts.is_empty() and trail.state == "wait", "what waited is handed over")
 
 
 func _wardrobe() -> void:
@@ -161,7 +197,7 @@ func _wardrobe() -> void:
 	floe.hud.open_closet()
 	await wait_frames(3)
 	var shop: Control = floe.hud._window
-	check(shop.find_child("Grid", true, false).get_child_count() == 9, "eight looks and the plain one")
+	check(shop.find_child("Grid", true, false).get_child_count() == 16, "fifteen looks and the plain one")
 	(shop.find_child("gun_candy", true, false) as Button).pressed.emit()
 	await wait_frames(4)
 	check(save.floe.gun == "gun_candy" and floe.actors[0].outfit == "gun_candy" and floe.actors[0]._gun.visible, "the penguin holds the candy launcher")
