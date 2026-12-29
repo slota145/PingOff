@@ -6,6 +6,48 @@ extends RefCounted
 const FILE := "res://assets/models/battle/arena_%d.json"
 const MODEL := "res://assets/models/battle/arena_%d.glb"
 const CELL := 0.5
+## The big maps (tools/blender/land_*.py) have the numbers from FIRST_LAND on.
+const LANDS: Array[String] = ["meadow", "factory", "sea", "castle", "pirates"]
+const FIRST_LAND := 11
+## Walls so near a cell are known to it.
+const AROUND := 1.5
+
+## A moving wall: a hay bale or a cart that goes round and round. Its Wall is among the others, behind the standing ones.
+class Mover:
+	var wall: Wall
+	var path := PackedVector2Array()  # closed
+	var long := 0.0
+	var fast := 1.5
+	var gone := 0.0
+	var way := Vector2.RIGHT
+
+	func step(delta: float) -> void:
+		gone = fmod(gone + fast * delta, long)
+		var far := gone
+		for i in path.size():
+			var next := path[(i + 1) % path.size()]
+			var one := path[i].distance_to(next)
+			if far <= one:
+				wall.at = path[i].lerp(next, far / one)
+				way = way.lerp((next - path[i]) / one, 1.0 - exp(-4.0 * delta)).normalized()
+				return
+			far -= one
+
+## A belt that carries whoever stands on it; a pad that throws whoever steps on it high over everything to its goal.
+class Belt:
+	var at: Vector2
+	var half: Vector2
+	var along: Vector2
+	var fast := 2.4
+
+	func has(point: Vector2) -> bool:
+		var to := point - at
+		return absf(to.dot(along)) < half.x and absf(to.dot(along.orthogonal())) < half.y
+
+class Pad:
+	var at: Vector2
+	var radius := 0.8
+	var to: Vector2
 
 class Wall:
 	var at: Vector2
@@ -54,6 +96,18 @@ var hole_radius: float
 ## Where the penguins start: blue, orange.
 var spawns: Array[PackedVector2Array] = []
 var size := Vector2(13, 8.5)
+## What moves on the big maps.
+var movers: Array[Mover] = []
+var belts: Array[Belt] = []
+var pads: Array[Pad] = []
+## x, y, radius: hearts come back faster here.
+var springs := PackedVector3Array()
+## Places all round the edge where the teams of a big map start.
+var starts := PackedVector2Array()
+## The patch each bush belongs to: high grass is many bushes, and who hides in one is hidden in all.
+var patches := PackedInt32Array()
+var _standing := 0
+var _near: Dictionary[int, PackedInt32Array] = {}
 var _middle: Vector2
 ## Inside this part of the oval nobody touches the edge.
 var _deep := 1.0
@@ -71,9 +125,23 @@ static func numbers() -> Array[int]:
 	return out
 
 
+## The big maps that are ready.
+static func lands() -> Array[int]:
+	var out: Array[int] = []
+	for i in LANDS.size():
+		if ResourceLoader.exists("res://assets/models/battle/land_%s.glb" % LANDS[i]) and FileAccess.file_exists("res://assets/models/battle/land_%s.json" % LANDS[i]):
+			out.append(FIRST_LAND + i)
+	return out
+
+
+## The name of its files.
+static func id_of(number: int) -> String:
+	return "land_" + LANDS[number - FIRST_LAND] if number >= FIRST_LAND else "arena_%d" % number
+
+
 ## number = which arena.
 func _init(number := 1) -> void:
-	var file := FILE % number
+	var file := "res://assets/models/battle/%s.json" % id_of(number)
 	data = JSON.parse_string(FileAccess.get_file_as_string(file))
 	var box := Rect2(_point(data.edge[0]), Vector2.ZERO)
 	for at: Array in data.edge:
@@ -97,6 +165,7 @@ func _init(number := 1) -> void:
 		walls.append(wall)
 	for one: Dictionary in data.bushes:
 		bushes.append(Vector3(one.at[0], one.at[1], one.round))
+		patches.append(int(one.get("patch", -bushes.size())))
 	for one: Dictionary in data.puddles:
 		puddles.append(Vector3(one.at[0], one.at[1], one.round))
 	for one: Array in data.get("water", []):
@@ -108,9 +177,41 @@ func _init(number := 1) -> void:
 			around = around.expand(at)
 		water.append(shore)
 		_water_boxes.append(around.grow(0.5))
-	hole = _point(data.hole.at)
-	hole_radius = data.hole.round
-	for team: String in ["blue", "orange"]:
+	if data.has("hole"):
+		hole = _point(data.hole.at)
+		hole_radius = data.hole.round
+	_standing = walls.size()
+	for one: Dictionary in data.get("movers", []):
+		var mover := Mover.new()
+		for at: Array in one.path:
+			mover.path.append(_point(at))
+		for i in mover.path.size():
+			mover.long += mover.path[i].distance_to(mover.path[(i + 1) % mover.path.size()])
+		mover.fast = one.fast
+		mover.gone = mover.long * float(one.get("from", 0.0))
+		mover.wall = Wall.new()
+		mover.wall.radius = one.round
+		mover.wall.high = one.high
+		walls.append(mover.wall)
+		mover.step(0.0001)
+		mover.way = (mover.path[1] - mover.path[0]).normalized()
+		movers.append(mover)
+	for one: Dictionary in data.get("belts", []):
+		var belt := Belt.new()
+		belt.at = _point(one.at)
+		belt.half = _point(one.size) / 2.0
+		belt.along = Vector2.from_angle(-deg_to_rad(one.turn))
+		belt.fast = one.get("fast", 2.4)
+		belts.append(belt)
+	for one: Dictionary in data.get("pads", []):
+		var pad := Pad.new()
+		pad.at = _point(one.at)
+		pad.radius = one.round
+		pad.to = _point(one.to)
+		pads.append(pad)
+	for one: Array in data.get("springs", []):
+		springs.append(Vector3(one[0], one[1], one[2]))
+	for team: String in ["blue", "orange"] if data.has("bases") else []:
 		var places := PackedVector2Array()
 		for at: Array in data.bases[team].spawn:
 			places.append(_point(at))
@@ -121,13 +222,90 @@ func _init(number := 1) -> void:
 	_grid.update()
 	_busy.resize(_grid.region.size.x * _grid.region.size.y)
 	_busy.fill(1)
+	for i in _standing:
+		var far := (walls[i].radius if walls[i].radius > 0.0 else walls[i].half.length()) + AROUND + CELL
+		var from := Vector2i(((walls[i].at - Vector2(far, far)) / CELL).floor())
+		var to := Vector2i(((walls[i].at + Vector2(far, far)) / CELL).ceil())
+		for y in range(from.y, to.y + 1):
+			for x in range(from.x, to.x + 1):
+				var spot := _spot(Vector2(x, y) * CELL)
+				if spot >= 0 and walls[i].push(Vector2(x, y) * CELL, AROUND + CELL) != Vector2(x, y) * CELL:
+					if not _near.has(spot):
+						_near[spot] = PackedInt32Array()
+					_near[spot].append(i)
 	for y in range(_grid.region.position.y, _grid.region.end.y):
 		for x in range(_grid.region.position.x, _grid.region.end.x):
 			var at := Vector2(x, y) * CELL
 			_busy[_spot(at)] = int(not roomy(at, 0.95))
 	for x in range(_grid.region.position.x, _grid.region.end.x):
 		for y in range(_grid.region.position.y, _grid.region.end.y):
-			_grid.set_point_solid(Vector2i(x, y), not roomy(Vector2(x, y) * CELL, 0.46))
+			var cell := Vector2i(x, y)
+			var at := Vector2(cell) * CELL
+			_grid.set_point_solid(cell, not roomy(at, 0.46))
+			for pad in pads:  # nobody is thrown about by mistake
+				if at.distance_to(pad.at) < pad.radius + 0.4:
+					_grid.set_point_weight_scale(cell, 9.0)
+	for i in 24 if not data.has("bases") else 0:
+		var way_ := Vector2.from_angle(PI + i * TAU / 24.0)
+		var best := Vector2.INF
+		for deep: float in [0.88, 0.84, 0.92, 0.80, 0.76, 0.72]:
+			if best == Vector2.INF and roomy(_middle + way_ * size * deep, 0.9) and _open(_middle + way_ * size * deep):
+				best = _middle + way_ * size * deep
+		if best != Vector2.INF:
+			starts.append(best)
+	if starts.is_empty() and spawns.is_empty():
+		starts.append(Vector2(_cell(_middle)) * CELL)
+
+
+## Everything that moves goes on.
+func step(delta: float) -> void:
+	for mover in movers:
+		mover.step(delta)
+
+
+## No belt, pad or moving thing comes here.
+func _open(at: Vector2) -> bool:
+	for pad in pads:
+		if at.distance_to(pad.at) < pad.radius + 1.0:
+			return false
+	for mover in movers:
+		for i in mover.path.size():
+			if Geometry2D.get_closest_point_to_segment(at, mover.path[i], mover.path[(i + 1) % mover.path.size()]).distance_to(at) < mover.wall.radius + 0.8:
+				return false
+	return true
+
+
+## The walls that may touch something of this size here.
+func _walls(at: Vector2, radius: float) -> PackedInt32Array:
+	if radius <= AROUND:
+		var spot := _spot(at)
+		if spot >= 0:
+			return _near.get(spot, PackedInt32Array())
+	var all := PackedInt32Array()
+	for i in _standing:
+		all.append(i)
+	return all
+
+
+## Which bushes belong together: the same number.
+func patch_of(bush: int) -> int:
+	return patches[bush] if bush >= 0 else 0
+
+
+## The pad under somebody, or null.
+func pad_at(at: Vector2) -> Pad:
+	for pad in pads:
+		if pad.at.distance_squared_to(at) < pad.radius * pad.radius:
+			return pad
+	return null
+
+
+## Where the belts carry somebody, metres in a second.
+func drift(at: Vector2) -> Vector2:
+	for belt in belts:
+		if belt.has(at):
+			return belt.along * belt.fast
+	return Vector2.ZERO
 
 
 ## The number of the cell in _busy, or -1 outside.
@@ -161,16 +339,18 @@ func roomy(at: Vector2, radius: float) -> bool:
 
 ## Moves somebody out of walls, the ice hole and the edge.
 func keep(at: Vector2, radius: float) -> Vector2:
+	for i in range(_standing, walls.size()):
+		at = walls[i].push(at, radius)
 	if radius < 0.6 and _calm(at):
 		return at
-	for wall in walls:
-		at = wall.push(at, radius)
+	for i in _walls(at, radius):
+		at = walls[i].push(at, radius)
 	for i in water.size():
 		if _water_boxes[i].has_point(at):
 			at = _ashore(water[i], at, radius * 0.4)
 	var from_hole := at - hole
 	var rim := hole_radius + radius * 0.6
-	if from_hole.length_squared() < rim * rim:
+	if hole_radius > 0.0 and from_hole.length_squared() < rim * rim:
 		at = hole + (from_hole.normalized() if from_hole != Vector2.ZERO else Vector2.RIGHT) * rim
 	return keep_in(at, radius)
 
@@ -222,9 +402,12 @@ func keep_in(at: Vector2, radius: float) -> Vector2:
 
 ## What a flying snowball touches: -1 nothing, -2 the edge, otherwise the number of the wall.
 func touched(at: Vector2, radius: float, height := 0.6) -> int:
+	for i in range(_standing, walls.size()):
+		if walls[i].high > height and walls[i].push(at, radius) != at:
+			return i
 	if _calm(at):
 		return -1
-	for i in walls.size():
+	for i in _walls(at, radius):
 		if walls[i].high > height and walls[i].push(at, radius) != at:
 			return i
 	if _flat(at).length_squared() > _deep * _deep and not Geometry2D.is_point_in_polygon(at, edge):
@@ -239,8 +422,8 @@ func clear(from: Vector2, to: Vector2, radius := 0.2) -> bool:
 		var at := from.lerp(to, float(i) / steps)
 		if _calm(at):
 			continue
-		for wall in walls:
-			if wall.high > 0.6 and wall.push(at, radius) != at:
+		for k in _walls(at, radius):
+			if walls[k].high > 0.6 and walls[k].push(at, radius) != at:
 				return false
 	return true
 

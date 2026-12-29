@@ -301,6 +301,14 @@ const BATTLE_STARS: Array[String] = ["olek", "ola"]
 const BATTLE_COINS: Array[int] = [60, 30]
 const BATTLE_FISH := 10
 const BATTLE_FISH_COINS := 4
+## The ways to play: fish = three against three on a small arena; the others on a big map, every team for itself: teams, how many are together,
+## snowmen to win, coins for the first, second, third... place.
+const BATTLE_MODES: Dictionary[String, Dictionary] = {
+	"fish": {},
+	"solo": {"teams": 10, "together": 1, "goal": 7, "coins": [70, 60, 50, 45, 40, 35, 30]},
+	"duo": {"teams": 5, "together": 2, "goal": 11, "coins": [70, 55, 45, 35, 30]},
+	"trio": {"teams": 4, "together": 3, "goal": 15, "coins": [70, 50, 40, 30]},
+}
 ## Opponents get better after a won round and easier after a lost one: levels 0..BATTLE_LEVELS.
 const BATTLE_LEVELS := 12.0
 const BATTLE_START := 1.5

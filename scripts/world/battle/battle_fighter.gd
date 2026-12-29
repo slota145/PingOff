@@ -37,6 +37,10 @@ var ammo := 3.0
 ## 0..1, one = the star button shines.
 var star := 0.0
 var fish := 0
+## In the hunt: snowmen made.
+var points := 0
+## Seconds since a pad has thrown it (below zero: still up).
+var landed := 9.0
 
 ## Seconds left of everything that passes.
 var snowman := 0.0
@@ -201,6 +205,11 @@ func can_star() -> bool:
 
 func can_gadget() -> bool:
 	return playing() and gadget != null and gadget.charge >= 1.0 and dash <= 0.0 and leap <= 0.0 and (frozen <= 0.0 or gadget.own("FREE", false))
+
+
+## The colour of its clothes, ring and plate: 0 blue (the player's team), 1 orange, 2 red (everybody else on a big map).
+func side() -> int:
+	return 0 if team == 0 else 2 if gadget and gadget.battle and gadget.battle.together > 0 else 1
 
 
 ## Will the next star be the golden one?

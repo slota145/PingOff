@@ -24,6 +24,11 @@ signal got_hot(who: BattleFighter)
 signal guarded(who: BattleFighter)
 signal gadget_used(who: BattleFighter)
 signal golden_star(who: BattleFighter)
+## Snowmen count: by has got so many points (a crowned one counts twice). Somebody else wears the crown now (or nobody).
+signal scored(by: BattleFighter, who: BattleFighter, points: int)
+signal crowned(who: BattleFighter)
+## A pad throws somebody up.
+signal launched(who: BattleFighter)
 signal overtime_began
 signal finished(winner: int)
 
@@ -31,9 +36,9 @@ const TIME := 90.0
 const GOAL := 10
 ## Seconds between fish.
 const FISH_EVERY := 4.0
-const SHOTS := 64
+const SHOTS := 120
 const FISHES := 32
-const ZONES := 40
+const ZONES := 64
 ## An enemy in a bush is seen from so near.
 const NEAR := 2.4
 const HEAL_AFTER := 3.8
@@ -45,6 +50,13 @@ const GOLD_WIDE := 4.0
 ## Seconds without a hot beak after one, and metres from hop to hop.
 const COOL := 3.0
 const HOP := 1.7
+## The hunt on the big maps: seconds, seconds between fish, how many lie about, what one gives back (hearts, star), the flight from a pad.
+const HUNT_TIME := 120.0
+const HUNT_FISH := 2.6
+const HUNT_FISHES := 9
+const FISH_HEART := 2.0
+const FISH_STAR := 0.15
+const FLIGHT := 1.0
 
 ## Flies home from somebody who was hit by a bat.
 const FETCHED := {"look": "heart", "fly": 9.0, "size": 0.19, "damage": 0.0, "soft": true}
@@ -93,20 +105,32 @@ var winner := -1
 var random := RandomNumberGenerator.new()
 ## Things the computer throws at though nobody is there (BattleGadget.Thing).
 var baits: Array[BattleGadget.Thing] = []
+## Every team for itself on a big map: how many are in a team (0 = the round for fish, three against three), points to win.
+var together := 0
+var goal := GOAL
+var crown: BattleFighter
 var _next_fish := 1.0
 var _mirror := Vector2.INF
 var _born := 0
 
 
-## blue and orange: three species each. The first blue one is the player's (no bot) unless all are steered by the computer.
-func _init(arena_: BattleArena, blue: Array, orange: Array, skill := 0.5, friends := 0.5, with_player := true, seed_ := randi(), levels: Array[int] = []) -> void:
+## blue and orange: three species each, or on a big map (together > 0) the friends and everybody else, team after team. The first blue one is the player's (no bot) unless all are steered by the computer.
+func _init(arena_: BattleArena, blue: Array, orange: Array, skill := 0.5, friends := 0.5, with_player := true, seed_ := randi(), levels: Array[int] = [], together_ := 0, goal_ := GOAL) -> void:
 	arena = arena_
 	random.seed = seed_
-	for i in 6:
-		var team := 0 if i < 3 else 1
-		var who := BattleFighter.new(i, team, blue[i] if team == 0 else orange[i - 3], levels[i] if i < levels.size() else 1)
-		who.at = arena.spawns[team][i % 3]
-		who.facing = Vector2.RIGHT if team == 0 else Vector2.LEFT
+	together = together_
+	goal = goal_
+	var each := together if together > 0 else 3
+	var turned := random.randi()
+	for i in blue.size() + orange.size():
+		var team := i / each
+		var who := BattleFighter.new(i, team, blue[i] if i < blue.size() else orange[i - blue.size()], levels[i] if i < levels.size() else 1)
+		if together > 0:
+			who.at = _beside(arena.starts[(turned + team * arena.starts.size() * each / (blue.size() + orange.size())) % arena.starts.size()], i % each)
+			who.facing = who.at.direction_to(arena._middle)
+		else:
+			who.at = arena.spawns[team][i % 3]
+			who.facing = Vector2.RIGHT if team == 0 else Vector2.LEFT
 		fighters.append(who)
 		if i > 0 or not with_player:
 			bots.append(BattleBot.new(self, who, friends if team == 0 else skill))
@@ -131,6 +155,54 @@ func _init(arena_: BattleArena, blue: Array, orange: Array, skill := 0.5, friend
 			who.kit.begin()
 
 
+func team_points(team: int) -> int:
+	var sum := 0
+	for who in fighters:
+		if who.team == team:
+			sum += who.points
+	return sum
+
+
+func teams() -> int:
+	return fighters.size() / together if together > 0 else 2
+
+
+## All teams, the best one first; with the same points the player's comes first.
+func ranking() -> Array[int]:
+	var out: Array[int] = []
+	for team in teams():
+		out.append(team)
+	var points := out.map(func(team: int) -> int: return team_points(team) if together > 0 else team_fish(team))
+	out.sort_custom(func(a: int, b: int) -> bool: return points[a] > points[b] or points[a] == points[b] and a < b)
+	return out
+
+
+## Friends start side by side.
+func _beside(at: Vector2, number: int) -> Vector2:
+	var side := at.direction_to(arena._middle).orthogonal()
+	return arena.keep(at + side * [0.0, 1.3, -1.3][number], 0.5)
+
+
+## Where somebody comes back: as far from all enemies as possible, better near friends.
+func _home(who: BattleFighter) -> Vector2:
+	var best := arena.starts[0]
+	var most := -INF
+	for at in arena.starts:
+		var good := 14.0
+		for other in fighters:
+			if other == who or not other.playing():
+				continue
+			var far := other.at.distance_to(at)
+			if other.team != who.team:
+				good = minf(good, far)
+			elif far > 5.0:
+				good -= minf(0.25 * far, 4.0) / together
+		if good > most:
+			most = good
+			best = at
+	return best
+
+
 ## Lets everybody go (they know each other, so nothing would be freed by itself).
 func close() -> void:
 	over = true
@@ -144,6 +216,7 @@ func close() -> void:
 			who.kit.battle = null
 			who.kit.me = null
 		who.kit = null
+	crown = null
 	fighters.clear()
 	shots.clear()
 	zones.clear()
@@ -168,13 +241,14 @@ func team_fish(team: int) -> int:
 
 
 func left() -> float:
-	return maxf(0.0, TIME - time)
+	return maxf(0.0, (HUNT_TIME if together > 0 else TIME) - time)
 
 
 func step(delta: float) -> void:
 	if over:
 		return
 	time += delta
+	arena.step(delta)
 	for bot in bots:
 		bot.step(delta)
 	for who in fighters:
@@ -190,8 +264,12 @@ func step(delta: float) -> void:
 		if zone.alive:
 			_puddle(zone, delta)
 	_see()
-	_fish(delta)
-	_judge()
+	if together > 0:
+		_snacks(delta)
+		_judge_hunt()
+	else:
+		_fish(delta)
+		_judge()
 
 
 # --- penguins ---
@@ -265,6 +343,18 @@ func _live(who: BattleFighter, delta: float) -> void:
 			who.facing = way.normalized()
 	var before := who.at
 	who.at += (who.velocity + who.push) * delta
+	who.landed += delta
+	if together > 0 and not who.flying() and who.dash <= 0.0:
+		who.at += arena.drift(who.at) * delta
+		var pad := arena.pad_at(who.at)
+		if pad and who.landed > 1.2 and who.frozen <= 0.0:
+			_launch(who, pad)
+			return
+		for spring in arena.springs:
+			if who.health < who.most and Vector2(spring.x, spring.y).distance_squared_to(who.at) < spring.z * spring.z:
+				who.health = minf(who.most, who.health + 0.8 * delta)
+				if who.health == who.most:
+					healed.emit(who)
 	who.push = who.push * exp(-7.0 * delta)
 	var kept := arena.keep_in(who.at, BattleFighter.RADIUS) if who.flying() else arena.keep(who.at, BattleFighter.RADIUS)
 	if kept != who.at and who.dash > 0.0 and (who.dash_star or who.dash_block.has("steer")):
@@ -276,6 +366,17 @@ func _live(who: BattleFighter, delta: float) -> void:
 	if (who.at - before).length_squared() > 1.0:
 		who.at = before.lerp(who.at, 0.5)  # never jumps
 	who.bush = arena.bush_at(who.at)
+
+
+func _launch(who: BattleFighter, pad: BattleArena.Pad) -> void:
+	who.leap = FLIGHT
+	who.leap_long = FLIGHT
+	who.leap_from = who.at
+	who.leap_to = arena.keep(pad.to + Vector2(random.randf_range(-0.5, 0.5), random.randf_range(-0.5, 0.5)), BattleFighter.RADIUS)
+	who.landed = -FLIGHT
+	who.facing = who.at.direction_to(pad.to)
+	who.safe = maxf(who.safe, FLIGHT)
+	launched.emit(who)
 
 
 ## High over everything, down on the other side.
@@ -292,8 +393,8 @@ func _leap_on(who: BattleFighter, delta: float) -> void:
 
 ## Nobody stands in anybody else.
 func _part() -> void:
-	for i in 6:
-		for k in range(i + 1, 6):
+	for i in fighters.size():
+		for k in range(i + 1, fighters.size()):
 			var a := fighters[i]
 			var b := fighters[k]
 			var between := b.at - a.at
@@ -896,7 +997,7 @@ func _fetch(shot: BattleShot, from: BattleFighter) -> void:
 	var heart := _shoot(shot.owner, FETCHED, from.at, (from.at - shot.owner.at).normalized() * 3.0, 2.0)
 	heart.way = BattleShot.BOOMERANG
 	heart.back = true
-	heart.marks = 63
+	heart.marks = -1
 	heart.slow = shot.spec.fetch
 
 
@@ -1043,6 +1144,11 @@ func _strike(who: BattleFighter, damage: float, way: Vector2, strong: float, by:
 ## All hearts gone: a snowman, and half of the fish jump out.
 func _cover(who: BattleFighter, by: BattleFighter) -> void:
 	who.falls += 1
+	if together > 0 and by.team != who.team:
+		var points := 2 if who == crown else 1
+		by.points += points
+		scored.emit(by, who, points)
+		_crown()
 	who.health = 0.0
 	who.snowman = BattleFighter.SNOWMAN
 	who.velocity = Vector2.ZERO
@@ -1079,9 +1185,11 @@ func _cover(who: BattleFighter, by: BattleFighter) -> void:
 func _wake(who: BattleFighter) -> void:
 	who.snowman = 0.0
 	woke.emit(who)  # the old place is still there
-	who.at = arena.spawns[who.team][who.index % 3]
+	who.at = _home(who) if together > 0 else arena.spawns[who.team][who.index % 3]
 	who.velocity = Vector2.ZERO
 	who.facing = Vector2.RIGHT if who.team == 0 else Vector2.LEFT
+	if together > 0:
+		who.facing = who.at.direction_to(arena._middle)
 	who.health = who.most
 	who.ammo = 3.0
 	who.safe = BattleFighter.SAFE
@@ -1141,5 +1249,73 @@ func _judge() -> void:
 		winner = 0 if blue > orange else 1
 		finished.emit(winner)
 	elif time >= TIME and not overtime:
+		overtime = true
+		overtime_began.emit()
+
+
+# --- the hunt on the big maps ---
+
+## Fish lie about everywhere: one gives a heart back and a piece of the star.
+func _snacks(delta: float) -> void:
+	_next_fish -= delta
+	if _next_fish <= 0.0:
+		_next_fish = HUNT_FISH * random.randf_range(0.8, 1.2)
+		var lying := 0
+		for one in fishes:
+			lying += int(one.alive)
+		if lying < HUNT_FISHES:
+			var at := arena._middle + Vector2.from_angle(random.randf() * TAU) * arena.size * sqrt(random.randf()) * 0.88
+			at = arena.keep(at, 0.6)
+			if arena.roomy(at, 0.55) and arena.pad_at(at) == null:
+				_jump_out(at, at, 0.6, 1.4)
+	for one in fishes:
+		if not one.alive:
+			continue
+		one.age += delta
+		if one.age < one.fly:
+			continue
+		for who in fighters:
+			if who.playing() and who.frozen <= 0.0 and who.leap <= 0.0 and who.at.distance_squared_to(one.at) < 0.72:
+				one.alive = false
+				who.taken += 1
+				who.star = minf(1.0, who.star + FISH_STAR)
+				if who.health < who.most:
+					who.health = minf(who.most, who.health + FISH_HEART * who.most / 6.0)
+					healed.emit(who)
+				fish_taken.emit(one, who)
+				break
+
+
+## The crown is for the best one of the best team; whoever has it keeps it until somebody has more.
+func _crown() -> void:
+	var best := ranking()[0]
+	var now := crown if crown and crown.team == best else null
+	if crown and now == null and team_points(crown.team) == team_points(best):
+		return
+	for who in fighters:
+		if who.team == best and who.points > (now.points if now else 0):
+			now = who
+	if now != crown and team_points(best) >= 2:
+		crown = now
+		crowned.emit(crown)
+
+
+func _judge_hunt() -> void:
+	var most := 0
+	var best := -1
+	var same := false
+	for team in teams():
+		var points := team_points(team)
+		if points > most:
+			most = points
+			best = team
+			same = false
+		elif points == most:
+			same = true
+	if not same and best >= 0 and (most >= goal or time >= HUNT_TIME):
+		over = true
+		winner = best
+		finished.emit(winner)
+	elif time >= HUNT_TIME and not overtime:
 		overtime = true
 		overtime_began.emit()
