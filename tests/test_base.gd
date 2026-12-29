@@ -16,6 +16,8 @@ func _initialize() -> void:
 	game = root.get_node("Game")
 	updater = root.get_node("Updater")
 	save = root.get_node("Save")
+	# always the same day (another one: DAY=2026-03-14 tests/run_tests.sh); the full bay is a matter of luck, which must not change with the calendar
+	save.pretended = OS.get_environment("DAY") if OS.has_environment("DAY") else "2026-12-28"
 	# tests run at the same time: each has its own files
 	var own := (get_script() as Script).resource_path.get_file().get_basename()
 	game.settings_path = "user://%s.cfg" % own

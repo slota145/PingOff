@@ -112,6 +112,10 @@ func open_everything() -> void:
 		if not has_kart(id):
 			kart.cars.append(id)
 	kart.career.screws = 999
+	for kind in KartLook.KINDS:
+		for id: String in Catalog.KART_LOOKS[kind]:
+			if not has_look(kind, id):
+				kart.trims.append(kind + "_" + id)
 	for id: String in Catalog.GLIDERS:
 		if not has_glider(id):
 			floe.gliders.append(id)
@@ -649,7 +653,50 @@ static func _known_kart(saved: Variant) -> Dictionary:
 			if id is String and Catalog.KART_TRACKS.has(id) and int(_number(best[id])) in range(1, 9):
 				out_.best[id] = int(_number(best[id]))
 	out_.career = _known_career(data.get("career"))
+	out_.trims = []
+	out_.looks = {}
+	out_.ghost = not (data.get("ghost") is bool) or data.ghost
+	var trims: Variant = data.get("trims")
+	for kind in KartLook.KINDS:
+		for id: String in Catalog.KART_LOOKS[kind]:
+			if trims is Array and kind + "_" + id in trims:
+				out_.trims.append(kind + "_" + id)
+	var looks: Variant = data.get("looks")
+	if looks is Dictionary:
+		for id: Variant in looks:
+			if id is String and Catalog.KARTS.has(id):
+				var look := KartLook.known(looks[id])
+				for kind: String in look.keys():
+					if not kind + "_" + str(look[kind]) in out_.trims:
+						look.erase(kind)
+				out_.looks[id] = look
 	return out_
+
+
+## What a kart wears (KartLook): {kind: id}.
+func kart_look(car: String) -> Dictionary:
+	return (kart.looks.get(car, {}) as Dictionary).duplicate()
+
+
+func has_look(kind: String, id: String) -> bool:
+	return id == "" or kind + "_" + id in kart.trims
+
+
+func buy_look(kind: String, id: String) -> bool:
+	return not has_look(kind, id) and _buy_for_kart(kind + "_" + id, Catalog.KART_LOOKS[kind][id], kart.trims)
+
+
+## id "" = as the kart was made.
+func dress_kart(car: String, kind: String, id: String) -> void:
+	if not has_look(kind, id):
+		return
+	if not kart.looks.has(car):
+		kart.looks[car] = {}
+	if id == "":
+		kart.looks[car].erase(kind)
+	else:
+		kart.looks[car][kind] = id
+	save_game()
 
 
 ## stars: 0..3 for every stop of the map, screws, parts: steps of each, cups: lands whose champion was beaten, fails: lost races at the next stop,
@@ -1096,8 +1143,12 @@ func battle_arenas() -> Array[int]:
 
 # --- every day something new ---
 
+## Tests live on a day of their own: the place of the treasure depends on the day, and so does everybody's way through the bay.
+static var pretended := ""
+
+
 static func date() -> String:
-	return Time.get_date_string_from_system()
+	return Time.get_date_string_from_system() if pretended == "" else pretended
 
 
 ## Gives new tasks and a new treasure when a new day has come. True = it has.

@@ -5,6 +5,8 @@ extends RefCounted
 var index := 0
 var species := "kaniek"
 var car := "red"
+## What the kart wears (KartLook).
+var look := {}
 var human := false
 ## Metres since the first crossing of the start line (all laps together) and to the right of the middle of the road.
 var s := 0.0

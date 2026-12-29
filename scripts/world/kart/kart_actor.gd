@@ -29,7 +29,7 @@ var _time := 0.0
 func set_up(racer: KartRacer, way: KartTrack, dust: Color) -> void:
 	who = racer
 	track = way
-	car = KartCar.make(racer.car)
+	car = KartCar.make(racer.car, racer.look)
 	add_child(car)
 	car.snow = dust
 	penguin = Slide._penguin(racer.species)

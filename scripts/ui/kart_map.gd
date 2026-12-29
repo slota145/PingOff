@@ -5,6 +5,8 @@ extends Control
 var heads: Array[Texture2D] = []
 var _line := PackedVector2Array()
 var _cut := PackedVector2Array()
+## Where the ghost drives (Vector2.INF = nowhere).
+var ghost := Vector2.INF
 var _at := PackedVector2Array()
 var _scale := 1.0
 var _from := Vector2.ZERO
@@ -56,6 +58,10 @@ func _draw() -> void:
 		draw_polyline(_cut, Color("#ffd35c"), 7.0, true)
 	draw_polyline(_line, Color("#e4f5fd"), 11.0, true)
 	draw_circle(_line[0], 9.0, Color("#ff5f6d"), true, -1.0, true)
+	if ghost != Vector2.INF:
+		var at := ghost * _scale + _from
+		draw_circle(at, 15.0, Color("#26486b", 0.7), true, -1.0, true)
+		draw_circle(at, 11.0, Color("#d6f4ff"), true, -1.0, true)
 	for i in range(mini(_at.size(), heads.size()) - 1, -1, -1):
 		var big := 48.0 if i == 0 else 32.0
 		draw_circle(_at[i], big * 0.54, Color("#ff9a2e") if i == 0 else Color("#26486b"), true, -1.0, true)

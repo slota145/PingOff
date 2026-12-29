@@ -1,5 +1,16 @@
 # Co nowego
 
+## 0.39.0 – Autka: WARSZTAT!
+
+- **Mechanik czeka w lodowym warsztacie!** Znajdziesz go w autkach, pod garażem.
+- **Śmieszne koła:** pączek, arbuz, pomarańcza, ciastko, stokrotka, śnieżka, gwiazda i neon.
+- **Nowe kolory,** nawet złoty i tęczowy!
+- **Naklejki:** błyskawica, płomień, planeta, pingwin…
+- **Coś na tył:** skrzydła, które machają, rybi ogon, balony, tęcza, kluczyk albo rakiety!
+- **Dym z rury:** serduszka, gwiazdki, bańki, ogień…
+- **Najpierw przymierz, potem kup.** Kupiona rzecz pasuje do każdego auta.
+- **Wyścig z duchem!** Niebieski duch jedzie tak, jak Twój najlepszy przejazd. Pokonasz siebie?
+
 ## 0.38.0 – Autka: KARIERA!
 
 - **Mapa wyścigów!** Jedź przez śnieg, pokój z zabawkami, krainę dinozaurów i kosmos, aż do złotej areny.

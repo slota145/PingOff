@@ -810,5 +810,19 @@
   "back": "#dad8d5",
   "belly": "#dad8d5",
   "top": 1.63
+ },
+ "mechanic": {
+  "body": [
+   0.43,
+   0.49,
+   0.2
+  ],
+  "full": 0.8,
+  "head": 0.4,
+  "head_full": 0.92,
+  "head_z": 1.2,
+  "back": "#3a3e4e",
+  "belly": "#fbf8f2",
+  "top": 1.7
  }
 }

@@ -423,6 +423,14 @@ const KARTS: Dictionary[String, int] = {"red": 0, "sledge": 0, "fish": 60, "bath
 	"monster": 250, "royal": 300, "plow": -1, "blocks": -1, "log": -1, "hover": -1}
 const KART_HORNS: Dictionary[String, String] = {"fish": "bubbles", "bath": "duck", "egg": "boing", "pirate": "ship_horn", "dino": "kart_roar", "fire": "kart_siren", "monster": "horn",
 	"royal": "floe_trumpet", "sledge": "bell"}
+## The looks of a kart (KartLook), bought once and worn on every kart one likes.
+const KART_LOOKS: Dictionary[String, Dictionary] = {
+	"wheel": {"cookie": 60, "orange": 70, "donut": 80, "melon": 90, "daisy": 100, "snow": 120, "star": 150, "neon": 180},
+	"paint": {"red": 20, "orange": 20, "yellow": 20, "green": 20, "mint": 30, "blue": 20, "violet": 30, "pink": 30, "white": 30, "black": 40, "gold": 150, "rainbow": 200},
+	"sticker": {"star": 20, "heart": 20, "fish": 20, "flame": 30, "bolt": 30, "penguin": 30, "flag": 40, "paw": 40, "flake": 40, "rainbow": 50, "bones": 50, "planet": 50},
+	"tail": {"wing": 60, "balloons": 80, "fish": 90, "dino": 100, "wings": 120, "key": 130, "rainbow": 150, "jets": 180},
+	"smoke": {"bubbles": 60, "hearts": 70, "stars": 80, "confetti": 90, "fish": 100, "fire": 130, "rainbow": 160},
+}
 const KART_COINS: Array[int] = [60, 50, 42, 36, 32, 29, 27, 25]
 const KART_LEVEL: Array[float] = [0.10, 0.04, 0.0, -0.03, -0.05, -0.07, -0.09, -0.10]
 

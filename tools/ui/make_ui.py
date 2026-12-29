@@ -786,6 +786,32 @@ def career():
     cv2.imwrite(os.path.join(OUT, "kart_career_card.jpg"), cv2.resize(card, (336, 280), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 88])
 
 
+def looks():
+    """What a kart can wear: wheels, tails and stickers from the author's sheets, the picture of the workshop."""
+    for sheet_, names, rows, big in (("kart_wheels", "donut melon star daisy snow orange neon cookie", 2, 224), ("kart_spoilers", "wing wings fish dino jets key rainbow balloons", 2, 224),
+                                     ("kart_stickers", "flame bolt star heart fish flag penguin paw flake rainbow bones planet", 3, 256)):
+        art = reference(sheet_)
+        h, w = art.shape[:2]
+        for i, name in enumerate(names.split()):
+            part = art[i // 4 * h // rows:(i // 4 + 1) * h // rows, i % 4 * w // 4:(i % 4 + 1) * w // 4]
+            if rows == 3:  # the white edge belongs to it, the thin shadow does not
+                lab = cv2.cvtColor(part, cv2.COLOR_BGR2LAB).astype(np.float32)
+                paper = np.median(lab[:12].reshape(-1, 3), axis=0)
+                near = ((np.hypot(lab[..., 1] - paper[1], lab[..., 2] - paper[2]) < 7) & (lab[..., 0] < paper[0] + 9) & (lab[..., 0] > 120)).astype(np.uint8)
+                _, labels = cv2.connectedComponents(near, connectivity=4)
+                edge = np.unique(np.concatenate([labels[0], labels[-1], labels[:, 0], labels[:, -1]]))
+                solid = (~(np.isin(labels, edge) & (near > 0))).astype(np.uint8)
+                solid = cv2.morphologyEx(solid, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+                alpha = cv2.GaussianBlur(cv2.erode(solid, np.ones((3, 3), np.uint8)) * 255, (0, 0), 1.2)
+            elif name in ("daisy", "snow", "wings", "rainbow"):  # white as the paper: only what the paper reaches from outside is gone
+                alpha = on_grey(part)
+            else:
+                alpha = no_shadow(part, on_grey(part))
+            square(part, alpha, "kart_" + {"kart_wheels": "wheel_", "kart_spoilers": "tail_", "kart_stickers": "sticker_"}[sheet_] + name, big)
+    room = reference("kart_workshop")
+    cv2.imwrite(os.path.join(OUT, "kart_shop_card.jpg"), cv2.resize(room[300:1100, 60:1020], (336, 280), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 88])
+
+
 def factory():
     """The factory of inventions: medals from factory_icons.jpg, the card of the game. (Pictures of machines and goods: tools/factory/pictures.gd.)"""
     size, r = 192, 229
@@ -884,8 +910,8 @@ def sea():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"], ["race"], ["floe"], ["football"], ["kart"], ["sea"], ["factory"], ["flock"], ["trail"], ["career"]):
-        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "trail": trail, "flock": flock, "career": career}[sys.argv[1]]()
+    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"], ["race"], ["floe"], ["football"], ["kart"], ["sea"], ["factory"], ["flock"], ["trail"], ["career"], ["looks"]):
+        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "trail": trail, "flock": flock, "career": career, "looks": looks}[sys.argv[1]]()
         sys.exit()
     battle_pictures()
     medals()

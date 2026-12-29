@@ -61,11 +61,15 @@ var _dust: CPUParticles3D
 ## A kart without wheels hangs in the air: it sways softly, a light shines below it, its flames are blue.
 var _floats := false
 var _haze: MeshInstance3D
+## The chosen smoke, wings that beat.
+var _puffs: Array[CPUParticles3D] = []
+var _beats: Array[Node3D] = []
 
 
-static func make(which: String) -> KartCar:
+## look: what it wears (KartLook).
+static func make(which: String, look := {}) -> KartCar:
 	var car := KartCar.new()
-	car._build(which if which in IDS else IDS[0])
+	car._build(which if which in IDS else IDS[0], look)
 	return car
 
 
@@ -90,7 +94,7 @@ static func _spot(values: Array) -> Vector3:
 	return Vector3(values[0], values[1], values[2])
 
 
-func _build(which: String) -> void:
+func _build(which: String, look := {}) -> void:
 	id = which
 	var numbers := info(which)
 	_springy = numbers.springy
@@ -104,6 +108,8 @@ func _build(which: String) -> void:
 		var node := part as Node3D
 		if node is MeshInstance3D:
 			_dress((node as MeshInstance3D).mesh)
+			if look.has("paint") and not (node.name as String).begins_with("Wheel"):
+				(node as MeshInstance3D).mesh = KartLook.painted((node as MeshInstance3D).mesh, which, look.paint)
 		var title := String(node.name)
 		if title.begins_with("Wheel"):
 			add_child(node)
@@ -172,6 +178,73 @@ func _build(which: String) -> void:
 	fade.set_color(0, Color(1, 1, 1, 0.5))
 	fade.set_color(1, Color(1, 1, 1, 0.0))
 	_dust.color_ramp = fade
+	_wear(look, numbers)
+
+
+## Everything that is not paint.
+func _wear(look: Dictionary, numbers: Dictionary) -> void:
+	if look.has("wheel"):
+		if _floats:
+			var light := _look("dust").duplicate() as StandardMaterial3D
+			light.albedo_color = KartLook.HAZES[look.wheel].lerp(Color.WHITE, 0.15)
+			_haze.mesh = _haze_mesh(true)
+			_haze.material_override = light
+		var model := KartLook.model("wheel", look.wheel)
+		for i in _wheels.size():
+			if model == null:
+				break
+			var old := _wheels[i]
+			var node := model.duplicate() as Node3D
+			_own(node)
+			add_child(node)
+			node.position = old.position
+			_rests[i] = _rests[i].orthonormalized().scaled_local(Vector3.ONE * _radii[i])
+			_wheels[i] = node
+			remove_child(old)
+			old.free()
+		if model:
+			model.free()
+	if look.has("sticker"):
+		var skin := KartLook.sticker(id, look.sticker)
+		if skin:
+			_body.add_child(skin)
+	if look.has("tail"):
+		var tail := KartLook.model("tail", look.tail)
+		if tail:
+			_own(tail)
+			tail.position = KartLook.tail_place(id)
+			_body.add_child(tail)
+			if look.tail == "jets":
+				for x: float in [-0.31, 0.31]:
+					var flame := _part(_flame_mesh(_floats), _look("flame"), tail)
+					flame.position = Vector3(x, 0.405, -0.43)
+					flame.hide()
+					_flames.append(flame)
+	if look.has("smoke"):
+		var places: Array[Vector3] = []
+		for spot: Array in numbers.exhaust:
+			places.append(_spot(spot))
+		_puffs = KartLook.smoke(look.smoke, places)
+		for one in _puffs:
+			add_child(one)
+
+
+## Its materials and what moves on it.
+func _own(model: Node3D) -> void:
+	for node: Node in [model] + model.find_children("*", "Node3D", true, false):
+		var title := String(node.name)
+		if node is MeshInstance3D:
+			_dress((node as MeshInstance3D).mesh)
+			if title.begins_with("Glow"):
+				(node as MeshInstance3D).material_override = _look("spark")
+				(node as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if title.begins_with("SwayWing"):
+			_beats.append(node as Node3D)
+		elif title.begins_with("Sway"):
+			_loose.append(node as Node3D)
+			_loose_rests.append((node as Node3D).basis)
+		elif title.begins_with("Spin"):
+			_spins.append(node as Node3D)
 
 
 static func _dress(mesh: Mesh) -> void:
@@ -213,6 +286,11 @@ func _process(delta: float) -> void:
 		var beat := sin(_time * way.y + i) * way.x * (0.35 + 0.65 * minf(fast, 1.0))
 		var turn := Basis(Vector3.UP, beat + _steer * way.x) if way.x > 0.2 else Basis.from_euler(Vector3(cos(_time * way.y * 1.3) * way.x * 0.5, 0, beat + _steer * way.x))
 		_loose[i].basis = turn * _loose_rests[i]
+	for node in _beats:
+		node.rotation.z = (1.0 if node.position.x > 0.0 or String(node.name).ends_with("L") else -1.0) * (0.10 + 0.22 * boost) * sin(_time * (5.0 + 9.0 * minf(fast + boost, 1.6)))
+	for one in _puffs:
+		one.emitting = rich and speed > 2.0
+		one.speed_scale = 0.8 + 0.5 * fast + 0.6 * boost
 	for node in _spins:
 		node.rotate_object_local(Vector3.UP, delta * 5.0)
 	_burn(delta, fast)
@@ -361,9 +439,10 @@ static func _glint_mesh() -> Mesh:
 
 
 ## The light on the ground below a kart that floats: bright in the middle, gone at the edge.
-static func _haze_mesh() -> Mesh:
-	if _meshes.has("haze"):
-		return _meshes["haze"]
+static func _haze_mesh(plain := false) -> Mesh:
+	var what := "haze_plain" if plain else "haze"
+	if _meshes.has(what):
+		return _meshes[what]
 	var points := PackedVector3Array()
 	var colors := PackedColorArray()
 	var rings: Array[Vector2] = [Vector2(0.0, 0.85), Vector2(0.45, 0.70), Vector2(0.75, 0.32), Vector2(1.0, 0.0)]  # how far out, how bright
@@ -373,8 +452,8 @@ static func _haze_mesh() -> Mesh:
 			for corner: Vector2i in [Vector2i(k, i), Vector2i(k + 1, i), Vector2i(k + 1, i + 1), Vector2i(k, i), Vector2i(k + 1, i + 1), Vector2i(k, i + 1)]:
 				var a := TAU * corner.y / n
 				points.append(Vector3(cos(a) * 1.12 * rings[corner.x].x, 0.075, sin(a) * 1.55 * rings[corner.x].x))
-				colors.append(Color(Color("#c9fcff").lerp(Color("#22d3f2"), minf(rings[corner.x].x * 1.6, 1.0)), rings[corner.x].y))
-	return _mesh("haze", points, colors)
+				colors.append(Color(Color.WHITE if plain else Color("#c9fcff").lerp(Color("#22d3f2"), minf(rings[corner.x].x * 1.6, 1.0)), rings[corner.x].y))
+	return _mesh(what, points, colors)
 
 
 static func _dart_mesh() -> Mesh:

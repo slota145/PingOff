@@ -60,6 +60,7 @@ var _tilt := 0.0
 ## Has the player found the drift button and the trick in this race?
 var _drifted := false
 var _tricked := false
+var _ghost: KartGhost
 var _honk := 0.0
 
 
@@ -78,6 +79,10 @@ func _ready() -> void:
 	hud.map_closed.connect(_leave_career)
 	hud.power_pressed.connect(press)
 	hud.pad.drift_pressed.connect(hop)
+	hud.looks_pressed.connect(func() -> void:
+		where = _free
+		Game.go(Game.KART_SHOP))
+	hud.ghost_changed.connect(_call_ghost)
 	_marks = KartMarks.new()
 	add_child(_marks)
 	_air = Sounds.loop(self, "glide", -60.0)
@@ -231,6 +236,12 @@ func _grid() -> void:
 		var node := KartKit.light("screw")
 		_put(node, one.s, one.u, track.ramp_at(one.s, one.cut) + 0.95, one.cut)
 		_screws[one.id] = node
+	me.look = Save.kart_look(me.car)
+	var luck := RandomNumberGenerator.new()
+	luck.randomize()
+	for i: int in [2, 5]:  # two of the others show what there is in the workshop
+		if race.racers[i].champion == "":
+			race.racers[i].look = KartLook.surprise(luck)
 	for racer in race.racers:
 		var actor := KartActor.new()
 		add_child(actor)
@@ -271,8 +282,18 @@ func _grid() -> void:
 	race.thrown.connect(_on_thrown)
 	race.gone.connect(_on_gone)
 	race.finished.connect(_on_finished)
+	_call_ghost()
 	hud.show_all(species, Save.kart.car, where, Save.penguins.size() > 1)
 	_camera(0.0)
+
+
+## The best drive on this track, if there is one and the player wants it.
+func _call_ghost() -> void:
+	if _ghost:
+		_ghost.queue_free()
+	_ghost = KartGhost.new()
+	add_child(_ghost)
+	_ghost.set_up(where)
 
 
 func choose(one: String) -> void:
@@ -429,6 +450,9 @@ func _process(delta: float) -> void:
 		if state != "card":
 			actor.pose(delta)
 			actor.car.rich = actor.who == me or absf(actor.who.s - me.s) < 45.0
+	if state == "run":
+		_ghost.go(race.time, actors[0], camera.position)
+		hud.show_ghost(_ghost.where())
 	for actor in _movers:
 		actor.pose(delta)
 		if actor.mover.warns() and not actor.rang and _near(actor.mover.s) and state == "run":
@@ -849,6 +873,11 @@ func _on_finished(who: KartRacer) -> void:
 		return
 	state = "finish"
 	_age = 0.0
+	_ghost.away()
+	if _ghost.done(me.time, me.species, me.car):
+		get_tree().create_timer(1.5).timeout.connect(func() -> void:
+			if state == "finish":
+				hud.shout("KART_GHOST_BEATEN", Color("#bfeeff")))
 	Game.music.hurry(false)
 	hud.over()
 	Sounds.play(self, "race_finish", -3.0)

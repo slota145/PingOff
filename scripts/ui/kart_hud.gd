@@ -7,6 +7,8 @@ signal auto_changed(on: bool)
 signal stop_chosen(stop: int)
 signal map_opened
 signal map_closed
+signal looks_pressed
+signal ghost_changed
 
 var pad: KartPad
 var wind: KartWind
@@ -16,6 +18,8 @@ var _screws: Control
 var _species := "kaniek"
 var _track: Button
 var _auto: Button
+var _ghost: Button
+var _looks: Button
 var _here := ""
 var _map: KartMap
 var _lap: Label
@@ -102,26 +106,60 @@ func _make_choice() -> void:
 	_auto.pressed.connect(func() -> void:
 		Save.kart.auto = not Save.kart.auto
 		Save.save_game()
-		_show_auto()
+		_show_switch(_auto, "KART_AUTO", Save.kart.auto)
 		auto_changed.emit(Save.kart.auto))
 	_choose.add_child(_auto)
-	_show_auto()
+	_show_switch(_auto, "KART_AUTO", Save.kart.auto)
+	_ghost = Button.new()
+	_ghost.name = "Ghost"
+	_ghost.custom_minimum_size = Vector2(226, 84)
+	_ghost.size = _ghost.custom_minimum_size
+	_ghost.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
+	_ghost.position = Vector2(4, 32)
+	_ghost.pressed.connect(func() -> void:
+		Save.kart.ghost = not Save.kart.ghost
+		Save.save_game()
+		_show_switch(_ghost, "KART_GHOST", Save.kart.ghost)
+		ghost_changed.emit())
+	_choose.add_child(_ghost)
+	_looks = Button.new()
+	_looks.name = "Looks"
+	_looks.custom_minimum_size = Vector2(196, 124)
+	_looks.size = _looks.custom_minimum_size
+	_looks.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	_looks.position = Vector2(-210, 86)
+	_looks.pressed.connect(looks_pressed.emit)
+	_choose.add_child(_looks)
+	var room := Ice.card(_looks, Ice.SKY, Ice.ORANGE, true, false, 0.6)
+	room.picture = load("res://assets/ui/kart_shop_card.jpg")
+	(_looks.get_theme_stylebox("pressed") as IceBox).picture = room.picture
+	var word := Label.new()
+	Hud.outlined(word, 32)
+	word.text = "KART_LOOKS"
+	word.size = Vector2(196, 40)
+	word.position = Vector2(0, 76)
+	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_looks.add_child(word)
 
 
-## Who holds the gas: the thumb or the kart itself.
-func _show_auto() -> void:
-	for old in _auto.get_children():
-		_auto.remove_child(old)
+## A switch with its word: who holds the gas (the thumb or the kart itself), does the ghost drive.
+func _show_switch(button: Button, word: String, on: bool) -> void:
+	for old in button.get_children():
+		button.remove_child(old)
 		old.queue_free()
-	var on: bool = Save.kart.auto
-	Ice.card(_auto, Color("#b9f3c4") if on else Ice.PAPER, Color.TRANSPARENT)
+	Ice.card(button, Color("#b9f3c4") if on else Ice.PAPER, Color.TRANSPARENT)
 	var switch := KartSwitch.new()
 	switch.on = on
 	switch.position = Vector2(16, 21)
-	_auto.add_child(switch)
-	var text := Ice.label("KART_AUTO", 25)
+	button.add_child(switch)
+	var text := Ice.label(word, 25)
 	text.position = Vector2(100, 24)
-	_auto.add_child(text)
+	button.add_child(text)
+
+
+## The ghost on the little map.
+func show_ghost(at: Vector3) -> void:
+	_map.ghost = Vector2.INF if at == Vector3.INF else Vector2(at.x, at.z)
 
 
 func _make_run() -> void:
@@ -242,6 +280,8 @@ func show_all(species: String, car: String, track: String, others: bool) -> void
 	_species = species
 	_show_news()
 	_here = track
+	_ghost.visible = KartGhost.there(track)
+	_show_switch(_ghost, "KART_GHOST", Save.kart.ghost)
 	KartTracks.fill(_track, track, false)
 	var sign_ := Label.new()  # there is more behind it
 	Hud.outlined(sign_, 34)

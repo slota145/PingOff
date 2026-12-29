@@ -24,8 +24,8 @@ const FILES: Array[String] = [
 	"res://assets/shaders/floe_snow.gdshader",
 ]
 ## c = colours of points, s = these are sRGB, u = unshaded, e = emission, r = rim, a = alpha, d = alpha with depth, n = no shadows on it,
-## t = texture, g = glowing texture added, f = without fog, + = light added, 1 and 2 = culling. Models come from the file without c and get it later.
-const KINDS: Array[String] = ["", "c", "2", "2c", "2t", "t", "e", "ce", "2e", "2te", "u", "uc", "2u", "2uc", "2ucs", "1u", "a", "ar", "au", "aut", "d", "dc", "dt", "2ucsan", "2ce", "2teg", "ct", "2d", "2cs", "auc", "ucf", "2ucf", "auc+f", "2auc+f", "de", "2ucsf", "2ucsaf", "2ucsa", "aer"]
+## t = texture, g = glowing texture added, f = without fog, + = light added, b = turned to the camera, 1 and 2 = culling. Models come from the file without c and get it later.
+const KINDS: Array[String] = ["", "c", "2", "2c", "2t", "t", "e", "ce", "2e", "2te", "u", "uc", "2u", "2uc", "2ucs", "1u", "a", "ar", "au", "aut", "d", "dc", "dt", "2ucsan", "2ce", "2teg", "ct", "2d", "2cs", "auc", "ucf", "2ucf", "auc+f", "2auc+f", "de", "2ucsf", "2ucsaf", "2ucsa", "aer", "2ucsb"]
 static var _kept: Array[Resource] = []
 
 
@@ -44,6 +44,9 @@ static func run() -> void:
 		look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA if "a" in kind else BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS if "d" in kind else BaseMaterial3D.TRANSPARENCY_DISABLED
 		look.cull_mode = BaseMaterial3D.CULL_DISABLED if "2" in kind else BaseMaterial3D.CULL_FRONT if "1" in kind else BaseMaterial3D.CULL_BACK
 		look.disable_fog = "f" in kind
+		if "b" in kind:
+			look.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+			look.billboard_keep_scale = true
 		if "+" in kind:
 			look.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		if "t" in kind:
