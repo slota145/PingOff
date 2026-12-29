@@ -7,6 +7,7 @@ const SNOWMAN := preload("res://assets/ui/battle_snowman.png")
 const CROWN := preload("res://assets/ui/battle_crown.png")
 const COLORS: Array[Color] = [Color("#2f8fff"), Color("#ff8420"), Color("#f03c3c")]
 const FLAKE := preload("res://assets/icons/snowflake.svg")
+const SAFES: Array[Texture2D] = [preload("res://assets/ui/battle_safe_blue.png"), preload("res://assets/ui/battle_safe_red.png")]
 const WIDE := 640.0
 
 var fish: Array[int] = [0, 0]
@@ -19,6 +20,10 @@ var hunt := false
 ## The last penguin game: only how many are left, and at first the seconds until the storm comes.
 var royal := false
 var face: Texture2D
+## The two safes: how much of each is left (0..1), theirs on the right.
+var heist := false
+var _safes: Array[float] = [1.0, 1.0]
+var _shown: Array[float] = [1.0, 1.0]
 var _pop: Array[float] = [0.0, 0.0]
 var _font: Font = load("res://ui/fonts/baloo2_800.ttf")
 var _time := 0.0
@@ -27,6 +32,7 @@ var _time := 0.0
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	custom_minimum_size = Vector2(WIDE, 92)
+	_bar.set_corner_radius_all(12)
 
 
 func show_state(blue: int, orange: int, left: int) -> void:
@@ -52,6 +58,10 @@ func _process(delta: float) -> void:
 		if _pop[team] > 0.0:
 			_pop[team] = maxf(0.0, _pop[team] - delta * 3.5)
 			queue_redraw()
+	if heist:
+		for team in 2:
+			_shown[team] = move_toward(_shown[team], _safes[team], delta * 0.35)
+		queue_redraw()
 	if golden or hunt and not royal or fish[0] >= goal - 2 or fish[1] >= goal - 2:
 		queue_redraw()
 
@@ -64,6 +74,33 @@ func show_royal(left: int, wait: int) -> void:
 	fish[0] = left
 	seconds = maxi(wait, 0)
 	queue_redraw()
+
+
+func show_safes(ours: float, theirs: float, left: int) -> void:
+	for team in 2:
+		var now := ours if team == 0 else theirs
+		if now < _safes[team]:
+			_pop[team] = 1.0
+		_safes[team] = now
+	seconds = left
+	queue_redraw()
+
+
+## A thick bar for each safe: it gets shorter towards its picture; what has just been knocked off is white for a moment.
+func _draw_safes() -> void:
+	for team in 2:
+		var way := 1.0 if team == 0 else -1.0
+		var at := Vector2(42 if team == 0 else WIDE - 42, 44)
+		var bar := Rect2(at.x + 30 if team == 0 else 66.0 + WIDE / 2.0, 27, WIDE / 2.0 - 66.0 - at.x - 30 if team == 0 else WIDE / 2.0 - 66.0 - 72.0, 34)
+		draw_style_box(_plate(), bar.grow(5))
+		for one: Array in [[_shown[team], Color.WHITE], [_safes[team], COLORS[0 if team == 0 else 2].lightened(0.3 if _safes[team] < BattleHeist.DANGER and sin(_time * 10.0) > 0.0 else 0.0)]]:
+			var long := bar.size.x * float(one[0])
+			if long > 1.0:
+				_bar.bg_color = one[1]
+				draw_style_box(_bar, Rect2(bar.position.x if team == 0 else bar.end.x - long, bar.position.y, long, bar.size.y))
+		var big := 88.0 * (1.0 + 0.22 * _pop[team])
+		draw_texture_rect(SAFES[team], Rect2(at - Vector2(big, big) / 2.0 + Vector2(way * 3.0 * sin(_time * 50.0) * _pop[team], 0), Vector2(big, big)), false)
+	_draw_time(SAFES[1])
 
 
 func _draw_royal() -> void:
@@ -83,6 +120,9 @@ func _draw_royal() -> void:
 func _draw() -> void:
 	if royal:
 		_draw_royal()
+		return
+	if heist:
+		_draw_safes()
 		return
 	var gap := 165.0 / goal
 	for team in 2:
@@ -105,15 +145,21 @@ func _draw() -> void:
 		else:
 			draw_texture_rect(FISH, Rect2(at + Vector2(-20, -38), Vector2(40, 31)), false)
 		_text(str(fish[team]), at + Vector2(0, 32), 42, Color.WHITE)
+	_draw_time(SNOWMAN if hunt else FISH)
+
+
+func _draw_time(what: Texture2D) -> void:
 	var box := Rect2(WIDE / 2.0 - 52, 14, 104, 56)
 	draw_style_box(_plate(), box)
 	if golden:
 		var big := 1.0 + 0.12 * sin(_time * 8.0)
-		draw_texture_rect(SNOWMAN if hunt else FISH, Rect2(box.get_center() - Vector2(32, 32 if hunt else 25) * big, Vector2(64, 64 if hunt else 50) * big), false, Color(1.0, 0.92, 0.35))
+		var tall := 32.0 * what.get_height() / what.get_width()
+		draw_texture_rect(what, Rect2(box.get_center() - Vector2(32, tall) * big, Vector2(64, tall * 2.0) * big), false, Color(1.0, 0.92, 0.35))
 	else:
 		_text(str(seconds), Vector2(WIDE / 2.0, 58), 46, Color.WHITE if seconds > 10 else Color("#ffd23c"))
 
 var _back: StyleBoxFlat
+var _bar := StyleBoxFlat.new()
 
 
 func _plate() -> StyleBoxFlat:

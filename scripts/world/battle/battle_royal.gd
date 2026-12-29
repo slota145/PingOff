@@ -222,36 +222,42 @@ func _spill(at: Vector2, count: int) -> void:
 
 ## Somebody throws (or shows the star) that way. Whatever it throws: two throws break a crate, a star show breaks it at once.
 func thrown(who: BattleFighter, way: Vector2, far: float, star: bool) -> void:
-	var aim: String = who.numbers.aim
-	var reach := maxf(who.star_reach, 3.0) if star else who.reach + 0.6
-	var there := who.at + way * minf(far, reach)
 	var best: Crate = null
 	var least := INF
 	for crate in crates:
-		if not crate.alive:
+		var wait := meets(battle, who, way, far, star, crate.at, WIDE) if crate.alive else -1.0
+		if wait < 0.0:
 			continue
-		var to := crate.at - who.at
-		var long := to.length()
-		var ahead := to.dot(way) > 0.0 and absf(to.cross(way)) < 0.95 and long < reach
 		if star:
-			if ahead or long < 3.0 or crate.at.distance_to(there) < 2.6:
-				_coming.append([clampf(long / 12.0, 0.3, 0.8), crate, HITS])
-			continue
-		var met := ahead
-		match aim:
-			"around":
-				met = long < reach
-			"cone", "dash":
-				met = long < reach and absf(to.angle_to(way)) < 0.65
-			"spot":
-				met = crate.at.distance_to(there) < 1.4
-		if met and aim != "spot" and not battle.arena.clear(who.at, crate.at):
-			met = false
-		if met and long < least:
-			least = long
+			_coming.append([wait, crate, HITS])
+		elif crate.at.distance_to(who.at) < least:
+			least = crate.at.distance_to(who.at)
 			best = crate
 	if best:
-		_coming.append([clampf(least / who.fly, 0.08, 0.9), best, 1])
+		_coming.append([meets(battle, who, way, far, false, best.at, WIDE), best, 1])
+
+
+## Does a throw (or a star show) that way meet something round that stands there, wide = its radius? Seconds until then, or -1.
+static func meets(battle_: BattleRound, who: BattleFighter, way: Vector2, far: float, star: bool, at: Vector2, wide: float) -> float:
+	var more := wide - WIDE
+	var reach := maxf(who.star_reach, 3.0) if star else who.reach + 0.6
+	var there := who.at + way * minf(far, reach)
+	var to := at - who.at
+	var long := maxf(0.0, to.length() - more)
+	var ahead := to.dot(way) > 0.0 and absf(to.cross(way)) < 0.95 + more and long < reach
+	if star:
+		return clampf(long / 12.0, 0.3, 0.8) if ahead or long < 3.0 or at.distance_to(there) < 2.6 + more else -1.0
+	var met := ahead
+	match who.numbers.aim as String:
+		"around":
+			met = long < reach
+		"cone", "dash":
+			met = long < reach and absf(to.angle_to(way)) < 0.65
+		"spot":
+			met = at.distance_to(there) < 1.4 + more
+	if not met or who.numbers.aim != "spot" and not battle_.arena.clear(who.at, at):
+		return -1.0
+	return clampf(long / who.fly, 0.08, 0.9)
 
 
 ## The nearest whole crate, or null.

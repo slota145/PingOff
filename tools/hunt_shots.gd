@@ -1,5 +1,6 @@
 extends SceneTree
 ## The big maps of the snowball battle as the player sees them.
+## smash the safe: mode safe, map 1..3, words safe home burst end
 ## godot --path . --fixed-fps 30 -s res://tools/hunt_shots.gd -- <folder> <solo|duo|trio> <meadow|...> [choose modes lands play:<seconds> end podium crown pad hide] ...
 
 
@@ -22,7 +23,7 @@ func _run() -> void:
 	await _wait(5)
 	var scene := current_scene
 	var arena: GDScript = load("res://scripts/world/battle/battle_arena.gd")
-	var number: int = arena.FIRST_LAND + arena.LANDS.find(args[2])
+	var number: int = int(args[2]) if args[2].is_valid_int() else arena.FIRST_LAND + arena.LANDS.find(args[2])
 	scene.choose("kaniek")
 	await _wait(40)
 	var begun := false
@@ -83,6 +84,14 @@ func _run() -> void:
 			me.at = battle.arena.pads[0].at
 			scene._look = me.at
 			await _wait(14)
+		elif what in ["safe", "home", "burst"]:  # smash the safe: in front of theirs, at the own one, all the coins
+			var safe: Object = battle.heist.safes[0 if what == "home" else 1]
+			me.at = battle.arena.keep(safe.at + Vector2(3.2 if what == "home" else -3.2, 0.8), 0.5)
+			scene._look = me.at
+			if what != "home":
+				safe.health = 11.0
+				battle.heist._hurt(safe, 99.0 if what == "burst" else 3.5, me)
+			await _wait(34 if what == "burst" else 9)
 		elif what == "crates":  # the last penguin game: beside a crate, one has just been broken
 			var crate: Object = battle.royal.crate_near(me.at, 99.0)
 			me.at = battle.arena.keep(crate.at + Vector2(1.6, 0.6), 0.5)
@@ -114,7 +123,7 @@ func _run() -> void:
 			for i in battle.fighters.size():
 				battle.fighters[i].points = [5, 1, 3, 4, 2, 6, 0, 3, 1, 2, 4, 1][i] if what == "podium" else maxi(1, 8 - i)
 			battle.time = 121.0
-			await _wait(80)
+			await _wait(130 if battle.heist else 80)
 		_save(args[0], what.replace(":", "_"))
 	quit()
 

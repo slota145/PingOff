@@ -46,6 +46,8 @@ var power := 0
 var spare := true
 var out := false
 var out_at := 0.0
+## Hits on the other team's safe (battle_heist.gd).
+var cracks := 0
 ## Seconds since a pad has thrown it (below zero: still up).
 var landed := 9.0
 
@@ -216,7 +218,7 @@ func can_gadget() -> bool:
 
 ## The colour of its clothes, ring and plate: 0 blue (the player's team), 1 orange, 2 red (everybody else on a big map).
 func side() -> int:
-	return 0 if team == 0 else 2 if gadget and gadget.battle and gadget.battle.together > 0 else 1
+	return 0 if team == 0 else 2 if gadget and gadget.battle and (gadget.battle.together > 0 or gadget.battle.heist) else 1
 
 
 ## Will the next star be the golden one?

@@ -111,6 +111,8 @@ var goal := GOAL
 var crown: BattleFighter
 ## The last penguin on the snow wins (goal 0), or null.
 var royal: BattleRoyal
+## Three against three, each team has a safe (goal BattleHeist.SAFES), or null.
+var heist: BattleHeist
 var _next_fish := 1.0
 var _mirror := Vector2.INF
 var _born := 0
@@ -158,6 +160,9 @@ func _init(arena_: BattleArena, blue: Array, orange: Array, skill := 0.5, friend
 	if together > 0 and goal == 0:
 		royal = BattleRoyal.new(self)
 		royal.kind = clampf(remap(skill, 0.05, 0.7, 0.5, 1.0), 0.5, 1.0)
+	if goal == BattleHeist.SAFES:
+		heist = BattleHeist.new(self)
+		heist.kind = clampf(remap(skill, 0.05, 0.6, 0.55, 1.0), 0.55, 1.0)
 
 
 func team_points(team: int) -> int:
@@ -216,6 +221,9 @@ func close() -> void:
 	if royal:
 		royal.close()
 	royal = null
+	if heist:
+		heist.close()
+	heist = null
 	for who in fighters:
 		if who.gadget:
 			who.gadget.close()
@@ -249,7 +257,7 @@ func team_fish(team: int) -> int:
 
 
 func left() -> float:
-	return maxf(0.0, (HUNT_TIME if together > 0 else TIME) - time)
+	return maxf(0.0, (HUNT_TIME if together > 0 else BattleHeist.TIME if heist else TIME) - time)
 
 
 func step(delta: float) -> void:
@@ -280,7 +288,10 @@ func step(delta: float) -> void:
 		_judge_hunt()
 	else:
 		_fish(delta)
-		_judge()
+		if heist:
+			heist.step(delta)
+		else:
+			_judge()
 
 
 # --- penguins ---
@@ -451,6 +462,8 @@ func throw(who: BattleFighter, way: Vector2, far := 99.0) -> bool:
 	thrown.emit(who)
 	if royal:
 		royal.thrown(who, who.show_way, far, false)
+	if heist:
+		heist.thrown(who, who.show_way, far, false)
 	_go_on(who, 0.0)
 	for bot in bots:
 		if bot.who.team != who.team:
@@ -475,6 +488,8 @@ func use_star(who: BattleFighter, way: Vector2, far := 99.0) -> bool:
 	star_used.emit(who)
 	if royal:
 		royal.thrown(who, who.show_way, who.show_far, true)
+	if heist:
+		heist.thrown(who, who.show_way, who.show_far, true)
 	_go_on(who, 0.0)
 	return true
 
@@ -735,6 +750,11 @@ func lead(who: BattleFighter, enemy: BattleFighter, part := 1.0) -> Vector2:
 ## A tap without aiming: at the nearest enemy, or straight ahead. The way there in metres.
 func easy_aim(who: BattleFighter, star := false) -> Vector2:
 	var enemy := target(who, maxf(6.5, who.star_reach if star else who.reach * 1.1))
+	if heist:  # the safe, unless somebody is nearer
+		var safe := heist.other(who.team)
+		var far := safe.at.distance_to(who.at) - BattleHeist.WIDE
+		if far < (who.star_reach if star else who.reach) and (enemy == null or enemy.at.distance_to(who.at) > far) and (who.numbers.aim == "spot" or star or arena.clear(who.at, safe.at)):
+			return safe.at - who.at
 	if enemy:
 		return lead(who, enemy, 0.8) - who.at
 	if not star and who.numbers.throw[0].has("shot") and who.numbers.throw[0].shot.has("mend"):  # nobody to hit: a friend may need it
@@ -1259,8 +1279,11 @@ func _fish(delta: float) -> void:
 		for who in fighters:
 			if who.playing() and who.frozen <= 0.0 and who.at.distance_squared_to(one.at) < 0.72:
 				one.alive = false
-				who.fish += 1
 				who.taken += 1
+				if heist:  # only a snack
+					_eat(who)
+				else:
+					who.fish += 1
 				fish_taken.emit(one, who)
 				break
 
@@ -1302,12 +1325,16 @@ func _snacks(delta: float) -> void:
 			if who.playing() and who.frozen <= 0.0 and who.leap <= 0.0 and who.at.distance_squared_to(one.at) < 0.72:
 				one.alive = false
 				who.taken += 1
-				who.star = minf(1.0, who.star + FISH_STAR)
-				if who.health < who.most:
-					who.health = minf(who.most, who.health + FISH_HEART * who.most / 6.0)
-					healed.emit(who)
+				_eat(who)
 				fish_taken.emit(one, who)
 				break
+
+
+func _eat(who: BattleFighter) -> void:
+	who.star = minf(1.0, who.star + FISH_STAR)
+	if who.health < who.most:
+		who.health = minf(who.most, who.health + FISH_HEART * who.most / 6.0)
+		healed.emit(who)
 
 
 ## The crown is for the best one of the best team; whoever has it keeps it until somebody has more.

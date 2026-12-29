@@ -22,6 +22,11 @@ class Child:
 			think = 0.5
 			var best := who.at
 			var least := INF
+			if battle.heist:  # to the other safe, unless somebody stands in the way
+				var safe := battle.heist.other(0)
+				if battle.target(who, 3.0) == null:
+					least = 0.0
+					best = battle.arena.keep(safe.at + Vector2(-1, 0) * clampf(who.reach * 0.6, 1.7, 5.0), 0.5)
 			if battle.royal:
 				if not battle.royal.inside(who.at, 0.0 if little else 1.0):  # a child runs when it snows on its head
 					way = battle.arena.way(who.at, battle.royal.calm(who.at, 3.5))
@@ -62,7 +67,7 @@ class Child:
 		tap -= delta
 		if tap <= 0.0:
 			tap = randf_range(1.6, 3.6) if little else randf_range(0.7, 1.6)
-			if battle.target(who, who.reach + 1.0) == null and (battle.royal == null or battle.royal.crate_near(who.at, who.reach) == null):
+			if battle.heist == null and battle.target(who, who.reach + 1.0) == null and (battle.royal == null or battle.royal.crate_near(who.at, who.reach) == null):
 				return
 			if who.gadget.charge >= 1.0 and randf() < 0.5:
 				battle.use_gadget(who)
@@ -89,20 +94,24 @@ func run(args: PackedStringArray) -> void:
 func _many(mode: String, lands: Array, rounds: int, level: float, little: bool) -> void:
 	var how: Dictionary = Catalog.BATTLE_MODES[mode]
 	var places := PackedInt32Array()
-	places.resize(how.teams)
+	places.resize(how.get("teams", 2))
 	var time := 0.0
 	var longest := 0.0
 	var over := 0
 	var falls := 0
 	var points := 0
 	var pads := [0]
+	var cracks := 0
 	var steps := 0
 	var from := Time.get_ticks_usec()
 	for turn in rounds:
 		var all: Array = Catalog.THROWS.keys()
+		var each: int = how.get("together", 3)
+		if not how.has("teams"):
+			lands = [1, 2, 3]
 		all.shuffle()
-		var battle := BattleRound.new(BattleArena.new(lands[turn % lands.size()]), all.slice(0, how.together), all.slice(how.together, how.together * how.teams),
-			Catalog.battle_skill(level) * float(how.get("ease", 1.0)), Catalog.BATTLE_FRIENDS, true, randi(), [] as Array[int], how.together, how.goal)
+		var battle := BattleRound.new(BattleArena.new(lands[turn % lands.size()]), all.slice(0, each), all.slice(each, each * int(how.get("teams", 2))),
+			Catalog.battle_skill(level) * float(how.get("ease", 1.0)), Catalog.BATTLE_FRIENDS, true, randi(), [] as Array[int], how.get("together", 0), how.goal)
 		battle.launched.connect(func(_who: BattleFighter) -> void: pads[0] += 1)
 		var child := Child.new()
 		child.little = little
@@ -110,7 +119,8 @@ func _many(mode: String, lands: Array, rounds: int, level: float, little: bool) 
 			child.play(battle, STEP)
 			battle.step(STEP)
 			steps += 1
-		places[battle.ranking().find(0)] += 1
+		places[battle.ranking().find(0) if not battle.heist else 0 if battle.winner == 0 else 1] += 1
+		cracks += battle.fighters[0].cracks
 		time += battle.time
 		longest = maxf(longest, battle.time)
 		over += int(battle.overtime)
@@ -120,5 +130,5 @@ func _many(mode: String, lands: Array, rounds: int, level: float, little: bool) 
 	var line := PackedStringArray()
 	for count in places:
 		line.append("%d%%" % roundi(100.0 * count / rounds))
-	print("%-5s level %d %-6s places %s | %.0f s (longest %.0f, overtime %d%%), snowman %.1f, points %.1f, thrown up %.1f, step %.2f ms" % [mode, level, "little" if little else "child", " ".join(line), time / rounds, longest,
-		roundi(100.0 * over / rounds), float(falls) / rounds, float(points) / rounds, float(pads[0]) / rounds, (Time.get_ticks_usec() - from) / 1000.0 / steps])
+	print("%-5s level %d %-6s places %s | %.0f s (longest %.0f, overtime %d%%), snowman %.1f, points %.1f, thrown up %.1f, cracks %.1f, step %.2f ms" % [mode, level, "little" if little else "child", " ".join(line), time / rounds, longest,
+		roundi(100.0 * over / rounds), float(falls) / rounds, float(points) / rounds, float(pads[0]) / rounds, float(cracks) / rounds, (Time.get_ticks_usec() - from) / 1000.0 / steps])

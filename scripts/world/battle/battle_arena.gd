@@ -263,6 +263,15 @@ func step(delta: float) -> void:
 		mover.step(delta)
 
 
+## Something round stands here from now on: nobody looks for a way through it (its Wall is added by whoever puts it there).
+func stand(at: Vector2, radius: float) -> void:
+	var far := radius + 0.46
+	for y in range(floori((at.y - far) / CELL), ceili((at.y + far) / CELL) + 1):
+		for x in range(floori((at.x - far) / CELL), ceili((at.x + far) / CELL) + 1):
+			if _grid.is_in_boundsv(Vector2i(x, y)) and (Vector2(x, y) * CELL).distance_to(at) < far:
+				_grid.set_point_solid(Vector2i(x, y))
+
+
 ## No belt, pad or moving thing comes here.
 func _open(at: Vector2) -> bool:
 	for pad in pads:

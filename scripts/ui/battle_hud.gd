@@ -226,7 +226,7 @@ static func _show_picture(card: Button, file: String, text: String) -> void:
 func show_mode() -> void:
 	var mode: String = Save.battle.mode
 	_show_picture(_mode, BattleModes.PICTURE % mode, "BATTLE_MODE_" + mode.to_upper())
-	_land.visible = mode != "fish"
+	_land.visible = Catalog.BATTLE_MODES[mode].has("teams")
 	var land: String = Save.battle.land if Save.battle.land != "" else "surprise"
 	_show_picture(_land, BattleLands.PICTURE % land, "")
 
@@ -376,16 +376,22 @@ func show_round(battle: BattleRound, actors: Array[BattleActor], camera: Camera3
 	pad.show()
 	score.golden = false
 	score.hunt = battle.together > 0
-	score.goal = battle.goal
+	score.goal = maxi(1, battle.goal)
+	score.heist = battle.heist != null
 	score.royal = battle.royal != null
 	score.face = load("res://assets/ui/penguin_%s.png" % battle.fighters[0].species)
 	score.show_state(0, 0, ceili(battle.left()))
 	if battle.royal:
 		score.show_royal(battle.royal.left(), int(BattleRoyal.CALM))
+	if battle.heist:
+		score._shown.fill(1.0)
+		score._safes.fill(1.0)
+		score.show_safes(1.0, 1.0, ceili(battle.left()))
 	score.show()
+	marks.alarm = 0.0
 	marks.actors = actors
 	marks.camera = camera
-	marks.battle = battle if battle.together > 0 else null
+	marks.battle = battle if battle.together > 0 or battle.heist else null
 	marks.show()
 
 
@@ -584,6 +590,13 @@ func show_card(result: Dictionary, battle: BattleRound, one: Array, from: Vector
 
 
 func _two_teams(row: HBoxContainer, result: Dictionary, battle: BattleRound) -> void:
+	if battle.heist:
+		row.add_child(_piece(BattleScore.SAFES[0], 104, 0.1))
+		row.add_child(_number("%d%%" % ceili(battle.heist.safes[0].part() * 100.0), 72, Color("#7fc0ff")))
+		row.add_child(_piece(load("res://assets/ui/battle_cup.png") if result.cup else CoinBar.COIN, 124 if result.cup else 84, 0.25))
+		row.add_child(_number("%d%%" % ceili(battle.heist.safes[1].part() * 100.0), 72, Color("#ff9a90")))
+		row.add_child(_piece(BattleScore.SAFES[1], 104, 0.1))
+		return
 	row.add_child(_piece(load("res://assets/ui/battle_flag_blue.png"), 76, 0.1))
 	row.add_child(_number(str(battle.team_fish(0)), 84, Color("#7fc0ff")))
 	row.add_child(_piece(load("res://assets/ui/battle_cup.png") if result.cup else BattleScore.FISH, 128 if result.cup else 100, 0.25))

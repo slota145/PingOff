@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.53.0 – Rozbij sejf!
+
+- Nowa zabawa w śnieżnej bitwie: **Sejf**. Trzech na trzech, każda drużyna ma swój! 💰
+- Rzucaj śnieżkami w **czerwony sejf**, aż wystrzeli fontanną monet. I broń **niebieskiego**!
+- Za każde trafienie w sejf jest monetka. 🪙
+- Okno **„W co gramy?”** ma teraz większe, porządne obrazki.
+- Na dużych mapach wreszcie widać **strzałki** do przyjaciół i rywali.
+
 ## 0.52.0 – Ostatni pingwin na placu!
 
 - Nowa zabawa w śnieżnej bitwie: **Ostatni pingwin**. Dziesięć pingwinów, wygrywa ten, kto zostanie! 🏆

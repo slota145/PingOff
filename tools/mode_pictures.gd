@@ -2,7 +2,7 @@ extends SceneTree
 ## Pictures of the ways to play the snowball battle for its window: assets/ui/battle_play_<mode>.jpg, and the surprise card.
 ## godot --path . --fixed-fps 30 -s res://tools/mode_pictures.gd   (under Vulkan; only some: -- last pair)
 
-const WHO := {"fish": [["kaniek", "blue"], ["olek", "blue"], ["ola", "blue"]], "solo": [["kaniek", "blue"]], "duo": [["kaniek", "blue"], ["olek", "blue"]], "trio": [["kaniek", "blue"], ["olek", "blue"], ["ola", "blue"]], "last": [["kaniek", "blue"]], "pair": [["kaniek", "blue"], ["olek", "blue"]]}
+const WHO := {"fish": [["kaniek", "blue"], ["olek", "blue"], ["ola", "blue"]], "solo": [["kaniek", "blue"]], "duo": [["kaniek", "blue"], ["olek", "blue"]], "trio": [["kaniek", "blue"], ["olek", "blue"], ["ola", "blue"]], "last": [["kaniek", "blue"]], "pair": [["kaniek", "blue"], ["olek", "blue"]], "safe": [["kaniek", "blue"], ["olek", "blue"], ["ola", "blue"]]}
 
 
 func _initialize() -> void:
@@ -10,7 +10,7 @@ func _initialize() -> void:
 
 
 func _run() -> void:
-	root.size = Vector2i(504, 700)
+	root.size = Vector2i(540, 400)
 	var some := OS.get_cmdline_user_args()
 	for mode: String in WHO:
 		if not some.is_empty() and mode not in some:
@@ -21,15 +21,21 @@ func _run() -> void:
 		root.add_child(scene)
 		var stage: Node3D = load("res://scripts/world/battle/battle_stage.gd").new()
 		scene.add_child(stage)
-		stage.build(1 if mode == "fish" else 11)
+		stage.build(1 if mode in ["fish", "safe"] else 11)
 		for one: Node3D in stage._rolling:
 			one.hide()
 		stage.set_process(false)
 		var model: GDScript = load("res://scripts/world/battle/battle_model.gd")
-		var middle := {"fish": Vector3(0, 0, 3.4), "solo": Vector3(-3.1, 0, 1.4), "duo": Vector3(-15.5, 0, 3.4), "trio": Vector3(9.0, 0, 2.6), "last": Vector3(-3.1, 0, 1.4), "pair": Vector3(9.0, 0, 2.6)}[mode] as Vector3
+		var middle := {"fish": Vector3(0, 0, 3.4), "solo": Vector3(-3.1, 0, 1.4), "duo": Vector3(-15.5, 0, 3.4), "trio": Vector3(9.0, 0, 2.6), "last": Vector3(-3.1, 0, 1.4), "pair": Vector3(9.0, 0, 2.6), "safe": Vector3(0, 0, 3.4)}[mode] as Vector3
 		var team: Array = WHO[mode]
 		if mode in ["last", "pair"]:
 			_royal(scene, middle)
+		if mode == "safe":
+			var safe: Node3D = model.make("safe_red")
+			safe.position = middle + Vector3(0, 0, -1.5)
+			safe.find_child("Door").rotation.y = -0.5
+			safe.scale = Vector3.ONE * 1.15
+			scene.add_child(safe)
 		for i in team.size() + 3:
 			var mine := i < team.size()
 			var who: Node3D = load("res://scripts/world/penguin.gd").new()
@@ -37,31 +43,27 @@ func _run() -> void:
 			who.playful = false
 			var shape: Dictionary = who.SHAPES[who.species]
 			who.scale = Vector3.ONE * 1.42 / (float(shape.head_z) + float(shape.head))
-			who.position = middle + (Vector3([0.0, -1.0, 1.0][i] if team.size() == 3 else [-0.62, 0.62][i] if team.size() == 2 else 0.0, 0, 0.9 - 0.35 * float(i > 0)) if mine else Vector3([-1.3, 1.35, 0.05][i - team.size()], 0, -1.3 - 0.4 * float(i - team.size() == 2)))
+			who.position = middle + (Vector3([0.0, -1.0, 1.0][i] if team.size() == 3 else [-0.62, 0.62][i] if team.size() == 2 else 0.0, 0, 0.9 - 0.35 * float(i > 0)) if mine else Vector3([-1.3, 1.35, 0.05][i - team.size()] * (1.55 if mode == "safe" else 1.0) + (2.95 if mode == "safe" and i - team.size() == 2 else 0.0), 0, -1.3 - 0.4 * float(i - team.size() == 2)))
 			who.rotation.y = [0.0, 0.25, -0.25][i] if mine else [0.3, -0.3, 0.0][i - team.size()]
 			scene.add_child(who)
 			model.dress(who, "blue" if mine else "orange" if mode == "fish" else "red", not mine)
 			who.trick("dance" if mine else "flap")
 		var camera := scene.get_node("Camera") as Camera3D
 		camera.fov = 34.0
-		camera.position = middle + Vector3(0, 4.6, 6.6)
-		camera.look_at(middle + Vector3(0, 0.80, -0.15))
-		if mode == "fish":
+		camera.position = middle + Vector3(0, 3.6, 6.4)
+		camera.look_at(middle + Vector3(0, 0.72, -0.1))
+		if mode in ["fish", "safe"]:
 			for one: Node3D in stage._bushes:
 				one.visible = one.position.z < middle.z
 		for i in 14:
 			await process_frame
 		await RenderingServer.frame_post_draw
 		var picture := root.get_texture().get_image()
-		if mode in ["last", "pair"]:
-			_stamp(picture, "res://assets/ui/battle_cup.png")
-		elif mode == "fish":
-			_stamp(picture, "res://assets/ui/battle_fish.png")
-		else:
-			_stamp(picture, "res://assets/ui/battle_crown.png")
 		picture.save_jpg("res://assets/ui/battle_play_%s.jpg" % mode, 0.9)
 		scene.queue_free()
 		await process_frame
+	if some.is_empty() or "icons" in some:
+		await _icons()
 	quit()
 
 
@@ -89,13 +91,41 @@ func _royal(scene: Node, middle: Vector3) -> void:
 		scene.add_child(sheet)
 
 
-## What it is about, big at the top.
-func _stamp(picture: Image, file: String) -> void:
-	var stamp := (load(file) as Texture2D).get_image()
-	stamp.decompress()
-	stamp.convert(Image.FORMAT_RGBA8)
-	picture.convert(Image.FORMAT_RGBA8)
-	var wide := 190
-	stamp.resize(wide, wide * stamp.get_height() / stamp.get_width(), Image.INTERPOLATE_LANCZOS)
-	picture.blend_rect(stamp, Rect2i(Vector2i.ZERO, stamp.get_size()), Vector2i((picture.get_width() - wide) / 2, 26))
-	picture.convert(Image.FORMAT_RGB8)
+## Small pictures of both safes for the counter: assets/ui/battle_safe_<colour>.png
+func _icons() -> void:
+	var view := SubViewport.new()
+	view.size = Vector2i(400, 400)
+	view.transparent_bg = true
+	view.own_world_3d = true
+	view.msaa_3d = Viewport.MSAA_4X
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(view)
+	var world := WorldEnvironment.new()
+	world.environment = Environment.new()
+	world.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	world.environment.ambient_light_color = Color(0.85, 0.90, 1)
+	world.environment.ambient_light_energy = 0.8
+	view.add_child(world)
+	var sun := DirectionalLight3D.new()
+	sun.rotation = Vector3(-0.8, 0.5, 0)
+	sun.light_energy = 0.9
+	view.add_child(sun)
+	var camera := Camera3D.new()
+	camera.fov = 22
+	view.add_child(camera)
+	camera.position = Vector3(1.1, 2.3, 6.4)
+	camera.look_at(Vector3(0, 0.90, 0))
+	for color: String in ["blue", "red"]:
+		var safe: Node3D = load("res://scripts/world/battle/battle_model.gd").make("safe_" + color)
+		view.add_child(safe)
+		for i in 5:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		var picture := view.get_texture().get_image()
+		var spot := picture.get_used_rect()
+		var side := maxi(spot.size.x, spot.size.y) + 8
+		var square := Image.create(side, side, false, picture.get_format())
+		square.blit_rect(picture, spot, (Vector2i(side, side) - spot.size) / 2)
+		square.resize(176, 176, Image.INTERPOLATE_LANCZOS)
+		square.save_png("res://assets/ui/battle_safe_%s.png" % color)
+		safe.free()

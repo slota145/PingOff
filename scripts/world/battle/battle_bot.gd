@@ -89,6 +89,9 @@ func _decide() -> void:
 	if round_.together > 0:
 		_hunt(enemy)
 		return
+	if round_.heist:
+		_smash(enemy)
+		return
 	var fish := _best_fish()
 	if fish:
 		_go(fish.at)
@@ -103,6 +106,33 @@ func _decide() -> void:
 		_near(enemy)
 	else:  # somebody will come to the ice hole
 		_go(round_.arena.keep(round_.arena.hole + Vector2.from_angle(round_.random.randf() * TAU) * 3.4, 0.5))
+
+
+## One stays near the own safe, the others go for the other one; when the own is in danger, two come home.
+func _smash(enemy: BattleFighter) -> void:
+	var mine := round_.heist.safes[who.team]
+	var theirs := round_.heist.other(who.team)
+	var place := who.index % 3
+	var home := place == 2 or place == 1 and mine.in_danger() and mine.part() < theirs.part()
+	var fish := _best_fish()
+	if fish and fish.at.distance_to(who.at) < (7.0 if who.health < who.most * 0.7 else 2.5):
+		_go(fish.at)
+		return
+	if skill < 0.6 and round_.random.randf() < 0.12 * (1.0 - skill):
+		_idle = round_.random.randf_range(0.4, 1.2)
+		return
+	if home:
+		for other in round_.fighters:  # whoever comes near the safe is chased away
+			if other.team != who.team and other.playing() and other.visible and other.at.distance_to(mine.at) < 7.5:
+				_near(other)
+				return
+		_go(round_.arena.keep(mine.at + Vector2(signf(-mine.at.x) * 2.6, round_.random.randf_range(-1.8, 1.8)), 0.5))
+		return
+	if enemy and enemy.at.distance_to(who.at) < 4.5 and brave * 0.8 > round_.random.randf():
+		_near(enemy)
+		return
+	var side := signf(-theirs.at.x)
+	_go(round_.arena.keep(theirs.at + Vector2(side, round_.random.randf_range(-0.7, 0.7)).normalized() * clampf(who.reach * 0.6, 1.7, 5.0), 0.5))
 
 
 ## On a big map: to a fish when it needs one, otherwise to where the others are.
@@ -232,6 +262,13 @@ func _attack() -> void:
 		_throw_in = lerpf(2.6, 0.75, skill)
 		return
 	var enemy := nearest(reach * lerpf(1.1, 0.95, skill))
+	if round_.heist and who.can_throw() and (enemy == null or enemy.at.distance_to(who.at) > 2.5 and round_.random.randf() < 0.6):
+		var safe := round_.heist.other(who.team)
+		var long := safe.at.distance_to(who.at)
+		if long - BattleHeist.WIDE < who.reach and (who.numbers.aim == "spot" or round_.arena.clear(who.at, safe.at)):
+			round_.throw(who, safe.at - who.at, long)
+			_throw_in = lerpf(2.6, 0.75, skill) * round_.random.randf_range(0.7, 1.35)
+			return
 	if enemy == null and round_.royal and who.can_throw():
 		var crate := round_.royal.crate_near(who.at, reach * 0.95)
 		if crate and round_.arena.clear(who.at, crate.at):
@@ -258,6 +295,11 @@ func _attack() -> void:
 
 func _star() -> void:
 	var enemy := nearest(who.star_reach)
+	if enemy == null and round_.heist and round_.heist.other(who.team).at.distance_to(who.at) < who.star_reach:
+		var safe := round_.heist.other(who.team)
+		if round_.use_star(who, safe.at - who.at, safe.at.distance_to(who.at)):
+			_star_in = lerpf(3.0, 0.5, skill)
+		return
 	if enemy == null:
 		_star_in = 0.3
 		return

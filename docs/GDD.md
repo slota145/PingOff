@@ -153,6 +153,16 @@ Battle royal na pięciu wielkich mapach: dziesięciu samotników albo pięć par
 - Gdy gracz odpadnie, od razu jest karta z miejscem i monetami, bez czekania na resztę. Monety są za każde miejsce.
 - Na łatwych poziomach gracz obrywa o połowę słabiej. Poziom rywali dopasowuje się sam, tak jak w innych trybach.
 
+### Sejf (gotowe od 0.53.0, z planu zatwierdzonego przez autora)
+
+Trzech na trzech na małych arenach: każda drużyna ma przy bazie sejf. Runda trwa najwyżej 100 sekund.
+- Kto pierwszy rozbije sejf rywali, wygrywa. Po czasie wygrywa ten, czyj sejf jest mniej obity, a przy remisie decyduje następne trafienie.
+- Rzut to mniej więcej jedno trafienie (powolni rzucający biją mocniej), supermoc cztery, złota jeszcze więcej. Własnego sejfu nie da się zepsuć.
+- Stuknięcie bez celowania leci w sejf, chyba że bliżej stoi rywal. Rybki leczą i ładują gwiazdę.
+- Każde trafienie gracza to jedna moneta, najwyżej 20 na rundę.
+- Na łatwych poziomach niebieski sejf jest twardszy. Z każdej drużyny ktoś pilnuje sejfu, a gdy jest źle, wraca drugi.
+- W tym trybie rywale są czerwoni, zgodnie z zasadą „swoi niebiescy, inni czerwoni”.
+
 ### Co to robi? (gotowe od 0.51.0, pomysł autora)
 
 W wyborze pingwina trzy obrazki (rzut, supermoc, gadżet) mają mały znak zapytania. Stuknięcie otwiera pokaz: pingwin w kółko robi tę sztuczkę na

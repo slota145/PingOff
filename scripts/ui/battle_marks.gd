@@ -16,6 +16,8 @@ var battle: BattleRound
 var _alone := 0.0
 ## In the storm: 0..1, snow comes in from the edges.
 var storm := 0.0
+## The own safe has just been hit: seconds an arrow points at it.
+var alarm := 0.0
 var _frost: GradientTexture2D
 var _font: Font = load("res://ui/fonts/baloo2_800.ttf")
 var _plates: Array[StyleBoxFlat] = []
@@ -23,7 +25,7 @@ var _plates: Array[StyleBoxFlat] = []
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for color in PLATE:
 		var plate := StyleBoxFlat.new()
 		plate.bg_color = color
@@ -33,6 +35,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_alone += delta
+	alarm = maxf(0.0, alarm - delta)
 	if visible:
 		queue_redraw()
 
@@ -76,8 +79,30 @@ func _draw() -> void:
 			var text := str(who.fish)
 			draw_string_outline(_font, box.position + Vector2(40, 27), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32, 10, Color("#26486b"))
 			draw_string(_font, box.position + Vector2(40, 27), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 32)
+	if battle and battle.heist and not battle.fighters.is_empty():
+		_safes()
 	if battle and battle.together > 0 and not battle.fighters.is_empty():
 		_point()
+
+
+## A bar over each safe. An arrow at the edge shows where the other safe is, or the own one while somebody throws at it.
+func _safes() -> void:
+	var screen := Rect2(Vector2.ZERO, size.max(Vector2(80, 80))).grow(-20.0)
+	for safe in battle.heist.safes:
+		var place := Vector3(safe.at.x, 2.35, safe.at.y)
+		var at := camera.unproject_position(place)
+		var color := PLATE[0 if safe.team == 0 else 2]
+		if screen.has_point(at):
+			var bar := Rect2(at - Vector2(62, 13), Vector2(124, 26))
+			_plates[0 if safe.team == 0 else 2].draw(get_canvas_item(), bar)
+			draw_rect(Rect2(bar.position + Vector2(8, 7), Vector2(108, 12)), Color(0.05, 0.12, 0.30, 0.6))
+			draw_rect(Rect2(bar.position + Vector2(8, 7), Vector2(108.0 * safe.part(), 12)), Color("#ffd23c"))
+			if safe.team == 1 and battle.fighters[0].cracks == 0:  # throw here!
+				_drop(at - Vector2(0, 62 + 12.0 * sin(_alone * 7.0)), PI / 2.0, Color("#ffb400"), 1.3)
+		elif safe.team == 1:
+			_arrow(camera.unproject_position(Vector3(safe.at.x, 0.7, safe.at.y)), color, 1.15)
+		elif alarm > 0.0:
+			_arrow(camera.unproject_position(Vector3(safe.at.x, 0.7, safe.at.y)), color, 1.3 + 0.2 * sin(_alone * 16.0))
 
 
 func _point() -> void:

@@ -29,7 +29,7 @@ void fragment() {
 		ALBEDO = pow(mix(vec3(0.55, 0.78, 1.0), snow, 0.4 + 0.6 * wave), vec3(2.2));
 		ALPHA = strong * pow(UV.y, 1.5) * (0.45 + 0.4 * wave + 0.35 * streak);
 	} else {
-		float edge = far - radius + 0.35 * sin(turn * 11.0 + clock * 2.0);
+		float edge = far - radius + 0.35 * min(1.0, radius / 7.0) * sin(turn * 11.0 + clock * 2.0);
 		float cloud = lump(to * 0.55 + vec2(clock * 1.1, -clock * 0.8)) * 0.6 + lump(to.yx * 1.1 + vec2(-clock * 1.7, clock)) * 0.4;
 		vec2 wind = vec2(to.x * 0.8 + to.y * 0.35 + clock * 7.0, to.y * 2.6 - to.x * 0.7);
 		vec2 cell = floor(wind);

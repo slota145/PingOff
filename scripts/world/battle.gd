@@ -61,6 +61,9 @@ var _busy := false
 var _place := Vector2.ZERO
 ## Crates, stars and the storm of the last penguin game, or null.
 var _royal: BattleRoyalView
+## The two safes, or null. warned: for which safe the alarm has rung.
+var _heist: BattleHeistView
+var _warned: Array[bool] = [false, false]
 
 
 func _ready() -> void:
@@ -270,7 +273,7 @@ func start(seed_ := randi(), arena := 0, mode_ := "") -> void:
 		lobby.queue_free()
 		lobby = null
 	mode = mode_ if mode_ != "" else Save.battle.mode if arena == 0 else "fish"
-	if mode == "fish":
+	if not Catalog.BATTLE_MODES[mode].has("teams"):
 		var arenas := Save.battle_arenas()
 		arena_number = arena if arena > 0 else arenas[_turn % arenas.size()]
 		_turn += int(arena == 0)
@@ -357,6 +360,13 @@ func start(seed_ := randi(), arena := 0, mode_ := "") -> void:
 		_royal.setup(battle.royal, _effects)
 		battle.royal.storm_began.connect(_on_storm)
 		battle.royal.gone.connect(_on_gone)
+	_heist = null
+	_warned = [false, false]
+	if battle.heist:
+		_heist = BattleHeistView.new()
+		_field.add_child(_heist)
+		_heist.setup(battle.heist, _effects)
+		battle.heist.safe_hit.connect(_on_safe_hit)
 	_effects.learn(["gadget_pop", "golden_star", "battle_crown", "battle_point", "bubble_lift", "pad_cannon"])
 	for who in battle.fighters:
 		who.gadget.field = _shows
@@ -392,6 +402,7 @@ func _clear_field() -> void:
 	actors.clear()
 	demo = null
 	_royal = null
+	_heist = null
 	if is_instance_valid(_field):
 		_field.queue_free()
 	_field = null
@@ -521,6 +532,9 @@ func _show_score() -> void:
 	if battle.royal:
 		hud.score.show_royal(battle.royal.left(), ceili(BattleRoyal.CALM - battle.time))
 		return
+	if battle.heist:
+		hud.score.show_safes(battle.heist.safes[0].part(), battle.heist.safes[1].part(), ceili(battle.left()))
+		return
 	if battle.together == 0:
 		hud.score.show_state(battle.team_fish(0), battle.team_fish(1), ceili(battle.left()))
 		return
@@ -550,6 +564,9 @@ func _move_camera(delta: float) -> void:
 		var view := get_viewport().get_visible_rect().size
 		var wide := 2.0 * far * tan(deg_to_rad(camera.fov) / 2.0) * view.x / view.y
 		goal = demo.look() - Vector2(wide * (BattleAbout.WIDE + 20.0) / view.x / 2.0, 0.4)
+	elif state == "over" and _heist and _heist.burst and _age < 1.9:  # look at all the coins
+		goal = _heist.burst.at * Vector2(0.86, 1.0) + Vector2(0, 0.6)
+		far = 10.0
 	elif state in ["over", "card"]:
 		goal = _winners_place() - Vector2(0, 1.5)  # the card is above them
 		far = 9.5
@@ -818,6 +835,8 @@ func _on_fish_taken(one: BattleRound.Fish, who: BattleFighter) -> void:
 		_effects.sound("fish", -5.0, 1.0 + 0.05 * who.fish)
 	elif who.team == 0:
 		_effects.sound("fish", -15.0, 1.2)
+	if battle.heist:
+		return
 	if who.team == 0 and battle.team_fish(0) in [4, 7, 9]:  # the audience counts, too
 		_cheer(-17.0, 6.0)
 	if battle.together == 0 and state != "show":
@@ -872,6 +891,19 @@ func _on_guarded(who: BattleFighter) -> void:
 	_effects.sound("shield_dong", -11.0 + _near(who.at), 1.3, 120)
 
 
+## Coins of the player's hits fly up to the counter; a word when a safe is nearly broken.
+func _on_safe_hit(safe: BattleHeist.Safe, by: BattleFighter) -> void:
+	_show_score()
+	if by.index == 0:
+		_shake = maxf(_shake, 0.25)
+	if safe.team == 0:
+		hud.marks.alarm = 1.6
+	if safe.in_danger() and not _warned[safe.team]:
+		_warned[safe.team] = true
+		hud.shout("BATTLE_SAFE_OURS" if safe.team == 0 else "BATTLE_SAFE_THEIRS", Color("#8fd8ff") if safe.team == 0 else Color("#ffe14d"), true)
+		_effects.sound("safe_alarm" if safe.team == 0 else "battle_point", -7.0)
+
+
 func _on_storm() -> void:
 	hud.shout("BATTLE_STORM", Color("#d8f1ff"), true)
 	_effects.sound("storm_comes", -3.0)
@@ -907,7 +939,7 @@ func _on_finished(winner: int) -> void:
 		result = Save.hunt_over(team[0], mode, battle.ranking().find(0), me.points, me.taken)
 		good = result.cup
 	else:
-		result = Save.battle_over(team[0], good, me.taken)
+		result = Save.battle_over(team[0], good, me.taken, me.cracks)
 	var text := "BATTLE_PODIUM" if good and winner != 0 else ""
 	if battle.royal and winner != 0:
 		text = tr("BATTLE_PLACE") % (int(result.place) + 1)
@@ -986,7 +1018,7 @@ func _dance(delta: float) -> void:
 			p.rotation.y = lerp_angle(p.rotation.y, 0.0, 1.0 - exp(-9.0 * delta))
 			if not p.busy:
 				p.trick("dance" if front else "hop")
-	if state == "over" and _age > 1.7:
+	if state == "over" and _age > (3.0 if _heist and _heist.burst else 1.7):
 		state = "card"
 		hud.show_card(result, battle, Save.battle_of(team[0]), camera.unproject_position(actors[0].position + Vector3(0, 0.9, 0)))
 		if result.cup:
@@ -1008,7 +1040,7 @@ func _note() -> void:
 
 func _earned() -> int:
 	var me := battle.fighters[0]
-	return Catalog.battle_hunted(me.points, me.taken) if battle.together > 0 else Catalog.battle_fish(me.taken)
+	return Catalog.battle_hunted(me.points, me.taken) if battle.together > 0 else Catalog.battle_fish(me.taken) + mini(me.cracks, Catalog.BATTLE_CRACKS)
 
 
 ## Leaving in the middle: the fish are paid.

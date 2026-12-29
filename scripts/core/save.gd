@@ -1210,11 +1210,11 @@ func battle_day(day := date()) -> Dictionary:
 	return battle.day
 
 
-## A finished round: coins, a cup, medals; saved at once. fish = caught by the player.
+## A finished round: coins, a cup, medals; saved at once. fish = caught by the player, cracks = its hits on the other safe.
 ## Returns {coins: all, fish, first: for a new penguin, double, medal: a new one (0 = none), cup}.
-func battle_over(species: String, won: bool, fish: int) -> Dictionary:
+func battle_over(species: String, won: bool, fish: int, cracks := 0) -> Dictionary:
 	battle.level = next_level(battle.level, won)
-	return _battle_paid(species, won, Catalog.BATTLE_COINS[0 if won else 1] + Catalog.battle_fish(fish), fish)
+	return _battle_paid(species, won, Catalog.BATTLE_COINS[0 if won else 1] + Catalog.battle_fish(fish) + mini(cracks, Catalog.BATTLE_CRACKS), fish)
 
 
 ## The same for a round on a big map: place = 0 for the best team, points = snowmen made by the player.

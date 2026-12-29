@@ -130,7 +130,8 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
   - [x] pięć wielkich map obok obecnych małych: łąka, fabryka, dno morza, zamkowe miasteczko, wyspa piratów (**0.50.0**)
   - [x] pokazy i opisy rzutu, supermocy i gadżetu po stuknięciu w obrazek (**0.51.0**)
   - [x] battle royal: „Ostatni pingwin” i „Ostatnia para”, skrzynki z gwiazdkami, śnieżyca (**0.52.0**)
-  - [ ] następne tryby: rozbijanie sejfu, wspólna walka z bossem
+  - [x] rozbijanie sejfu, trzech na trzech na małych arenach (**0.53.0**)
+  - [ ] następny tryb: wspólna walka z bossem
   - wciągający system postępu bez końca i większy rozwój postaci
   - obrazki wszystkich pięciu dużych map są w docs/references/battle_map_*.jpg
 
