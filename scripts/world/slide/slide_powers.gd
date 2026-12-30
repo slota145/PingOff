@@ -308,7 +308,7 @@ func _arc() -> void:
 	var fast := SlideTrack.speed_at(ride.s) + 4.0
 	for k in 9:
 		var t := 0.22 + k * 0.17
-		var up := 1.4 + SPOUT * t - SlideTrack.GRAVITY / 2.0 * t * t
+		var up := 1.4 + SPOUT * t - ride.track.gravity(ride.s) / 2.0 * t * t
 		ride.track._add("coin", ride.s + fast * t, ride.u, up, 5 if k == 4 else 1)
 
 

@@ -55,6 +55,8 @@ func _process(delta: float) -> void:
 	if camera:
 		global_position = camera.global_position
 	visible = not paused
+	if not paused:
+		sea.visible = not (_to.floats and (_from == _to or _part >= 1.0))
 	for id in _around:
 		var theme := _to if id == _to.id else _from
 		theme.breathe(_around[id], 1.0 if _from == _to else _part if theme == _to else 1.0 - _part, _time)

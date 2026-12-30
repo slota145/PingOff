@@ -91,6 +91,11 @@ static func gate(number: int) -> float:
 	return START + number * LEVEL
 
 
+## How fast things fall at a place: in space a jump is long.
+func gravity(s: float) -> float:
+	return GRAVITY * theme_at(s).weight
+
+
 ## Usual speed at a place: faster and faster, up to a limit a child can still steer at.
 static func speed_at(s: float) -> float:
 	return minf(10.0 + maxf(0.0, s - 40.0) * 0.006, 21.0)
@@ -427,7 +432,7 @@ func no_holes(to: float) -> void:
 func _power(s: float) -> bool:
 	if _next_powers.is_empty():
 		_next_powers = powers.duplicate()
-	var able := _next_powers.filter(func(power: String) -> bool: return power != "hole" or s >= _dry_to and absf(lean(s + 12.5)) < 0.4)
+	var able := _next_powers.filter(func(power: String) -> bool: return power != "hole" or s >= _dry_to and not theme_at(s).floats and not theme_at(s + 200.0).floats and absf(lean(s + 12.5)) < 0.4)
 	if able.is_empty():  # only the hole is left, or it would lie in a turn
 		_next_powers.append_array(powers.filter(func(power: String) -> bool: return power != "hole"))
 		able = _next_powers.filter(func(power: String) -> bool: return power != "hole")
@@ -453,10 +458,11 @@ func _ramp(s: float, u: float, great: bool) -> void:
 	_add("ramp", s, u)
 	for k in 2:
 		_add("coin", s + 1.6 + k * 1.8, u, RAMP_HIGH * pow((1.6 + k * 1.8) / RAMP_LONG, 1.5))
+	var fall := gravity(s)
 	for k in 5:
-		var t := 0.16 + k * 0.18
+		var t := (0.16 + k * 0.18) * GRAVITY / fall
 		var top := great and k == 2
-		_add("coin", s + RAMP_LONG + speed_at(s) * t, u, RAMP_HIGH + LAUNCH * t - GRAVITY / 2.0 * t * t, 5 if top else 1)
+		_add("coin", s + RAMP_LONG + speed_at(s) * t, u, RAMP_HIGH + LAUNCH * t - fall / 2.0 * t * t, 5 if top else 1)
 
 
 ## Where a skating snowman is now.
@@ -603,6 +609,7 @@ func _section(s: float) -> Array[Array]:
 func _bob_section(s: float, snow: Color, ground: Color, bed: Color, wall: Color) -> Array[Array]:
 	var trim := _tint(s, &"trim")
 	var turn := lean(s)
+	var floats := theme_at(s).floats
 	var row: Array[Array] = []
 	for side: float in [-1.0, 1.0]:
 		var top := _bowl(half * side, turn)
@@ -616,6 +623,9 @@ func _bob_section(s: float, snow: Color, ground: Color, bed: Color, wall: Color)
 			[half + 0.44, top + 0.42 + edge * 0.5, snow, 0.0], [half + 0.75, top + 0.60 + edge, snow, 0.0], [half + 1.9, top * 0.94 + 0.62, snow, 0.0],
 			[half + 3.4, top * 0.62 + 0.75, ground, 0.0], [land, top * 0.22 + 1.05 + hill, ground, 0.0], [coast - 2.0, 0.75 + hill * 0.6, ground, 0.0],
 			[coast, 0.25, ground, 0.0], [coast + 0.25, 0.0, wall, 0.3], [coast + 0.6, -3.0, wall, 0.3]]
+		if floats:  # the edge curls under the way
+			columns[-2] = [coast + 0.15, -0.35, wall, 0.6]
+			columns[-1] = [coast - 1.5, -2.2, wall, 0.6]
 		if side < 0.0:
 			columns.reverse()
 			for column in columns:

@@ -4,10 +4,10 @@ extends SlideTheme
 ## collected with put() and planted at once; the horizon and the clouds of around() go with the camera.
 
 ## Things of the horizon: no fog, the haze is painted on them.
-const FAR: Array[String] = ["FarIsle", "FarShip", "FarSweets", "Cloud"]
+const FAR: Array[String] = ["FarIsle", "FarShip", "FarSweets", "Cloud", "FarVolcano", "FarPlanet", "FarTeal", "FarMoon", "Comet"]
 
 ## These throw no shadow: far in the sea or low, nobody misses it, and it costs as much as the thing itself.
-const SHY: Array[String] = ["Iceberg", "Isle", "Cake", "IceCream", "Sprinkles", "Crumbs", "Puddle", "Gumdrops", "Marshmallows", "Flagline", "Crate"]
+const SHY: Array[String] = ["Iceberg", "Isle", "Cake", "IceCream", "Sprinkles", "Crumbs", "Puddle", "Gumdrops", "Marshmallows", "Flagline", "Crate", "StoneA", "StoneB", "StoneC", "HoopA", "HoopB", "HoopC"]
 
 ## How dull the painted things are: sugar shines.
 var rough := 0.82
@@ -22,9 +22,9 @@ func dress_up() -> void:
 		for i in model.get_surface_count():
 			var look := model.surface_get_material(i) as StandardMaterial3D
 			look.vertex_color_use_as_albedo = true
-			if look.resource_name == "paint":
+			if look.resource_name in ["paint", "paint_both"]:
 				look.roughness = rough
-			if look.resource_name == "paint_glow":
+			if look.resource_name in ["paint_glow", "glow_both"]:
 				look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 				if thing in FAR:
 					if _haze == null:

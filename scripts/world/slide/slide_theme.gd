@@ -7,7 +7,7 @@ extends RefCounted
 ## The colours are read by other threads: set them in _init() and never later.
 
 ## The order on the endless slide; after the last one the first comes again.
-const ORDER: Array[String] = ["mountain", "dino", "aurora", "cave", "pirate", "candy"]
+const ORDER: Array[String] = ["mountain", "dino", "space", "pirate", "aurora", "cave", "candy"]
 ## Powers whose models are in slide_powers.glb (slide_powers.gd).
 const NEW_POWERS: Array[String] = ["heli", "balloons", "whale", "roller", "friends", "goldfish", "ufo"]
 const MODELS := "res://assets/models/slide/%s.glb"
@@ -26,6 +26,12 @@ var ground := Color("#f6faff")
 var land := 13.5
 ## The land beside the track is so many metres narrower (up to 5): more sea to look at.
 var closer := 0.0
+## The way floats in the air: no sea under it, and no holes that lead into one.
+var floats := false
+## Things fall so fast here (1 = as usual).
+var weight := 1.0
+## Metres of the climate where something great happens (slide.gd: "surprises").
+var surprises: Array[float] = []
 
 # --- the light: one list for each round of the endless slide: sky, horizon, sunlight, its strength, light of the shade ---
 var moods: Array[Array] = [[Color(0.20, 0.55, 0.92), Color(0.74, 0.90, 1.00), Color(1.00, 0.95, 0.86), 0.78, Color(0.62, 0.78, 1.00)]]

@@ -4,9 +4,8 @@ extends SlidePainted
 ## (slide.gd: "the volcano"). In the way stand eggs with a baby in them: after a bump it hops away (Hatchling).
 
 const SCENES: Array[String] = ["long", "trot", "nest", "ribs", "grove", "lava", "stego", "skull"]
-## Metres of the climate where the ribs of the giant begin, and where the volcano bursts.
+## Metres of the climate where the ribs of the giant begin.
 const RIBS: Array[float] = [70.0, 236.0]
-const BURSTS: Array[float] = [128.0, 268.0]
 
 ## Seconds since the volcano burst, for all that draws it.
 static var burst := 99.0
@@ -23,6 +22,7 @@ func _init() -> void:
 	bed = Color("#b9e4f5")
 	wall = Color("#6cc0dc")
 	closer = 2.0
+	surprises = [128.0, 268.0]  # the volcano bursts
 	rough = 0.75
 	moods = [
 		[Color(0.22, 0.62, 0.90), Color(0.99, 0.91, 0.74), Color(1.00, 0.92, 0.76), 0.86, Color(0.70, 0.82, 0.92)],
@@ -30,23 +30,6 @@ func _init() -> void:
 	]
 	sea = [Color(0.10, 0.60, 0.62), Color(0.36, 0.84, 0.74), Color(0.96, 1.0, 0.92)]
 	crumbs = Color("#fff0cf")
-
-
-func dress_up() -> void:
-	super()
-	for thing in _models:
-		var model := _models[thing]
-		for i in model.get_surface_count():
-			var look := model.surface_get_material(i) as StandardMaterial3D
-			if look.resource_name == "paint_both":
-				look.roughness = rough
-			elif look.resource_name == "glow_both":
-				look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-				if thing in ["FarVolcano", "FarSweets", "Cloud"]:
-					if _haze == null:
-						_haze = look.duplicate()
-						_haze.disable_fog = true
-					model.surface_set_material(i, _haze)
 
 
 func scenery(track: SlideTrack, from: float, to: float) -> void:

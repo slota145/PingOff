@@ -201,7 +201,7 @@ func _coins_at_the_end_of_the_sea() -> void:
 	check(save.coins == had, "a finished ride is paid once")
 
 
-## Ice holes are rare, and none comes soon after a swim.
+## Ice holes are rare, and none comes soon after a swim (and there are none in space, where no sea is under the ice).
 func _holes() -> void:
 	for what: Array in [["hole"], ["magnet", "turbo", "hole"]]:
 		var track: Node3D = (load("res://scripts/world/slide_track.gd") as GDScript).new()
@@ -225,7 +225,7 @@ func _holes() -> void:
 		var closest := 9999.0
 		for i in range(1, holes.size()):
 			closest = minf(closest, holes[i] - holes[i - 1])
-		check(closest >= 479.0 and holes.size() >= 7, "%d holes in 6 km, at least %.0f m apart, %d other powers" % [holes.size(), closest, others])
+		check(closest >= 479.0 and holes.size() >= 5, "%d holes in 6 km, at least %.0f m apart, %d other powers" % [holes.size(), closest, others])
 		check(what.size() == 1 or others > 25, "magnets and turbo come as often as before")
 		track.no_holes(at + 500.0)
 		track.follow(at + 60.0)

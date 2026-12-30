@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.71.0 – Zjazd w kosmosie!
+
+- Po dolinie dinozaurów wjeżdżasz w **kosmos**! Lód świeci i płynie wśród gwiazd. 🌌
+- W kosmosie skaczesz **bardzo długo i wysoko**, jak na Księżycu! 🌙
+- Uwaga, leci **rakieta**! Wyprzedza pingwina i sypie **monety**! 🚀🪙
+- Na torze stoją zielone **ufoludki**. Stuknięty ufoludek leci do domu swoim talerzykiem! 🛸
+- Pomachaj uśmiechniętym **planetom**! 🪐
+
 ## 0.70.0 – Dinozaury i wulkan!
 
 - Na zjeździe jest nowa kraina: **dolina dinozaurów**! Wjedziesz tam zaraz po górach. 🦕

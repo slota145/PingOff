@@ -1,7 +1,7 @@
 extends SceneTree
 ## A climate of the slide in eight pictures: on the way to its gate, in the gate, five places inside, and leaving it.
 ## xvfb-run -a -s "-screen 0 960x540x24" godot --path . --fixed-fps 30 -s res://tools/climate_sheet.gd -- <folder> <climate> [first]
-## "at:100,120,...": eight places of your own. "first": the ride begins here (the hill at the start). "turns": eight turns, high on the bank and low. Prints how many triangles and draw calls the pictures had.
+## "at:100,120,...": eight places of your own. "bump": somebody goes home in the last picture. "first": the ride begins here (the hill at the start). "turns": eight turns, high on the bank and low. Prints how many triangles and draw calls the pictures had.
 
 
 func _initialize() -> void:
@@ -48,10 +48,15 @@ func _run() -> void:
 				ride.start()
 			ride.level = SlideTrack.level(places[i] - 6.0)
 			var theme: SlideTheme = ride.track.theme_at(places[i] - 6.0)
-			ride.s = places[i] - 12.0
+			if ride.s < places[i] - 12.0 or ride.s >= places[i]:  # near the last one: just goes on, so that one sees how something moves
+				ride.s = places[i] - 12.0
 			ride.climate.go(theme)
 			ride.climate._part = 0.98
+			var bumped := not (args.has("bump") and i == places.size() - 1)
 			while ride.s < float(places[i]):
+				if not bumped and ride.s > places[i] - 7.0:  # what sits in the obstacles goes home
+					bumped = true
+					ride._hatch(ride.track.items.filter(func(item: Dictionary) -> bool: return item.s > ride.s + 7.0)[0].node)
 				ride._safe = 9.0
 				ride.hearts = 3
 				if turns:

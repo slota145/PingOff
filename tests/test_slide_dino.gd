@@ -24,8 +24,8 @@ func run() -> void:
 		ride._safe = 1.0
 		var before: int = ride.track.items.size()
 		await process_frame
-		if ride._burst != last:
-			last = ride._burst
+		if ride._surprised != last:
+			last = ride._surprised
 			bursts += 1
 			var coins: Array = ride.track.items.filter(func(item: Dictionary) -> bool: return item.kind == "coin" and is_instance_valid(item.node) and item.node.position.y > ride.track.place(item.s, item.u).y + 5.0)
 			fell += coins.size()
