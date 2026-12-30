@@ -50,6 +50,7 @@ func _begin(what: Array) -> Node:
 	save.powers.clear()
 	for power: String in what:
 		save.powers[power] = 1
+	load("res://scripts/world/slide.gd").first_climate = 0  # the mountains: there are lands without holes in the ice
 	change_scene_to_file(game.SLIDE)
 	await wait_frames(5)
 	current_scene.start()
@@ -145,7 +146,7 @@ func _together() -> void:
 	var ride: Node = await _begin(["magnet", "turbo", "hole"])
 	var seen: Dictionary[String, bool] = {}
 	var most := 0
-	for i in 2400:
+	for i in 3400:  # some lands on the way have no holes
 		ride._safe = 1.0
 		for item: Dictionary in ride.track.items:
 			if item.kind in ["magnet", "turbo", "hole"] and item.s > ride.s:
@@ -201,7 +202,7 @@ func _coins_at_the_end_of_the_sea() -> void:
 	check(save.coins == had, "a finished ride is paid once")
 
 
-## Ice holes are rare, and none comes soon after a swim (and there are none in space, where no sea is under the ice).
+## Ice holes are rare, and none comes soon after a swim (and there are none in lands without a sea).
 func _holes() -> void:
 	for what: Array in [["hole"], ["magnet", "turbo", "hole"]]:
 		var track: Node3D = (load("res://scripts/world/slide_track.gd") as GDScript).new()

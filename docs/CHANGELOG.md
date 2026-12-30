@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.72.0 – Zjazd na dnie morza!
+
+- Wjeżdżasz przez **ścianę wody** na samo **dno morza**! 🌊
+- Rosną tu kolorowe korale, pływają rybki, żółwie i meduzy, a wielkie muszle pokazują **perły**. 🐢
+- Płynie żółta **łódź podwodna** i sypie **monety w bąbelkach**! 🫧🪙
+- Na torze siedzą **rozdymki**. Stuknięta rozdymka odlatuje jak balonik! 🐡
+- W wodzie skacze się wyżej i dłużej.
+
 ## 0.71.0 – Zjazd w kosmosie!
 
 - Po dolinie dinozaurów wjeżdżasz w **kosmos**! Lód świeci i płynie wśród gwiazd. 🌌

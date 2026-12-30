@@ -164,6 +164,9 @@ func _ready() -> void:
 	_flames.initial_velocity_min = 4.0
 	_flames.initial_velocity_max = 8.5
 	_bubbles = _trail(Color("#d8f6ff"), 0.07, 24, 1.1)
+	_bubbles.mesh = SlidePainted.bubble()
+	_bubbles.scale_amount_min = 0.10
+	_bubbles.scale_amount_max = 0.34
 	_bubbles.gravity = Vector3(0, 3.0, 0)
 	Game.music.play("slide_song")
 	_murmur = Sounds.loop(self, "underwater", -14.0)
@@ -404,12 +407,26 @@ func _next_level() -> void:
 	level += 1
 	_bounces = 1
 	climate.go(track.theme_at(s), level / track.themes.size())
+	_wet(track.theme_at(s).wet)
 	coins += 5
 	_hud.set_coins(coins)
 	_hud.shout(tr("SLIDE_LEVEL") % (level + 1), Color("#8dff9a"))
 	Sounds.play(self, "fanfare", -9.0, 1.1)
 	Sounds.play(self, "cheer", -8.0)
 	_confetti(s + 6.0)
+
+
+## Into the sea through the wall of water, or out of it.
+func _wet(now: bool) -> void:
+	if now == _murmur.playing:
+		return
+	Sounds.play(self, "slide_dive", -3.0, 1.0 if now else 1.2)
+	for i in 3:
+		Puff.burst(self, track.place(s + 1.5 + i, (i - 1) * 1.6, 0.8), 26, 80.0, 6.5, Color("#c9f4ff"), 0.13, 1.0)
+	if now:
+		_murmur.play()
+	else:
+		_murmur.stop()
 
 
 func _confetti(at: float) -> void:
@@ -450,7 +467,7 @@ func _fly(delta: float) -> void:
 		_ramped = true
 		runner.eyes = "happy"
 		runner.quack()
-		Sounds.play(self, "slide_moon_jump" if track.gravity(s) < SlideTrack.GRAVITY else "jump", -6.0, randf_range(0.95, 1.1))
+		Sounds.play(self, "slide_moon_jump" if track.theme_at(s).floats else "jump", -6.0, randf_range(0.95, 1.1))
 		var roll := create_tween()
 		var side := -1.0 if randf() < 0.5 else 1.0
 		roll.tween_method(func(t: float) -> void: _rig.set_meta("roll", t * TAU * side), 0.0, 1.0, 0.85).set_trans(Tween.TRANS_SINE)
@@ -755,7 +772,7 @@ func _crash(item: Dictionary) -> void:
 		_finish()
 
 
-## In the valley of the dinosaurs a baby sat in the egg: it hops away, glad to be out. In space the visitor flies home on its saucer.
+## In the valley of the dinosaurs a baby sat in the egg: it hops away, glad to be out. In space the visitor flies home on its saucer (SlideTheme.visitor).
 func _hatch(egg: Node3D) -> void:
 	var theme := track.theme_at(s)
 	if not theme.has("Hatchling"):
@@ -768,7 +785,10 @@ func _hatch(egg: Node3D) -> void:
 	var to := from + egg.global_basis.orthonormalized() * Vector3(side * 6.5, 0.0, -9.0)
 	baby.rotation.y = atan2(to.x - from.x, to.z - from.z)
 	var away := baby.create_tween()
-	if theme.floats:
+	if theme.visitor != "hop" and theme.visitor != "fly":
+		_goes_home(theme, baby, from, side, to)
+		return
+	if theme.visitor == "fly":
 		baby.rotation.y = 0.0
 		Sounds.play(self, "slide_ufo_bye", -5.0)
 		away.tween_method(func(t: float) -> void:
@@ -785,6 +805,42 @@ func _hatch(egg: Node3D) -> void:
 	away.tween_callback(baby.queue_free)
 
 
+## The puffer fish loses its air and whizzes about like a balloon, the ghost flies up out of its pumpkin, the robot marches off.
+func _goes_home(theme: SlideTheme, who: MeshInstance3D, from: Vector3, side: float, to: Vector3) -> void:
+	var go := who.create_tween()
+	match theme.visitor:
+		"puff":
+			Sounds.play(self, "slide_puffer", -3.0)
+			var last := [from]
+			go.tween_method(func(t: float) -> void:
+				var a := t * 21.0
+				var wide := 2.6 * sin(minf(t * 1.3, 1.0) * PI * 0.5)
+				var at := from + Vector3(side * 5.0 * t + wide * sin(a), 1.2 + 6.5 * t + wide * 0.8 * cos(a * 0.8), -16.0 * t - 10.0 * t * t)
+				var way: Vector3 = at - last[0]
+				last[0] = at
+				who.position = at
+				if way.length() > 0.001:
+					who.basis = Basis.looking_at(way, Vector3.UP if absf(way.normalized().y) < 0.95 else Vector3.RIGHT, true) * Basis(Vector3.BACK, a * 1.5)
+				who.scale = Vector3.ONE * (1.35 - 0.95 * t) * clampf((1.0 - t) * 6.0, 0.05, 1.0)
+				if int(t * 40.0) % 3 == 0:
+					Puff.burst(self, at, 2, 60.0, 1.2, Color("#d8f8ff"), 0.10, 0.7), 0.0, 1.0, 2.0)
+		"ghost":
+			Sounds.play(self, "slide_ghost", -3.0)
+			go.tween_method(func(t: float) -> void:
+				who.position = from + Vector3(side * 1.6 * sin(t * 9.0), 0.2 + 7.5 * t * t + 1.6 * minf(t * 4.0, 1.0), -19.0 * t)
+				who.basis = Basis(Vector3.UP, TAU * smoothstep(0.05, 0.4, t) + 0.4 * sin(t * 9.0)) * Basis(Vector3.BACK, 0.35 * sin(t * 12.0))
+				who.scale = Vector3.ONE * clampf(t * 8.0, 0.05, 1.0) * clampf((1.0 - t) * 4.0, 0.05, 1.0), 0.0, 1.0, 2.1)
+		"robot":
+			Sounds.play(self, "slide_robot", -4.0)
+			var turn := who.rotation.y
+			go.tween_method(func(t: float) -> void:
+				var steps := t * 22.0
+				who.position = from.lerp(to, smoothstep(0.12, 1.0, t)) + Vector3(0, 1.5 * sin(PI * clampf(t * 4.0, 0.0, 1.0)) + 0.16 * absf(sin(steps)), 0)
+				who.basis = Basis(Vector3.UP, turn + TAU * 2.0 * (1.0 - smoothstep(0.0, 0.3, t))) * Basis(Vector3.BACK, 0.16 * sin(steps))
+				who.scale = Vector3.ONE * clampf((1.0 - t) * 7.0, 0.05, 1.0), 0.0, 1.0, 1.9)
+	go.tween_callback(who.queue_free)
+
+
 # --- surprises ---
 
 ## Twice in some climates something great happens: the volcano bursts, a rocket pours coins (SlideTheme.surprises).
@@ -797,10 +853,15 @@ func _watch_surprises(delta: float) -> void:
 		var mark := Vector2(level, i)
 		if gone > here.surprises[i] and gone < here.surprises[i] + 30.0 and mark != _surprised and deep == null and not _diving:
 			_surprised = mark
-			if here.id == "dino":
-				_erupt(here)
-			else:
-				_rocket(here)
+			match here.surprise:
+				"volcano":
+					_erupt(here)
+				"ghosts":
+					_haunt(here)
+				"dominoes":
+					here.topple(self)
+				_:
+					_rocket(here)
 
 
 ## A free place for a coin at so many metres: never in a snowman.
@@ -811,16 +872,23 @@ func _clear_way(there: Array, at: float, side: float) -> float:
 	return side
 
 
-## A rocket comes from behind, flies on over the way in waves and pours coins on it.
+## A rocket (at the bottom of the sea a yellow submarine) comes from behind, flies on over the way in waves and pours coins on it.
 func _rocket(theme: SlideTheme) -> void:
-	Sounds.play(self, "slide_rocket", -3.0)
+	var sub := theme.surprise == "submarine"
+	Sounds.play(self, "slide_submarine" if sub else "slide_rocket", -3.0)
 	Buzz.go(80)
-	_hud.shout("SLIDE_ROCKET_BY", Color("#7fe9ff"))
+	_hud.shout("SLIDE_SUBMARINE" if sub else "SLIDE_ROCKET_BY", Color("#ffe14d") if sub else Color("#7fe9ff"))
 	var there := track.items.duplicate()
 	var rocket := MeshInstance3D.new()
-	rocket.mesh = theme.mesh("RocketFly")
+	rocket.mesh = theme.mesh("SubFly" if sub else "RocketFly")
 	rocket.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(rocket)
+	var screw := MeshInstance3D.new()
+	if sub:
+		screw.mesh = theme.mesh("SubScrew")
+		screw.position.z = -1.22
+		screw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rocket.add_child(screw)
 	var from := s
 	var bend := randf() * TAU
 	var laid := [0]
@@ -831,7 +899,8 @@ func _rocket(theme: SlideTheme) -> void:
 		var up := 3.4 + 26.0 * pow(maxf(0.0, t - 0.78) / 0.22, 2.0) + 2.0 * pow(1.0 - minf(t * 4.0, 1.0), 2.0)
 		var next := track.place(at + 1.0, sin(bend + (at + 1.0) * 0.17) * 2.1, up + maxf(0.0, t - 0.78) * 9.0)
 		rocket.position = track.place(at, side, up)
-		rocket.basis = Basis.looking_at(next - rocket.position, Vector3.UP, true) * Basis(Vector3.BACK, t * 9.0) * Basis.from_scale(Vector3.ONE * (1.75 + 0.05 * sin(t * 200.0)))
+		rocket.basis = Basis.looking_at(next - rocket.position, Vector3.UP, true) * Basis(Vector3.BACK, 0.22 * sin(t * 20.0) if sub else t * 9.0) * Basis.from_scale(Vector3.ONE * (1.5 if sub else 1.75 + 0.05 * sin(t * 200.0)))
+		screw.rotation.z = t * 90.0
 		while laid[0] < ROCKET_COINS and at > from + 14.0 + laid[0] * 2.1:
 			var k: int = laid[0]
 			laid[0] += 1
@@ -842,10 +911,72 @@ func _rocket(theme: SlideTheme) -> void:
 			var low := node.position
 			node.position = rocket.position
 			var fall := node.create_tween()
+			if sub:
+				_in_bubble(node, fall, low)
+				continue
 			fall.tween_property(node, "position", low, 0.55).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 			if k % 2 == 0:
 				Puff.burst(self, rocket.position, 5, 80.0, 2.2, Color("#ffe27a"), 0.08, 0.6), 0.0, 1.0, 4.2)
 	fly.tween_callback(rocket.queue_free)
+
+
+## A coin sinks slowly in a bubble, and the bubble bursts.
+func _in_bubble(coin: Node3D, fall: Tween, low: Vector3) -> void:
+	var bubble := MeshInstance3D.new()
+	bubble.mesh = SlidePainted.bubble()
+	bubble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(bubble)
+	bubble.position = coin.position
+	var from := coin.position
+	var sink := bubble.create_tween()
+	sink.tween_method(func(t: float) -> void:
+		bubble.position = from.lerp(low, t) + Vector3(0.35 * sin(t * 9.0) * (1.0 - t), 0, 0)
+		bubble.scale = Vector3.ONE * 1.5 * minf(1.0, 0.3 + t * 3.0), 0.0, 1.0, 0.75)
+	sink.tween_callback(func() -> void:
+		Puff.burst(self, low, 6, 80.0, 2.2, Color("#d8f8ff"), 0.05, 0.4)
+		bubble.queue_free())
+	fall.tween_property(coin, "position", low, 0.75)
+
+
+## Merry ghosts rise on both sides of the way, one after another, and throw coins on it.
+func _haunt(theme: SlideTheme) -> void:
+	Sounds.play(self, "slide_ghost_choir", -3.0)
+	Buzz.go(80)
+	_hud.shout("SLIDE_GHOSTS", Color("#d9c4ff"))
+	var there := track.items.duplicate()
+	var bend := randf() * TAU
+	for k in 10:
+		var at := s + 15.0 + k * 3.6
+		var side := 1.0 if k % 2 else -1.0
+		var ghost := MeshInstance3D.new()
+		ghost.mesh = theme.mesh("Ghost")
+		ghost.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ghost.scale = Vector3.ONE * 0.02
+		add_child(ghost)
+		var stand := track.place(at, side * (track.half_at(at) + 0.9), 0.4)
+		var turn := -track.heading(at) - side * 0.75
+		var fly := ghost.create_tween()
+		fly.tween_interval(k * 0.17)
+		fly.tween_method(func(t: float) -> void:
+			var up := minf(t * 5.0, 1.0)
+			var away := maxf(0.0, t - 0.72) / 0.28
+			ghost.position = stand + Vector3(0, -1.6 + 1.9 * sin(up * PI * 0.62) + 0.3 * sin(t * 16.0) + 12.0 * away * away, -8.0 * away * away)
+			ghost.basis = Basis(Vector3.UP, turn + 0.35 * sin(t * 11.0)) * Basis(Vector3.BACK, 0.25 * sin(t * 14.0)) * Basis.from_scale(Vector3.ONE * 0.95 * clampf(up * 1.2, 0.02, 1.0) * (1.0 - 0.9 * away)), 0.0, 1.0, 3.4)
+		fly.tween_callback(ghost.queue_free)
+		for i in 2:
+			var place := at + 0.6 + i * 1.8
+			var u_ := _clear_way(there, place, 1.9 * sin(bend + place * 0.21))
+			var node: Node3D = track._add("coin", place, u_, 0.0, 5 if k == 9 and i == 1 else 1).node
+			var low := node.position
+			var hand := stand + Vector3(-side * 0.6, 1.9, 0)
+			node.position = hand
+			node.scale = node.scale * 0.02
+			var great := node.scale * 50.0
+			var fall := node.create_tween()
+			fall.tween_interval(k * 0.17 + 0.42 + i * 0.12)
+			fall.tween_method(func(t: float) -> void:
+				node.position = hand.lerp(low, t) + Vector3(0, 2.2 * sin(PI * t), 0)
+				node.scale = great * minf(1.0, 0.1 + t * 3.0), 0.0, 1.0, 0.55)
 
 
 func _erupt(theme: SlideTheme) -> void:
@@ -1048,13 +1179,14 @@ func _move_runner(delta: float) -> void:
 		gear.hide()
 	if sliding and kit.carry == "":
 		runner.wings = lerpf(runner.wings, 0.95 if _flying else 0.55 + 0.12 * sin(_time * 9.0), 1.0 - exp(-8.0 * delta))
+	var wet := track.theme_at(s).wet
 	_shadow.visible = state != "choose" and deep == null
 	_shadow.position = track.place(s, u, track.ramp_height(s, u) + 0.05)
 	_shadow.basis = track.leaning(s, u)
-	_spray.emitting = sliding and not kit.flying() and not _flying and speed > 2.0 and deep == null
+	_spray.emitting = sliding and not kit.flying() and not _flying and speed > 2.0 and deep == null and not wet
 	_flames.emitting = powers.turbo > 0.0 and state == "run"
 	_flames.position = track.place(s - 0.7, u, height + HEART)
-	_bubbles.emitting = deep != null
+	_bubbles.emitting = deep != null or wet and sliding
 	_bubbles.position = track.place(s - 0.2, u, height + HEART + 0.2)
 	_spray.position = track.place(s - 0.45, u, 0.08)
 	_spray.direction = Vector3(-_swerve * 0.25 - high * signf(u) * 0.8, 0.8, 1).normalized()

@@ -171,6 +171,7 @@ Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, k
   - [x] warsztat między zjazdami i sprzęt do jazdy (koło, taca, wanna, deska, arbuz, latający dywan, bobslej, chmurka, złote sanie) (**0.69.0**)
   - [x] **0.70.0 Dolina dinozaurów** z wulkanem (autor: „zaczynamy od dinozaurów z wulkanem”), od razu po górach
   - [x] **0.71.0 Kosmos**: lód bez morza, słabsza grawitacja, rakieta z monetami, ufoludki
+  - [x] **0.72.0 Dno morza**: ściana wody, korale, łódź podwodna z monetami w bąbelkach, rozdymki jak baloniki
   - [ ] następne klimaty, po jednym lub dwa: podwodna kraina, zamek z duszkami, pokój z zabawkami
   - [ ] rozwidlenia i wielkie momenty: pętla, tunel, skok nad przepaścią, ucieczka przed kulą
 - [ ] Kolejne minigierki, zagrody, czapki, dorastanie piskląt

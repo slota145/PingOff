@@ -16,8 +16,15 @@ Pliki \`game.pck\` i \`version.json\` służą aktualizacjom w grze."
 if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
     gh release create "$tag" --repo "$GITHUB_REPOSITORY" --prerelease --title "Wersja testowa (nightly)" --notes "$notes"
 fi
-gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber \
-    "$out/Wypingwiniaj.apk" "$out/game.pck"
-gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber "$out/version.json"
+# GitHub sometimes answers with an error 500: try again
+again() {
+    for wait in 10 30 60; do
+        "$@" && return 0
+        sleep "$wait"
+    done
+    "$@"
+}
+again gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber "$out/Wypingwiniaj.apk" "$out/game.pck"
+again gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber "$out/version.json"
 gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --title "Wersja testowa $version (kompilacja $build)" --notes "$notes"
 echo "Published build $build: https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag"

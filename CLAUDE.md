@@ -92,6 +92,8 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   wybrane metry trasy: `tools/climate_sheet.gd -- <folder> dino first at:120,150,178,181,184,187,190,330`, test `tests/test_slide_dino.gd`.
   Kosmos: `slide/space.gd` i `slide_space.py`; krainy bez morza mają `floats`, słabszą grawitację `weight` (`track.gravity(s)`), a niespodzianki `surprises` (`_watch_surprises()` w `slide.gd`: wulkan, rakieta),
   zrzut `tools/climate_sheet.gd -- <folder> space first bump at:55,172,177,184,192,203,225,300`, test `tests/test_slide_space.gd`.
+  Dno morza: `slide/reef.gd` i `slide_reef.py`. Krainy bez morza pod lodem: `dry` (bez przerębli), podłoga `ground_floor()` w `slide_painted.gd` i `slide_floor.gdshader`; `wet` = bąbelki zamiast śniegu, ściana wody `slide_curtain.gdshader`.
+  Niespodziankę wybiera `surprise`, a odejście stukniętego gościa `visitor` (`_goes_home()` w `slide.gd`). Wspólny test krain: `tests/slide_land.gd`.
 - Wyścig na brzuszkach: `scenes/race.tscn`, `scripts/world/race.gd` (obraz), `scripts/world/race/` (zasady bez grafiki: `race_round.gd`, `race_brain.gd`, trasa z metą
   `race_track.gd`; wygląd zawodnika `race_actor.gd`), `scripts/ui/race_*.gd`, ceny tras i monety `Catalog.RACE_*`, `Save.race` (poziom rywali sam się dopasowuje).
   Modele `tools/blender/race.py`, wyrównanie sił: `tools/race_balance.gd`. Zrzuty: `race`, `race_<klimat>`.

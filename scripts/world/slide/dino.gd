@@ -22,7 +22,8 @@ func _init() -> void:
 	bed = Color("#b9e4f5")
 	wall = Color("#6cc0dc")
 	closer = 2.0
-	surprises = [128.0, 268.0]  # the volcano bursts
+	surprises = [128.0, 268.0]
+	surprise = "volcano"
 	rough = 0.75
 	moods = [
 		[Color(0.22, 0.62, 0.90), Color(0.99, 0.91, 0.74), Color(1.00, 0.92, 0.76), 0.86, Color(0.70, 0.82, 0.92)],

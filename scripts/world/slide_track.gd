@@ -432,7 +432,7 @@ func no_holes(to: float) -> void:
 func _power(s: float) -> bool:
 	if _next_powers.is_empty():
 		_next_powers = powers.duplicate()
-	var able := _next_powers.filter(func(power: String) -> bool: return power != "hole" or s >= _dry_to and not theme_at(s).floats and not theme_at(s + 200.0).floats and absf(lean(s + 12.5)) < 0.4)
+	var able := _next_powers.filter(func(power: String) -> bool: return power != "hole" or s >= _dry_to and not theme_at(s).dry and not theme_at(s + 200.0).dry and absf(lean(s + 12.5)) < 0.4)
 	if able.is_empty():  # only the hole is left, or it would lie in a turn
 		_next_powers.append_array(powers.filter(func(power: String) -> bool: return power != "hole"))
 		able = _next_powers.filter(func(power: String) -> bool: return power != "hole")
@@ -626,6 +626,10 @@ func _bob_section(s: float, snow: Color, ground: Color, bed: Color, wall: Color)
 		if floats:  # the edge curls under the way
 			columns[-2] = [coast + 0.15, -0.35, wall, 0.6]
 			columns[-1] = [coast - 1.5, -2.2, wall, 0.6]
+		elif theme_at(s).dry:
+			for k in [-2, -1]:
+				columns[k][2] = theme_at(s).rim
+				columns[k][3] = 0.0
 		if side < 0.0:
 			columns.reverse()
 			for column in columns:

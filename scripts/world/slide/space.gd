@@ -20,8 +20,10 @@ func _init() -> void:
 	wall = Color("#6a7cf2")
 	closer = 30.0
 	floats = true
+	dry = true
 	weight = 0.58
 	surprises = [118.0, 262.0]
+	visitor = "fly"
 	rough = 0.6
 	fog_begin = 60.0
 	moods = [
@@ -177,7 +179,7 @@ func around() -> Node3D:
 			place += 1
 	var look := ShaderMaterial.new()
 	look.shader = load("res://assets/shaders/slide_stars.gdshader")
-	var stars := SlidePaint.far(_stars(look))
+	var stars := SlidePaint.far(stars(look))
 	all.add_child(stars)
 	for i in 2:
 		all.add_child(SlidePaint.far(mesh("Comet")))
@@ -185,7 +187,7 @@ func around() -> Node3D:
 
 
 ## Stars all round, also under the way.
-static func _stars(look: Material) -> ArrayMesh:
+static func stars(look: Material) -> ArrayMesh:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 5
 	var tool := SurfaceTool.new()
