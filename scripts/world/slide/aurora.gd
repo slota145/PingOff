@@ -17,6 +17,7 @@ var _star_look: ShaderMaterial
 
 
 func _init() -> void:
+	trim = Color("#a06bff")
 	moods = [[Color(0.075, 0.055, 0.27), Color(0.25, 0.29, 0.62), Color(0.76, 0.82, 1.00), 0.44, Color(0.46, 0.60, 0.98)]]
 	snow = Color("#eef2ff")
 	ground = Color("#e6ecff")

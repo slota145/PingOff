@@ -15,6 +15,7 @@ Tytuł wymyślił on.
   Zbliżaj wygląd gry do obrazków z `docs/references/`.
 - **Wydania bez pytania (decyzja autora):** gotowe i przetestowane wersje wypychaj sam na `main` i napisz autorowi, co się zmieniło.
 - Dźwięki rób na bieżąco w PixelLabie (decyzja autora).
+- Na zmianę (decyzja autora): raz dopieszczamy jedną starszą grę, a raz robimy nową.
 - Nową decyzję autora zapisz w dokumentach w tym samym commicie co zmianę.
 
 ## Ustalone z autorem
@@ -82,7 +83,8 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   Lista minigier: `Catalog.GAMES`, `scripts/ui/games_window.gd`.
 - Zmiana ekranu zawsze przez `Game.go(scena)`, nie `change_scene_to_file()` (przycisk „wstecz” w telefonie przychodzi w złym momencie).
 - Zjazd: `scenes/slide.tscn`, `scripts/world/slide.gd` (jazda), `slide_track.gd` (trasa bez końca, rośnie w `follow(s)`: s = metry w dół, u = w bok, poziomy w `KINDS`), `scripts/ui/slide_hud.gd`,
-  rekwizyty `tools/blender/slide.py`.
+  rekwizyty `tools/blender/slide.py`. Zakręty jak w bobslejach: `lean(s)` (1 = lód wspina się po prawej), `_bowl()`, `tilt()`, `leaning()`, przekrój `_bob_section()`; tylko zjazd (`bob`), wyścig ma płaski lód.
+  Kolor obrzeży: `trim` w klimacie, tablice ze strzałkami `slide_bob.py`, zdjęcia zakrętów: `tools/climate_sheet.gd -- <folder> <klimat> turns`.
 - Klimaty zjazdu i tras wyścigu: `scripts/world/slide/slide_theme.gd` (kolejność `ORDER`, wspólne części i haki) i `slide/<klimat>.gd`, światło i niebo `slide_climate.gd`,
   modele `tools/blender/slide_<klimat>.py`, obrazki trasy: `tools/climate_sheet.gd`. Każdy zjazd zaczyna się w następnym klimacie.
 - Wyścig na brzuszkach: `scenes/race.tscn`, `scripts/world/race.gd` (obraz), `scripts/world/race/` (zasady bez grafiki: `race_round.gd`, `race_brain.gd`, trasa z metą

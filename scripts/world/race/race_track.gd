@@ -24,6 +24,7 @@ var _all_ramps: Array[Dictionary] = []
 
 func _init() -> void:
 	half = WIDE
+	bob = false
 
 
 func set_theme(theme: SlideTheme) -> void:

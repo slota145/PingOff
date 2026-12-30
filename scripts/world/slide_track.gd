@@ -4,7 +4,12 @@ extends Node3D
 ## disappears behind it (follow). A place on it is s (metres down the track), u (metres to the right of the middle) and h (height
 ## above the ice). The track runs towards -Z. What it looks like: SlideTheme, another one behind every gate.
 
+## Half of the ice as the climates know it; the endless slide is wider (ROAD).
 const HALF := 2.6
+const ROAD := 3.7
+## Turns like those of a bobsled track: how far the way swings, and how high its outer edge climbs.
+const SWING := 11.0
+const BANK := 2.5
 ## The hill at the start.
 const START := 48.0
 ## An ice gate stands every so many metres; behind each it gets harder.
@@ -38,7 +43,9 @@ var items: Array[Dictionary] = []
 ## Where the audience stands: {s, u}, ordered by s.
 var seats: Array[Dictionary] = []
 ## Half of the width of the ice: set it before build().
-var half := HALF
+var half := ROAD
+## Wide turns with high banks; the race has its own flat ice. Set it before build().
+var bob := true
 ## The climates, one after another; the first one again after the last. Set them before build().
 var themes: Array[SlideTheme] = []
 var random := RandomNumberGenerator.new()
@@ -88,6 +95,7 @@ func build(track_seed: int) -> void:
 	_phase = Vector3(random.randf(), random.randf(), random.randf()) * TAU
 	_look = ShaderMaterial.new()
 	_look.shader = load("res://assets/shaders/slide.gdshader")
+	_look.set_shader_parameter("bands", float(bob))
 	_spot = _shadow_mesh(0.34)
 	if themes.is_empty():
 		for id in SlideTheme.ORDER:
@@ -119,6 +127,8 @@ func follow(s: float) -> void:
 	while _planted < s + AHEAD:
 		var to := minf(_planted + SCENE, border(_planted))
 		theme_at(_planted).scenery(self, _planted, to)
+		if bob:
+			_signs(_planted, to)
 		_planted = to
 		if theme_at(to) != theme_at(to - 0.1):
 			theme_at(to - 0.1).leave(self, to)
@@ -197,13 +207,49 @@ func _tint(s: float, what: StringName) -> Color:
 # --- the shape ---
 
 func _bend(s: float) -> float:
+	if bob:
+		return (_swing(s) + 0.6 * sin(s / 10.5 + _phase.y)) * smoothstep(8.0, 45.0, s)
 	var calm := smoothstep(8.0, 45.0, s)
 	return (6.5 * sin(s / 24.0 + _phase.x) + 2.0 * sin(s / 10.5 + _phase.y)) * calm
 
 
-## The ice is a bit higher at its edges.
-func _bowl(u: float) -> float:
-	return 0.304 * minf(u * u / (half * half), 1.0)
+## The big turns, some of them long and some short.
+func _swing(s: float) -> float:
+	return SWING * sin(s / 26.0 + 0.6 * sin(s / 71.0 + _phase.z) + _phase.x)
+
+
+## How strong the turn is here: 0 = straight on, 1 = the ice climbs up on the right (a turn to the left), -1 = on the left.
+func lean(s: float) -> float:
+	if not bob or s < 46.0:
+		return 0.0
+	var turn := (2.0 * _swing(s) - _swing(s - 3.0) - _swing(s + 3.0)) / 9.0
+	return signf(turn) * smoothstep(0.004, 0.017, absf(turn)) * smoothstep(46.0, 66.0, s)
+
+
+## Height of the ice at a place across it: a bit higher at its edges, and much higher at the outer side of a turn (lean).
+func _bowl(u: float, turn := 0.0) -> float:
+	var across := clampf(u / half, -1.0, 1.0)
+	var high := 0.304 * across * across
+	if turn != 0.0:
+		var up := (across * signf(turn) + 0.35) / 1.35
+		if up > 0.0:
+			high += BANK * absf(turn) * pow(up, 2.2)
+	return high
+
+
+## How much the ice leans to the side at a place: positive = it goes up to the right.
+func tilt(s: float, u: float) -> float:
+	if not bob:
+		return 0.0
+	var turn := lean(s)
+	var at := clampf(u, 0.15 - half, half - 0.15)
+	return atan((_bowl(at + 0.15, turn) - _bowl(at - 0.15, turn)) / 0.3)
+
+
+## Turns something that stands upright so that it stands on the leaning ice.
+func leaning(s: float, u: float) -> Basis:
+	var a := heading(s)
+	return Basis(Vector3(-sin(a), 0, cos(a)), tilt(s, u))
 
 
 ## Half of the width of the ice at a place.
@@ -220,10 +266,17 @@ func _rise(s: float) -> float:
 	return 6.0 * (1.0 - smoothstep(4.0, START, s)) + 0.45 * (1.0 + sin(s / 8.5 + _phase.z)) * calm
 
 
-## The place in the world; h is counted from the ice (or from the ramp when with_ramps).
+## The place in the world; h is counted from the ice: away from it near the ground, straight up in the air.
 func place(s: float, u: float, h := 0.0) -> Vector3:
 	var a := heading(s)
-	return Vector3(_bend(s) + u * cos(a), _rise(s) + _bowl(u) + h, -s + u * sin(a))
+	var turn := lean(s)
+	var high := _bowl(u, turn) + h
+	if turn != 0.0 and h > 0.0 and h < 2.5 and absf(u) <= half:
+		var side := tilt(s, u)
+		var part := h * (1.0 - smoothstep(0.7, 2.5, h))
+		u -= sin(side) * part
+		high -= (1.0 - cos(side)) * part
+	return Vector3(_bend(s) + u * cos(a), _rise(s) + high, -s + u * sin(a))
 
 
 ## Height of the snow ramps above the ice.
@@ -266,6 +319,7 @@ func _section_plan(s: float) -> void:
 			_add("coin", next - 3.0 + k * 2.4, 0.0)
 		_add("heart", next + 9.0, 1.3 if random.randf() < 0.5 else -1.3)
 		return
+	var turn := lean(s + 12.0)
 	_wait -= 1
 	if _wait < 0 and not powers.is_empty():
 		_wait = random.randi_range(3, 4)
@@ -279,13 +333,18 @@ func _section_plan(s: float) -> void:
 			_bag[k] = _bag[other]
 			_bag[other] = kept
 	var side := -1.0 if random.randf() < 0.5 else 1.0
-	match _bag.pop_back():
+	var what: String = _bag.pop_back()
+	if absf(turn) > 0.8 or absf(turn) > 0.5 and what in ["ramp", "boost", "wall"]:
+		_high(s, signf(turn), hard)
+		return
+	var w := half / HALF
+	match what:
 		"coins":
 			for k in 6:
-				_add("coin", s + 3.0 + k * 2.4, side * (1.7 - k * 0.45))
+				_add("coin", s + 3.0 + k * 2.4, side * w * (1.7 - k * 0.45))
 		"wave":
 			for k in 8:
-				_add("coin", s + 2.0 + k * 2.4, side * 1.7 * sin(k * 0.8))
+				_add("coin", s + 2.0 + k * 2.4, side * w * 1.7 * sin(k * 0.8))
 		"ramp":
 			_ramp(s, side * 1.1, random.randf() < 0.4)
 		"boost":
@@ -299,30 +358,42 @@ func _section_plan(s: float) -> void:
 			for k in 5:
 				_add("coin", s + 5.5 + k * 2.2, -side * 1.35)
 		"gate":
-			_add("snowman", s + 9.0, -1.8)
-			_add("snowman", s + 9.0, 1.8)
+			_add("snowman", s + 9.0, -1.8 * w)
+			_add("snowman", s + 9.0, 1.8 * w)
 			for k in 5:
 				_add("coin", s + 4.6 + k * 2.2, 0.0)
 		"slalom":
 			for k in 2:
 				var way := side if k == 0 else -side
-				_add("snowman", s + 5.0 + k * 12.5, way * 0.7)
+				_add("snowman", s + 5.0 + k * 12.5, way * 0.9)
 				for i in 2:
-					_add("coin", s + 4.0 + k * 12.5 + i * 2.2, -way * 1.3)
+					_add("coin", s + 4.0 + k * 12.5 + i * 2.2, -way * 1.9)
 		"wall":  # half of the track is closed
 			_add("snowman", s + 11.0, side * 0.55)
 			_add("snowman", s + 11.0, side * 1.95)
+			if half > 3.0:
+				_add("snowman", s + 11.0, side * 3.2)
 			for k in 4:
 				_add("coin", s + 7.5 + k * 2.2, -side * 1.55)
 		"skater":
-			_add("snowman", s + 12.0, 0.0, 0.0, 1, 1.5)
+			_add("snowman", s + 12.0, 0.0, 0.0, 1, 1.5 * w)
 			for k in 4:
 				_add("coin", s + 16.0 + k * 2.2, side * 1.2)
 		"skaters":
-			_add("snowman", s + 6.0, 0.0, 0.0, 1, 1.4)
-			_add("snowman", s + 20.0, 0.0, 0.0, 1, 1.7)
+			_add("snowman", s + 6.0, 0.0, 0.0, 1, 1.4 * w)
+			_add("snowman", s + 20.0, 0.0, 0.0, 1, 1.7 * w)
 			for k in 3:
 				_add("coin", s + 10.5 + k * 2.2, side * 0.8)
+
+
+## A turn: a row of coins climbs up the bank and comes down again; later a snowman stands at the bottom, where there is nothing to win.
+func _high(s: float, side: float, hard: int) -> void:
+	var great := random.randf() < 0.3
+	for k in 9:
+		var up := sin(PI * (k + 0.5) / 9.0)
+		_add("coin", s + 1.5 + k * 2.6, side * lerpf(0.6, half - 0.75, up), 0.0, 5 if great and k == 4 else 1)
+	if hard > 0:
+		_add("snowman", s + 13.0, -side * random.randf_range(0.6, 1.8))
 
 
 ## No holes before this place: the penguin has just come out of the water.
@@ -339,8 +410,8 @@ func no_holes(to: float) -> void:
 func _power(s: float) -> bool:
 	if _next_powers.is_empty():
 		_next_powers = powers.duplicate()
-	var able := _next_powers.filter(func(power: String) -> bool: return power != "hole" or s >= _dry_to)
-	if able.is_empty():  # only the hole is left
+	var able := _next_powers.filter(func(power: String) -> bool: return power != "hole" or s >= _dry_to and absf(lean(s + 12.5)) < 0.4)
+	if able.is_empty():  # only the hole is left, or it would lie in a turn
 		_next_powers.append_array(powers.filter(func(power: String) -> bool: return power != "hole"))
 		able = _next_powers.filter(func(power: String) -> bool: return power != "hole")
 	if able.is_empty():
@@ -375,7 +446,7 @@ func _ramp(s: float, u: float, great: bool) -> void:
 func skate(item: Dictionary, time: float) -> void:
 	item.u = float(item.skate) * sin(time * 1.5 + float(item.phase))
 	(item.node as Node3D).position = place(item.s, item.u)
-	(item.node as Node3D).rotation.z = -0.16 * cos(time * 1.5 + float(item.phase))
+	(item.node as Node3D).rotation.z = tilt(item.s, item.u) - 0.16 * cos(time * 1.5 + float(item.phase))
 
 
 func _put(item: Dictionary) -> void:
@@ -384,7 +455,9 @@ func _put(item: Dictionary) -> void:
 	node.mesh = theme_at(item.s).mesh((item.kind as String).capitalize())
 	node.position = place(item.s, item.u, float(item.h) + (0.55 if floats else 0.0))
 	node.rotation = Vector3(atan(slope(item.s)) if item.kind in ["ramp", "boost", "hole"] else 0.0, -heading(item.s), 0)
-	if item.kind in ["boost", "hole"]:
+	if bob:
+		node.rotation.z = tilt(item.s, item.u)
+	elif item.kind in ["boost", "hole"]:
 		node.rotation.z = 0.09 * float(item.u)
 	node.visibility_range_end = 75.0
 	add_child(node)
@@ -482,6 +555,8 @@ func _section(s: float) -> Array[Array]:
 	var ground := _tint(s, &"ground")
 	var bed := _tint(s, &"bed")
 	var wall := _tint(s, &"wall")
+	if bob:
+		return _bob_section(s, snow, ground, bed, wall)
 	var wide := half_at(s)
 	var row: Array[Array] = []
 	var slope_: Array[Array] = []
@@ -504,6 +579,35 @@ func _section(s: float) -> Array[Array]:
 				row.append([u, 0.304 * pow(u / wide, 2.0), bed, 1.0])
 		else:
 			row.append_array(slope_)
+	return row
+
+
+## The bobsled track: concave ice, a wall, a soft painted edge (ice = -1) and snow that slopes down behind it.
+func _bob_section(s: float, snow: Color, ground: Color, bed: Color, wall: Color) -> Array[Array]:
+	var trim := _tint(s, &"trim")
+	var turn := lean(s)
+	var row: Array[Array] = []
+	for side: float in [-1.0, 1.0]:
+		var top := _bowl(half * side, turn)
+		var edge := 0.12 * sin(s * 0.9 + side) + 0.06 * sin(s * 2.1 + side * 3.0)
+		var coast := shore(s, side)
+		var hill := 0.45 * sin(s * 0.11 + side * 1.7 + _phase.z)
+		var land := minf(half + 5.4, coast - 2.05)
+		var columns: Array[Array] = [
+			[half, top, wall, 0.6], [half + 0.10, top + 0.34, wall, 0.6],
+			[half + 0.10, top + 0.34, trim, -1.0], [half + 0.13, top + 0.50, trim, -1.0], [half + 0.26, top + 0.58, trim, -1.0], [half + 0.40, top + 0.50, trim, -1.0], [half + 0.44, top + 0.36, trim, -1.0],
+			[half + 0.44, top + 0.42 + edge * 0.5, snow, 0.0], [half + 0.75, top + 0.60 + edge, snow, 0.0], [half + 1.9, top * 0.94 + 0.62, snow, 0.0],
+			[half + 3.4, top * 0.62 + 0.75, ground, 0.0], [land, top * 0.22 + 1.05 + hill, ground, 0.0], [coast - 2.0, 0.75 + hill * 0.6, ground, 0.0],
+			[coast, 0.25, ground, 0.0], [coast + 0.25, 0.0, wall, 0.3], [coast + 0.6, -3.0, wall, 0.3]]
+		if side < 0.0:
+			columns.reverse()
+			for column in columns:
+				row.append([-float(column[0]), column[1], column[2], column[3]])
+			for i in range(-6, 7):
+				var u := i / 6.0 * half
+				row.append([u, _bowl(u, turn), bed, 1.0])
+		else:
+			row.append_array(columns)
 	return row
 
 
@@ -532,9 +636,10 @@ func _land(from: float, box: Array) -> void:
 		for column in row:
 			var u: float = column[0]
 			var color: Color = column[2]
-			tool.set_color(Color(color.r, color.g, color.b, float(column[3])))
+			tool.set_color(Color(color.r, color.g, color.b, maxf(0.0, float(column[3]))))
 			tool.set_uv(Vector2(u, s))
-			tool.set_custom(0, theme.glow(self, s, u))
+			var shine := theme.glow(self, s, u)
+			tool.set_custom(0, Color(shine.r, shine.g, shine.b, 1.0 if float(column[3]) < 0.0 else 0.0))  # alpha: the painted edge
 			var high: float = float(column[1]) - _sinks(s, u)
 			tool.add_vertex(middle + Vector3(u * cos(a), high, u * sin(a)))
 	for j in rows + 2:
@@ -593,6 +698,25 @@ func fences(theme: SlideTheme, to: float) -> void:
 		_fence_at += random.randf_range(17.0, 23.0)
 	plant(theme.mesh("Post"), posts, to + 8.0)
 	plant(theme.mesh("Rope"), ropes, to + 8.0)
+
+
+## Boards with arrows on the high side of the turns.
+func _signs(from: float, to: float) -> void:
+	var boards: Dictionary[String, Array] = {"TurnLeft": [], "TurnRight": []}
+	var s := ceilf(from / 7.0) * 7.0
+	while s < to:
+		var turn := lean(s)
+		var crowded := seats.any(func(seat: Dictionary) -> bool: return float(seat.u) * turn > 0.0 and s > float(seat.s) - 3.5 and s < float(seat.s) + 9.0)
+		if absf(turn) > 0.85 and border(s) - s > 12.0 and not crowded:
+			var u := signf(turn) * (half + 1.15)
+			var at := place(s, u)
+			at.y = snow_level(s, u) - 0.1
+			boards["TurnLeft" if turn > 0.0 else "TurnRight"].append(Transform3D(Basis(Vector3.UP, -heading(s) - signf(turn) * 0.35), at))
+		s += 7.0
+	for which in boards:
+		var all: Array[Transform3D] = []
+		all.assign(boards[which])
+		plant(model(which), all, to + 8.0)
 
 
 ## A place on the snow beside the track, turned somehow.

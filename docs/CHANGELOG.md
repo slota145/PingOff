@@ -1,5 +1,11 @@
 # Co nowego
 
+## 0.67.0 – Tor bobslejowy!
+
+- Zjazd na brzuszku ma teraz **szeroki tor** z kolorowymi brzegami. 🛷
+- Na zakrętach lód wspina się **wysoko do góry**. Pingwin sam tam wjeżdża!
+- Im wyżej jedziesz, tym jesteś **szybszy**. Na górze czekają monety! 🪙
+
 ## 0.66.1 – Grube mury
 
 - Domy na budowie są teraz **pełne w środku**! 🧱 Mają grube ściany i podłogi z desek.

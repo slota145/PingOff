@@ -9,6 +9,7 @@ var _bag: Array[String] = []
 
 
 func _init() -> void:
+	trim = Color("#ff6fb0")
 	snow = Color("#fff4f9")
 	ground = Color("#ffe6f0")
 	bed = Color("#ff9fc6")

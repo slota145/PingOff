@@ -1,7 +1,7 @@
 extends SceneTree
 ## A climate of the slide in eight pictures: on the way to its gate, in the gate, five places inside, and leaving it.
 ## xvfb-run -a -s "-screen 0 960x540x24" godot --path . --fixed-fps 30 -s res://tools/climate_sheet.gd -- <folder> <climate> [first]
-## "first": the ride begins here (the hill at the start). Prints how many triangles and draw calls the pictures had.
+## "first": the ride begins here (the hill at the start). "turns": eight turns, high on the bank and low. Prints how many triangles and draw calls the pictures had.
 
 
 func _initialize() -> void:
@@ -17,7 +17,8 @@ func _run() -> void:
 	save.penguins.append_array(["blue", "rockhopper", "chick", "beanie", "adelie"])
 	seed(5)
 	var order: Array[String] = SlideTheme.ORDER
-	var first := args.size() > 2
+	var first := args.has("first")
+	var turns := args.has("turns")
 	load("res://scripts/world/slide.gd").first_climate = posmod(order.find(id) - (0 if first else 1), order.size())
 	change_scene_to_file("res://scenes/slide.tscn")
 	await process_frame
@@ -29,6 +30,14 @@ func _run() -> void:
 	var places: Array = [gate - 45.0, gate - 7.0, gate + 14.0, gate + 70.0, gate + 130.0, gate + 200.0, gate + 270.0, gate + 317.0]
 	if first:
 		places = [3.0, 20.0, 45.0, 90.0, 140.0, 200.0, 270.0, 317.0]
+	if turns:
+		places = []
+		var s := gate + 20.0
+		while places.size() < 8 and s < gate + 320.0:
+			if absf(ride.track.lean(s)) > 0.9:
+				places.append(s)
+				s += 26.0
+			s += 2.0
 	for i in places.size():
 		RenderingServer.render_loop_enabled = false  # needs --fixed-fps
 		if i > 0 or not first:
@@ -42,6 +51,8 @@ func _run() -> void:
 			while ride.s < float(places[i]):
 				ride._safe = 9.0
 				ride.hearts = 3
+				if turns:
+					ride.goal = signf(ride.track.lean(places[i])) * [3.2, 3.2, 1.8, -2.0][i % 4]
 				await process_frame
 		else:
 			for k in 60:
@@ -56,5 +67,5 @@ func _run() -> void:
 		print("s %d: %d triangles, %d draws" % [places[i], RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 	DirAccess.make_dir_recursive_absolute(args[0])
-	sheet.save_png("%s/%s%s.png" % [args[0], id, "_first" if first else ""])
+	sheet.save_png("%s/%s%s.png" % [args[0], id, "_first" if first else "_turns" if turns else ""])
 	quit()

@@ -29,6 +29,7 @@ var _taken: Array[Dictionary] = []
 
 
 func _init() -> void:
+	trim = Color("#ffb12e")
 	snow = Color("#eef3ff")
 	ground = Color("#dbe6fd")
 	bed = Color("#8fdcee")

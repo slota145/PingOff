@@ -1538,3 +1538,64 @@ Dołącz `docs/references/site_icons.jpg` oraz obrazki 45d, 45e i 45f.
 ```text
 Sheet of round game buttons for a cute penguin construction mobile game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 separate round buttons, all exactly the same size, clearly separated, nothing overlapping, exactly the same glossy soft 3D toy style as in the attached pictures. Every button has a snowy blue ice rim, a light calm background and one big simple picture inside. Row 1: a red firework barrel with golden stars; a wooden jump ramp; a big red horseshoe magnet; a big water drop. Row 2: a huge robot fist; the funnel of a giant vacuum with swirling lines; a rolling snowball with speed lines; a monster truck wheel. Row 3: a small house with a green plus sign; a round tree with a green plus sign; a crescent moon with a glowing street lamp; an open hand holding a small house. Very clear silhouettes, bright cheerful colors, easy to recognize when small. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
 ```
+
+## 46. Zjazd na brzuszku: moce, warsztat i nowe klimaty
+
+Tor bobslejowy (0.67.0) obrazków nie potrzebował. Te są do następnych etapów. Najważniejsze, gdyby skończył się limit: 46a (moce), 46b (sprzęt) i 46f (ikonki),
+bo od nich zaczynamy. Potem 46e (warsztat), 46c i 46d (klimaty), na końcu 46g (wielkie momenty).
+
+### 46a. Nowe moce
+
+Dołącz `docs/references/slide.jpg` i `docs/references/penguin_kaniek.jpg`.
+
+```text
+3D model reference sheet of funny flying and rolling power-ups for a cute penguin belly slide game for small children, landscape 4:3, a clean grid of exactly 3 columns and 2 rows, 6 separate objects, clearly separated, nothing overlapping, all seen from behind the right side and slightly from above, exactly the same glossy soft 3D toy style as in the attached pictures. Row 1: a small hand-held toy helicopter: a big colorful rotor on a short pole with two round handles hanging under it, so that a penguin can hang from it; a big bunch of eight round colorful balloons with their strings tied into one loop to hold; a chubby friendly blue whale with a huge open smiling mouth and a small water fountain on its head. Row 2: a big hollow transparent snowball with a round opening, big enough for a penguin inside; a shiny golden fish with a small crown and sparkles around it; a small round friendly silver flying saucer with colorful lights and a soft light beam under it. Simple big smooth shapes, easy to model, bright cheerful colors, easy to recognize when small. Plain flat light grey background. No characters. Original design, no real brands, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 46b. Sprzęt do jazdy
+
+Dołącz obrazek 46a.
+
+```text
+3D model reference sheet of funny things a penguin can slide down an ice track on, for a cute game for small children, landscape 4:3, a clean grid of exactly 3 columns and 3 rows, 9 separate objects, clearly separated, nothing overlapping, all seen from behind the right side and slightly from above, all the same size, exactly the same glossy soft 3D toy style as in the attached picture. Row 1: an inflatable swim ring with a duck head; a round silver kitchen tray; a small white bathtub with golden feet and foam. Row 2: a colorful surfboard; a flying carpet with golden tassels and a soft wavy edge; a small red bobsled with a white stripe. Row 3: a giant slice of watermelon; a big fluffy cloud with a small rainbow; a small golden royal sledge with curved runners. Every object is empty and has a flat place in the middle for a penguin lying on its belly. Simple big smooth shapes, easy to model, bright cheerful colors. Plain flat light grey background. No characters. Original design, no real brands, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 46c. Pięć nowych klimatów
+
+Dołącz `docs/references/slide.jpg` i `docs/references/race_tracks.jpg`.
+
+```text
+Concept sheet of five new worlds for a cute penguin belly slide game for small children, landscape 16:9, exactly 5 tall panels side by side, clearly separated by thin white lines, exactly the same glossy soft 3D toy style as in the attached pictures. Every panel shows the same view from behind and above down a wide bobsled track of smooth shiny ice with a high curved banked turn, no characters. Panel 1: dinosaur land with friendly big dinosaurs, giant ferns, huge bones and a smoking volcano with warm lava light. Panel 2: outer space, a glowing track floating among colorful planets, stars, small rockets and moon rocks. Panel 3: the bottom of the sea with corals, big shells, bubbles, a sunken ship and soft light rays from above. Panel 4: a cheerful ghost castle at night with a big moon, smiling pumpkins, cute little ghosts, towers and purple lights. Panel 5: a giant child's room with huge building blocks, a teddy bear, colored pencils, balls and a toy train. Bright, friendly, not scary, simple big smooth shapes, very clear differences between the panels. Original design, no real brands, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 46d. Przeszkody i rzeczy z tych klimatów
+
+Dołącz obrazek 46c.
+
+```text
+3D model reference sheet of things standing on and next to the track in five worlds of a cute penguin slide game for small children, landscape 16:9, a clean grid of exactly 5 columns and 3 rows, 15 separate objects, clearly separated, nothing overlapping, all seen from the front and slightly from above, exactly the same glossy soft 3D toy style as in the attached picture. Every column belongs to one world. Row 1, funny obstacles that burst when a penguin hits them, all the same size: a cracked dinosaur egg with a small baby dinosaur looking out; a round green friendly alien; a round puffed-up fish; a smiling orange pumpkin; a round robot built from toy blocks. Row 2, big gates across the track: a gate of two huge dinosaur bones; a ring gate with glowing lights; a coral arch with shells; a stone castle gate with two purple flames; a gate of colorful building blocks. Row 3, big decorations: a small smoking volcano; a planet with a ring; an open giant shell with a pearl; a crooked tower with lit windows; a giant teddy bear. Simple big smooth shapes, easy to model, bright cheerful colors. Plain flat light grey background. Original design, no real brands, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 46e. Warsztat między zjazdami
+
+Dołącz `docs/references/ui_windows.jpg` i obrazek 46b.
+
+```text
+Mobile game screen of a cozy snowy workshop on a mountain top, next to the start of an ice bobsled track, for a cute penguin game for small children, landscape 16:9, exactly the same glossy soft 3D toy style as in the attached pictures. In the middle a round wooden turntable with warm light on it, empty, where the penguin and its sliding gear will stand. Behind it a wooden wall with colorful sliding gear hanging on hooks, a big window with a view of a winding ice track, warm lamps, a small stove, tools and a scarf. On the left side and on the right side calm empty places for buttons. Bright, friendly, not cluttered, soft warm light. No characters, no buttons. Original design, no real brands, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 46f. Ikonki
+
+Dołącz `docs/references/site_icons_2.jpg` oraz obrazki 46a i 46b.
+
+```text
+Sheet of round game buttons for a cute penguin belly slide mobile game for small children, landscape 4:3, a clean grid of exactly 4 columns and 4 rows, 16 separate round buttons, all exactly the same size, clearly separated, nothing overlapping, exactly the same glossy soft 3D toy style as in the attached pictures. Every button has a snowy blue ice rim, a light calm background and one big simple picture inside. Row 1: a toy helicopter rotor with two handles; a bunch of balloons; a smiling whale; a snowball with speed lines. Row 2: three small penguins in a row holding each other; a golden fish with sparkles; a small flying saucer with a light beam; a rocket flame at a start line. Row 3: a penguin belly with speed lines; a red heart with a green plus sign; a golden coin with a fish symbol and a green arrow up; a gift box with a question mark shape made of stars. Row 4: a duck swim ring; a wrench and a snowflake; a banked ice turn with an arrow; two ways splitting left and right. Very clear silhouettes, bright cheerful colors, easy to recognize when small. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 46g. Wielkie momenty
+
+Dołącz `docs/references/slide.jpg`.
+
+```text
+Concept sheet of the most exciting moments on an endless ice slide in a cute penguin game for small children, landscape 16:9, a clean grid of exactly 3 columns and 2 rows, 6 panels clearly separated by thin white lines, exactly the same glossy soft 3D toy style as in the attached picture, every panel seen from behind and slightly above, with one small round black and white penguin sliding on its belly. Row 1: a huge loop made of shiny ice; a long jump over a deep snowy canyon; a round transparent ice tunnel with colorful lights. Row 2: a giant smiling snowball rolling behind the penguin; a track that splits into a calm way on the left and a bumpy way with ramps and coins on the right; a high banked bobsled turn with golden coins along its upper edge. Bright, friendly, exciting but not scary, simple big smooth shapes, nothing cluttered. Original design, no real brands, no text, no letters, no numbers, no logos, no watermark.
+```

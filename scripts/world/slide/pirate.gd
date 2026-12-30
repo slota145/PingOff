@@ -10,6 +10,7 @@ var _boat := 0
 
 
 func _init() -> void:
+	trim = Color("#ff8a2a")
 	snow = Color("#fffaf0")
 	ground = Color("#fdf6ea")
 	bed = Color("#8fe3ea")
@@ -80,7 +81,7 @@ func _scene(track: SlideTrack, what: String, s: float, side: float) -> void:
 			for k in 3:
 				by(track, "Palm", s + k * 2.6, side, 3.6 + 1.1 * (k % 2) + (1.0 if not near else 0.0), r.randf_range(0.85, 1.35))
 			if near:
-				by(track, "Flagline", s + 4.0, side, 1.5)
+				by(track, "Flagline", s + 4.0, side, 2.0, 1.0, 0.0)
 		"octopus":
 			var out := 2.0 if near else 4.6
 			by(track, "Den", s, side, out, 1.0, 0.4)

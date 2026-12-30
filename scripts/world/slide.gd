@@ -17,7 +17,9 @@ const DRY := 28.0
 ## The coins of the ride are written down so often.
 const NOTE := 3.0
 ## Metres to the side for a finger dragged across the whole screen: a third of it is enough from edge to edge.
-const DRAG := 13.0
+const DRAG := 17.0
+## High on the bank of a turn it goes so much faster.
+const HIGH := 4.0
 const LOST := 3
 const FRIENDS := 4
 ## Metres from which the audience is drawn: farther away nobody could tell it from a post.
@@ -50,6 +52,15 @@ var height := 0.0
 var speed := 0.0
 ## Where the finger has moved the penguin, metres from the middle.
 var goal := 0.0
+## How high on a bank the penguin rides: 0 = not at all, 1 = at the top.
+var high := 0.0
+## Seconds since the finger moved last: then the turns carry the penguin outwards.
+var _idle := 0.0
+var _praised := false
+## Not in every turn: metres where the next praise may come.
+var _praise_at := 0.0
+var _carved := false
+var _sway := 0.0
 var _climb := 0.0
 var _flying := false
 var _boost := 0.0
@@ -239,7 +250,9 @@ func _process(delta: float) -> void:
 	var quick := 1.0 - exp(-(9.0 if state == "run" and s > 14.0 else 2.6) * delta)
 	camera.position = camera.position.lerp(view[0], quick)
 	_look = _look.lerp(view[1], quick)
+	_sway = lerpf(_sway, track.lean(s + 4.0) * 0.17 if state == "run" and deep == null else 0.0, 1.0 - exp(-3.0 * delta))
 	camera.look_at(_look)
+	camera.rotate_object_local(Vector3.BACK, _sway)
 	camera.fov = lerpf(camera.fov, 76.0 if (_boost > 0.0 or powers.turbo > 0.0) and deep == null else 58.0 + (speed - 10.0) * 0.7 if state == "run" else 58.0, 1.0 - exp(-5.0 * delta))
 	_sea.position = Vector3(0, _sea.position.y, camera.position.z - 60.0)
 	_wind.volume_db = lerpf(_wind.volume_db, -60.0 if speed < 1.0 else (-16.0 if _flying else -9.0), 1.0 - exp(-6.0 * delta))
@@ -258,10 +271,13 @@ func _slide(delta: float) -> void:
 				_power_ends(what)
 		_hud.show_power(what, powers[what] / _full.get(what, 1.0))
 	var wanted := SlideTrack.speed_at(s) + (ROCKET if powers.turbo > 0.0 else TURBO if _boost > 0.0 else 0.0)
+	_ride_bank(delta)
+	wanted += HIGH * high
 	speed = move_toward(speed, wanted, (22.0 if _boost > 0.0 else 9.0) * delta)
 	var arrows := Input.get_axis("ui_left", "ui_right")
 	if arrows != 0.0:
 		_touched = true
+		_idle = 0.0
 		goal = clampf(goal + arrows * 9.0 * delta, -_limit(), _limit())
 	var before := u
 	u = move_toward(u, lerpf(u, goal, 1.0 - exp(-16.0 * delta)), 14.0 * delta)
@@ -294,6 +310,32 @@ func _slide(delta: float) -> void:
 		_confetti(s + 7.0)
 
 
+## In a turn: the ice carries the penguin up the bank when nobody steers, and up there it is fast.
+func _ride_bank(delta: float) -> void:
+	_idle += delta
+	var turn := track.lean(s) if deep == null and not _diving else 0.0
+	if absf(turn) > 0.3 and _idle > 0.35:
+		goal = clampf(goal + turn * 1.5 * delta, -_limit(), _limit())
+	var up := smoothstep(0.35, 0.85, u * signf(turn) / track.half) * smoothstep(0.3, 0.8, absf(turn)) if not _flying else 0.0
+	high = lerpf(high, up, 1.0 - exp(-6.0 * delta))
+	if absf(turn) > 0.6 and not _carved:
+		_carved = true
+		Sounds.play(self, "slide_carve", -9.0, randf_range(0.92, 1.08))
+	elif absf(turn) < 0.2:
+		_carved = false
+		_praised = false
+	if high > 0.7 and not _praised and s > _praise_at:
+		_praised = true
+		_praise_at = s + 180.0
+		runner.eyes = "happy"
+		runner.quack()
+		Sounds.play(self, "slide_high", -7.0)
+		_hud.shout("SLIDE_HIGH", Color("#8dff9a"))
+		get_tree().create_timer(1.6).timeout.connect(func() -> void:
+			if is_instance_valid(runner) and state == "run" and not _flying and powers.magnet <= 0.0 and powers.turbo <= 0.0:
+				runner.eyes = "open")
+
+
 func metres() -> int:
 	return maxi(0, int((_stop_from if state in ["arrive", "card"] else s) - 3.0))
 
@@ -316,7 +358,7 @@ func _confetti(at: float) -> void:
 
 
 static func _limit() -> float:
-	return SlideTrack.HALF - 0.35
+	return SlideTrack.ROAD - 0.4
 
 
 ## Up the ramp, off its end, and down again.
@@ -507,6 +549,7 @@ func _surface() -> void:
 		var hole := MeshInstance3D.new()
 		hole.mesh = track.model("Hole")
 		hole.position = track.place(s, u)
+		hole.basis = track.leaning(s, u)
 		track.add_child(hole)
 		get_tree().create_timer(6.0).timeout.connect(hole.queue_free)
 		height = 0.0
@@ -722,18 +765,20 @@ func _move_runner(delta: float) -> void:
 	_rig.set_meta("tilt", tilt)
 	var roll: float = _rig.get_meta("roll", 0.0) if sliding else 0.0
 	# around the way of travel: first the roll, then up or down the hill, then the direction
-	_rig.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -tilt) * Basis(Vector3.BACK, -roll + (clampf(_swerve * 0.055, -0.4, 0.4) if sliding else 0.0))
+	_rig.basis = (track.leaning(s, u) if deep == null and height < 1.0 and state != "card" else Basis.IDENTITY) * Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -tilt) * Basis(Vector3.BACK, -roll + (clampf(_swerve * 0.055, -0.4, 0.4) if sliding else 0.0))
 	if sliding:
 		runner.wings = lerpf(runner.wings, 0.95 if _flying else 0.55 + 0.12 * sin(_time * 9.0), 1.0 - exp(-8.0 * delta))
 	_shadow.visible = state != "choose" and deep == null
 	_shadow.position = track.place(s, u, track.ramp_height(s, u) + 0.05)
+	_shadow.basis = track.leaning(s, u)
 	_spray.emitting = sliding and not _flying and speed > 2.0 and deep == null
 	_flames.emitting = powers.turbo > 0.0 and state == "run"
 	_flames.position = track.place(s - 0.7, u, height + HEART)
 	_bubbles.emitting = deep != null
 	_bubbles.position = track.place(s - 0.2, u, height + HEART + 0.2)
 	_spray.position = track.place(s - 0.45, u, 0.08)
-	_spray.direction = Vector3(-_swerve * 0.25, 0.8, 1).normalized()
+	_spray.direction = Vector3(-_swerve * 0.25 - high * signf(u) * 0.8, 0.8, 1).normalized()
+	_spray.speed_scale = 1.0 + 0.5 * high
 
 
 func _camera_goal() -> Array[Vector3]:
@@ -741,7 +786,7 @@ func _camera_goal() -> Array[Vector3]:
 		return [track.place(s - 4.6, 0.7, 2.0), track.place(s, 0.0, 0.85)]
 	if state in ["arrive", "card"]:
 		return [track.place(s - 5.2, 0.0, 2.1), track.place(s, 0.0, 0.95)]
-	return [track.place(s - 4.5, u * 0.65, 2.75 + height * 0.5), track.place(s + 5.0, u * 0.5, 0.55 + height * 0.35)]
+	return [track.place(s - 5.0, u * 0.72, 2.95 + height * 0.5), track.place(s + 5.5, u * 0.55, 0.6 + height * 0.35)]
 
 
 ## The audience: penguins the player has passed run ahead to the next free places.
@@ -784,6 +829,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if state != "run" or drag == null or not drag.button_mask & MOUSE_BUTTON_MASK_LEFT:
 		return
 	_touched = true
+	if absf(drag.relative.x) > 0.0:
+		_idle = 0.0
 	goal = clampf(goal + drag.relative.x / get_viewport().get_visible_rect().size.x * DRAG, -_limit(), _limit())
 
 

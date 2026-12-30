@@ -16,6 +16,8 @@ var id := ""
 var snow := Color("#f6faff")
 var bed := Color("#b9e4f5")
 var wall := Color("#7cc3e4")
+## The painted edge of the bobsled track; the stripes between are white.
+var trim := Color("#ff5a4d")
 ## The land from the bank to the shore.
 var ground := Color("#f6faff")
 ## How far it is from the middle of the usual ice to the shore, more or less.
@@ -52,6 +54,9 @@ static func make(which: String) -> SlideTheme:
 static func common() -> Dictionary[String, Mesh]:
 	if _common.is_empty():
 		_common = _meshes("res://assets/models/slide.glb")
+		_common.merge(_meshes("res://assets/models/slide_bob.glb"))
+		for sign_: String in ["TurnLeft", "TurnRight"]:
+			(_common[sign_].surface_get_material(0) as StandardMaterial3D).vertex_color_use_as_albedo = true
 		((_common["Boost"] as Mesh).surface_get_material(2) as StandardMaterial3D).shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		var gold := (_common["Coin"] as Mesh).surface_get_material(0) as StandardMaterial3D  # painted; it shines in the shade too
 		gold.vertex_color_use_as_albedo = true

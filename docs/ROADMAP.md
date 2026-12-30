@@ -164,4 +164,11 @@ Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, k
     *Gracz tylko steruje i strzela śnieżkami, załoga pracuje sama, a każdy pingwin jest dobry w czymś innym; statku nie da się stracić; zapis na bieżąco;
     ulepszanie statku za monety. Etapami: 1) morze, statek, załoga, bitwy, mapa i skarby, pokład (gotowe w 0.21.0); 2) wyspy do zwiedzania i zadania (gotowe w 0.22.0);
     3) wnętrze statku (gotowe w 0.23.0); 4) kolejne morza.* Prompty: `docs/PROMPTY.md`, część 27, obrazki: `docs/references/sea_*.jpg`
+- [ ] **Na zmianę (decyzja autora):** raz dopieszczamy jedną starszą grę, a raz robimy nową. Teraz stara: **zjazd na brzuszku bez końca**, potem nowa: pingwini survivors.
+  Plan zjazdu (zatwierdzony przez autora), prompty: `docs/PROMPTY.md`, część 46:
+  - [x] szeroki tor i wklęsłe, wysokie zakręty jak w bobslejach (**0.67.0**)
+  - [ ] nowe moce, zawsze jedna naraz: ręczny helikopter, pęk balonów, wieloryb, śnieżna kula, pingwini pociąg, złota rybka, ufo
+  - [ ] warsztat między zjazdami i sprzęt do jazdy (koło, taca, wanna, deska, latający dywan)
+  - [ ] nowe klimaty, po jednym lub dwa: dinozaury, kosmos, podwodna kraina, zamek z duszkami, pokój z zabawkami
+  - [ ] rozwidlenia i wielkie momenty: pętla, tunel, skok nad przepaścią, ucieczka przed kulą
 - [ ] Kolejne minigierki, zagrody, czapki, dorastanie piskląt
