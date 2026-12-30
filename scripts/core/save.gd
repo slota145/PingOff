@@ -38,7 +38,7 @@ var records: Dictionary[String, int] = {}
 var bay := 0
 var toys: Array[String] = []
 ## Powers of the belly slide: how far each has been improved (Catalog.POWERS).
-var powers: Dictionary[String, int] = {}
+var powers: Dictionary[String, int] = {Catalog.POWER_GIFT: 1}
 ## Things from the daily treasures.
 var finds: Array[String] = []
 ## The snowball battle, see _known_battle().
@@ -392,6 +392,8 @@ func load_game() -> void:
 		for what: String in strong:
 			if Catalog.POWERS.has(what) and int(strong[what]) > 0:
 				powers[what] = mini(int(strong[what]), (Catalog.POWERS[what].prices as Array).size())
+	if not powers.has(Catalog.POWER_GIFT):
+		powers[Catalog.POWER_GIFT] = 1
 	finds.clear()
 	var found: Variant = data.get("finds", [])
 	if found is Array:

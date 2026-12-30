@@ -8,6 +8,8 @@ extends RefCounted
 
 ## The order on the endless slide; after the last one the first comes again.
 const ORDER: Array[String] = ["mountain", "aurora", "cave", "pirate", "candy"]
+## Powers whose models are in slide_powers.glb (slide_powers.gd).
+const NEW_POWERS: Array[String] = ["heli", "balloons", "whale", "roller", "friends", "goldfish", "ufo"]
 const MODELS := "res://assets/models/slide/%s.glb"
 
 var id := ""
@@ -41,6 +43,7 @@ var _models: Dictionary[String, Mesh] = {}
 var _loaded := false
 
 static var _common: Dictionary[String, Mesh] = {}
+static var _power_models: Dictionary[String, Mesh] = {}
 
 
 static func make(which: String) -> SlideTheme:
@@ -63,6 +66,20 @@ static func common() -> Dictionary[String, Mesh]:
 		gold.emission_enabled = true
 		gold.emission = Color("#f3a81a") * 0.40
 	return _common
+
+
+## A small power in its bubble (T_<id>) or a part of a big one.
+static func power_model(what: String) -> Mesh:
+	if _power_models.is_empty():
+		_power_models = _meshes("res://assets/models/slide_powers.glb")
+		for name_ in _power_models:
+			var look := _power_models[name_].surface_get_material(0) as StandardMaterial3D
+			look.vertex_color_use_as_albedo = true
+			look.roughness = 0.9 if name_ in ["RollerBall", "T_roller", "Cloud"] else 0.32
+			if name_ in ["FishBody", "FishTail", "T_goldfish"]:
+				look.emission_enabled = true
+				look.emission = Color("#f3a81a") * 0.35
+	return _power_models[what]
 
 
 static func _meshes(file: String) -> Dictionary[String, Mesh]:

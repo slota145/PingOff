@@ -7,6 +7,8 @@ signal toy_bought(toy: String)
 ## Tapped something the player already has.
 signal toy_chosen(toy: String)
 
+## The size of a card with a power.
+const SMALL := Vector2(192, 236)
 const PICTURE := "res://assets/ui/shop_%s.png"
 
 ## "bay" or "slide".
@@ -36,6 +38,7 @@ func _fill() -> void:
 		_grid.remove_child(card)
 		card.queue_free()
 	_coins.get_child(1).set("text", str(Save.coins))
+	_grid.columns = 5 if page == "slide" else 3
 	if page == "slide":
 		for what: String in Catalog.POWERS:
 			_grid.add_child(_power_card(what))
@@ -52,25 +55,31 @@ func _power_card(what: String) -> Button:
 	var level: int = Save.powers.get(what, 0)
 	var price := Save.power_price(what)
 	var card := _card(what, "SHOP_" + what.to_upper(), what, price, price == 0, false)
-	card.custom_minimum_size.y = 330
+	card.custom_minimum_size = SMALL
+	card.pivot_offset = SMALL / 2.0
 	var lights := HBoxContainer.new()
 	lights.name = "Lights"
 	lights.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lights.alignment = BoxContainer.ALIGNMENT_CENTER
-	lights.add_theme_constant_override("separation", 6)
-	lights.position = Vector2(8, 268)
-	lights.size = Vector2(310, 44)
+	lights.add_theme_constant_override("separation", 1)
+	lights.position = Vector2(4, SMALL.y - 46)
+	lights.size = Vector2(SMALL.x - 8, 34)
 	for i in (Catalog.POWERS[what].prices as Array).size():
-		var light := Hud.picture_of(load("res://assets/icons/star.svg"), 44)
+		var light := Hud.picture_of(load("res://assets/icons/star.svg"), 34)
 		if i >= level:
 			light.modulate = Color(0.35, 0.50, 0.68, 0.35)
 		lights.add_child(light)
 	card.add_child(lights)
 	for child in card.get_children():
 		if child is Label:
-			(child as Label).position.y = 218
+			(child as Label).position = Vector2(4, SMALL.y - 88)
+			(child as Label).size = Vector2(SMALL.x - 8, 42)
+			(child as Label).add_theme_font_size_override("font_size", 26)
 		elif child is TextureRect and (child as TextureRect).anchor_right == 1.0:
-			(child as TextureRect).offset_bottom = -112
+			(child as TextureRect).offset_top = 34
+			(child as TextureRect).offset_bottom = -84
+		elif child is TextureRect:
+			(child as TextureRect).position = Vector2(SMALL.x - 62, 6)
 	return card
 
 
@@ -147,7 +156,7 @@ func _buy_power(what: String, card: Button) -> void:
 	Sounds.play(get_tree().current_scene, "power", -6.0)
 	_fill()
 	var light: Control = _grid.get_node(what).get_node("Lights").get_child(Save.powers[what] - 1)
-	light.pivot_offset = Vector2(22, 22)
+	light.pivot_offset = Vector2(17, 17)
 	light.scale = Vector2.ONE * 3.0
 	create_tween().tween_property(light, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 

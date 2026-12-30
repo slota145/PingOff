@@ -23,7 +23,7 @@ func _shop() -> void:
 	current_scene._hud.open_shop()
 	await wait_frames(2)
 	var shop: Node = current_scene._hud._shop
-	check(shop._grid.get_child_count() == 3, "three powers in the shop")
+	check(shop._grid.get_child_count() == 10, "ten powers in the shop")
 	save.add_coins(1000)
 	shop._grid.get_node("magnet").pressed.emit()
 	shop._grid.get_node("magnet").pressed.emit()
@@ -31,7 +31,7 @@ func _shop() -> void:
 	check(save.power_seconds("magnet") > load("res://scripts/core/catalog.gd").POWERS.magnet.seconds[0], "a better magnet works longer")
 	save.powers.clear()
 	save.load_game()
-	check(save.powers == {"magnet": 2}, "powers are in the saved game")
+	check(save.powers == {"magnet": 2, "heli": 1}, "powers are in the saved game, and everybody has the helicopter")
 	var ride := current_scene
 	check(ride._hud.close_window() and not ride.is_queued_for_deletion(), "the back button closes the shop, not the slide")
 	await wait_frames(8)

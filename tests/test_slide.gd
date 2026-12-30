@@ -15,7 +15,7 @@ func run() -> void:
 	check(save.records.slide == careful.metres and careful.record, "a record")
 	check(current_scene.get_node("%Hud")._bar.amount == -1, "the plate counts all coins again")
 	var lazy := await _ride("lazy", 0.0)
-	check(lazy.stars >= 1 and lazy.metres > 60 and lazy.metres < 700, "without touching the screen: %d m, %d coins, %.0f s" % [lazy.metres, lazy.coins, lazy.time])
+	check(lazy.stars >= 1 and lazy.metres > 60 and lazy.metres < 1200, "without touching the screen: %d m, %d coins, %.0f s" % [lazy.metres, lazy.coins, lazy.time])
 	check(save.records.slide == maxi(careful.metres, lazy.metres), "a shorter ride does not spoil the record")
 	save.save_game()
 	save.records.clear()

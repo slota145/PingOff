@@ -214,10 +214,19 @@ const PLACES: Dictionary[String, Vector2i] = {
 ## Where the places really lie and how they are joined: the plan that also shapes the models (tools/blender/island_plan.py).
 static var PLAN: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/places/island.json"))
 ## Powers of the belly slide, bought and then made longer in the shop: price and seconds of every level.
+## The power everybody has from the beginning, so that there is something to find on the first ride.
+const POWER_GIFT := "heli"
 const POWERS: Dictionary[String, Dictionary] = {
 	"magnet": {"prices": [60, 120, 250, 450, 800], "seconds": [6.0, 8.0, 10.0, 13.0, 17.0]},
 	"turbo": {"prices": [100, 200, 350, 600, 1000], "seconds": [3.5, 4.5, 5.5, 7.0, 9.0]},
 	"hole": {"prices": [150, 250, 450, 750, 1200], "seconds": [5.0, 6.5, 8.0, 10.0, 13.0]},
+	"heli": {"prices": [80, 150, 280, 500, 850], "seconds": [5.0, 6.5, 8.0, 10.0, 12.5]},  # everybody has the first star of it (GIFT)
+	"balloons": {"prices": [120, 220, 380, 650, 1000], "seconds": [6.0, 7.5, 9.0, 11.0, 13.5]},
+	"whale": {"prices": [160, 280, 460, 780, 1200], "seconds": [4.5, 5.5, 7.0, 8.5, 10.5]},
+	"roller": {"prices": [110, 210, 360, 620, 1000], "seconds": [5.0, 6.5, 8.0, 10.0, 12.5]},
+	"friends": {"prices": [180, 300, 500, 850, 1300], "seconds": [6.0, 7.5, 9.0, 11.0, 14.0], "friends": [2, 2, 3, 3, 4]},
+	"goldfish": {"prices": [200, 350, 560, 900, 1400], "seconds": [5.0, 6.0, 7.5, 9.5, 12.0]},
+	"ufo": {"prices": [220, 380, 600, 950, 1500], "seconds": [4.0, 5.0, 6.0, 7.5, 9.0]},
 }
 ## Things found in the daily treasure, in the order of the album (models: Find<Name> in treasure.glb).
 const FINDS: Array[String] = ["shell", "star", "boot", "bottle", "fossil", "teddy", "anchor", "globe", "pearl", "compass", "gem", "crown"]

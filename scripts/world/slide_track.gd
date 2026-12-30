@@ -450,9 +450,9 @@ func skate(item: Dictionary, time: float) -> void:
 
 
 func _put(item: Dictionary) -> void:
-	var floats: bool = item.kind in ["coin", "heart", "magnet", "turbo"]
+	var floats: bool = item.kind in ["coin", "heart", "magnet", "turbo"] or item.kind in SlideTheme.NEW_POWERS
 	var node := MeshInstance3D.new()
-	node.mesh = theme_at(item.s).mesh((item.kind as String).capitalize())
+	node.mesh = SlideTheme.power_model("T_" + item.kind) if item.kind in SlideTheme.NEW_POWERS else theme_at(item.s).mesh((item.kind as String).capitalize())
 	node.position = place(item.s, item.u, float(item.h) + (0.55 if floats else 0.0))
 	node.rotation = Vector3(atan(slope(item.s)) if item.kind in ["ramp", "boost", "hole"] else 0.0, -heading(item.s), 0)
 	if bob:
@@ -464,7 +464,7 @@ func _put(item: Dictionary) -> void:
 	item["node"] = node
 	if floats:
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var power: bool = item.kind in ["magnet", "turbo"]
+		var power: bool = item.kind in ["magnet", "turbo"] or item.kind in SlideTheme.NEW_POWERS
 		node.scale = Vector3.ONE * (1.5 if power else 2.1 if int(item.worth) > 1 else 1.3)
 		if power:
 			node.position.y += 0.35

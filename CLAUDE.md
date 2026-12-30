@@ -219,6 +219,8 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   szykuje shadery przed modelami; nowy rodzaj materiału w piłce dopisz w `KINDS` (`tools/football/keys.gd` je wypisze).
 - Płynność: `scripts/core/smooth.gd` (`Game.smooth`) sam zmniejsza ostrość 3D, gdy telefon nie nadąża. Licznik klatek: hasło „klatki” w tym samym polu co tajne hasło autora.
 - Moce na zjeździe: `Catalog.POWERS`, `slide.gd` (część „powers”), podwodny świat `slide_deep.gd`, kupowanie w `shop.gd` (strona `slide`).
+  Śmigłowiec, balony, wieloryb, kula, pociąg, rybka i ufo: zasady i obraz `scripts/world/slide/slide_powers.gd` (`BIG` = niesie pingwina, tylko jedna naraz), modele `tools/blender/slide_powers.py` (`T_<id>` = to, co leży w bańce), ikonki `tools/ui/make_ui.py slide`,
+  zrzuty `tools/slide_powers.gd -- <folder> [at:<klimat>] <moc>[:<klatki>,-<klatki po końcu>] shop`, test `tests/test_slide_powers.gd`.
 - Muzyka: `scripts/core/music.gd` (`Game.music.play("menu_song")` w `_ready()` sceny; cichnie przy radiu i jajku; głośność w `SONGS`), pliki
   `assets/sounds/*_song.ogg` z PixelLaba (`create_music`, `make_music_loop`, część „loop” w mono).
 - Tajne hasło autora do testów (opcje, pięć stuknięć w numer wersji): `options.gd`, `Save.open_everything()`. Nie wspominaj o nim w „Co nowego”.

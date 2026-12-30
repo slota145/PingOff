@@ -167,7 +167,7 @@ Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, k
 - [ ] **Na zmianę (decyzja autora):** raz dopieszczamy jedną starszą grę, a raz robimy nową. Teraz stara: **zjazd na brzuszku bez końca**, potem nowa: pingwini survivors.
   Plan zjazdu (zatwierdzony przez autora), prompty: `docs/PROMPTY.md`, część 46:
   - [x] szeroki tor i wklęsłe, wysokie zakręty jak w bobslejach (**0.67.0**)
-  - [ ] nowe moce, zawsze jedna naraz: ręczny helikopter, pęk balonów, wieloryb, śnieżna kula, pingwini pociąg, złota rybka, ufo
+  - [x] nowe moce, zawsze jedna naraz: ręczny helikopter, pęk balonów, wieloryb, śnieżna kula, pingwini pociąg, złota rybka, ufo (0.68.0)
   - [ ] warsztat między zjazdami i sprzęt do jazdy (koło, taca, wanna, deska, latający dywan)
   - [ ] nowe klimaty, po jednym lub dwa: dinozaury, kosmos, podwodna kraina, zamek z duszkami, pokój z zabawkami
   - [ ] rozwidlenia i wielkie momenty: pętla, tunel, skok nad przepaścią, ucieczka przed kulą

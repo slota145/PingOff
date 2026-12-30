@@ -77,6 +77,20 @@ SHOP_HOLE,Przerębel,Ice hole
 POWER_MAGNET,Magnes!,Magnet!
 POWER_TURBO,Rakieta!,Rocket!
 POWER_HOLE,Chlup!,Splash!
+POWER_HELI,Lecę!,I fly!
+POWER_BALLOONS,Balony!,Balloons!
+POWER_WHALE,Mniam!,Yum!
+POWER_ROLLER,Kula!,Snowball!
+POWER_FRIENDS,Ciuch-ciuch!,Choo-choo!
+POWER_GOLDFISH,Złota rybka!,Golden fish!
+POWER_UFO,Ufo!,Ufo!
+SHOP_HELI,Śmigło,Rotor
+SHOP_BALLOONS,Balony,Balloons
+SHOP_WHALE,Wieloryb,Whale
+SHOP_ROLLER,Kula,Snowball
+SHOP_FRIENDS,Pociąg,Train
+SHOP_GOLDFISH,Rybka,Fish
+SHOP_UFO,Ufo,Ufo
 SLIDE_GO,Jazda!,Go!
 SLIDE_AGAIN,Jeszcze raz,Again
 SLIDE_HIGH,Wysoko!,High!

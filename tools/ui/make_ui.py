@@ -1153,9 +1153,29 @@ def sea():
     cv2.imwrite(os.path.join(OUT, "game_sea.jpg"), (frame * (1 - a) + picture * a).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 93])
 
 
+def slide():
+    """The new powers of the belly slide and what comes next: round buttons of slide_icons.jpg."""
+    art = reference("slide_icons")
+    r, size = 236, 232
+    ys, xs = np.mgrid[0:size, 0:size] - (size - 1) / 2
+    names = "shop_heli shop_balloons shop_whale shop_roller shop_friends shop_goldfish shop_ufo slide_gift slide_belly slide_workshop slide_turn slide_fork".split()
+    for i, name in enumerate(names):
+        x, y = round((300.5 + i % 4 * 469.5) * 1.152), round((295 + i // 4 * 459.5) * 1.152)
+        part = art[y - r:y + r, x - r:x + r].copy()
+        mask = np.zeros((2 * r + 2, 2 * r + 2), np.uint8)  # the grey round the button goes away, from all four corners
+        for at in ((0, 0), (2 * r - 1, 0), (0, 2 * r - 1), (2 * r - 1, 2 * r - 1)):
+            cv2.floodFill(part.copy(), mask, at, 0, (4, 4, 4), (4, 4, 4), cv2.FLOODFILL_MASK_ONLY | (255 << 8))
+        solid = np.where(mask[1:-1, 1:-1] > 0, 0, 255).astype(np.uint8)
+        far = np.hypot(*(np.mgrid[0:2 * r, 0:2 * r] - r + 0.5))
+        solid[far > 0.99 * r] = 0
+        solid = cv2.erode(cv2.morphologyEx(solid, cv2.MORPH_OPEN, np.ones((9, 9), np.uint8)), np.ones((3, 3), np.uint8))
+        full = np.dstack([part, cv2.GaussianBlur(solid, (3, 3), 0)])
+        save(name, cv2.resize(full, (size, size), interpolation=cv2.INTER_AREA))
+
+
 if __name__ == "__main__":
-    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"], ["gadgets"], ["race"], ["floe"], ["football"], ["kart"], ["sea"], ["factory"], ["flock"], ["site"], ["trail"], ["career"], ["looks"], ["balloons"], ["season"], ["battle_season"]):
-        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "gadgets": gadgets, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "trail": trail, "flock": flock, "site": site, "career": career, "looks": looks, "balloons": balloons, "season": season, "battle_season": battle_season}[sys.argv[1]]()
+    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"], ["gadgets"], ["race"], ["floe"], ["football"], ["kart"], ["sea"], ["factory"], ["flock"], ["site"], ["trail"], ["career"], ["looks"], ["balloons"], ["season"], ["battle_season"], ["slide"]):
+        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "gadgets": gadgets, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "trail": trail, "flock": flock, "site": site, "career": career, "looks": looks, "balloons": balloons, "season": season, "battle_season": battle_season, "slide": slide}[sys.argv[1]]()
         sys.exit()
     battle_pictures()
     medals()

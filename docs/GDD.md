@@ -252,6 +252,9 @@ Trzy małe gwiazdki przy przycisku pokazują, ile jeszcze brakuje; liczenie prze
    **Tor bobslejowy (0.67.0, pomysł autora):** tor jest szerszy (7,4 m zamiast 5,2), a na zakrętach lód jest wklęsły i po zewnętrznej stronie wspina się o ok. 2 m. Gdy gracz nie rusza palcem,
    zakręt sam niesie pingwina w górę bandy. Im wyżej, tym szybciej, a na górze leżą rzędy monet; bałwanek stoi na dole, gdzie nic nie ma do zebrania. Kamera lekko się przechyla,
    a zakręty zapowiadają tablice ze strzałkami. Wyścig ma dalej płaski lód. Dalszy plan zjazdu: `docs/ROADMAP.md`.
+   **Siedem nowych mocy (0.68.0, pomysł autora: helikopter „i tym podobne”):** kupuje się je i ulepsza w sklepie (strona „Zjazd”, po pięć gwiazdek), a na trasie leżą w bańkach. Śmigłowiec w pierwszej gwiazdce ma każdy za darmo.
+   Śmigłowiec, balony i ufo niosą pingwina nad torem, wieloryb połyka go i wystrzeliwuje daleko w przód, kula rośnie i taranuje bałwany. Niesie zawsze **tylko jedna** taka moc naraz (przeręble wtedy też omijamy).
+   Pociąg (2–4 własne pingwiny z widowni, każdy bierze taką samą monetę jak gracz) i złota rybka (zamienia bałwany w monety, sypie monety po drodze) mogą działać razem z innymi, tak jak magnes i rakieta.
 2. **Wyścig na brzuszkach (0.17.0, pomysł szefa):** cztery pingwiny (od 0.17.1, wcześniej sześć), jedna trasa z metą, około minuty jazdy. Ustalone z autorem: steruje się jak na
    zjeździe, prezenty dają moc na jeden duży przycisk (rakieta, śnieżka, bańka, magnes, śluz, wielka kula, zamieć, skrzydła), a na końcu jest
    podium. Propozycje: kto jest z tyłu, dostaje lepsze moce; na trasie dwa rozwidlenia; monety za miejsce 45/35/25/20 plus zebrane;

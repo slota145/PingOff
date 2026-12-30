@@ -1,5 +1,12 @@
 # Co nowego
 
+## 0.68.0 – Siedem szalonych mocy!
+
+- Na zjeździe czeka **śmigłowiec**! Pingwin wisi pod nim i leci nad torem. Dostajesz go od razu! 🚁
+- W sklepie są nowe moce: **balony**, **wieloryb**, **śnieżna kula**, **pociąg** z pingwinów, **złota rybka** i **ufo**! 🛸
+- Wieloryb połyka pingwina, a potem **wystrzeliwuje go w górę**! 🐋
+- Rybka zamienia bałwanki w **monety**, a pociąg zbiera ich więcej. 🪙
+
 ## 0.67.0 – Tor bobslejowy!
 
 - Zjazd na brzuszku ma teraz **szeroki tor** z kolorowymi brzegami. 🛷
