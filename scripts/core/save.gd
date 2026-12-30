@@ -950,7 +950,8 @@ static func _known_flock(saved: Variant) -> Dictionary:
 static func _known_site(saved: Variant) -> Dictionary:
 	var data: Dictionary = saved if saved is Dictionary else {}
 	var out_ := {"number": maxi(0, int(_number(data.get("number")))), "down": maxi(0, int(_number(data.get("down")))), "bones": maxi(0, int(_number(data.get("bones")))),
-		"earned": maxi(0, int(_number(data.get("earned")))), "machines": [], "now": "excavator", "seen": data.get("seen") is bool and data.seen}
+		"earned": maxi(0, int(_number(data.get("earned")))), "machines": [], "now": "excavator", "seen": data.get("seen") is bool and data.seen,
+		"looked": data.get("looked") is bool and data.looked}
 	var some: Variant = data.get("machines")
 	if some is Array:
 		for one: Variant in some:

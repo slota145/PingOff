@@ -18,16 +18,20 @@ signal empty
 
 ## speed m/s, turn radians/s, long and wide (m), ram = power of a bump, reach = where the tool works.
 const KINDS: Dictionary[String, Dictionary] = {
-	"excavator": {"speed": 6.0, "turn": 2.6, "long": 4.6, "wide": 2.7, "ram": 0, "reach": 5.0, "rest": Vector2(4.4, 2.6)},
-	"dozer": {"speed": 6.4, "turn": 2.6, "long": 6.6, "wide": 3.4, "ram": 2, "reach": 3.5, "rest": Vector2(3.0, 0.5)},
-	"truck": {"speed": 9.0, "turn": 2.4, "long": 5.4, "wide": 2.7, "ram": 0, "reach": -3.4, "rest": Vector2.ZERO},
-	"crane": {"speed": 5.6, "turn": 2.4, "long": 4.6, "wide": 2.7, "ram": 0, "reach": 5.6, "rest": Vector2(5.4, 2.0)},
-	"roller": {"speed": 6.2, "turn": 2.2, "long": 5.4, "wide": 2.8, "ram": 1, "reach": 1.9, "rest": Vector2.ZERO},
-	"jaws": {"speed": 6.0, "turn": 2.6, "long": 4.6, "wide": 2.7, "ram": 0, "reach": 5.2, "rest": Vector2(4.4, 3.0)},
-	"mixer": {"speed": 8.4, "turn": 2.4, "long": 5.8, "wide": 2.7, "ram": 0, "reach": -3.8, "rest": Vector2.ZERO},
-	"drill": {"speed": 6.0, "turn": 2.6, "long": 4.6, "wide": 2.7, "ram": 0, "reach": 4.6, "rest": Vector2(4.4, 2.8)},
-	"tank": {"speed": 7.4, "turn": 2.6, "long": 4.8, "wide": 3.0, "ram": 1, "reach": 20.0, "rest": Vector2.ZERO},
+	"excavator": {"speed": 7.0, "turn": 2.6, "long": 4.6, "wide": 2.7, "ram": 0, "reach": 5.0, "rest": Vector2(4.4, 2.6)},
+	"dozer": {"speed": 7.4, "turn": 2.6, "long": 6.6, "wide": 3.4, "ram": 2, "reach": 3.5, "rest": Vector2(3.0, 0.5)},
+	"truck": {"speed": 10.0, "turn": 2.4, "long": 5.4, "wide": 2.7, "ram": 0, "reach": -3.4, "rest": Vector2.ZERO},
+	"crane": {"speed": 6.5, "turn": 2.4, "long": 4.6, "wide": 2.7, "ram": 0, "reach": 5.6, "rest": Vector2(5.4, 2.0)},
+	"roller": {"speed": 7.0, "turn": 2.2, "long": 5.4, "wide": 2.8, "ram": 1, "reach": 1.9, "rest": Vector2.ZERO},
+	"jaws": {"speed": 7.0, "turn": 2.6, "long": 4.6, "wide": 2.7, "ram": 0, "reach": 5.2, "rest": Vector2(4.4, 3.0)},
+	"mixer": {"speed": 9.4, "turn": 2.4, "long": 5.8, "wide": 2.7, "ram": 0, "reach": -3.8, "rest": Vector2.ZERO},
+	"drill": {"speed": 7.0, "turn": 2.6, "long": 4.6, "wide": 2.7, "ram": 0, "reach": 4.6, "rest": Vector2(4.4, 2.8)},
+	"tank": {"speed": 8.4, "turn": 2.6, "long": 4.8, "wide": 3.0, "ram": 1, "reach": 20.0, "rest": Vector2.ZERO},
 }
+## Machines whose upper half turns on its own.
+const TURNS: Array[String] = ["excavator", "crane", "jaws", "drill", "tank"]
+## So long (s) after the last look round the upper half turns forwards again, once the machine drives.
+const FORGET := 2.5
 const BALL := 0.95
 ## Length of the crane's boom (SiteMachineActor makes the model as long).
 const BOOM := 5.66
@@ -49,6 +53,17 @@ var rolled := Vector2.ZERO
 var stick := Vector2.ZERO
 var held := false
 var cab := 0.0
+## Where the upper half looks (an angle of the world), NAN = straight ahead. rise = how far or how high, 0..1.
+var look := NAN
+var rise := 0.35
+## The place the button is going to work on, INF = none, and the block there (or null).
+var mark := Vector3.INF
+var mark_block: SiteBlocks.Block
+## How fast the body turns (radians/s).
+var veer := 0.0
+var _swing := 0.0
+var _shoot := false
+var _since := 0.0
 var reach := 4.0
 var lift := 2.0
 ## 0 = open or down, 1 = closed or curled (bucket, jaws), blade: 1 = down, bed: 1 = tipped.
@@ -85,6 +100,11 @@ func change(to: String) -> void:
 	act = ""
 	load = 0.0
 	cab = 0.0
+	look = NAN
+	mark = Vector3.INF
+	mark_block = null
+	_swing = 0.0
+	_shoot = false
 	whirl = 0.0
 	curl = 0.5 if to in ["excavator", "jaws", "drill"] else 0.0
 	reach = (spec.rest as Vector2).x
@@ -97,6 +117,19 @@ func change(to: String) -> void:
 
 static func way(angle: float) -> Vector2:
 	return Vector2(sin(angle), cos(angle))
+
+
+func turns() -> bool:
+	return kind in TURNS
+
+
+## The player has turned the upper half somewhere.
+func looks() -> bool:
+	return turns() and not is_nan(look)
+
+
+func facing() -> float:
+	return look if looks() else yaw
 
 
 func front(far: float) -> Vector2:
@@ -130,6 +163,10 @@ func shells() -> Array[Dictionary]:
 
 func step(delta: float) -> void:
 	_drive(delta)
+	_since = _since + delta if stick.length() > 0.3 and not held and not _once else 0.0
+	if _since > FORGET:
+		look = NAN
+	_aim()
 	working = false
 	if stick.length() > 0.12 and not held:
 		_wait_go = false
@@ -148,15 +185,18 @@ func _drive(delta: float) -> void:
 	if want > 0.12:
 		var goal := atan2(stick.x, stick.y)
 		var off := angle_difference(yaw, goal)
-		var turn := clampf(off, -float(spec.turn) * delta, float(spec.turn) * delta)
+		# it has weight: gets going, and comes to rest softly
+		veer = move_toward(veer, clampf(off * 8.0, -float(spec.turn), float(spec.turn)), delta * 16.0)
+		var turn := veer * delta
 		yaw = wrapf(yaw + turn, -PI, PI)
 		rolled += Vector2(-1, 1) * turn * float(spec.wide) * 0.5 * -1.0
 		want *= clampf(cos(off), 0.0, 1.0) if absf(off) < PI * 0.5 else 0.0
 	else:
 		want = 0.0
+		veer = move_toward(veer, 0.0, delta * 20.0)
 	var ahead := ground.height(front(1.6)) - ground.height(front(-1.6))
 	var slow := clampf(1.0 - ahead * 0.35, 0.4, 1.15)
-	speed = move_toward(speed, want * float(spec.speed) * slow * busy, delta * (12.0 if want < 0.1 else 9.0))
+	speed = move_toward(speed, want * float(spec.speed) * slow * busy, delta * (15.0 if want < 0.1 else 12.0))
 	var from := at
 	at += way(yaw) * speed * delta
 	_bump(from)
@@ -234,12 +274,104 @@ func _meet(_delta: float) -> void:
 func _toward(to_reach: float, to_lift: float, to_cab: float, quick: float) -> void:
 	reach = lerpf(reach, to_reach, quick)
 	lift = lerpf(lift, to_lift, quick)
-	cab = lerpf(cab, to_cab, quick)
+	cab = wrapf(lerp_angle(cab, to_cab, quick), -PI, PI)
+	_swing = 0.0
 
 
 func _rest(delta: float) -> void:
 	var rest: Vector2 = spec.rest
-	_toward(rest.x, rest.y, 0.0, 1.0 - exp(-4.5 * delta))
+	var quick := 1.0 - exp(-4.5 * delta)
+	reach = lerpf(reach, rest.x + (rise - 0.35 if looks() else 0.0), quick)
+	lift = lerpf(lift, rest.y + ((rise - 0.35) * 2.5 if looks() else 0.0), quick)
+	_turn_cab(delta)
+
+
+## The upper half turns where it looks: heavy, quick, and a tiny bit too far.
+func _turn_cab(delta: float) -> void:
+	_swing = clampf(_swing + (angle_difference(cab, angle_difference(yaw, facing())) * 80.0 - _swing * 13.0) * delta, -6.0, 6.0)
+	cab = wrapf(cab + _swing * delta, -PI, PI)
+
+
+## A stroke does not begin before the arm has come round.
+func _late(to: float) -> void:
+	if time < 0.3 and absf(angle_difference(cab, to)) > 0.7:
+		time = 0.0
+
+
+## How far away the bucket or the drill goes into the ground.
+func _dig_far() -> float:
+	return lerpf(4.6, 6.0, rise) if looks() else 5.4 if kind == "excavator" else 5.0
+
+
+## What the button would do now (the mark on the screen shows it, and it is true).
+func _aim() -> void:
+	if not turns():
+		mark = Vector3.INF
+		mark_block = null
+		return
+	if act in ["dig", "smash", "tip", "bite", "snap", "drill"]:
+		return
+	var spot := at + way(facing()) * 5.0
+	mark_block = null
+	match kind:
+		"excavator":
+			if load <= 0.0:
+				mark_block = find(5.6, 0.9, 6.0, false)
+				spot = at + way(facing()) * (_dig_far() - 0.6)
+		"jaws":
+			mark_block = find(6.2, 1.2, 7.6, false)
+			if mark_block == null:
+				mark_block = find(6.2, 1.2, 7.6)
+		"drill":
+			mark_block = find(5.4, 0.8, 6.0, false)
+			spot = at + way(facing()) * _dig_far()
+		"crane":
+			mark_block = find(7.6, 1.1, 12.0, false, true)
+		"tank":
+			if looks():
+				_gaze()
+				return
+			mark_block = find(21.0, 1.0, 9.0, false)
+			spot = at + way(facing()) * 15.0
+	mark = mark_block.at if mark_block else Vector3(spot.x, ground.height(spot), spot.y)
+	if mark_block and kind == "tank":
+		mark.y = minf(mark.y, high + 3.4)
+
+
+## The gun: a look from behind and above the tank meets the ground or a house. Turning it up goes further away, and up the walls.
+func _gaze() -> void:
+	var ahead := way(look)
+	var eye := Vector3(at.x, high + 9.0, at.y) - Vector3(ahead.x, 0, ahead.y) * 8.0
+	var down := lerpf(0.60, 0.13, rise)
+	var line := Vector3(ahead.x * cos(down), -sin(down), ahead.y * cos(down))
+	var near: Array[SiteBlocks.Block] = []
+	for block in blocks.all:
+		if block.state != SiteBlocks.STAND:
+			continue
+		var off := Vector2(block.at.x, block.at.z) - at
+		if off.dot(ahead) > 2.5 and absf(off.cross(ahead)) < 1.3:
+			near.append(block)
+	mark = Vector3.INF
+	for i in range(26, 90):
+		var spot := eye + line * (i * 0.45)
+		var flat := Vector2(spot.x, spot.z)
+		var far := flat.distance_to(at)
+		if (flat - at).dot(ahead) < 4.0:
+			continue
+		for block in near:
+			if absf(block.at.y - spot.y) < 1.0 and Vector2(block.at.x, block.at.z).distance_squared_to(flat) < 1.7:
+				mark_block = block
+				mark = block.at
+				return
+		if spot.y < ground.height(flat) or far > 25.0:
+			mark = Vector3(flat.x, ground.height(flat), flat.y)
+			break
+	if mark == Vector3.INF:
+		var spot := at + ahead * 5.0
+		mark = Vector3(spot.x, ground.height(spot), spot.y)
+	var edge := SiteGround.HALF - Vector2.ONE
+	mark.x = clampf(mark.x, -edge.x, edge.x)
+	mark.z = clampf(mark.z, -edge.y, edge.y)
 
 
 func _start(what: String) -> void:
@@ -258,6 +390,10 @@ func _cab_to(place: Vector2, most := PI) -> float:
 func find(far: float, wide: float, top: float, lying := true, prefer_high := false) -> SiteBlocks.Block:
 	var best: SiteBlocks.Block = null
 	var least := INF
+	var face := facing()
+	if looks() and act != "whirl":  # the player aims: only what is there, as high as wanted
+		wide = minf(wide, 0.5)
+	var wanted := lerpf(0.8, top, smoothstep(0.35, 1.0, rise))
 	for block in blocks.all:
 		if block.state == SiteBlocks.GONE or block.rolled or block.state != SiteBlocks.STAND and not lying:
 			continue
@@ -265,10 +401,12 @@ func find(far: float, wide: float, top: float, lying := true, prefer_high := fal
 		var away := off.length()
 		if away > far + 0.8 or block.at.y - high > top:
 			continue
-		var side := absf(angle_difference(yaw, atan2(off.x, off.y)))
+		var side := absf(angle_difference(face, atan2(off.x, off.y)))
 		if side > wide:
 			continue
 		var score := away + side * 2.5 + (0.0 if block.state == SiteBlocks.STAND else 3.0) + (-block.at.y * 0.8 if prefer_high else absf(block.at.y - high - 1.0) * 0.3)
+		if looks():
+			score = away * 0.6 + side * 5.0 + (0.0 if block.state == SiteBlocks.STAND else 3.0) + absf(block.at.y - high - wanted) * 0.7
 		if wish != Vector3.INF:
 			score = block.at.distance_to(wish)
 		if score < least:
@@ -308,7 +446,7 @@ func _excavator(delta: float) -> void:
 			if not _goes():
 				return
 			if load > 0.0:
-				_goal.x = _cab_to(Vector2(wish.x, wish.z)) if wish != Vector3.INF else 0.0
+				_goal.x = _cab_to(Vector2(wish.x, wish.z)) if wish != Vector3.INF else angle_difference(yaw, facing())
 				wish = Vector3.INF
 				_start("tip")
 				return
@@ -318,12 +456,13 @@ func _excavator(delta: float) -> void:
 				_side = -1.0 if randf() < 0.5 else 1.0
 				_start("smash")
 			elif not _closer(5.6, 0.9, 6.0):
-				_goal = Vector3(0, 0, 4.9)
+				_goal = Vector3(angle_difference(yaw, facing()), 0, _dig_far())
 				if wish != Vector3.INF:
 					_goal = Vector3(_cab_to(Vector2(wish.x, wish.z)), 0, clampf(at.distance_to(Vector2(wish.x, wish.z)), 3.6, 5.6))
 				_start("dig")
 			wish = Vector3.INF
 		"dig":
+			_late(_goal.x)
 			var spot := at + way(yaw + _goal.x) * (_goal.z - 0.6)
 			var low := ground.height(spot) - high
 			if time < 0.32:
@@ -335,7 +474,7 @@ func _excavator(delta: float) -> void:
 				if time > 0.46 and not _done:
 					_done = true
 					for block in blocks.inside(Vector3(spot.x, ground.height(spot), spot.y), 1.2, false):
-						blocks.hit(block, 1, Vector3(-way(yaw).x, 1.2, -way(yaw).y) * 2.5)
+						blocks.hit(block, 1, Vector3(-way(yaw + cab).x, 1.2, -way(yaw + cab).y) * 2.5)
 					load = ground.dig(spot, 1.55, 0.62)
 					load_look = SiteGround.Look.EARTH
 					blocks.wake_near(Vector3(spot.x, 0, spot.y), 3.2)
@@ -354,6 +493,7 @@ func _excavator(delta: float) -> void:
 					else:
 						_start("")
 		"tip":
+			_late(_goal.x)
 			_toward(5.2, maxf(2.2, ground.height(at + way(yaw + _goal.x) * 5.0) - high + 1.6), _goal.x, 1.0 - exp(-10.0 * delta))
 			if time > 0.36:
 				curl = lerpf(curl, 0.0, 0.3)
@@ -367,11 +507,12 @@ func _excavator(delta: float) -> void:
 				_start("")
 		"smash":
 			var wide := 0.75
+			_late(_goal.x - wide * _side)
 			if time < 0.3:
 				_toward(_goal.z, _goal.y, _goal.x - wide * _side, 1.0 - exp(-13.0 * delta))
 			else:
 				var t := clampf((time - 0.3) / 0.26, 0.0, 1.0)
-				cab = _goal.x + wide * _side * (2.0 * t - 1.0)
+				cab = wrapf(_goal.x + wide * _side * (2.0 * t - 1.0), -PI, PI)
 				if t > 0.4 and not _done:
 					_done = true
 					var sweep := Vector3(cos(yaw + cab), 0.35, -sin(yaw + cab)) * _side * 5.0
@@ -476,22 +617,24 @@ func _crane(delta: float) -> void:
 	reach = lerpf(reach, clampf(at.distance_to(Vector2(some.at.x, some.at.z)), 3.7, 6.0) if some else 4.6, 1.0 - exp(-3.0 * delta))
 	match act:
 		"":
-			cab = lerp_angle(cab, 0.0, 1.0 - exp(-3.0 * delta))
+			_turn_cab(delta)
 			if _goes():
-				_goal.x = 0.0
+				_goal.x = angle_difference(yaw, facing())
 				if wish != Vector3.INF:
 					_goal.x = _cab_to(Vector2(wish.x, wish.z))
 				elif some:
-					_goal.x = _cab_to(Vector2(some.at.x, some.at.z), 1.2)
+					_goal.x = _cab_to(Vector2(some.at.x, some.at.z), 1.2 if not looks() else PI)
 				wish = Vector3.INF
 				_side = -_side
 				_start("swing")
 		"swing":  # back, then with all its weight to the other side
 			working = true
 			if time < 0.45:
-				cab = lerpf(cab, _goal.x - 1.15 * _side, 1.0 - exp(-8.0 * delta))
+				_late(_goal.x - 1.15 * _side)
+				_swing = 0.0
+				cab = lerp_angle(cab, _goal.x - 1.15 * _side, 1.0 - exp(-8.0 * delta))
 			elif time < 1.15:
-				cab = move_toward(cab, _goal.x + 1.25 * _side, delta * 4.6)
+				cab = rotate_toward(cab, _goal.x + 1.25 * _side, delta * 4.6)
 			elif held:
 				_start("whirl")
 				whirl = 2.4 * _side
@@ -563,6 +706,7 @@ func _jaws(delta: float) -> void:
 				return
 			var flat := Vector2(_target.at.x, _target.at.z)
 			_goal = Vector3(_cab_to(flat), _target.at.y - high, clampf(at.distance_to(flat) - 0.3, 3.0, 6.2))
+			_late(_goal.x)
 			if time < 0.3:
 				curl = lerpf(curl, 0.0, 0.3)
 			_toward(_goal.z, _goal.y, _goal.x, 1.0 - exp(-13.0 * delta))
@@ -590,7 +734,7 @@ func _drill(delta: float) -> void:
 		_target = find(5.4, 0.8, 6.0, false)
 		if _target == null and _closer(5.4, 0.8, 6.0):
 			return
-		var place := front(4.6)
+		var place := at + way(facing()) * _dig_far()
 		if wish != Vector3.INF:
 			var off := Vector2(wish.x, wish.z) - at
 			place = at + off.limit_length(5.4)
@@ -601,12 +745,13 @@ func _drill(delta: float) -> void:
 		_start("drill")
 		return
 	var here := Vector2(_goal.x, _goal.z)
-	var far := clampf(at.distance_to(here), 3.0, 5.6)
+	var far := clampf(at.distance_to(here), 3.0, 6.0)
+	_late(_cab_to(here))
 	if _target:
 		_toward(far - 0.4, _target.at.y - high, _cab_to(here), 1.0 - exp(-9.0 * delta))
 		if time > 0.35 and fmod(time, 0.16) < delta:
 			if _target.state == SiteBlocks.STAND:
-				if blocks.hit(_target, 1, Vector3(way(yaw).x, 0.6, way(yaw).y) * 2.5):
+				if blocks.hit(_target, 1, Vector3(way(yaw + cab).x, 0.6, way(yaw + cab).y) * 2.5):
 					smashed.emit(tip(), 0.5)
 			else:
 				_target = null
@@ -634,34 +779,27 @@ func _drill(delta: float) -> void:
 
 func _tank(delta: float) -> void:
 	time += delta
-	var some := find(21.0, 1.0, 9.0, false)
-	var goal := _cab_to(Vector2(some.at.x, some.at.z)) if some else 0.0
-	if act == "" and wish != Vector3.INF:
-		goal = _cab_to(Vector2(wish.x, wish.z))
-	cab = lerp_angle(cab, goal, 1.0 - exp(-7.0 * delta))
+	_shoot = _shoot or held or _once
+	var to := wish if wish != Vector3.INF else mark
+	var goal := _cab_to(Vector2(to.x, to.z))
+	cab = wrapf(lerp_angle(rotate_toward(cab, goal, delta * 1.5), goal, 1.0 - exp(-9.0 * delta)), -PI, PI)
 	curl = maxf(0.0, curl - delta * 3.0)
 	if act == "load":
 		if time > 0.75:
 			_start("")
 		return
-	if _goes():
-		cab = goal
-		var ahead := way(yaw + cab)
-		var there := at + ahead * 15.0
-		var to := Vector3(there.x, ground.height(there), there.y)
-		if wish != Vector3.INF:
-			to = wish
-		elif some:
-			to = Vector3(some.at.x, minf(some.at.y, high + 3.4), some.at.z)
-		wish = Vector3.INF
-		var mouth := at + ahead * 3.0
-		var from := Vector3(mouth.x, high + 2.0, mouth.y)
-		var long := maxf(0.22, from.distance_to(to) / 26.0)
-		_shells.append({"from": from, "to": to, "age": 0.0, "time": long, "at": from})
-		curl = 1.0
-		speed -= 2.5
-		shot.emit(from, to)
-		_start("load")
+	if not _shoot or absf(angle_difference(cab, goal)) > 0.12:  # the turret comes round first
+		return
+	_shoot = false
+	wish = Vector3.INF
+	var ahead := way(yaw + cab)
+	var mouth := at + ahead * 3.0
+	var from := Vector3(mouth.x, high + 2.0, mouth.y)
+	_shells.append({"from": from, "to": to, "age": 0.0, "time": maxf(0.22, from.distance_to(to) / 26.0), "at": from})
+	curl = 1.0
+	speed -= 2.5 * ahead.dot(way(yaw))
+	shot.emit(from, to)
+	_start("load")
 
 
 func _fly(delta: float) -> void:

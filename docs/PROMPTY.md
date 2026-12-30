@@ -1476,3 +1476,64 @@ Dołącz obrazki 44b, 44c i 44d.
 ```text
 Sheet of round game buttons for a cute penguin construction mobile game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 separate round buttons, all exactly the same size, clearly separated, nothing overlapping, the same glossy soft 3D toy style as in the attached pictures. Every button has a snowy blue ice rim, a light calm background and one big simple picture inside. Row 1: a digger bucket full of earth pointing down; the same bucket tipping the earth out; a bulldozer blade pushing sand; a dump truck bed tipping sand. Row 2: a swinging wrecking ball; big toothed jaws; a drum of a road roller; a spinning silver drill. Row 3: a tank cannon with a cheerful explosion of stars; a crane hook holding a colorful block; a crooked old house that falls apart; a clipboard with a green check mark. Very clear silhouettes, bright cheerful colors, easy to recognize when small. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
 ```
+
+## 45. Pingwinia budowa: miasteczko, fajerwerki i szalone maszyny
+
+Decyzje autora: bierzemy wszystkie pomysły na swobodną zabawę i **więcej różnych budynków do postawienia**.
+Gdy skończy się limit, najważniejsze są 45a, 45b i 45c. Ikonki (45g) mogą poczekać.
+
+### 45a. Nowe budynki, część 1
+
+Dołącz `docs/references/site_town.jpg` (nowe domy z poprzedniej paczki).
+
+```text
+3D model reference sheet of new buildings of a cheerful penguin town in a cute construction game for small children, landscape 4:3, a clean grid of exactly 3 columns and 2 rows, 6 separate buildings, clearly separated, nothing overlapping, all seen from the front right side and slightly from above, exactly the same glossy soft 3D toy style and the same size as in the attached picture, new, clean and festive. Every building is stacked from a few very big parts, like floors and a roof, that a crane can put on top of each other. Row 1: a red fire station with a big garage door and a tall round tower; a white windmill with four big colorful sails; a red and white striped lighthouse with a big golden lamp. Row 2: a small friendly castle with two round towers and blue pointed roofs; a chubby toy rocket standing on a launch pad with a small tower next to it; a bakery with a giant pink cupcake as its roof. Simple big smooth shapes, easy to model, bright cheerful colors, a little snow on the roofs. Plain flat light grey background. No characters. Original design, no real brands, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 45b. Nowe budynki, część 2
+
+Dołącz obrazek 45a.
+
+```text
+3D model reference sheet of new buildings of a cheerful penguin town in a cute construction game for small children, landscape 4:3, a clean grid of exactly 3 columns and 2 rows, 6 separate buildings, clearly separated, nothing overlapping, all seen from the front right side and slightly from above, exactly the same glossy soft 3D toy style and the same size as in the attached picture, new, clean and festive. Every building is stacked from a few very big parts, like floors and a roof, that a crane can put on top of each other. Row 1: an aquarium house with a huge round glass tank full of water on its roof; a pizza house with a giant tilted pizza on its roof; a big Ferris wheel with six round colorful cabins on a wide base. Row 2: a tree house with a rope bridge and a slide around a thick tree; a round star observatory with a silver dome and a big telescope; a toy shop with a giant teddy bear sitting on its roof. Simple big smooth shapes, easy to model, bright cheerful colors, a little snow on the roofs. Plain flat light grey background. No characters. Original design, no real brands, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 45c. Drobiazgi do własnego miasteczka
+
+Dołącz obrazek 45a.
+
+```text
+3D model reference sheet of small things to decorate a penguin town in a cute construction game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 separate objects, clearly separated, nothing overlapping, all seen from the same front view and slightly from above, exactly the same glossy soft 3D toy style as in the attached picture. Row 1: a round green tree; a snowy pine tree; a street lamp with a warm glowing ball; a short white picket fence. Row 2: a wooden bench; a round flower bed with big flowers; a cheerful snowman with a scarf; a tall pole with a red flag with a simple fish symbol. Row 3: a colorful gate arch with balloons; a small round fountain; a blue letter box shaped like a fish; a small wooden bridge. Simple big smooth shapes, bright cheerful colors, easy to recognize when small. Plain flat light grey background. No characters. Original design, no real brands, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 45d. Fajerwerki, rampy i zabawki
+
+Dołącz `docs/references/site_things.jpg` (skarby i rzeczy z budowy).
+
+```text
+3D model reference sheet of fun things for a sandbox with machines in a cute penguin game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 separate objects, clearly separated, nothing overlapping, all seen from the same front view and slightly from above, exactly the same glossy soft 3D toy style as in the attached picture. Row 1: a round red barrel with golden stars and a short fuse, a cheerful firework barrel; a big colorful firework rocket on a small wooden stand; a wooden box full of small fireworks; a big round golden button on a striped box that starts the fireworks. Row 2: a wide wooden jump ramp for machines; a high steep jump ramp with orange stripes and flags; a big round blue trampoline; a tall soft landing cushion with a target of rings. Row 3: a huge red horseshoe magnet with silver ends on a thick chain; a huge striped bowling ball; one giant colorful domino block; a small blue water pump with a thick hose. Harmless cheerful toys, nothing dangerous looking, no weapons. Simple big smooth shapes, bright cheerful colors, easy to recognize when small. Plain flat light grey background. No characters. Original design, no real brands, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 45e. Szalone maszyny 1
+
+Dołącz `docs/references/site_machines_3.jpg` (betoniarka, świder i czołg).
+
+```text
+The next 3D model reference sheet of toy machines, exactly the same glossy soft 3D toy style, proportions and size as in the attached picture, landscape 4:3, a clean grid of exactly 3 columns and 2 rows, clearly separated, nothing overlapping. Every column shows one machine: in the top row from the front right side and slightly from above, in the bottom row the same machine exactly from the side, the same size and the same details. Column 1: a big friendly walking demolition robot in yellow and white with two thick legs, two long arms with huge round fists and a glass cabin in its belly. Column 2: a green giant vacuum machine on wheels with a very wide thick bendy hose with a funnel in front and a big transparent round tank on its back. Column 3: a light blue snow machine on tracks that rolls a huge white snowball in front of it between two strong arms. Chunky short rounded bodies, big round friendly headlights, open cabins with an empty seat big enough for a round penguin. All moving parts are clearly separate. Simple big smooth shapes, easy to model. Plain flat light grey background. No characters. Original design, no real brands, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 45f. Szalone maszyny 2
+
+Dołącz obrazek 45e.
+
+```text
+The next 3D model reference sheet of toy machines, exactly the same glossy soft 3D toy style, proportions and size as in the attached picture, landscape 4:3, a clean grid of exactly 3 columns and 2 rows, clearly separated, nothing overlapping. Every column shows one machine: in the top row from the front right side and slightly from above, in the bottom row the same machine exactly from the side, the same size and the same details. Column 1: a red fire engine with a big silver water cannon on a turning platform on its roof. Column 2: a purple monster truck with four gigantic wheels, thick visible springs and golden stars on its sides. Column 3: an orange crane truck with a long arm and a huge red horseshoe magnet hanging on a thick chain. Chunky short rounded bodies, big round friendly headlights, open cabins with an empty seat big enough for a round penguin. All moving parts are clearly separate. Simple big smooth shapes, easy to model. Plain flat light grey background. No characters. Original design, no real brands, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 45g. Ikonki
+
+Dołącz `docs/references/site_icons.jpg` oraz obrazki 45d, 45e i 45f.
+
+```text
+Sheet of round game buttons for a cute penguin construction mobile game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 separate round buttons, all exactly the same size, clearly separated, nothing overlapping, exactly the same glossy soft 3D toy style as in the attached pictures. Every button has a snowy blue ice rim, a light calm background and one big simple picture inside. Row 1: a red firework barrel with golden stars; a wooden jump ramp; a big red horseshoe magnet; a big water drop. Row 2: a huge robot fist; the funnel of a giant vacuum with swirling lines; a rolling snowball with speed lines; a monster truck wheel. Row 3: a small house with a green plus sign; a round tree with a green plus sign; a crescent moon with a glowing street lamp; an open hand holding a small house. Very clear silhouettes, bright cheerful colors, easy to recognize when small. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```

@@ -1,5 +1,12 @@
 # Co nowego
 
+## 0.59.0 – Kręcimy się na budowie!
+
+- Przesuń palcem po prawej stronie, a **rozejrzysz się dookoła**! Kabina koparki, dźwigu i czołgu kręci się razem z tobą. 🔄
+- Czołg ma **celownik**! Sam wybierasz, gdzie poleci fajerwerk. 🎯
+- Koparka i wiertło pokazują kółkiem, **gdzie będą kopać**. 🕳️
+- Maszyny są szybsze, przechylają się na zakrętach, a spod gąsienic lecą śnieżki! ❄️
+
 ## 0.58.0 – Jeszcze większe BUM!
 
 - Teraz możesz burzyć też **nowe domy**: lodziarnię, muzeum, zjeżdżalnię… A potem postawić coś innego! 🏗️

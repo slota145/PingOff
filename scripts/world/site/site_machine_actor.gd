@@ -18,6 +18,10 @@ var _ball: Node3D
 var _shells: Array[Node3D] = []
 var _tilt := Vector2.ZERO
 var _kick := 0.0
+## It has weight: nods when it starts and stops, leans in curves (angle, and how fast it changes).
+var _lean := Vector2.ZERO
+var _sway := Vector2.ZERO
+var _was := 0.0
 var _time := 0.0
 var _spin := 0.0
 var _smoke: CPUParticles3D
@@ -109,9 +113,14 @@ func frame(delta: float) -> void:
 	var side := SiteMachine.way(rules.yaw).orthogonal()
 	var goal := Vector2((ground.height(rules.front(1.5)) - ground.height(rules.front(-1.5))) / 3.0, (ground.height(rules.at - side * 1.2) - ground.height(rules.at + side * 1.2)) / 2.4)
 	_tilt = _tilt.lerp(goal, 1.0 - exp(-9.0 * delta))
+	if delta > 0.0:
+		var push := Vector2(clampf((rules.speed - _was) / delta, -16.0, 16.0) * 0.0075, clampf(rules.veer * rules.speed, -20.0, 20.0) * 0.0045)
+		_was = rules.speed
+		_sway += ((push - _lean) * 130.0 - _sway * 11.0) * minf(delta, 0.034)
+		_lean = (_lean + _sway * minf(delta, 0.034)).clampf(-0.14, 0.14)
 	var hum := sin(_time * 47.0) * 0.006 * (1.5 if rules.working else 1.0) + sin(_time * 40.0) * 0.05 * _kick
 	position = Vector3(rules.at.x, rules.high + hum, rules.at.y)
-	basis = Basis(Vector3.UP, rules.yaw) * Basis(Vector3.RIGHT, -atan(_tilt.x) - 0.05 * _kick) * Basis(Vector3.BACK, -atan(_tilt.y))
+	basis = Basis(Vector3.UP, rules.yaw) * Basis(Vector3.RIGHT, -atan(_tilt.x) - 0.05 * _kick - _lean.x) * Basis(Vector3.BACK, -atan(_tilt.y) + _lean.y)
 	_roll()
 	var cab: Node3D = _parts.get("Turret", _parts.get("Cab"))
 	if cab and kind in ["excavator", "jaws", "drill", "crane", "tank"]:

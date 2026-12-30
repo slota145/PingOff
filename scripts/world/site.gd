@@ -20,6 +20,16 @@ var still := false
 var _look := Vector3.ZERO
 var _pitch := 0.62
 var _far := 17.0
+## Which way the camera looks: 0 = to the town. The player turns it, and it stays so.
+var _turn := 0.0
+var _shown_turn := 0.0
+var _rise := 0.35
+var _tick := 0.0
+var _was_block: SiteBlocks.Block
+var _was_cab := 0.0
+var _spray := 0.0
+var _stood := true
+var _loading := false
 var _shake := 0.0
 var _slow := 0.0
 var _save_in := 20.0
@@ -52,11 +62,13 @@ func _ready() -> void:
 			crane.drop())
 	hud.pad.pressed.connect(func() -> void: game.machine.press())
 	hud.pad.tapped.connect(_on_tapped)
+	hud.pad.looked.connect(_on_looked)
+	hud.pad.call_look = not Save.site.looked
 	hud.pad.call_stick = not Save.site.seen
 	hud.pad.call_button = not Save.site.seen
 	_engine = Sounds.loop(self, "site_engine", -60.0)
 	_engine.play()
-	for what: String in ["site_drill", "site_pour"]:
+	for what: String in ["site_drill", "site_pour", "site_turn"]:
 		_work[what] = Sounds.loop(self, what, -60.0)
 	game = SiteGame.new(int(Save.site.number), int(Save.site.bones))
 	game.machine.change(Save.site.now)
@@ -281,6 +293,81 @@ func change_driver(species: String) -> void:
 
 # --- the thumb points ---
 
+func _on_looked(by: Vector2) -> void:
+	_turn = wrapf(_turn - by.x * 0.0062, -PI, PI)
+	_rise = clampf(_rise - by.y / 330.0, 0.0, 1.0)
+	if not Save.site.looked and not hud.pad.call_look:
+		Save.site.looked = true
+
+
+## Away from the camera, over the ground.
+func _ahead() -> Vector2:
+	return SiteMachine.way(PI + _shown_turn)
+
+
+static func _right_of(ahead: Vector2) -> Vector2:
+	return Vector2(-ahead.y, ahead.x)
+
+
+## The mark that shows where the button works.
+func _show_aim(delta: float) -> void:
+	var m := game.machine
+	var aim := hud.aim
+	_tick -= delta
+	aim.what = SiteAim.NONE
+	if state != "work" or hud.is_open() or m.mark == Vector3.INF or m.act == "whirl" or camera.is_position_behind(m.mark):
+		return
+	if m.mark_block != _was_block:
+		if m.mark_block and m.looks() and _tick <= 0.0:
+			_tick = 0.16
+			aim.pop()
+			Sounds.play(self, "site_lock", -15.0, randf_range(0.97, 1.05))
+			Buzz.go(8)
+		_was_block = m.mark_block
+	aim.middle = _screen(m.mark)
+	aim.color = Color("#ffb02e") if m.mark_block else Color.WHITE
+	if m.kind == "tank":
+		aim.what = SiteAim.CROSS
+		aim.color = Color("#ff5a3c") if m.mark_block else Color.WHITE
+		aim.ready_ = clampf(m.time / 0.75, 0.0, 1.0) if m.act == "load" else 1.0
+	elif m.mark_block:
+		aim.what = SiteAim.BLOCK
+		aim.big = clampf(_screen(m.mark + camera.global_basis.x * 0.95).distance_to(aim.middle), 24.0, 110.0)
+	else:
+		var wide := 1.35 if m.kind != "crane" else 1.1
+		aim.what = SiteAim.RING
+		if m.kind == "excavator" and m.load > 0.0:
+			aim.color = Color("#ffd23f")
+		var points := PackedVector2Array()
+		for i in 28:
+			var spot := Vector2(m.mark.x, m.mark.z) + Vector2.from_angle(i * TAU / 28.0) * wide
+			points.append(_screen(Vector3(spot.x, game.ground.height(spot) + 0.08, spot.y)))
+		aim.ring = points
+
+
+## Snow flies from the tracks, and the engine roars when it starts.
+func _splash(delta: float) -> void:
+	var m := game.machine
+	var goes := m.stick.length() > 0.5 and state == "work"
+	if goes and _stood and absf(m.speed) < 1.0:
+		_stood = false
+		Sounds.play(self, "site_rev", -13.0, randf_range(0.92, 1.12))
+		for side: float in [-1.0, 1.0]:
+			_snow(m, side, 4, 3.4)
+	elif not goes and absf(m.speed) < 0.6:
+		_stood = true
+	_spray -= delta * (absf(m.speed) + absf(m.veer) * 1.2)
+	if _spray < 0.0:
+		_spray = 0.75
+		for side: float in [-1.0, 1.0]:
+			_snow(m, side, 1, 1.6 + absf(m.speed) * 0.2)
+
+
+func _snow(m: SiteMachine, side: float, many: int, fast: float) -> void:
+	var spot := m.front(-float(m.spec.long) * 0.42) + SiteMachine.way(m.yaw).orthogonal() * side * float(m.spec.wide) * 0.42
+	var back := -SiteMachine.way(m.yaw)
+	blocks_view.crumbs(Vector3(spot.x, game.ground.height(spot) + 0.5, spot.y), many, Color("#a0673c") if game.ground.bare(spot) else Color("#f4f9ff"), fast, Vector3(back.x, 0.3, back.y) * fast * 0.8)
+
 func _on_tapped(at: Vector2) -> void:
 	if state != "work":
 		return
@@ -470,7 +557,12 @@ func _process(delta: float) -> void:
 	_slow -= delta
 	var m := game.machine
 	if state == "work" and not still:
-		m.stick = hud.pad.stick
+		var ahead := _ahead()  # up on the stick = away from the camera
+		m.stick = _right_of(ahead) * hud.pad.stick.x - ahead * hud.pad.stick.y
+		m.rise = _rise
+		if hud.pad.looking and m.turns():
+			m.look = PI + _turn
+			m._since = 0.0
 		m.held = hud.pad.held
 	var slow := 0.45 if _slow > 0.0 else 1.0
 	game.step(delta * slow)
@@ -483,8 +575,10 @@ func _process(delta: float) -> void:
 	_sounds(delta)
 	if not still:
 		_see(1.0 - exp(-4.5 * delta))
+	_splash(delta)
 	if state == "work":
 		_marks()
+	_show_aim(delta)
 	if hud.pad.visible and not Save.site.seen and not hud.pad.call_stick and not hud.pad.call_button:
 		Save.site.seen = true
 	_save_in -= delta
@@ -510,7 +604,8 @@ func _marks() -> void:
 		var here := _screen(actor.position + Vector3(0, 1, 0))
 		var there := _screen(goal)
 		if camera.is_position_behind(goal):
-			there = here + Vector2(goal.x - actor.position.x, goal.z - actor.position.z) * 40.0
+			var off := Vector2(goal.x - actor.position.x, goal.z - actor.position.z)
+			there = here + Vector2(off.dot(_right_of(_ahead())), -off.dot(_ahead())) * 40.0
 		hud.point(here, there if not get_viewport().get_visible_rect().grow(-80).has_point(there) else Vector2.INF)
 	else:
 		hud.point(Vector2.ZERO, Vector2.INF)
@@ -521,12 +616,20 @@ func _sounds(delta: float) -> void:
 	var quick := 1.0 - exp(-6.0 * delta)
 	_engine.volume_db = lerpf(_engine.volume_db, (-13.0 if absf(m.speed) > 0.5 or m.working else -19.0) if state == "work" else -40.0, quick)
 	_engine.pitch_scale = lerpf(_engine.pitch_scale, 0.85 + absf(m.speed) * 0.05 + (0.18 if m.working else 0.0), quick)
+	var spun := absf(angle_difference(_was_cab, m.cab + m.yaw)) / maxf(delta, 0.001)
+	_was_cab = m.cab + m.yaw
+	var loading := m.kind == "tank" and m.act == "load" and m.time > 0.3
+	if loading and not _loading:
+		Sounds.play(self, "site_reload", -11.0, randf_range(0.96, 1.06))
+	_loading = loading
 	for what in _work:
 		var on := m.working and (what == "site_drill" and m.kind == "drill" or what == "site_pour" and m.kind == "mixer")
+		if what == "site_turn":
+			on = m.turns() and state == "work" and spun > 0.5 and m.act in ["", "load"]
 		var player := _work[what]
 		if on and not player.playing:
 			player.play()
-		player.volume_db = lerpf(player.volume_db, -6.0 if on else -60.0, quick * (1.0 if on else 0.6))
+		player.volume_db = lerpf(player.volume_db, (-6.0 if what != "site_turn" else -15.0) if on else -60.0, quick * (1.0 if on else 0.6))
 		if not on and player.volume_db < -50.0:
 			player.stop()
 	if m.act != _act:
@@ -535,30 +638,38 @@ func _sounds(delta: float) -> void:
 		_act = m.act
 
 
-## From behind and above, always the same way round, so that the thumb never has to think. Behind a house the camera looks down more steeply.
+## From behind and above. It turns only when the player turns it. Behind a house, or with the back to the fence, it looks down more steeply.
 func _see(part: float) -> void:
 	var m := game.machine
 	var goal: Vector3
-	var pitch := 0.56
+	_shown_turn = lerp_angle(_shown_turn, _turn if state == "work" else 0.0, minf(1.0, part * 3.5))
+	var f := _ahead()
+	var pitch := (0.56 if not m.turns() or m.kind == "tank" else 0.68) + (0.35 - _rise) * 0.42  # the place of the bucket has to be seen over the cab
 	var far := 18.5 if m.kind != "tank" else 20.0
 	if state == "build" and crane:
 		goal = crane.position + Vector3(0, crane.top() * 0.5 + 1.2, 0)
 		pitch = 0.30
 		far = 17.0 + crane.top() * 0.9
 	else:
-		var ahead := SiteMachine.way(m.yaw) * 2.6
-		goal = Vector3(m.at.x + ahead.x, 1.6, m.at.y + ahead.y - 2.4)
+		var ahead := m.at + SiteMachine.way(m.facing()) * 2.6 + f * (2.4 if m.kind != "tank" or not m.looks() else 4.5)
+		goal = Vector3(ahead.x, 1.6, ahead.y)
+		far += absf(m.speed) * 0.13
 		for lot in game.lots:
-			if lot.at.y > m.at.y - 1.0 and lot.at.y < m.at.y + 11.0 and absf(lot.at.x - m.at.x) < 6.0:
+			var away := (lot.at - m.at).dot(f)
+			var aside := absf((lot.at - m.at).cross(f))
+			if away < 1.0 and away > -11.0 and aside < 6.0:
 				if lot.house and not lot.house.done:
 					pitch = 1.12
-			elif lot.house and not lot.house.done and absf(lot.at.x - m.at.x) < 9.0 and m.at.y - lot.at.y < 14.0:  # a tall house: up to its roof
+			elif lot.house and not lot.house.done and aside < 9.0 and away > 0.0 and away < 14.0:  # a tall house: up to its roof
 				var tall := clampf(lot.house.size.y * SitePlans.CELL - 3.0, 0.0, 9.0)
 				goal.y += tall * 0.42
 				far += tall * 0.55
-				pitch = 0.5
+				pitch -= 0.06
 	goal.x = clampf(goal.x, -SiteGround.HALF.x + 9.0, SiteGround.HALF.x - 9.0)
-	goal.z = minf(goal.z, SiteGround.HALF.y - 6.0)
+	goal.z = clampf(goal.z, -SiteGround.HALF.y - 3.0, SiteGround.HALF.y - 6.0)
+	# no room behind: up instead
+	var room := minf(((goal.x + 32.5) if f.x > 0.0 else (32.5 - goal.x)) / maxf(absf(f.x), 0.001), ((goal.z + 29.0) if f.y > 0.0 else (44.0 - goal.z)) / maxf(absf(f.y), 0.001))
+	pitch = minf(maxf(pitch, acos(clampf(room / far, 0.2, 1.0))), 1.35)
 	_look = _look.lerp(goal, part)
 	_pitch = lerpf(_pitch, pitch, part * 0.6)
 	_far = lerpf(_far, far, part * 0.6)
@@ -566,7 +677,7 @@ func _see(part: float) -> void:
 		_far = lerpf(_far, far * 0.84, part * 1.2)
 	_shake = maxf(0.0, _shake - get_process_delta_time() * 1.8)
 	var jolt := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * _shake * 0.4
-	camera.look_at_from_position(_look + Vector3(0, sin(_pitch), cos(_pitch)) * _far + jolt, _look + jolt * 0.5, Vector3.UP)
+	camera.look_at_from_position(_look + Vector3(-f.x * cos(_pitch), sin(_pitch), -f.y * cos(_pitch)) * _far + jolt, _look + jolt * 0.5, Vector3.UP)
 
 
 # --- leaving ---

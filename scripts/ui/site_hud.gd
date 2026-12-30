@@ -13,6 +13,7 @@ signal drop_pressed
 const ORDER_ART: Dictionary[String, String] = {"knock": "site_house", "build": "site_hook", "pool": "site_pool", "find": "site_find"}
 
 var pad: SitePad
+var aim: SiteAim
 var bar: CoinBar
 var _root: Control
 var _area: Control
@@ -86,6 +87,8 @@ func _ready() -> void:
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
+	aim = SiteAim.new()
+	_root.add_child(aim)
 	for i in SiteGame.LOTS.size():
 		var one := Hud.button_of("site_hook" if i != SiteGame.AGAIN else "site_house", 128)
 		one.name = "Lot%d" % i

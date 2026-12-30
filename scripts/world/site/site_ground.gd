@@ -48,6 +48,13 @@ func height(at: Vector2) -> float:
 	return lerpf(lerpf(high[i], high[i + 1], u), lerpf(high[i + NX], high[i + NX + 1], u), v)
 
 
+## Is there no snow on it?
+func bare(at: Vector2) -> bool:
+	var c := cell(at)
+	var i := (clampi(roundi(c.y), 0, NZ - 1) * NX + clampi(roundi(c.x), 0, NX - 1)) * 4
+	return look[i] + look[i + 1] + look[i + 2] + look[i + 3] > 120
+
+
 func box(at: Vector2, radius: float) -> Rect2i:
 	var a := cell(at - Vector2.ONE * radius)
 	var b := cell(at + Vector2.ONE * radius)

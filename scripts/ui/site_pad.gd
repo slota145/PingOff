@@ -1,15 +1,20 @@
 class_name SitePad
 extends Control
-## The thumbs of the building site: anywhere on the left is a stick, on the right one big button. A short tap somewhere else points at a place in the world.
+## The thumbs of the building site: anywhere on the left is a stick, on the right one big button; dragging on the right (or from the button) looks round. A short tap somewhere else points at a place in the world.
 
 signal pressed
 signal tapped(at: Vector2)
+## A thumb goes over the right half: look round. by = pixels.
+signal looked(by: Vector2)
 
 const REACH := 92.0
 const BIG := 118.0
 
 var stick := Vector2.ZERO
 var held := false
+## A thumb is looking round just now.
+var looking := false
+var call_look := false
 var picture: Texture2D:
 	set(value):
 		if value != picture:
@@ -27,6 +32,9 @@ var _right := -1
 var _down := 0.0
 var _pop := 0.0
 var _time := 0.0
+var _eye := -1
+var _slid := Vector2.ZERO
+var _seen_far := 0.0
 var _others: Dictionary[int, Vector3] = {}
 
 
@@ -42,6 +50,8 @@ func button_at() -> Vector2:
 func let_go() -> void:
 	_left = -1
 	_right = -1
+	_eye = -1
+	looking = false
 	_others.clear()
 	stick = Vector2.ZERO
 	held = false
@@ -67,6 +77,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if at.distance_to(button_at()) < BIG * 1.25:
 			_right = touch.index
 			held = true
+			_slid = Vector2.ZERO
 			call_button = false
 			pressed.emit()
 		elif at.x < size.x * 0.5 and _left < 0:
@@ -78,6 +89,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			stick = Vector2.ZERO
 		else:
 			_others[touch.index] = Vector3(at.x, at.y, _time)
+			if _eye < 0 and at.x > size.x * 0.4:
+				_eye = touch.index
+				_slid = Vector2.ZERO
 
 
 func _input(event: InputEvent) -> void:
@@ -99,6 +113,23 @@ func _input(event: InputEvent) -> void:
 		stick = off.normalized() * much
 		if much > 0.3:
 			call_stick = false
+	elif drag and drag.index == _eye:
+		_look(back.basis_xform(drag.relative), 14.0)
+	elif drag and drag.index == _right and _eye < 0:
+		_look(back.basis_xform(drag.relative), 38.0)
+
+
+## A short way does not count: a tap or a press is never quite still.
+func _look(by: Vector2, still: float) -> void:
+	if not looking:
+		_slid += by
+		if _slid.length() < still:
+			return
+		looking = true
+	_seen_far += by.length()
+	if _seen_far > 160.0:
+		call_look = false
+	looked.emit(by)
 
 
 func _lift(finger: int, at: Vector2, raw: Vector2) -> void:
@@ -110,7 +141,12 @@ func _lift(finger: int, at: Vector2, raw: Vector2) -> void:
 	elif finger == _right:
 		_right = -1
 		held = false
+		if _eye < 0:
+			looking = false
 	elif _others.has(finger):
+		if finger == _eye:
+			_eye = -1
+			looking = false
 		var from := _others[finger]
 		_others.erase(finger)
 		if _time - from.z < 0.35 and at.distance_to(Vector2(from.x, from.y)) < 30.0:
@@ -136,6 +172,18 @@ func _draw() -> void:
 	var at := button_at()
 	if call_button and not call_stick:
 		draw_circle(at, BIG * (1.12 + 0.05 * sin(_time * 6.0)), Color(1.0, 0.82, 0.2, 0.45 + 0.3 * sin(_time * 6.0)), true, -1.0, true)
+	if call_look and not call_stick and not call_button:  # a thumb goes to and fro
+		var mid := Vector2(size.x * 0.66, size.y * 0.44)
+		var on := 0.65 + 0.25 * sin(_time * 5.0)
+		for way: float in [-1.0, 1.0]:
+			var tip := mid + Vector2(way * 150, 0)
+			for grow: float in [6.0, 0.0]:
+				var paint := Color("#1b4470", on) if grow > 0.0 else Color(1, 1, 1, on)
+				draw_line(mid + Vector2(way * (58 - grow), 0), tip - Vector2(way * 20, 0), paint, 14.0 + grow * 2.0, true)
+				draw_colored_polygon(PackedVector2Array([tip + Vector2(way * (16 + grow * 1.6), 0), tip + Vector2(-way * (26 + grow), -34 - grow * 1.6), tip + Vector2(-way * (26 + grow), 34 + grow * 1.6)]), paint)
+		var dot := mid + Vector2(sin(_time * 2.6) * 78.0, 0)
+		draw_circle(dot, 44.0, Color(1.0, 0.82, 0.2, 0.95), true, -1.0, true)
+		draw_arc(dot, 44.0, 0, TAU, 32, Color("#b86a00"), 6.0, true)
 	if picture:
 		var r := BIG * (1.0 - 0.10 * _down + 0.14 * sin(_pop * PI))
 		draw_texture_rect(picture, Rect2(at - Vector2.ONE * r, Vector2.ONE * r * 2.0), false)

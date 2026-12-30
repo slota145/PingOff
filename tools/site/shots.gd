@@ -124,6 +124,18 @@ func _go() -> void:
 					for k in 3:
 						site.game.blocks.blast(Vector3(lot.at.x + 1.0, 1.0 + k * 1.2, lot.at.y + 3.0), 1.2, 4, 5.0)
 					await _wait(int(bits[3]))
+			"turn":  # turn:<degrees of the camera>:<how high 0..1>[:<frames the button is held>]
+				site._turn = deg_to_rad(float(bits[1]))
+				site._rise = float(bits[2])
+				m.look = PI + site._turn
+				await _wait(45)
+				if bits.size() > 3:
+					await _hold(int(bits[3]), Vector2.ZERO)
+			"drive":  # drive:<x>:<y>:<frames>: the stick
+				for i in int(bits[3]):
+					RenderingServer.render_loop_enabled = i >= int(bits[3]) - 2
+					site.hud.pad.stick = Vector2(float(bits[1]), float(bits[2]))
+					await process_frame
 			"garage":
 				site.hud.open_garage()
 				await _wait(12)

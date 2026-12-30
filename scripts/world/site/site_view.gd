@@ -123,8 +123,8 @@ func _around() -> void:
 		for i in count:
 			var along := (i + 0.5) * side / count - side / 2.0
 			var at: Vector2 = [Vector2(along, -half.y), Vector2(half.x, along), Vector2(along, half.y), Vector2(-half.x, along)][k]
-			if k == 2 and absf(at.x) < 3.4 or k == 2 and absf(at.x - MUSEUM.x) < 3.6:
-				continue  # the gate, the museum
+			if k == 2 and absf(at.x - MUSEUM.x) < 3.6:
+				continue  # the museum
 			rows.append(Transform3D(Basis(Vector3.UP, -k * PI / 2.0) * Basis.from_scale(Vector3(wide, 1, 1)), Vector3(at.x, 0, at.y)))
 	_plant("fence", rows)
 	var pines: Array[Transform3D] = []
@@ -144,7 +144,20 @@ func _around() -> void:
 			for side: float in [-1.0, 1.0]:
 				spots.append(_spot(side * (41.0 + (i % 2) * 6.0), -20.0 + i * 8.4, -side * PI / 2.0 + luck.randf_range(-0.2, 0.2), 1.15))
 		_plant("house_%d" % k, spots, false)
+	# the other side, drawn only when the camera has been turned
+	for k in kinds:
+		var spots: Array[Transform3D] = []
+		for i in range(k, 12, kinds):
+			spots.append(_spot(-42.0 + i * 7.7 + luck.randf_range(-0.8, 0.8), 51.0 + (i % 2) * 6.5, PI + luck.randf_range(-0.25, 0.25), 1.15))
+		_plant("house_%d" % k, spots, false)
+	var more: Array[Transform3D] = []
+	for i in 34:
+		more.append(_spot(luck.randf_range(-70.0, 70.0), luck.randf_range(63.0, 90.0), luck.randf() * TAU, luck.randf_range(0.8, 1.5)))
+	_plant("pine", more, false)
 	var far := _put("mountains", Vector3.ZERO)
+	var south := _put("mountains", Vector3.ZERO, PI)
+	for part: MeshInstance3D in south.find_children("*", "MeshInstance3D"):
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for part: MeshInstance3D in far.find_children("*", "MeshInstance3D"):
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_silo = _put("silo", Vector3(SiteGame.SILO.x, 0, SiteGame.SILO.y), 0.0)

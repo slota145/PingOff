@@ -630,8 +630,12 @@ Reszta to propozycje, tak jak są w grze od 0.25.0:
 
 **Ustalone z autorem:** piaskownica z maszynami. Wsiada się do nich, burzy budynki i kopie doły. Wśród maszyn do odblokowania jest czołg, który burzy wybuchowo.
 Postawione domy też można burzyć (0.58.0), a burzenie ma dawać jak najwięcej frajdy.
+Kamera się obraca, a z nią góra maszyn, które naprawdę ją obracają. Czołg ma celownik, koparka znacznik miejsca kopania, a jazda ma cieszyć (0.59.0).
+Dojdą wszystkie pomysły na zabawę do woli: beczki z fajerwerkami, budowanie gdzie się chce, rampy i skoki, woda, magnes, szalone maszyny i noc, a do tego więcej różnych budynków.
 Reszta to propozycje, tak jak są w grze od 0.57.0:
 
+- Sterowanie: przeciągnięcie po prawej stronie (także z wciśniętego przycisku) obraca kamerę i górę maszyny, w górę i w dół zmienia odległość albo wysokość celu. Znacznik zawsze pokazuje prawdę.
+  Kto się nie rozgląda, gra jak dotąd: maszyna pracuje przed sobą. Po 2,5 s jazdy bez rozglądania góra wraca do przodu, a kamera zostaje.
 - Lewy kciuk jeździ, prawy ma jeden wielki przycisk: to, co robi maszyna. Można też stuknąć w dom albo w śnieg, a maszyna popracuje tam, gdzie dosięgnie.
 - Na start koparka, spychacz i wywrotka. Za monety: walec (120), dźwig z kulą (200), betoniarka (250), wiertło (300), dinoszczęki (400), czołg (600).
 - Kierowcą jest wybrany pingwin w kasku. Domy są zawsze puste, a inne pingwiny patrzą z daleka i klaszczą.
