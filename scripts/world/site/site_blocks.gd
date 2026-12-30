@@ -100,6 +100,8 @@ func raise(id: String, lot: int, at: Vector2, coat := 0, only: Array = []) -> Ru
 	house.at = at
 	house.size = SitePlans.size_of(id)
 	var plan := SitePlans.blocks(id, coat)
+	if not only.is_empty() and plan.all(func(one: Dictionary) -> bool: return one.piece == SitePlans.STUFF or one.cell in only):
+		only = []  # nobody has touched it; saves up to 0.66.0 do not know the bricks in the middle
 	var full: Dictionary[Vector3i, bool] = {}
 	for one in plan:
 		full[one.cell] = true

@@ -37,6 +37,7 @@
 	"b_stackcream": {"triangles": 123, "size": [1.327, 1.58, 1.317], "low": -0.79, "high": 0.79},
 	"b_stackred": {"triangles": 123, "size": [1.327, 1.58, 1.317], "low": -0.79, "high": 0.79},
 	"b_stacktop": {"triangles": 239, "size": [1.5, 1.56, 1.462], "low": -0.79, "high": 0.77},
+	"b_stuff": {"triangles": 140, "size": [1.604, 1.58, 1.604], "low": -0.79, "high": 0.79},
 	"b_tank": {"triangles": 128, "size": [1.55, 1.58, 1.55], "low": -0.79, "high": 0.79},
 	"b_window": {"triangles": 166, "size": [1.586, 1.58, 1.78], "low": -0.79, "high": 0.79},
 	"b_woodslope": {"triangles": 252, "size": [1.58, 1.864, 1.851], "low": -1.003, "high": 0.861},

@@ -3,6 +3,8 @@ extends Node3D
 ## Draws all blocks (one MultiMesh for every kind), the crumbs that fly from them and the soft clouds of dust.
 
 const ROOM := 80
+## The bricks in the middle are the same in all new houses.
+const BRICKS := 240
 ## So many blocks of the same place in the same new house.
 const SAME := 6
 const CRUMBS := 90
@@ -23,7 +25,7 @@ var _time := 0.0
 func build(blocks_: SiteBlocks) -> void:
 	blocks = blocks_
 	for piece in SitePlans.models():
-		var one := SiteModel.many(SiteModel.mesh(piece), ROOM, true)
+		var one := SiteModel.many(SiteModel.mesh(piece), BRICKS if piece == SitePlans.STUFF else ROOM, true)
 		one.custom_aabb = AABB(Vector3(-34, -5, -28), Vector3(68, 40, 56))
 		_many[piece] = one
 		add_child(one)

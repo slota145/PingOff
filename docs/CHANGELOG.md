@@ -1,5 +1,10 @@
 # Co nowego
 
+## 0.66.1 – Grube mury
+
+- Domy na budowie są teraz **pełne w środku**! 🧱 Mają grube ściany i podłogi z desek.
+- Gdy odłamiesz kawałek młyna, w środku widać cegły, a nie pustkę. 💥
+
 ## 0.66.0 – Burzę moje miasto!
 
 - Zbuduj miasteczko, a potem je zburz! Wybierz **„Moje miasto!”** 🏰💥

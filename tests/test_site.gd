@@ -544,7 +544,12 @@ func _scene() -> void:
 		var far := 0.0
 		for one: Mesh in some.values():
 			far = maxf(far, one.get_aabb().get_center().length())
-		check(some.size() == SitePlans.blocks(id).size() and far < 1.6, "every block of %s sits in its own cell (%.2f)" % [id, far])
+		check(some.size() == SitePlans.blocks(id).filter(func(one: Dictionary) -> bool: return one.piece != SitePlans.STUFF).size() and far < 1.6, "every block of %s sits in its own cell (%.2f)" % [id, far])
+		check(load("res://scripts/world/site/site_model.gd").has("i_" + id.trim_prefix("t_")), "%s has walls and floors for the crane" % id)
+	var old_save: Array = SitePlans.blocks("t_windmill").filter(func(one: Dictionary) -> bool: return one.piece != SitePlans.STUFF).map(func(one: Dictionary) -> Vector3i: return one.cell)
+	var some_blocks := SiteBlocks.new(SiteGround.new())
+	check(old_save.size() < SitePlans.blocks("t_windmill").size() and some_blocks.raise("t_windmill", 0, Vector2.ZERO, 0, old_save).whole, "a whole house of an older save stays whole")
+	check(not some_blocks.raise("t_windmill", 1, Vector2(12, 0), 0, old_save.slice(3)).whole, "a damaged one stays damaged")
 	for i in 3:  # new houses can be knocked down too, again and again
 		var lot: Object = site.game.lots[i]
 		var was: String = lot.id

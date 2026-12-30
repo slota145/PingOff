@@ -943,6 +943,24 @@ def b_flag():
     done(c)
 
 
+def b_stuff():
+    """The very middle of a new house: a pile of bricks (white, for the game's colour)."""
+    c = Clay(light)
+    core(c, H, "#ffffff", "#f1ebe6", 0.05)
+    for turn in SIDES:
+        c.at(turn=(0, 0, turn))
+        for row in range(4):
+            z = -H + 0.06 + row * 0.385
+            for k in range(3):
+                x0 = -H + 0.06 + k * 0.52 - (0.26 if row % 2 else 0)
+                a, b = max(x0, -H + 0.06), min(x0 + 0.47, H - 0.06)
+                if b - a > 0.1:
+                    c.face([(a, -H - 0.012, z), (b, -H - 0.012, z), (b, -H - 0.012, z + 0.335), (a, -H - 0.012, z + 0.335)], ("#fffaf4", "#eadfd6", "#f6ece2")[(row * 2 + k) % 3], out=(0, -1, 0))
+    c.at()
+    c.faces = [(f[0], f[1], [q * 0.80 if len(f[0]) == 4 and max(abs(p.x) for p in f[0]) <= H + 1e-6 and max(abs(p.y) for p in f[0]) <= H + 1e-6 and abs(f[1][0].z) < 0.5 else q for q in f[2]], f[3]) for f in c.faces]
+    done(c)
+
+
 # --- rubble ---
 
 def rubble():
@@ -976,7 +994,7 @@ def rubble():
 
 BLOCKS = {f.__name__: f for f in (b_plank, b_plankteal, b_plankdoor, b_plankwindow, b_woodslope, b_brick, b_brickedge, b_brickdoor, b_brickwindow, b_slope, b_ridge, b_chimney,
                                   b_plain, b_window, b_boarded, b_door, b_balcony, b_balcony0, b_balcony1, b_balcony2, b_balcony3, b_flat, b_flatside, b_flatcorner, b_flatmid, b_hut, b_brickgate, b_bars, b_saw, b_stackred, b_stackcream, b_stacktop,
-                                  b_leg, b_deck, b_tank, b_cone, b_ice, b_icewindow, b_icedoor, b_icetop, b_flag, rubble)}
+                                  b_leg, b_deck, b_tank, b_cone, b_ice, b_icewindow, b_icedoor, b_icetop, b_flag, b_stuff, rubble)}
 
 if __name__ == "__main__":
     build(BLOCKS)

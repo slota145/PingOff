@@ -28,6 +28,7 @@ func build(id: String, at: Vector3) -> void:
 	position = at
 	_house = SiteModel.make(id)
 	add_child(_house)
+	var inner := SiteModel.make("i_" + id.trim_prefix("t_"))  # thick walls and floors: only the crane shows what is inside
 	for i in 6:
 		var part := _house.find_child("Part%d" % i, true, false) as Node3D
 		if part == null:
@@ -36,7 +37,14 @@ func build(id: String, at: Vector3) -> void:
 		_parts.append(part)
 		_rests.append(part.position)
 		_tops.append((part.position.y + box.end.y))
+		var fill := inner.find_child("Part%d" % i, true, false) as Node3D
+		if fill:
+			fill.owner = null
+			inner.remove_child(fill)
+			part.add_child(fill)
+			fill.position = Vector3.ZERO
 		part.hide()
+	inner.free()
 	for part: Node3D in _house.get_children():  # water, swings: with the last part
 		if not part in _parts:
 			part.hide()

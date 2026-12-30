@@ -34,6 +34,7 @@ const TOWN: Array[String] = ["t_pizza", "t_cupcake", "t_icecream", "t_toys", "t_
 const AGAIN: Array[String] = ["water", "castle", "flats", "shed", "works", "brick"]
 
 
+const STUFF := "b_stuff"
 static var _breaks: Dictionary = {}
 
 
@@ -46,7 +47,7 @@ static func breaks(id: String) -> Dictionary:
 
 ## All models of blocks of the old houses.
 static func models() -> Array[String]:
-	var out: Array[String] = []
+	var out: Array[String] = [STUFF]
 	for letter: String in PIECES:
 		if letter == "o":
 			for i in 4:
@@ -72,6 +73,10 @@ static func blocks(id: String, coat := 0) -> Array[Dictionary]:
 		for name_: String in some:
 			var cell := name_.split("_")
 			var one: Array = some[name_]
+			if one.size() > 4:  # the very middle: bricks in the colour of the house
+				out.append({"cell": Vector3i(int(cell[0]), int(cell[1]), int(cell[2])), "piece": STUFF, "hard": 2, "tint": Color(str(one[3])),
+					"color": Color(str(one[3])), "turn": 0, "at": Vector3(one[0], one[1], one[2])})
+				continue
 			out.append({"cell": Vector3i(int(cell[0]), int(cell[1]), int(cell[2])), "piece": "c_%s/%s" % [id.trim_prefix("t_"), name_], "hard": 2, "tint": Color.WHITE,
 				"color": Color(str(one[3])), "turn": 0, "at": Vector3(one[0], one[1], one[2])})
 		return out
