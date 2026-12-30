@@ -1,6 +1,6 @@
 class_name BattleHud
 extends CanvasLayer
-## The screen of the snowball battle: choosing the penguin (its battle level, medals, the cup road), the round, the card at the end.
+## The screen of the snowball battle: choosing the penguin (its battle level, medals, the season road), the round, the card at the end.
 
 signal back_pressed
 signal go_pressed
@@ -339,10 +339,10 @@ func _open(what: String) -> void:
 			show_mode())
 		_window = lands
 	else:
-		var road := BattleRoad.new()
-		road.taken.connect(func(at: Vector2, coins: int) -> void:
-			if coins > 0:
-				_bar.coins_from(_root, at, coins)
+		var road := BattleSeason.new()
+		road.species = _now
+		road.changed.connect(func() -> void:
+			_bar.amount = -1
 			_road.refresh()
 			var bar: RoadBar = _card.find_child("Road", false, false) if is_instance_valid(_card) else null
 			if bar:
@@ -381,6 +381,7 @@ func show_round(battle: BattleRound, actors: Array[BattleActor], camera: Camera3
 	score.royal = battle.royal != null
 	score.yeti = battle.boss != null
 	score.face = load("res://assets/ui/penguin_%s.png" % battle.fighters[0].species)
+	score.frame = load(BattleSeason.ART % ("frame_" + Save.battle.frame)) if Save.battle.frame != "" else null
 	score.show_state(0, 0, ceili(battle.left()))
 	if battle.royal:
 		score.show_royal(battle.royal.left(), int(BattleRoyal.CALM))
@@ -590,7 +591,7 @@ func show_card(result: Dictionary, battle: BattleRound, one: Array, from: Vector
 	road.position = Vector2(4, -112)
 	road.pressed.connect(_open.bind("road"))
 	_card.add_child(road)
-	road.refresh(1 if result.cup else 0)
+	road.refresh(result.steps)
 	_bar.coins_from(_root, from, result.coins)
 
 
@@ -648,7 +649,7 @@ func _all_teams(row: HBoxContainer, battle: BattleRound) -> void:
 		var faces := _row(column, -6)
 		for who in battle.fighters:
 			if who.team == rank[i]:
-				faces.add_child(Hud.picture_of(load("res://assets/ui/penguin_%s.png" % who.species), wide))
+				faces.add_child(Hud.picture_of(load("res://assets/ui/penguin_%s.png" % who.species), wide) if who.index > 0 or Save.battle.frame == "" else BattleSeason.portrait(who.species, Save.battle.frame, wide * 1.6))
 		var points := _number("%d." % (i + 1) if battle.royal else str(battle.team_points(rank[i])), 44, Color.WHITE)
 		points.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		points.add_theme_constant_override("outline_size", 14)
@@ -812,15 +813,14 @@ class Day:
 				draw_circle(Vector2(-20 + i * 20, 42), 5.0, Color("#ffd23c"), true, -1.0, true)
 
 
-## The cup road in short: cups, a bar filling up to the next reward, and the reward. A tap opens the road.
+## The season road in short: the medal of its land, a bar filling up to the next reward, and the reward. A tap opens the road.
 class RoadBar:
 	extends Button
-	const CUP := preload("res://assets/ui/battle_cup.png")
 	const LONG := 300.0
 	var _filled := 0.0
 	var _picture: TextureRect
 	var _amount: Label
-	var _cups: Label
+	var _land: Texture2D
 	var _time := 0.0
 
 	func _init() -> void:
@@ -828,10 +828,6 @@ class RoadBar:
 		size = custom_minimum_size
 		for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
 			add_theme_stylebox_override(state, StyleBoxEmpty.new())
-		_cups = Label.new()
-		Hud.outlined(_cups, 38)
-		_cups.position = Vector2(70, -10)
-		add_child(_cups)
 		_picture = Hud.picture_of(null, 78)
 		_picture.position = Vector2(LONG - 78, 12)
 		_picture.pivot_offset = Vector2(39, 39)
@@ -841,18 +837,18 @@ class RoadBar:
 		_amount.position = Vector2(LONG - 58, 62)
 		add_child(_amount)
 
-	## new = cups just won: the bar grows by them.
+	## new = steps just made: the bar grows by them.
 	func refresh(new := 0) -> void:
-		var step := Save.road_next()
-		var from := 0 if Save.battle.road == 0 else int(Catalog.battle_step(int(Save.battle.road) - 1).cups)
-		var cups := int(Save.battle.cups)
-		_cups.text = str(cups)
-		_picture.texture = BattleRoad.picture_of(step)
-		_amount.text = str(step.coins) if step.has("coins") else ""
-		var goal := clampf(float(cups - from) / (int(step.cups) - from), 0.0, 1.0)
+		var stop := Save.season_next()
+		var gives := Save.season_stop(stop)
+		_land = load(BattleSeason.ART % ("medal_" + Catalog.battle_land(Save.battle.season)))
+		_picture.texture = BattleSeason.picture_of(gives) if not gives.has("arena") else load("res://assets/ui/button_map.png") as Texture2D
+		_amount.text = str(gives.coins) if gives.has("coins") else ""
+		var from := Catalog.battle_far(stop - 1) if stop > 0 else 0
+		var goal := clampf(float(int(Save.battle.steps) - from) / Catalog.BATTLE_STOPS[stop], 0.0, 1.0)
 		_filled = goal
 		if new > 0:
-			_filled = clampf(float(cups - new - from) / (int(step.cups) - from), 0.0, 1.0)
+			_filled = clampf(float(int(Save.battle.steps) - new - from) / Catalog.BATTLE_STOPS[stop], 0.0, 1.0)
 			create_tween().tween_property(self, "_filled", goal, 0.7).set_delay(0.9).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 	func _process(delta: float) -> void:
@@ -873,4 +869,5 @@ class RoadBar:
 		if _filled >= 1.0:
 			draw_circle(Vector2(LONG - 39, 51), 50.0 + 4.0 * sin(_time * 7.0), Color(1.0, 0.86, 0.3, 0.55), true, -1.0, true)
 		draw_circle(Vector2(LONG - 39, 51), 43, Color(0.88, 0.95, 1.0, 0.95), true, -1.0, true)
-		draw_texture_rect(CUP, Rect2(0, 20, 66, 76), false)
+		if _land:
+			draw_texture_rect(_land, Rect2(-10, 10, 92, 92), false)

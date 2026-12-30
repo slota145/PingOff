@@ -610,7 +610,9 @@ func _battle(out: String, game: Node, what: String) -> void:
 		save.penguins.append(who)
 	save.battle.seen = what != ""
 	save.battle.cups = 8
-	save.battle.road = 2
+	save.battle.steps = 24
+	save.battle.taken = [0, 1, 2, 3, 4]
+	save.battle.looks = ["melon"]
 	save.battle.look = "melon"
 	save.battle.penguins = {"olek": [5, 3, 3], "kaniek": [9, 7, 5], "blue": [2, 1, 1]}
 	change_scene_to_file(game.BATTLE)
@@ -626,7 +628,7 @@ func _battle(out: String, game: Node, what: String) -> void:
 		await _ride_shot(out, "11_battle_all", 8)
 		scene.hud.close_window()
 		scene.hud._open("road")
-		await _ride_shot(out, "11_battle_road", 12)
+		await _ride_shot(out, "11_battle_season", 12)
 		scene.hud.close_window()
 		if what == "lobby":
 			return

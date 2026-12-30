@@ -230,7 +230,7 @@ func _whole() -> void:
 
 
 func _saving() -> void:
-	save.battle.day = {}
+	save.battle.day = {"day": save.date(), "who": "kaniek", "left": 0}
 	save.battle.yeti = 2.0
 	save.battle.naps = 0
 	save.battle.penguins["kaniek"] = [3, 0, 1]

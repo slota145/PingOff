@@ -901,6 +901,60 @@ def balloons():
         cv2.imwrite(os.path.join(OUT, "kart_arena_%s.jpg" % name), cv2.resize(part, (330, 230), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 88])
 
 
+def battle_season():
+    """The season road of the snowball battle: four maps, stops, the chest, medals, twelve snowballs and eight frames for the portrait."""
+    quality = [cv2.IMWRITE_JPEG_QUALITY, 88]
+    for land in ("winter", "pirates", "sea", "castle"):
+        cv2.imwrite(os.path.join(OUT, "battle_season_%s.jpg" % land), cv2.resize(reference("battle_season_" + land), (1600, 900), interpolation=cv2.INTER_AREA), quality)
+    sheets = {"things": (4, 3, "season_stop season_stop_gold season_chest season_chest_open medal_winter medal_pirates medal_sea medal_castle", 224),
+              "balls": (4, 3, "ball_hat ball_flake ball_ginger ball_bauble ball_coconut ball_puffer ball_pearl ball_beach ball_dragon ball_cheese ball_doughnut ball_planet", 192),
+              "frames": (4, 2, "frame_ice frame_rope frame_coral frame_stone frame_candy frame_flowers frame_night frame_gold", 288)}
+    # where the rows of a sheet are cut, in parts of its height
+    cuts = {"things": (0.1, 0.5, 0.92), "balls": (0.09, 0.372, 0.648, 0.92), "frames": (0.13, 0.5, 0.92)}
+    for sheet_, (cols, _rows, names, big) in sheets.items():
+        art = reference("battle_season_" + sheet_)
+        h, w = art.shape[:2]
+        for i, name in enumerate(names.split()):
+            row, col = i // cols, i % cols
+            low, high = cuts[sheet_][row:row + 2]
+            x0 = col * w // cols - (int(0.018 * w) if name == "ball_planet" else 0)  # its ring is wider than its place
+            part = art[int(low * h):int(high * h), x0:(col + 1) * w // cols]
+            # glass, ice and pearl are nearly as pale as the paper: round things are cut by their circle (middle and radius in parts of the width of the sheet)
+            circle = {"ball_flake": (0.3867, 0.1900, 0.0728), "ball_pearl": (0.6169, 0.3978, 0.0695), "ball_beach": (0.8457, 0.3945, 0.0735)}.get(name)
+            alpha = on_grey(part) if sheet_ == "frames" or name in ("medal_winter", "season_stop", "ball_pearl", "ball_flake", "ball_beach") else no_shadow(part, on_grey(part))
+            if circle:
+                disc = np.zeros(part.shape[:2], np.uint8)
+                cv2.circle(disc, (int(circle[0] * w - col * w // cols), int(circle[1] * w - int(low * h))), int(circle[2] * w), 255, -1, cv2.LINE_AA)
+                if name == "ball_pearl":  # with its bubbles
+                    keep = np.ones_like(disc)
+                    keep[int(disc.shape[0] * 0.86):] = 0
+                    alpha = np.maximum(disc, np.where(cv2.dilate(disc, np.ones((9, 9), np.uint8)) > 0, 0, alpha * keep))
+                else:
+                    alpha = disc
+            if sheet_ == "frames":  # the hole in the middle; all frames keep the same place in their square, so a face fits into every one
+                lab = cv2.cvtColor(part, cv2.COLOR_BGR2LAB).astype(np.float32)
+                ph, pw = part.shape[:2]
+                cy, cx = ph // 2, pw // 2
+                middle = np.median(lab[cy - 20:cy + 20, cx - 20:cx + 20].reshape(-1, 3), axis=0)
+                near = (np.linalg.norm(lab - middle, axis=2) < 16).astype(np.uint8)
+                _, labels = cv2.connectedComponents(near, connectivity=4)
+                hole = cv2.morphologyEx((labels == labels[cy, cx]).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+                hole = cv2.dilate(hole, np.ones((5, 5), np.uint8))
+                x, y, wide, tall = cv2.boundingRect(hole)
+                alpha = np.minimum(alpha, 255 - cv2.GaussianBlur(hole * 255, (0, 0), 1.2))
+                side = int(max(wide, tall) * 2.04)
+                mx, my = x + wide // 2, y + tall // 2
+                rgba = cv2.copyMakeBorder(np.dstack([part, alpha]), side, side, side, side, cv2.BORDER_CONSTANT, value=(0, 0, 0, 0))
+                rgba = rgba[my + side - side // 2:my + side + side - side // 2, mx + side - side // 2:mx + side + side - side // 2].astype(np.float32)
+                rgba[..., :3] *= rgba[..., 3:] / 255
+                rgba = cv2.resize(rgba, (big, big), interpolation=cv2.INTER_AREA)
+                rgba[..., :3] /= np.maximum(rgba[..., 3:] / 255, 0.01)
+                save("battle_" + name, np.clip(rgba, 0, 255).astype(np.uint8))
+                print("   hole %.2f x %.2f of the square" % (wide / side, tall / side))
+                continue
+            square(part, alpha, "battle_" + name, big)
+
+
 def factory():
     """The factory of inventions: medals from factory_icons.jpg, the card of the game. (Pictures of machines and goods: tools/factory/pictures.gd.)"""
     size, r = 192, 229
@@ -999,8 +1053,8 @@ def sea():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"], ["gadgets"], ["race"], ["floe"], ["football"], ["kart"], ["sea"], ["factory"], ["flock"], ["trail"], ["career"], ["looks"], ["balloons"], ["season"]):
-        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "gadgets": gadgets, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "trail": trail, "flock": flock, "career": career, "looks": looks, "balloons": balloons, "season": season}[sys.argv[1]]()
+    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"], ["gadgets"], ["race"], ["floe"], ["football"], ["kart"], ["sea"], ["factory"], ["flock"], ["trail"], ["career"], ["looks"], ["balloons"], ["season"], ["battle_season"]):
+        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "gadgets": gadgets, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "trail": trail, "flock": flock, "career": career, "looks": looks, "balloons": balloons, "season": season, "battle_season": battle_season}[sys.argv[1]]()
         sys.exit()
     battle_pictures()
     medals()

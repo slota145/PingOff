@@ -21,6 +21,8 @@ var hunt := false
 ## The last penguin game: only how many are left, and at first the seconds until the storm comes.
 var royal := false
 var face: Texture2D
+## Its frame from the season road, null = none.
+var frame: Texture2D
 ## The two safes: how much of each is left (0..1), theirs on the right.
 var heist := false
 ## The big yeti: one long bar, he sits dizzy (hits count twice).
@@ -146,6 +148,8 @@ func _draw_royal() -> void:
 	draw_style_box(_plate(), Rect2(WIDE / 2.0 - wide / 2.0, 6, wide, 74))
 	var beat := 1.0 + 0.35 * _pop[0]
 	if face:
+		if frame:
+			draw_texture_rect(frame, Rect2(Vector2(WIDE / 2.0 - 40, 43) - Vector2(74, 74) * beat, Vector2(148, 148) * beat), false)
 		draw_texture_rect(face, Rect2(Vector2(WIDE / 2.0 - 40, 43) - Vector2(38, 38) * beat, Vector2(76, 76) * beat), false)
 	_text(str(fish[0]), Vector2(WIDE / 2.0 + 38, 64), int(60 * beat), Color.WHITE)
 	if seconds > 0:

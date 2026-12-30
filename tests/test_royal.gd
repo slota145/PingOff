@@ -221,7 +221,7 @@ func _whole() -> void:
 
 
 func _saving() -> void:
-	save.battle.day = {}
+	save.battle.day = {"day": save.date(), "who": "kaniek", "left": 0}
 	for mode: String in ["last", "pair"]:
 		var how: Dictionary = _catalog.BATTLE_MODES[mode]
 		var least := 999

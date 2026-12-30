@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.55.0 – Droga sezonu!
+
+- W śnieżnej bitwie jest nowa, wielka mapa! Pingwin idzie drogą po **każdej bitwie**, nawet przegranej. 🐧
+- Na przystankach czekają monety, jajka i **śmieszne śnieżki**: czapka, kokos, rozdymka, smocze jajo… 🥥
+- Są też **ramki** do twojego obrazka. Śnieżkę i ramkę wybierasz w **szafie** na mapie.
+- Na końcu drogi stoi **wielka skrzynia**! Potem zaczyna się nowy sezon w innej krainie. 🏴‍☠️
+- Twoje stare nagrody zostają z tobą. A te, które czekały, już są twoje!
+
 ## 0.54.0 – Wielki Yeti!
 
 - Nowa zabawa w śnieżnej bitwie: **Wielki Yeti**. Ktoś go obudził i jest bardzo niewyspany! 😴

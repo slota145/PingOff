@@ -116,7 +116,7 @@ func _whole() -> void:
 
 
 func _saving() -> void:
-	save.battle.day = {}
+	save.battle.day = {"day": save.date(), "who": "kaniek", "left": 0}
 	var few: Dictionary = save.battle_over("kaniek", true, 0, 0)
 	save.battle.day = {"day": save.date(), "who": few.get("who", "kaniek"), "left": 0}
 	var plain: Dictionary = save.battle_over("kaniek", true, 0, 0)

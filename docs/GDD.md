@@ -101,7 +101,7 @@ Liczby są w `scripts/core/catalog.gd` i łatwo je zmienić.
   Ma wciągać i zachęcać do wypróbowania każdego pingwina, a pingwiny **ulepsza się za monety**.
   Propozycje do bitwy (jeszcze nie ustalenia): 5 poziomów (30, 60, 100 i 150 monet: szybsze śnieżki, dodatkowe serduszko, większy superatak,
   własny ślad śnieżek), premia za pierwszą rundę każdym pingwinem, medale za wygrane, pingwin dnia z podwójnymi monetami,
-  droga pucharów z nagrodami. Pucharów nigdy się nie traci.
+  droga z nagrodami (od 0.55.0 droga sezonu). Niczego nigdy się nie traci.
   Gotowe w 0.14.0. Runda trwa do 10 rybek albo 90 sekund, zwykle około minuty. Monety (propozycja): 60 za wygraną, 30 za przegraną i 4 za
   każdą złapaną rybkę, czyli około 75 na rundę. Przeciwnicy dopasowują się do gracza, ale nie do ulepszeń.
 - **Lodowy domek (gotowy w 0.13.0, 55 mebli, 8 ścian i 9 podłóg):** stuknięcie igloo wpuszcza do środka. Pokoje dokupuje się za monety (salon z sypialnią, kuchnia,
@@ -175,14 +175,21 @@ Trzech na trzech na małych arenach: każda drużyna ma przy bazie sejf. Runda t
 - Monety: 80 za uśpienie, 25–40 gdy zaśnie sam, do tego rybki i po monecie za trafienie. Yeti ma własny poziom (`Save.battle.yeti`): po uśpieniu jest
   następnym razem silniejszy, po nieudanej walce łagodniejszy. Obrazki autora: `docs/references/battle_yeti*.jpg`.
 
-### Droga sezonu i poziomy pingwinów (plan zatwierdzony przez autora, jeszcze nie ma w grze)
+### Droga sezonu (gotowe od 0.55.0, plan zatwierdzony przez autora)
 
-- **Droga sezonu (najpierw):** jedna droga dla wszystkich trybów zamiast drogi pucharów. Zdobyte puchary i nagrody zostają. Na końcu wielka skrzynia i nowy sezon
-  w innej krainie. Sezon kończy się, gdy gracz dojdzie do mety, nigdy z kalendarza, i nic nie przepada.
-- **Poziomy pingwinów (potem):** każda bitwa napełnia pasek pingwina, także przegrana. Poziomy nie mają końca i dają ozdoby (śnieżki, ramki, tańce, iskry).
-  Siła rośnie dalej tylko z ulepszeń za monety i ma szczyt.
+- Jedna droga dla wszystkich trybów zamiast drogi pucharów. Wygrana to 2 kroki, przegrana 1, więc pingwin idzie zawsze. Do skrzyni jest 56 kroków, czyli około 30–40 bitew.
+- Szesnaście przystanków: monety, jajka, śnieżki, ramka na portret, w pierwszym sezonie także areny 2 i 3. Na końcu skrzynia: 200 monet, jajko, medal krainy i nowy sezon.
+- Krainy po kolei: zima, piraci, dno morza, zamek, potem od nowa (medale się liczą: ×2, ×3…). Obrazki autora: `docs/references/battle_season_*.jpg`.
+- Sezon kończy się tylko wtedy, gdy gracz dojdzie do mety, nigdy z kalendarza. Nic nie przepada: nieodebrane nagrody daje skrzynia, nadmiar kroków przechodzi dalej,
+  a rzecz, którą gracz już ma, zamienia się w 60 monet. Stare puchary, śnieżki i areny zostały, a czekające nagrody gra oddała sama.
+- **Szafa na mapie:** 17 śnieżek i 8 ramek. Śnieżka zastępuje to, czym rzuca pingwin gracza (tylko wygląd), supermoc i fale zostają swoje. Gracz sam ją zakłada, żeby
+  nie zniknął własny rzut pingwina. Ramka jest przy pingwinie na mapie i na liczniku w bitwie oraz na podium.
+- Propozycje w środku: kolejność nagród, liczby kroków. Rzeczy starczą na 8 sezonów, potem przystanki dają monety i jajka.
+
+### Poziomy pingwinów (plan zatwierdzony przez autora, jeszcze nie ma w grze)
+
+- Każda bitwa napełnia pasek pingwina, także przegrana. Poziomy nie mają końca i dają ozdoby (śnieżki, ramki, tańce, iskry). Siła rośnie dalej tylko z ulepszeń za monety i ma szczyt.
 - Gwiazdki mistrzostwa (zadania dla każdego pingwina): **odrzucone przez autora**.
-- Propozycje: sezony zimowy, piracki, podwodny i zamkowy, potem od nowa; konkretne śnieżki i ramki według promptów z części 43.
 
 ### Co to robi? (gotowe od 0.51.0, pomysł autora)
 

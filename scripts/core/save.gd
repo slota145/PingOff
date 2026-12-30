@@ -135,7 +135,7 @@ func add_love(species: String) -> void:
 
 ## The first egg is a present.
 func egg_price() -> int:
-	return 0 if eggs == 0 or battle.gifts > 0 else Catalog.PRICE  # or a present from the cup road
+	return 0 if eggs == 0 or battle.gifts > 0 else Catalog.PRICE  # or a present from the season road
 
 
 ## Pays for an egg, draws the penguin and saves at once: nothing is lost when the game is closed during the show.
@@ -406,6 +406,8 @@ func load_game() -> void:
 	for i in dry.size():
 		dry[i] = int(counts[i]) if counts is Array and i < (counts as Array).size() else 0
 	battle = _known_battle(data.get("battle"))
+	coins += int(battle.get("owed", 0))
+	battle.erase("owed")
 	race = _known_race(data.get("race"))
 	floe = _known_floe(data.get("floe"))
 	football = _known_football(data.get("football"))
@@ -1133,8 +1135,9 @@ func football_over(won: bool, goals: int) -> Dictionary:
 
 # --- the snowball battle ---
 
-## battle = {cups: won rounds, never taken away; rounds; level: how good opponents are; seen: the hand has shown how to play; pressed: the green button is known, too; gold: star shows since
-## the last golden one; road: rewards taken; gifts: free eggs; look: the funny snowball chosen; penguins: {species: [rounds, wins, level]}; day: {day, who, left};
+## battle = {season: which one, from 1; steps: walked on its road; taken: stops whose reward has been taken; looks, frames, arenas: won for ever; look, frame: worn now, "" = none;
+## cups: won rounds, never taken away; rounds; level: how good opponents are; seen: the hand has shown how to play; pressed: the green button is known, too; gold: star shows since
+## the last golden one; gifts: free eggs; penguins: {species: [rounds, wins, level]}; day: {day, who, left};
 ## mode: the way to play chosen last (Catalog.BATTLE_MODES); land: the big map, "" = another one every time; hunt: how good opponents are there;
 ## yeti: how strong the big yeti is; naps: how often he was put to bed}.
 static func _known_battle(saved: Variant) -> Dictionary:
@@ -1144,7 +1147,7 @@ static func _known_battle(saved: Variant) -> Dictionary:
 		"mode": data.mode if data.get("mode") is String and Catalog.BATTLE_MODES.has(data.mode) else "fish", "land": data.land if data.get("land") is String and data.land in BattleArena.LANDS else "",
 		"hunt": clampf(_number(data.get("hunt", Catalog.BATTLE_HUNT)), 0.0, Catalog.BATTLE_LEVELS),
 		"yeti": clampf(_number(data.get("yeti", Catalog.BATTLE_HUNT)), 0.0, Catalog.BATTLE_LEVELS)}
-	for what: String in ["cups", "rounds", "road", "gifts", "naps"]:
+	for what: String in ["cups", "rounds", "gifts", "naps", "steps"]:
 		out_[what] = maxi(0, int(_number(data.get(what))))
 	var some: Variant = data.get("penguins")
 	if some is Dictionary:
@@ -1152,14 +1155,49 @@ static func _known_battle(saved: Variant) -> Dictionary:
 			var one: Variant = some[species]
 			if species is String and Catalog.THROWS.has(species) and one is Array and (one as Array).size() == 3:
 				out_.penguins[species] = [maxi(0, int(_number(one[0]))), maxi(0, int(_number(one[1]))), clampi(int(_number(one[2])), 1, Catalog.BATTLE_UPGRADES.size() + 1)]
-	while out_.road > 0 and int(Catalog.battle_step(out_.road - 1).cups) > int(out_.cups):
-		out_.road -= 1
-	if data.get("look") is String and data.look in _looks_until(out_.road):
-		out_.look = data.look
+	out_["season"] = maxi(1, int(_number(data.get("season", 1))))
+	out_["taken"] = _list(data.get("taken")).map(func(stop: Variant) -> int: return int(_number(stop))).filter(func(stop: int) -> bool: return stop >= 0 and stop < Catalog.BATTLE_STOPS.size() - 1 and Catalog.battle_far(stop) <= int(out_.steps))
+	out_["looks"] = _list(data.get("looks")).filter(func(look: Variant) -> bool: return look is String and Catalog.BATTLE_LOOKS.has(look))
+	out_["frames"] = _list(data.get("frames")).filter(func(frame: Variant) -> bool: return frame is String and frame in Catalog.BATTLE_FRAMES)
+	out_["arenas"] = _list(data.get("arenas")).map(func(arena: Variant) -> int: return int(_number(arena))).filter(func(arena: int) -> bool: return arena in [2, 3])
+	if data.has("road"):
+		_old_road(out_, maxi(0, int(_number(data.road))))
+	for what: String in ["look", "frame"]:  # the old road put its snowballs on by itself, now they are chosen
+		out_[what] = data[what] if not data.has("road") and data.get(what) is String and data[what] in out_[what + "s"] else ""
 	var day: Variant = data.get("day")
 	if day is Dictionary and day.get("day") is String and day.get("who") is String and Catalog.THROWS.has(day.who):
 		out_.day = {"day": day.day, "who": day.who, "left": clampi(int(_number(day.get("left"))), 0, Catalog.BATTLE_DAY)}
 	return out_
+
+
+## An old save: everything the cup road had given stays, what was waiting to be taken comes, too, and the cups after that are steps on the first season road.
+static func _old_road(own: Dictionary, road: int) -> void:
+	var last := 0
+	var owed := 0
+	for i in Catalog.BATTLE_OLD_ROAD.size():
+		var step: Array = Catalog.BATTLE_OLD_ROAD[i]
+		if int(own.cups) < int(step[0]):
+			break
+		last = step[0]
+		match step[1]:
+			"look":
+				own.looks.append(step[2])
+			"arena":
+				own.arenas.append(step[2])
+			"egg":
+				own.gifts += int(i >= road)
+			"coins":
+				owed += int(step[2]) if i >= road else 0
+	while last >= 105 and int(own.cups) >= last + 15:  # it went on: 60 coins for every 15 cups
+		last += 15
+		owed += 60 if Catalog.BATTLE_OLD_ROAD.size() + (last - 105) / 15 > road else 0
+	if owed > 0:
+		own["owed"] = owed
+	own.steps = mini((int(own.cups) - last) * Catalog.BATTLE_STEPS[0], Catalog.battle_far(4))
+
+
+static func _list(value: Variant) -> Array:
+	return value if value is Array else []
 
 
 static func _number(value: Variant) -> float:
@@ -1249,6 +1287,7 @@ func _battle_paid(species: String, won: bool, count: int, fish: int) -> Dictiona
 	battle.penguins[species] = one
 	battle.rounds += 1
 	battle.cups += int(won)
+	battle.steps += Catalog.BATTLE_STEPS[0 if won else 1]
 	var double: bool = day.who == species and int(day.left) > 0
 	if double:
 		day.left = int(day.left) - 1
@@ -1258,51 +1297,91 @@ func _battle_paid(species: String, won: bool, count: int, fish: int) -> Dictiona
 	ride = 0
 	add_coins(count)
 	save_game()
-	return {"coins": count, "fish": fish, "first": first, "double": double, "medal": battle_medal(species) if battle_medal(species) > medal else 0, "cup": won}
+	return {"coins": count, "fish": fish, "first": first, "double": double, "medal": battle_medal(species) if battle_medal(species) > medal else 0, "cup": won, "steps": Catalog.BATTLE_STEPS[0 if won else 1]}
 
 
-## The next reward of the cup road: the step from Catalog plus {ready}.
-func road_next() -> Dictionary:
-	var step := Catalog.battle_step(battle.road).duplicate()
-	step["ready"] = int(battle.cups) >= int(step.cups)
-	return step
+## What a stop of this season gives: a thing the player has already becomes coins.
+func season_stop(stop: int) -> Dictionary:
+	var gives := Catalog.battle_stop(battle.season, stop)
+	if not stop in battle.taken:
+		for what: String in ["look", "frame", "arena"]:
+			if gives.has(what) and (gives[what] in battle[what + "s"] or what == "arena" and not int(gives.arena) in BattleArena.numbers()):
+				return {"coins": Catalog.BATTLE_INSTEAD}
+	return gives
 
 
-## Takes the next reward when it is ready; saved at once. Empty = not yet.
-func road_take() -> Dictionary:
-	var step := road_next()
-	if not step.ready:
+## Reached, but its reward has not been taken.
+func season_ready(stop: int) -> bool:
+	return not stop in battle.taken and int(battle.steps) >= Catalog.battle_far(stop)
+
+
+## The first stop whose reward waits or is still to be reached; the last one is the chest.
+func season_next() -> int:
+	for stop in Catalog.BATTLE_STOPS.size():
+		if not stop in battle.taken:
+			return stop
+	return Catalog.BATTLE_STOPS.size() - 1
+
+
+## Takes the reward of a stop when it is ready; saved at once. Returns what came, empty = not yet.
+func season_take(stop: int) -> Dictionary:
+	if stop < 0 or stop >= Catalog.BATTLE_STOPS.size() - 1 or not season_ready(stop):
 		return {}
-	battle.road += 1
-	if step.has("egg"):
+	var gives := season_stop(stop)
+	battle.taken.append(stop)
+	if gives.has("egg"):
 		battle.gifts += 1
-	if step.has("look"):
-		battle.look = step.look
-	if step.has("coins"):
-		add_coins(step.coins)
+	for what: String in ["look", "frame", "arena"]:
+		if gives.has(what):
+			battle[what + "s"].append(gives[what])
+	if gives.has("coins"):
+		add_coins(gives.coins)
 	save_game()
-	return step
+	return gives
 
 
-## Funny snowballs from the road.
-static func _looks_until(road: int) -> Array[String]:
-	var out_: Array[String] = []
-	for i in mini(road, Catalog.BATTLE_ROAD.size()):
-		if Catalog.BATTLE_ROAD[i].has("look"):
-			out_.append(Catalog.BATTLE_ROAD[i].look)
+## The chest at the end: what was still waiting on the road comes, too, and the next season begins; steps that are left go along.
+## Returns {coins: all, egg, land: whose medal, things: [{look}, {frame}, ...] nobody had taken}. Empty = not yet.
+func season_over() -> Dictionary:
+	var last := Catalog.BATTLE_STOPS.size() - 1
+	if not season_ready(last):
+		return {}
+	var out_ := {"coins": int(Catalog.BATTLE_SEASON[last].chest), "egg": 1, "land": Catalog.battle_land(battle.season), "things": []}
+	for stop in last:
+		var gives := season_take(stop)
+		out_.coins += int(gives.get("coins", 0))
+		out_.egg += int(gives.get("egg", 0))
+		if gives.has("look") or gives.has("frame"):
+			out_.things.append(gives)
+	battle.gifts += 1
+	add_coins(Catalog.BATTLE_SEASON[last].chest)
+	battle.steps = int(battle.steps) - Catalog.battle_far(last)
+	battle.season += 1
+	battle.taken = []
+	save_game()
 	return out_
 
 
-func battle_looks() -> Array[String]:
-	return _looks_until(battle.road)
+## Medals of finished seasons: how many of a land.
+func season_medals(land: String) -> int:
+	var number := Catalog.BATTLE_LANDS.find(land)
+	return maxi(0, ceili((int(battle.season) - 1 - number) / float(Catalog.BATTLE_LANDS.size())))
 
 
-## Arenas opened by the road, only those whose model is in the game.
+## Puts on a snowball or a frame ("" = none); kind = look or frame.
+func season_wear(kind: String, what: String) -> void:
+	if what == "" or what in battle[kind + "s"]:
+		battle[kind] = what
+		save_game()
+
+
+## Small arenas for the rounds, only those whose model is in the game.
 func battle_arenas() -> Array[int]:
 	var out_: Array[int] = [1]
-	for i in mini(battle.road, Catalog.BATTLE_ROAD.size()):
-		if Catalog.BATTLE_ROAD[i].has("arena") and int(Catalog.BATTLE_ROAD[i].arena) in BattleArena.numbers():
-			out_.append(Catalog.BATTLE_ROAD[i].arena)
+	for number: int in battle.arenas:
+		if number in BattleArena.numbers():
+			out_.append(number)
+	out_.sort()
 	return out_
 
 

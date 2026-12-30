@@ -1,5 +1,5 @@
 extends "res://tests/test_base.gd"
-## The snowball battle: rules, thumbs, leaving in the middle of everything, coins, levels, medals and the cup road.
+## The snowball battle: rules, thumbs, leaving in the middle of everything, coins, levels and medals (the season road: test_season.gd).
 
 var _finger := Vector2.ZERO
 
@@ -31,13 +31,6 @@ func _tables() -> void:
 	check(ok, "every penguin has a way of throwing, a star and pictures of both")
 	check(styles.size() >= 14, "many ways of throwing (%d)" % styles.size())
 	check(catalog.THROWS.olek == "drone" and catalog.THROWS.ola == "mop" and catalog.THROWS.values().count("drone") == 1 and catalog.THROWS.values().count("mop") == 1, "olek and ola throw like nobody else")
-	var before := 0
-	ok = true
-	for i in 30:
-		var step: Dictionary = catalog.battle_step(i)
-		ok = ok and int(step.cups) > before
-		before = step.cups
-	check(ok, "the cup road goes on and on")
 
 
 func _rules() -> void:
@@ -219,26 +212,16 @@ func _saving() -> void:
 	check(save.buy_battle_level("kaniek") and save.coins == 65 and save.battle_of("kaniek")[2] == 2, "a level is bought")
 	check(save.buy_battle_level("kaniek") and not save.buy_battle_level("kaniek") and save.coins == 5, "not without coins")
 	check(not save.buy_battle_level("dragon"), "not for a penguin in an egg")
-	save.battle.cups = 6
-	save.coins = 0
-	check(save.road_take().coins == 20 and save.coins == 20, "the road: coins")
-	check(save.road_take().look == "melon" and save.battle.look == "melon" and save.battle_looks() == ["melon"], "the road: a funny snowball")
-	save.eggs = 3
-	check(save.egg_price() > 0 and save.road_take().egg == 1 and save.egg_price() == 0, "the road: a free egg")
-	var coins: int = save.coins
-	check(not save.buy_egg().is_empty() and save.coins == coins and save.egg_price() > 0, "the free egg opens once")
-	check(save.road_take().is_empty(), "the next reward waits")
 	check(save.battle_arenas() == [1], "one arena at the beginning")
 	save.battle.cups = 21
-	for i in 3:
-		save.road_take()
+	save.battle.arenas = [3, 2]
 	check(save.battle_arenas() == [1, 2, 3], "more arenas from the road")
 	save.save_game()
 	var copy: Dictionary = save.battle.duplicate(true)
 	save.load_game()
-	check(int(save.battle.cups) == 21 and save.battle.road == copy.road and save.battle_of("kaniek") == copy.penguins.kaniek and save.battle.look == copy.look, "everything is there after a restart")
-	var broken: Dictionary = save._known_battle({"cups": -4, "road": 9, "level": "x", "look": "poo", "penguins": {"kaniek": [1], "blue": ["a", 2.0, 99], "zebra": [1, 1, 1]}, "day": {"day": 4}, "gifts": NAN})
-	check(broken.cups == 0 and broken.road == 0 and broken.look == "" and broken.penguins == {"blue": [0, 2, 5]} and broken.day == {} and broken.gifts == 0, "a broken save is repaired")
+	check(int(save.battle.cups) == 21 and save.battle.steps == copy.steps and save.battle_of("kaniek") == copy.penguins.kaniek and save.battle.look == copy.look, "everything is there after a restart")
+	var broken: Dictionary = save._known_battle({"cups": -4, "steps": "x", "season": -3, "taken": [0, 99, "a"], "looks": ["poo", "melon", 4], "level": "x", "look": "poo", "penguins": {"kaniek": [1], "blue": ["a", 2.0, 99], "zebra": [1, 1, 1]}, "day": {"day": 4}, "gifts": NAN})
+	check(broken.cups == 0 and broken.steps == 0 and broken.season == 1 and broken.taken == [] and broken.looks == ["melon"] and broken.look == "" and broken.penguins == {"blue": [0, 2, 5]} and broken.day == {} and broken.gifts == 0, "a broken save is repaired")
 	check(save._known_battle({"gold": 9, "pressed": 3}).gold == 2 and save._known_battle({"gold": "x"}).gold == 0 and not save._known_battle({"pressed": 3}).pressed, "stars until the golden one, too")
 	check(save._known_battle("nothing").cups == 0 and save._known_battle({}).penguins == {}, "an old save starts at the beginning")
 
@@ -285,12 +268,12 @@ func _scene() -> void:
 	card.pressed.emit()
 	await wait_frames(3)
 	check(scene.team[0] == "emperor", "chosen from all penguins")
-	save.battle.cups = 1
+	save.battle.steps = 2
 	scene.hud._open("road")
 	await wait_frames(3)
-	(scene.hud._window.find_child("Step0", true, false) as Button).pressed.emit()
+	(scene.hud._window.find_child("Stop0", true, false) as Button).pressed.emit()
 	await wait_frames(3)
-	check(save.battle.road == 1 and save.coins == 190, "a reward is taken from the road")
+	check(save.battle.taken == [0] and save.coins == 190, "a reward is taken from the road")
 	check(scene.hud.close_window(), "back closes the window first")
 	await wait_frames(3)
 	scene.choose("kaniek")

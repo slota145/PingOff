@@ -45,6 +45,19 @@ const LOOKS: Dictionary[String, Array] = {
 	"disc": ["snowshield", 0.48, "spin", ["#ffffff"]],
 	"honey": ["honeyball", 0.21, "roll", ["#ffffff"]],
 	"bee": ["beelet", 0.2, "stand", ["#ffffff"]],
+	# from the season road (tools/blender/battle_balls.py)
+	"fun_hat": ["fun_hat", 0.205, "tumble", ["#ffffff"]],
+	"fun_flake": ["fun_flake", 0.205, "roll", ["#ffffff"]],
+	"fun_ginger": ["fun_ginger", 0.205, "roll", ["#ffffff"]],
+	"fun_bauble": ["fun_bauble", 0.205, "roll", ["#ffffff"]],
+	"fun_coconut": ["fun_coconut", 0.205, "roll", ["#ffffff"]],
+	"fun_puffer": ["fun_puffer", 0.23, "hop", ["#ffffff"]],
+	"fun_pearl": ["fun_pearl", 0.205, "roll", ["#ffffff"]],
+	"fun_beach": ["fun_beach", 0.205, "roll", ["#ffffff"]],
+	"fun_dragon": ["fun_dragon", 0.215, "roll", ["#ffffff"]],
+	"fun_cheese": ["fun_cheese", 0.205, "roll", ["#ffffff"]],
+	"fun_doughnut": ["fun_doughnut", 0.21, "tumble", ["#ffffff"]],
+	"fun_planet": ["fun_planet", 0.24, "spin", ["#ffffff"]],
 }
 static var _made: Dictionary[String, Mesh] = {}
 

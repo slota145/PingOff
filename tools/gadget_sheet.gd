@@ -1,6 +1,6 @@
 extends SceneTree
 ## Models of the battle gadgets on one picture, painted as in the game, from the front and a little above.
-## godot --path . -s res://tools/gadget_sheet.gd -- <output.png> [name ...]   (gadget_<name>.glb; nothing = all)
+## godot --path . -s res://tools/gadget_sheet.gd -- <output.png> [name ...]   (gadget_<name>.glb; nothing = all; fun_<name> = a snowball of the season road)
 
 
 func _initialize() -> void:
@@ -37,7 +37,7 @@ func _run() -> void:
 	scene.add_child(camera)
 	var models: GDScript = load("res://scripts/world/battle/battle_model.gd")
 	for i in names.size():
-		var model: Node3D = models.make("gadget_" + names[i])
+		var model: Node3D = models.make(names[i] if names[i].begins_with("fun_") else "gadget_" + names[i])
 		var box := AABB()
 		for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 			box = box.merge(part.transform * part.get_aabb()) if box.size != Vector3.ZERO else part.transform * part.get_aabb()

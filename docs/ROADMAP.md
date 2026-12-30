@@ -132,7 +132,7 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
   - [x] battle royal: „Ostatni pingwin” i „Ostatnia para”, skrzynki z gwiazdkami, śnieżyca (**0.52.0**)
   - [x] rozbijanie sejfu, trzech na trzech na małych arenach (**0.53.0**)
   - [x] wspólna walka z bossem: Wielki Yeti (0.54.0)
-  - [ ] droga sezonu wspólna dla wszystkich trybów, bez końca (prompty: `docs/PROMPTY.md`, część 43; czeka na obrazki)
+  - [x] droga sezonu wspólna dla wszystkich trybów, bez końca (0.55.0)
   - [ ] potem poziomy pingwinów bez końca. Gwiazdki mistrzostwa autor odrzucił
   - obrazki wszystkich pięciu dużych map są w docs/references/battle_map_*.jpg
 

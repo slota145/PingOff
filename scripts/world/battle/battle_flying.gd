@@ -3,12 +3,10 @@ extends Node3D
 ## Pictures of everything that flies or lies on the snow: snowballs, their shadows and tails, fish, puddles. Each kind is drawn at once
 ## (MultiMesh), so forty snowballs cost no more than one.
 
-## Snowballs that may look different.
-const PLAIN: Array[String] = ["snow", "cannonball", "rubber", "gold", "melon", "icefish", "rainbow"]
 ## By BattleFighter.side(): the player's team, the orange one, all others on the big maps.
 const TEAM: Array[Color] = [Color("#2f8fff"), Color("#ff8420"), Color("#f03c3c")]
 
-## The funny snowball the player has won on the cup road, instead of plain snow.
+## The funny snowball the player has chosen: it flies instead of whatever the penguin throws (only in the eyes, the rules know nothing of it).
 var my_look := ""
 var _round: BattleRound
 var _balls: Dictionary[String, MultiMesh] = {}
@@ -45,8 +43,10 @@ func show_round(battle: BattleRound) -> void:
 		one.hide()
 		add_child(one)
 		_pools.append(one)
-	if my_look != "":
+	if BattleMeshes.LOOKS.has(my_look):
 		_ready_look(my_look)
+	else:
+		my_look = ""
 	# everything these six can throw is made now, not in the middle of the round
 	for who in battle.fighters:
 		BattleMeshes.learn(who.species)
@@ -61,6 +61,13 @@ func show_round(battle: BattleRound) -> void:
 				_ready_look(block.shot.look)
 				if block.shot.has("pieces"):
 					_ready_look(block.shot.pieces)
+
+
+## Waves, breath and what circles round a penguin stay what they are, and so does everything of the superpower.
+func _look_of(shot: BattleShot) -> String:
+	if my_look == "" or shot.owner.index != 0 or shot.from_star or shot.soft or shot.once or shot.way == BattleShot.ORBIT:
+		return shot.look
+	return my_look
 
 
 func _ready_look(look: String) -> void:
@@ -110,7 +117,7 @@ func _process(delta: float) -> void:
 	for shot in _round.shots:
 		if not shot.alive:
 			continue
-		var look := my_look if my_look != "" and shot.owner.index == 0 and shot.look in PLAIN else shot.look
+		var look := _look_of(shot)
 		if not _balls.has(look):
 			_ready_look(look)
 		var many := _balls[look]
@@ -119,7 +126,7 @@ func _process(delta: float) -> void:
 		var info: Array = BattleMeshes.info(look)
 		var at := Vector3(shot.at.x, shot.height if info[2] != "gallop" else 0.16 * absf(sin(shot.age * 8.5 + shot.born)), shot.at.y)
 		var way := Vector3(shot.velocity.x, 0, shot.velocity.y)
-		var size := shot.radius / float(info[1]) * (1.12 if shot.radius < 0.5 else 1.0) * minf(1.0, 0.35 + shot.age * 9.0)
+		var size := shot.radius / float(info[1]) * (1.12 if shot.radius < 0.5 else 1.0) * minf(1.0, 0.35 + shot.age * 9.0) * (1.3 if look == my_look and look != shot.look else 1.0)
 		many.set_instance_transform(number, Transform3D(_turned(info[2], shot, way).scaled(Vector3.ONE * size), at))
 		var tints := _tint[look]
 		var tint: Color = tints[shot.born % tints.size()]

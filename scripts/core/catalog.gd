@@ -332,14 +332,30 @@ const BATTLE_MEDALS: Array[int] = [1, 3, 7]
 const BATTLE_FIRST := 20
 ## So many rounds a day the penguin of the day brings twice as many coins.
 const BATTLE_DAY := 3
-## The cup road: rewards for won rounds. arena = opens an arena, look = a funny snowball (BattleMeshes), egg = a free egg, coins.
-const BATTLE_ROAD: Array[Dictionary] = [
-	{"cups": 1, "coins": 20}, {"cups": 3, "look": "melon"}, {"cups": 6, "egg": 1}, {"cups": 10, "arena": 2}, {"cups": 15, "look": "rainbow"},
-	{"cups": 21, "arena": 3}, {"cups": 28, "egg": 1}, {"cups": 36, "look": "icefish"}, {"cups": 45, "coins": 100}, {"cups": 55, "egg": 1},
-	{"cups": 66, "look": "gold"}, {"cups": 78, "coins": 150}, {"cups": 91, "look": "star"}, {"cups": 105, "egg": 1},
+## The season road: one for all ways to play. A round brings steps, a won one more. BATTLE_STOPS = steps from one stop to the next, the last one is the chest.
+const BATTLE_STEPS: Array[int] = [2, 1]
+const BATTLE_STOPS: Array[int] = [2, 2, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 5]
+## Another land every season, and then from the beginning again.
+const BATTLE_LANDS: Array[String] = ["winter", "pirates", "sea", "castle"]
+## Things of a season: snowballs at three stops, a frame for the portrait. After the last line only coins and eggs.
+const BATTLE_THINGS: Array[Dictionary] = [
+	{"looks": ["melon", "fun_hat", "fun_flake"], "frame": "ice"}, {"looks": ["fun_coconut", "rainbow", "fun_beach"], "frame": "rope"},
+	{"looks": ["fun_puffer", "icefish", "fun_pearl"], "frame": "coral"}, {"looks": ["fun_cheese", "gold", "fun_dragon"], "frame": "stone"},
+	{"looks": ["fun_ginger", "star", "fun_bauble"], "frame": "candy"}, {"looks": ["fun_doughnut"], "frame": "flowers"},
+	{"looks": ["fun_planet"], "frame": "night"}, {"looks": [], "frame": "gold"},
 ]
-## And then forever: coins every so many cups.
-const BATTLE_MORE: Dictionary[String, int] = {"every": 15, "coins": 60}
+## What waits at the stops when the season has no thing for them; a thing the player has already becomes BATTLE_INSTEAD coins.
+const BATTLE_SEASON: Array[Dictionary] = [{"coins": 20}, {"coins": 30}, {"coins": 30}, {"egg": 1}, {"coins": 40}, {"coins": 40}, {"coins": 50}, {"coins": 40}, {"egg": 1}, {"coins": 50},
+	{"coins": 50}, {"coins": 80}, {"egg": 1}, {"coins": 60}, {"coins": 80}, {"chest": 200}]
+const BATTLE_INSTEAD := 60
+## Pictures of the snowballs to be won, and the frames (assets/ui/battle_frame_<id>.png).
+const BATTLE_LOOKS: Dictionary[String, String] = {"melon": "throw_melon", "rainbow": "throw_rainbow", "icefish": "throw_fish", "gold": "throw_gold", "star": "battle_star",
+	"fun_hat": "battle_ball_hat", "fun_flake": "battle_ball_flake", "fun_ginger": "battle_ball_ginger", "fun_bauble": "battle_ball_bauble", "fun_coconut": "battle_ball_coconut", "fun_puffer": "battle_ball_puffer",
+	"fun_pearl": "battle_ball_pearl", "fun_beach": "battle_ball_beach", "fun_dragon": "battle_ball_dragon", "fun_cheese": "battle_ball_cheese", "fun_doughnut": "battle_ball_doughnut", "fun_planet": "battle_ball_planet"}
+const BATTLE_FRAMES: Array[String] = ["ice", "rope", "coral", "stone", "candy", "flowers", "night", "gold"]
+## The road before the seasons, only for old saves: [cups, what it gave].
+const BATTLE_OLD_ROAD: Array[Array] = [[1, "coins", 20], [3, "look", "melon"], [6, "egg", 1], [10, "arena", 2], [15, "look", "rainbow"], [21, "arena", 3], [28, "egg", 1], [36, "look", "icefish"],
+	[45, "coins", 100], [55, "egg", 1], [66, "look", "gold"], [78, "coins", 150], [91, "look", "star"], [105, "egg", 1]]
 
 
 ## How well opponents play at a level, 0..1.
@@ -347,11 +363,30 @@ static func battle_skill(level: float) -> float:
 	return lerpf(0.05, 0.85, clampf(level / BATTLE_LEVELS, 0.0, 1.0))
 
 
-## The step of the cup road with this number; the road never ends.
-static func battle_step(number: int) -> Dictionary:
-	if number < BATTLE_ROAD.size():
-		return BATTLE_ROAD[number]
-	return {"cups": int(BATTLE_ROAD[-1].cups) + (number - BATTLE_ROAD.size() + 1) * BATTLE_MORE.every, "coins": BATTLE_MORE.coins}
+static func battle_land(season: int) -> String:
+	return BATTLE_LANDS[(season - 1) % BATTLE_LANDS.size()]
+
+
+## Steps from the start of the season to a stop.
+static func battle_far(stop: int) -> int:
+	var out := 0
+	for i in stop + 1:
+		out += BATTLE_STOPS[i]
+	return out
+
+
+## What waits at a stop of a season (1, 2, ...): {coins}, {egg}, {look}, {arena}, {frame} or {chest}.
+static func battle_stop(season: int, stop: int) -> Dictionary:
+	if season <= BATTLE_THINGS.size():
+		var things: Dictionary = BATTLE_THINGS[season - 1]
+		var look := [1, 6, 10].find(stop)
+		if look >= 0 and look < things.looks.size():
+			return {"look": things.looks[look]}
+		if stop == 13:
+			return {"frame": things.frame}
+	if season == 1 and stop in [4, 8]:
+		return {"arena": 2 if stop == 4 else 3}
+	return BATTLE_SEASON[stop]
 
 
 ## Coins for the fish the player has caught in a round.

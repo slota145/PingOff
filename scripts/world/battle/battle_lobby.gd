@@ -102,13 +102,14 @@ func demo() -> void:
 	for block: Dictionary in blocks:
 		if not block.has("shot"):
 			continue
+		var mine: bool = not star and Save.battle.look != "" and not block.shot.has("soft") and not block.has("once") and block.do != "orbit"  # the funny snowball
 		var count := mini(16, int(block.get("count", 1)) * int(block.get("times", 1)))
 		for i in count:
 			if _show.size() >= _parts.size():
 				return
 			var side := (float(i) / (count - 1) - 0.5) if count > 1 else 0.0
 			var turn := i * TAU / count if block.do == "orbit" or block.has("ring") else side * (2.4 if star else 1.2)
-			_show.append({"look": block.shot.look, "size": maxf(0.26, minf(0.6, block.shot.size)), "from": 0.4 * float(star) + (0.06 * i if star and not (block.do == "orbit" or block.has("ring")) else 0.0), "turn": turn,
+			_show.append({"look": Save.battle.look if mine else block.shot.look, "size": maxf(0.26, minf(0.6, block.shot.size)), "from": 0.4 * float(star) + (0.06 * i if star and not (block.do == "orbit" or block.has("ring")) else 0.0), "turn": turn,
 				"rain": block.do == "rain", "ring": block.do == "orbit" or block.has("ring"), "high": 1.0 + 0.5 * (i % 3), "number": i})
 
 
