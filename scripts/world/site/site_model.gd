@@ -1,0 +1,68 @@
+class_name SiteModel
+extends RefCounted
+## Loads the models of the building site (assets/models/site, tools/blender/site_*.py): painted points instead of pictures.
+
+static var _files: Dictionary[String, PackedScene] = {}
+static var _numbers: Dictionary[String, Dictionary] = {}
+
+
+static func has(id: String) -> bool:
+	return ResourceLoader.exists("res://assets/models/site/%s.glb" % id)
+
+
+static func make(id: String) -> Node3D:
+	if not has(id):  # not modelled yet
+		return Node3D.new()
+	if not _files.has(id):
+		_files[id] = load("res://assets/models/site/%s.glb" % id)
+	var out: Node3D = _files[id].instantiate()
+	for part: MeshInstance3D in out.find_children("*", "MeshInstance3D"):
+		if _dress(part.mesh):
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return out
+
+
+static func _dress(mesh: Mesh) -> bool:
+	var glows := false
+	for i in mesh.get_surface_count():
+		var look := mesh.surface_get_material(i) as StandardMaterial3D
+		look.vertex_color_use_as_albedo = true
+		if look.resource_name == "paint_glow":
+			look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			glows = mesh.get_surface_count() == 1
+	return glows
+
+
+## The meshes of a model by the names of their nodes.
+static func meshes(id: String) -> Dictionary[String, Mesh]:
+	var out: Dictionary[String, Mesh] = {}
+	var model := make(id)
+	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D"):
+		out[str(part.name)] = part.mesh
+	model.free()
+	return out
+
+
+static func mesh(id: String) -> Mesh:
+	return meshes(id).values()[0]
+
+
+static func numbers(file: String, id: String) -> Dictionary:
+	if not _numbers.has(file):
+		_numbers[file] = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/site/%s.json" % file))
+	return _numbers[file].get(id, {})
+
+
+static func many(mesh_: Mesh, count: int, colors := false) -> MultiMeshInstance3D:
+	var out := MultiMeshInstance3D.new()
+	out.multimesh = MultiMesh.new()
+	out.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	out.multimesh.use_colors = colors
+	out.multimesh.mesh = mesh_
+	out.multimesh.instance_count = count
+	out.multimesh.visible_instance_count = 0
+	return out
+
+
+static func box_of(what: Node3D) -> AABB:
+	return Furniture.box_of(what)

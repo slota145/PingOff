@@ -147,11 +147,8 @@ Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, k
   piracki galeon, fabryka, stado. Kursywą propozycje, jeszcze bez decyzji autora:
   - **Pingwinie stado** (autor, gotowe w 0.25.0): bieg po prostej, bramki +10, x2 i -10 zmieniają wielkość stada. Opis: `docs/GDD.md`, prompty: `docs/PROMPTY.md`, część 29.
     Etapami: 1) próba bardzo lekkiego tłumu na telefon, 2) bieg, bramki, przeszkody i finał, 3) kolejne krainy
-  - **Pingwinia budowa** (autor, następna nowa gra, kolejność zatwierdzona): piaskownica z maszynami. Wsiada się do nich, burzy budynki i kopie doły.
-    Wśród maszyn do odblokowania ma być **czołg, który burzy wybuchowo** (autor). Prompty: `docs/PROMPTY.md`, część 44.
-    *Na start koparka, spychacz i wywrotka, reszta za monety; zlecenia pingwinów (zburz, wykop basen, postaw dom), skarby i kości dinozaura w ziemi, miasteczko rośnie.
-    Cele nieobowiązkowe, nic nie można przegrać, budynki są zawsze puste. Najpierw próba kopania i walenia się budynków na telefon*
-  - Potem **pingwini survivors** (autor): *bałwanki chcą się przytulić, pingwin rzuca sam, co poziom wybór jednej z trzech mocy*
+  - **Pingwinia budowa** (autor, gotowe w 0.57.0): piaskownica z dziewięcioma maszynami, burzenie, kopanie, stawianie domów i skarby. Opis: `docs/GDD.md`, prompty: `docs/PROMPTY.md`, część 44.
+  - **Pingwini survivors** (autor, następna nowa gra): *bałwanki chcą się przytulić, pingwin rzuca sam, co poziom wybór jednej z trzech mocy*
   - Potem **rekonstrukcje historyczne w stylu gry o zamku** (autor): *budowanie zamku i oblężenia w kolejnych epokach, gospodarka bardzo uproszczona*
   - **Samolot przez kółka** i **obrona wieżami** (autor). *Proponowana kolejność: po stadzie samolot, potem obrona jajek wynalazkami z fabryki.*
     Biegacz z widokiem od boku odpadł (decyzja autora): za bardzo przypomina zjazd

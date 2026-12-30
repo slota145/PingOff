@@ -61,6 +61,7 @@ var sea: Dictionary = _known_sea(null)
 var factory: Dictionary = _known_factory(null)
 ## The penguin crowd: {best: the biggest crowd at the finish, runs, seen}.
 var flock: Dictionary = _known_flock(null)
+var site: Dictionary = _known_site(null)
 ## Today: {day, tasks: [{kind, goal, done, taken}], bonus (taken), treasure (dug out)}.
 var daily: Dictionary = {}
 ## The ice house: rooms, furniture ({room, x, z, turn}; room "" = in the box), patterns ("wall_ice"), what each room looks like ({wall, floor}).
@@ -120,6 +121,9 @@ func open_everything() -> void:
 	for id: String in Catalog.GLIDERS:
 		if not has_glider(id):
 			floe.gliders.append(id)
+	for id: String in Catalog.SITE_MACHINES:
+		if not has_machine(id):
+			site.machines.append(id)
 	for id in trail_things():
 		if not id in floe.won:
 			floe.won.append(id)
@@ -325,7 +329,7 @@ func save_game() -> void:
 	if file == null:
 		push_warning("Cannot write the save")
 		return
-	file.store_string(JSON.stringify({"version": VERSION, "battle": battle, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "flock": flock, "coins": coins, "love": love,
+	file.store_string(JSON.stringify({"version": VERSION, "battle": battle, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "flock": flock, "site": site, "coins": coins, "love": love,
 		"penguins": penguins, "out": out, "again": again, "things": things, "away_things": away_things, "dress": dress, "plain": plain, "eggs": eggs, "dry": dry, "records": records, "bay": bay, "toys": toys, "powers": powers, "finds": finds, "daily": daily, "ride": ride, "sorry": sorry, "seen": seen,
 		"house": {"rooms": rooms, "furniture": furniture, "patterns": patterns, "looks": looks, "now": room_now}}))
 	file.close()
@@ -416,6 +420,7 @@ func load_game() -> void:
 	sea = _known_sea(data.get("sea"))
 	factory = _known_factory(data.get("factory"))
 	flock = _known_flock(data.get("flock"))
+	site = _known_site(data.get("site"))
 	coins_changed.emit(coins)
 
 
@@ -937,6 +942,37 @@ func new_season(map := 0) -> void:
 static func _known_flock(saved: Variant) -> Dictionary:
 	var data: Dictionary = saved if saved is Dictionary else {}
 	return {"best": clampi(int(_number(data.get("best"))), 0, 9999), "runs": maxi(0, int(_number(data.get("runs")))), "seen": data.get("seen") is bool and data.seen}
+
+
+# --- the building site ---
+
+## number = which site it is, down = houses knocked down so far, bones = of the dinosaurs, machines = bought ones, now = the one used last.
+static func _known_site(saved: Variant) -> Dictionary:
+	var data: Dictionary = saved if saved is Dictionary else {}
+	var out_ := {"number": maxi(0, int(_number(data.get("number")))), "down": maxi(0, int(_number(data.get("down")))), "bones": maxi(0, int(_number(data.get("bones")))),
+		"earned": maxi(0, int(_number(data.get("earned")))), "machines": [], "now": "excavator", "seen": data.get("seen") is bool and data.seen}
+	var some: Variant = data.get("machines")
+	if some is Array:
+		for one: Variant in some:
+			if one is String and Catalog.SITE_MACHINES.has(one) and not one in out_.machines:
+				out_.machines.append(one)
+	var last: Variant = data.get("now")
+	if last is String and Catalog.SITE_MACHINES.has(last) and (Catalog.SITE_MACHINES[last] == 0 or last in out_.machines):
+		out_.now = last
+	return out_
+
+
+func has_machine(kind: String) -> bool:
+	return Catalog.SITE_MACHINES[kind] == 0 or kind in site.machines
+
+
+func buy_machine(kind: String) -> bool:
+	if has_machine(kind) or coins < Catalog.SITE_MACHINES[kind]:
+		return false
+	coins -= Catalog.SITE_MACHINES[kind]
+	site.machines.append(kind)
+	save_game()
+	return true
 
 
 # --- the factory of inventions ---
@@ -1601,6 +1637,8 @@ func game_score(id: String) -> int:
 		return int(factory.stars)
 	if id == "flock":
 		return int(flock.best)
+	if id == "site":
+		return int(site.down)
 	return int(records.get(id, 0))
 
 

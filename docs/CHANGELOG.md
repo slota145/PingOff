@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.57.0 – Pingwinia budowa!
+
+- Nowa gra! Wsiadaj do **koparki, spychacza albo wywrotki** i rób, co chcesz: kop doły, usypuj górki i **burz stare domy**! 🚜
+- Za monety kupisz kolejne maszyny: dźwig z wielką kulą, **dinoszczęki**, a nawet **czołg, który robi BUM**! 💥
+- Na pustym miejscu postaw dźwigiem nowy dom: lody, plac zabaw, muzeum… 🍦
+- Wykop basen, a pingwiny od razu wskoczą do wody! 🏊
+- W ziemi są **skarby i kości dinozaura**. Kop tam, gdzie się błyszczy! 🦴
+
 ## 0.56.0 – Poziomy pingwinów!
 
 - W śnieżnej bitwie każdy pingwin ma teraz swój **poziom**. Rośnie po każdej bitwie i **nigdy się nie kończy**! 🐧

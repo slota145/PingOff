@@ -1017,6 +1017,75 @@ def flock():
     cv2.imwrite(os.path.join(OUT, "game_flock.jpg"), (frame * (1 - a) + picture * a).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 93])
 
 
+def site():
+    """The building site: round buttons from site_icons.jpg (two more made of its empty ring and pictures of tools/site/pictures.gd), the card of the game."""
+    size, r = 224, 243
+    ys, xs = np.mgrid[0:size, 0:size] - (size - 1) / 2
+    art = reference("site_icons")
+    names = "excavator tip dozer truck crane jaws roller drill tank hook house check".split()
+    empty_ring = None
+
+    def cut_out(part):
+        """The ring has a wavy edge of snow: everything that is not the grey background round it."""
+        far = np.abs(part.astype(int) - np.array([236, 229, 227])).sum(axis=2)
+        mask = ((far > 34)).astype(np.uint8)
+        shapes, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+        mask[:] = 0
+        cv2.drawContours(mask, [cv2.convexHull(max(shapes, key=cv2.contourArea))], -1, 1, -1)
+        mask = cv2.erode(mask, np.ones((9, 9), np.uint8))
+        small = cv2.resize(part, (size, size), interpolation=cv2.INTER_AREA)
+        return np.dstack([small, (cv2.resize(mask.astype(np.float32), (size, size), interpolation=cv2.INTER_AREA) * 255).astype(np.uint8)])
+
+    for i, name in enumerate(names):
+        x, y = round((180 + i % 4 * 282.3) * 1.92), round((177 + i // 4 * 276) * 1.92)
+        part = art[y - r:y + r, x - r:x + r].copy()
+        if name != "check":
+            save("site_" + name, cut_out(part))
+        if name == "crane":  # its middle without the ball: the soft blue of the ice
+            yy, xx = np.mgrid[0:2 * r, 0:2 * r] - r
+            inside = np.clip((1.0 - np.hypot(xx / 168.0, (yy - 2) / 158.0)) * 14, 0, 1)[..., None]
+            ice_ = np.array([250, 233, 205]) - (yy[..., None] / r) * np.array([4, 10, 22])
+            snow = (part.min(axis=2) > 228)[..., None] * (np.hypot(xx, yy) > 120)[..., None]
+            soft = cv2.GaussianBlur((inside * (1 - snow)).astype(np.float32), (0, 0), 3)[..., None]
+            empty_ring = cut_out((part * (1 - soft) + ice_ * soft).astype(np.uint8))
+
+    def put(name, picture, tall):
+        x, y, w, h = cv2.boundingRect((picture[..., 3] > 8).astype(np.uint8))
+        k = tall / max(w, h)
+        small = cv2.resize(picture[y:y + h, x:x + w], (round(w * k), round(h * k)), interpolation=cv2.INTER_AREA)
+        out = empty_ring.astype(float)
+        y, x = (size - small.shape[0]) // 2, (size - small.shape[1]) // 2
+        a = small[..., 3:] / 255
+        out[y:y + small.shape[0], x:x + small.shape[1], :3] = out[y:y + small.shape[0], x:x + small.shape[1], :3] * (1 - a) + small[..., :3] * a
+        save("site_" + name, out.astype(np.uint8))
+
+    for name, raw, tall in [("find", "chest", 128), ("pool", "t_pool", 144), ("mixer", "mixer", 140)]:
+        picture = cv2.imread(os.path.join(ROOT, "build/site/%s.png" % raw), cv2.IMREAD_UNCHANGED)
+        if picture is not None:
+            put(name, picture, tall)
+        elif not os.path.exists(os.path.join(OUT, "site_%s.png" % name)):
+            save("site_" + name, empty_ring)
+    yy, xx = np.mgrid[0:128, 0:128] - 63.5  # a twinkle over hidden things
+    shine = np.clip(sum(np.exp(-(np.abs(u) / 3.2)) * np.clip(1 - np.abs(v) / 62, 0, 1) for u, v in ((xx, yy), (yy, xx))) + np.exp(-np.hypot(xx, yy) ** 2 / 180), 0, 1)
+    save("site_glint", np.dstack([np.full((128, 128), 150 + 105 * shine), np.full((128, 128), 225 + 30 * shine), np.full((128, 128), 255), shine * 255]).astype(np.uint8))
+    arrow = np.zeros((400, 400, 4), np.uint8)
+    points = np.array([(60, 140), (200, 140), (200, 50), (360, 200), (200, 350), (200, 260), (60, 260)])
+    cv2.fillPoly(arrow, [points], (30, 110, 20, 255), cv2.LINE_AA)
+    cv2.polylines(arrow, [points], True, (30, 110, 20, 255), 34, cv2.LINE_AA)
+    cv2.fillPoly(arrow, [points], (92, 211, 79, 255), cv2.LINE_AA)
+    put("next", arrow, 120)
+    cards = [cv2.imread(os.path.join(OUT, "game_%s.jpg" % name)) for name in ("slide", "battle", "fishing")]
+    frame = np.median(cards, axis=0)
+    h, w = frame.shape[:2]
+    ys, xs = np.mgrid[0:h, 0:w]
+    dx, dy = (np.maximum(np.abs(v - (n - 1) / 2) - (n / 2 - 62.5), 0) for v, n in ((xs, w), (ys, h)))
+    a = np.clip(60 - np.hypot(dx, dy) + 0.5, 0, 1)[..., None]
+    tall = 1420
+    wide = tall * w // h
+    picture = cv2.resize(reference("site_scene")[-tall - 6:-6, 560:560 + wide], (w, h), interpolation=cv2.INTER_AREA)
+    cv2.imwrite(os.path.join(OUT, "game_site.jpg"), (frame * (1 - a) + picture * a).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 93])
+
+
 def sea():
     """The open sea: medals from sea_icons.jpg and sea_marks.jpg, the treasure map, the card of the game."""
     size, r = 192, 229
@@ -1053,8 +1122,8 @@ def sea():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"], ["gadgets"], ["race"], ["floe"], ["football"], ["kart"], ["sea"], ["factory"], ["flock"], ["trail"], ["career"], ["looks"], ["balloons"], ["season"], ["battle_season"]):
-        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "gadgets": gadgets, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "trail": trail, "flock": flock, "career": career, "looks": looks, "balloons": balloons, "season": season, "battle_season": battle_season}[sys.argv[1]]()
+    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"], ["gadgets"], ["race"], ["floe"], ["football"], ["kart"], ["sea"], ["factory"], ["flock"], ["site"], ["trail"], ["career"], ["looks"], ["balloons"], ["season"], ["battle_season"]):
+        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "gadgets": gadgets, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "trail": trail, "flock": flock, "site": site, "career": career, "looks": looks, "balloons": balloons, "season": season, "battle_season": battle_season}[sys.argv[1]]()
         sys.exit()
     battle_pictures()
     medals()

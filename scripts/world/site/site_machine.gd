@@ -1,0 +1,684 @@
+class_name SiteMachine
+extends RefCounted
+## One machine of the building site: how it drives and what its button does to the ground and the blocks. No graphics here (site_machine_actor.gd moves the model
+## by the numbers below).
+##
+## The button: pressed once = one go, held = again and again. The tool point (tip) is told as reach (metres in front of the middle of the cab), high (above the
+## ground at z = 0) and cab (turn of the cab from straight ahead).
+
+signal scooped(at: Vector2, much: float)
+signal tipped(at: Vector3, much: float, what: SiteGround.Look)
+signal smashed(at: Vector3, how: float)
+signal bitten(block: SiteBlocks.Block)
+signal shot(from: Vector3, to: Vector3)
+signal burst(at: Vector3)
+signal squashed(block: SiteBlocks.Block)
+signal bumped(how: float)
+signal empty
+
+## speed m/s, turn radians/s, long and wide (m), ram = power of a bump, reach = where the tool works.
+const KINDS: Dictionary[String, Dictionary] = {
+	"excavator": {"speed": 6.0, "turn": 2.6, "long": 4.6, "wide": 2.7, "ram": 0, "reach": 5.0, "rest": Vector2(4.4, 2.6)},
+	"dozer": {"speed": 6.4, "turn": 2.6, "long": 6.6, "wide": 3.4, "ram": 2, "reach": 3.5, "rest": Vector2(3.0, 0.5)},
+	"truck": {"speed": 9.0, "turn": 2.4, "long": 5.4, "wide": 2.7, "ram": 0, "reach": -3.4, "rest": Vector2.ZERO},
+	"crane": {"speed": 5.6, "turn": 2.4, "long": 4.6, "wide": 2.7, "ram": 0, "reach": 5.6, "rest": Vector2(5.4, 2.0)},
+	"roller": {"speed": 6.2, "turn": 2.2, "long": 5.4, "wide": 2.8, "ram": 1, "reach": 1.9, "rest": Vector2.ZERO},
+	"jaws": {"speed": 6.0, "turn": 2.6, "long": 4.6, "wide": 2.7, "ram": 0, "reach": 5.2, "rest": Vector2(4.4, 3.0)},
+	"mixer": {"speed": 8.4, "turn": 2.4, "long": 5.8, "wide": 2.7, "ram": 0, "reach": -3.8, "rest": Vector2.ZERO},
+	"drill": {"speed": 6.0, "turn": 2.6, "long": 4.6, "wide": 2.7, "ram": 0, "reach": 4.6, "rest": Vector2(4.4, 2.8)},
+	"tank": {"speed": 7.4, "turn": 2.6, "long": 4.8, "wide": 3.0, "ram": 1, "reach": 20.0, "rest": Vector2.ZERO},
+}
+const BALL := 0.95
+## Length of the crane's boom (SiteMachineActor makes the model as long).
+const BOOM := 5.66
+const SAND := 7.0
+
+var kind := "excavator"
+var spec: Dictionary = KINDS["excavator"]
+var ground: SiteGround
+var blocks: SiteBlocks
+## Things nobody drives through: Rect2 on the ground (new houses, the silo's legs).
+var walls: Array[Rect2] = []
+var at := Vector2(0, 8)
+var yaw := PI
+var speed := 0.0
+var high := 0.0
+## Way driven, for wheels and tracks (left, right).
+var rolled := Vector2.ZERO
+## Where the thumb points (screen: x right, y down = towards the camera), and the button.
+var stick := Vector2.ZERO
+var held := false
+var cab := 0.0
+var reach := 4.0
+var lift := 2.0
+## 0 = open or down, 1 = closed or curled (bucket, jaws), blade: 1 = down, bed: 1 = tipped.
+var curl := 0.5
+var act := ""
+var time := 0.0
+## What it carries: earth (m3) in the bucket, before the blade or on the bed.
+var load := 0.0
+var load_look := SiteGround.Look.EARTH
+var ball := Vector3.ZERO
+var ball_move := Vector3.ZERO
+var whirl := 0.0
+## Something the player has tapped: used by the next go.
+var wish := Vector3.INF
+var working := false
+var _once := false
+var _done := false
+var _target: SiteBlocks.Block
+var _goal := Vector3.ZERO
+var _calm := 0.0
+var _ram_wait := 0.0
+var _side := 1.0
+var _shells: Array[Dictionary] = []
+
+
+func _init(ground_: SiteGround, blocks_: SiteBlocks) -> void:
+	ground = ground_
+	blocks = blocks_
+
+
+func change(to: String) -> void:
+	kind = to
+	spec = KINDS[to]
+	act = ""
+	load = 0.0
+	cab = 0.0
+	whirl = 0.0
+	curl = 0.5 if to in ["excavator", "jaws", "drill"] else 0.0
+	reach = (spec.rest as Vector2).x
+	lift = (spec.rest as Vector2).y
+	ball = hang() - Vector3(0, 3.0, 0)
+	ball_move = Vector3.ZERO
+	_target = null
+	_once = false
+
+
+static func way(angle: float) -> Vector2:
+	return Vector2(sin(angle), cos(angle))
+
+
+func front(far: float) -> Vector2:
+	return at + way(yaw) * far
+
+
+## The tool in the world.
+func tip() -> Vector3:
+	var flat := at + way(yaw + cab) * reach
+	return Vector3(flat.x, high + lift, flat.y)
+
+
+## Where the chain of the crane hangs.
+func hang() -> Vector3:
+	var flat := at + way(yaw + cab) * reach
+	return Vector3(flat.x, high + boom_high(), flat.y)
+
+
+## The crane's boom goes down when it reaches far.
+func boom_high() -> float:
+	return 1.74 + sqrt(maxf(1.0, BOOM * BOOM - (reach - 1.02) * (reach - 1.02)))
+
+
+func press() -> void:
+	_once = true
+
+
+func shells() -> Array[Dictionary]:
+	return _shells
+
+
+func step(delta: float) -> void:
+	_drive(delta)
+	working = false
+	if stick.length() > 0.12 and not held:
+		_wait_go = false
+	call("_" + kind, delta)
+	if act != "":
+		_wait_go = false
+	_once = false
+	_fly(delta)
+
+
+# --- driving ---
+
+func _drive(delta: float) -> void:
+	var want := minf(stick.length(), 1.0)
+	var busy := 0.45 if act != "" and kind in ["excavator", "jaws", "drill"] else 1.0
+	if want > 0.12:
+		var goal := atan2(stick.x, stick.y)
+		var off := angle_difference(yaw, goal)
+		var turn := clampf(off, -float(spec.turn) * delta, float(spec.turn) * delta)
+		yaw = wrapf(yaw + turn, -PI, PI)
+		rolled += Vector2(-1, 1) * turn * float(spec.wide) * 0.5 * -1.0
+		want *= clampf(cos(off), 0.0, 1.0) if absf(off) < PI * 0.5 else 0.0
+	else:
+		want = 0.0
+	var ahead := ground.height(front(1.6)) - ground.height(front(-1.6))
+	var slow := clampf(1.0 - ahead * 0.35, 0.4, 1.15)
+	speed = move_toward(speed, want * float(spec.speed) * slow * busy, delta * (12.0 if want < 0.1 else 9.0))
+	var from := at
+	at += way(yaw) * speed * delta
+	_bump(from)
+	var gone := (at - from).dot(way(yaw))
+	rolled += Vector2(gone, gone)
+	high = lerpf(high, _under(), 1.0 - exp(-12.0 * delta))
+	_ram_wait -= delta
+	_meet(delta)
+
+
+func _under() -> float:
+	var side := way(yaw).orthogonal() * float(spec.wide) * 0.4
+	var out := 0.0
+	for far: float in [1.5, -1.5]:
+		out += ground.height(front(far) + side) + ground.height(front(far) - side)
+	return out * 0.25
+
+
+## Fence and houses: it slides along them.
+func _bump(from: Vector2) -> void:
+	var far := 2.2
+	at.x = clampf(at.x, -SiteGround.HALF.x + far + 0.6, SiteGround.HALF.x - far - 0.6)
+	at.y = clampf(at.y, -SiteGround.HALF.y + far + 0.6, SiteGround.HALF.y - far - 0.6)
+	for wall in walls:
+		var big := wall.grow(far - 0.35)
+		if not big.has_point(at):
+			continue
+		var out := [at.x - big.position.x, big.end.x - at.x, at.y - big.position.y, big.end.y - at.y]
+		var least := 0
+		for k in 4:
+			if out[k] < out[least]:
+				least = k
+		at += [Vector2(-out[0], 0), Vector2(out[1], 0), Vector2(0, -out[2]), Vector2(0, out[3])][least]
+		if from.distance_to(at) > 1.5:
+			at = at.lerp(from, 0.5)
+		if speed > 4.0:
+			bumped.emit(speed)
+			speed *= 0.4
+
+
+## Blocks in the way: loose ones are pushed, standing ones feel a bump.
+func _meet(_delta: float) -> void:
+	var fast := Vector3(way(yaw).x, 0, way(yaw).y) * speed
+	for far: float in [1.5, 0.0, -1.5]:
+		var spot := front(far * float(spec.long) / 5.0)
+		blocks.shove(Vector3(spot.x, high + 0.8, spot.y), 1.35, fast)
+	if kind == "dozer":
+		for side: float in [-1.1, 1.1]:
+			var spot := front(3.3) + way(yaw).orthogonal() * side
+			blocks.shove(Vector3(spot.x, high + 0.7, spot.y), 1.0, fast * 1.1)
+	var nose := front(float(spec.long) * 0.5 + 0.1)
+	var met := blocks.inside(Vector3(nose.x, high + 0.9, nose.y), float(spec.wide) * 0.36, true, false)
+	if met.is_empty():
+		return
+	var hard := speed
+	var power: int = spec.ram
+	if _ram_wait <= 0.0 and hard > (1.2 if power > 0 else 3.4):
+		_ram_wait = 0.5 if power == 2 else 0.8
+		var strong := 1
+		for block in met:
+			blocks.hit(block, strong + int(power == 2 and hard > 4.8), fast * 0.75 + Vector3(0, 1.5, 0))
+		smashed.emit(Vector3(nose.x, high + 1.0, nose.y), clampf(hard / 6.0, 0.3, 1.0))
+		if power == 2:  # it costs a run-up every time
+			speed *= 0.3
+	if power == 0 and not met.is_empty():
+		speed *= 0.5
+	for block in met:
+		if block.state == SiteBlocks.STAND:  # it holds: back a little
+			at -= way(yaw) * minf(0.25, hard * 0.05 + 0.03)
+			speed *= 0.35 if power < 2 else 0.5
+
+
+# --- helpers of the arms ---
+
+func _toward(to_reach: float, to_lift: float, to_cab: float, quick: float) -> void:
+	reach = lerpf(reach, to_reach, quick)
+	lift = lerpf(lift, to_lift, quick)
+	cab = lerpf(cab, to_cab, quick)
+
+
+func _rest(delta: float) -> void:
+	var rest: Vector2 = spec.rest
+	_toward(rest.x, rest.y, 0.0, 1.0 - exp(-4.5 * delta))
+
+
+func _start(what: String) -> void:
+	act = what
+	time = 0.0
+	_done = false
+
+
+## The turn of the cab towards a place, at most so far to the side.
+func _cab_to(place: Vector2, most := PI) -> float:
+	var off := place - at
+	return clampf(angle_difference(yaw, atan2(off.x, off.y)), -most, most)
+
+
+## The best standing (or lying) block to work on: near, in front, and not too high.
+func find(far: float, wide: float, top: float, lying := true, prefer_high := false) -> SiteBlocks.Block:
+	var best: SiteBlocks.Block = null
+	var least := INF
+	for block in blocks.all:
+		if block.state == SiteBlocks.GONE or block.rolled or block.state != SiteBlocks.STAND and not lying:
+			continue
+		var off := Vector2(block.at.x, block.at.z) - at
+		var away := off.length()
+		if away > far + 0.8 or block.at.y - high > top:
+			continue
+		var side := absf(angle_difference(yaw, atan2(off.x, off.y)))
+		if side > wide:
+			continue
+		var score := away + side * 2.5 + (0.0 if block.state == SiteBlocks.STAND else 3.0) + (-block.at.y * 0.8 if prefer_high else absf(block.at.y - high - 1.0) * 0.3)
+		if wish != Vector3.INF:
+			score = block.at.distance_to(wish)
+		if score < least:
+			least = score
+			best = block
+	return best
+
+
+## A house just out of reach: the machine rolls up to it by itself.
+func _closer(far: float, wide: float, top: float) -> bool:
+	if stick.length() > 0.12 or wish != Vector3.INF or find(far + 1.6, wide, top, false) == null:
+		return false
+	var some := find(far + 1.6, wide, top, false)
+	var off := Vector2(some.at.x, some.at.z) - at
+	yaw = rotate_toward(yaw, atan2(off.x, off.y), 0.05)
+	speed = 2.4
+	_wait_go = true
+	return true
+
+
+var _wait_go := false
+
+
+func _goes() -> bool:
+	return held or _once or _wait_go
+
+
+# --- the excavator ---
+
+func _excavator(delta: float) -> void:
+	time += delta
+	working = act != ""
+	match act:
+		"":
+			_rest(delta)
+			curl = lerpf(curl, 1.0 if load > 0.0 else 0.6, 1.0 - exp(-6.0 * delta))
+			if not _goes():
+				return
+			if load > 0.0:
+				_goal.x = _cab_to(Vector2(wish.x, wish.z)) if wish != Vector3.INF else 0.0
+				wish = Vector3.INF
+				_start("tip")
+				return
+			_target = find(5.6, 0.9, 6.0, false)
+			if _target and (wish == Vector3.INF or wish.distance_to(_target.at) < 2.0):
+				_goal = Vector3(_cab_to(Vector2(_target.at.x, _target.at.z)), clampf(_target.at.y - high, 0.6, 6.0), clampf(at.distance_to(Vector2(_target.at.x, _target.at.z)), 3.4, 6.2))
+				_side = -1.0 if randf() < 0.5 else 1.0
+				_start("smash")
+			elif not _closer(5.6, 0.9, 6.0):
+				_goal = Vector3(0, 0, 4.9)
+				if wish != Vector3.INF:
+					_goal = Vector3(_cab_to(Vector2(wish.x, wish.z)), 0, clampf(at.distance_to(Vector2(wish.x, wish.z)), 3.6, 5.6))
+				_start("dig")
+			wish = Vector3.INF
+		"dig":
+			var spot := at + way(yaw + _goal.x) * (_goal.z - 0.6)
+			var low := ground.height(spot) - high
+			if time < 0.32:
+				_toward(_goal.z + 0.4, low + 0.5, _goal.x, 1.0 - exp(-13.0 * delta))
+				curl = lerpf(curl, 0.1, 0.25)
+			elif time < 0.68:
+				_toward(_goal.z - 1.3, low - 0.55, _goal.x, 1.0 - exp(-10.0 * delta))
+				curl = lerpf(curl, 0.8, 0.12)
+				if time > 0.46 and not _done:
+					_done = true
+					for block in blocks.inside(Vector3(spot.x, ground.height(spot), spot.y), 1.2, false):
+						blocks.hit(block, 1, Vector3(-way(yaw).x, 1.2, -way(yaw).y) * 2.5)
+					load = ground.dig(spot, 1.55, 0.62)
+					load_look = SiteGround.Look.EARTH
+					blocks.wake_near(Vector3(spot.x, 0, spot.y), 3.2)
+					scooped.emit(spot, load)
+					if load < 0.12:
+						load = 0.0
+			else:
+				_toward(4.4, 2.8, _goal.x, 1.0 - exp(-9.0 * delta))
+				curl = lerpf(curl, 1.0, 0.2)
+				if time > 1.0:
+					if load > 0.0 and held:  # goes on digging: throws it to the side by itself
+						_side = 1.0
+						_goal.y = _goal.x
+						_goal.x = _goal.x + 1.75
+						_start("tip")
+					else:
+						_start("")
+		"tip":
+			_toward(5.2, maxf(2.2, ground.height(at + way(yaw + _goal.x) * 5.0) - high + 1.6), _goal.x, 1.0 - exp(-10.0 * delta))
+			if time > 0.36:
+				curl = lerpf(curl, 0.0, 0.3)
+			if time > 0.48 and not _done:
+				_done = true
+				var there := at + way(yaw + cab) * 5.0
+				ground.heap(there, load, load_look, 1.5)
+				tipped.emit(Vector3(there.x, high + lift - 0.4, there.y), load, load_look)
+				load = 0.0
+			if time > 0.8:
+				_start("")
+		"smash":
+			var wide := 0.75
+			if time < 0.3:
+				_toward(_goal.z, _goal.y, _goal.x - wide * _side, 1.0 - exp(-13.0 * delta))
+			else:
+				var t := clampf((time - 0.3) / 0.26, 0.0, 1.0)
+				cab = _goal.x + wide * _side * (2.0 * t - 1.0)
+				if t > 0.4 and not _done:
+					_done = true
+					var sweep := Vector3(cos(yaw + cab), 0.35, -sin(yaw + cab)) * _side * 5.0
+					var met := blocks.inside(tip(), 0.75)
+					if _target and _target.state == SiteBlocks.STAND and not _target in met:
+						met.append(_target)
+					for block in met:
+						blocks.hit(block, 2, sweep)
+					smashed.emit(tip(), 0.7)
+				if time > 0.75:
+					_start("")
+
+
+# --- the bulldozer ---
+
+func _dozer(delta: float) -> void:
+	curl = move_toward(curl, 1.0 if held or _once else 0.0, delta * 4.0)
+	if curl > 0.6 and speed > 0.3:
+		working = true
+		var before := load
+		load = ground.push(front(3.5), way(yaw), 3.5, load)
+		if load > 9.0:  # spills over
+			ground.heap(front(5.3), load - 9.0, SiteGround.Look.EARTH, 1.9)
+			load = 9.0
+		if absf(load - before) > 0.02:
+			blocks.wake_near(Vector3(front(3.5).x, 0, front(3.5).y), 2.6)
+	elif curl < 0.4 and load > 0.0:
+		ground.heap(front(4.3), load, SiteGround.Look.EARTH, 1.9)
+		var there := front(4.3)
+		tipped.emit(Vector3(there.x, high + 0.6, there.y), load, SiteGround.Look.EARTH)
+		load = 0.0
+	lift = 0.9 - 0.9 * curl
+
+
+# --- the trucks ---
+
+func _truck(delta: float) -> void:
+	time += delta
+	if act == "":
+		curl = move_toward(curl, 0.0, delta * 1.8)
+		if _once:
+			if load > 0.0:
+				_start("tip")
+			else:
+				empty.emit()
+	elif act == "tip":
+		working = true
+		curl = move_toward(curl, 1.0, delta * 1.3)
+		if curl > 0.45 and load > 0.0:
+			var much := minf(load, delta * 8.0)
+			load -= much
+			var there := front(-4.3)
+			ground.heap(there, much, SiteGround.Look.SAND, 1.9)
+			if not _done:
+				_done = true
+				tipped.emit(Vector3(there.x, high + 1.2, there.y), SAND, SiteGround.Look.SAND)
+		if load <= 0.0 and time > 1.6:
+			_start("")
+
+
+## Sand from the silo.
+func fill(much: float) -> bool:
+	if kind != "truck" or act != "" or load >= SAND:
+		return false
+	load_look = SiteGround.Look.SAND
+	load = minf(SAND, load + much)
+	return true
+
+
+func _mixer(_delta: float) -> void:
+	curl = move_toward(curl, 1.0 if _goes() else 0.0, 0.12)
+	if curl > 0.5:
+		working = true
+		ground.pour(front(-4.4), 0.16)
+
+
+func _roller(_delta: float) -> void:
+	working = held
+	if absf(speed) > 0.3:
+		ground.roll(front(1.9), way(yaw), 2.6, held)
+	var spot := front(2.2)
+	for block in blocks.inside(Vector3(spot.x, high + 0.5, spot.y), 1.0, false):
+		if not block.rolled and block.at.y < high + 1.6 and speed > 0.5:
+			block.rolled = true
+			block.age = 0.0
+			block.state = SiteBlocks.FALL
+			block.move = Vector3.ZERO
+			squashed.emit(block)
+
+
+# --- the wrecking ball ---
+
+func _crane(delta: float) -> void:
+	time += delta
+	var top := 0.0
+	var some := find(7.6, PI if act == "whirl" else 1.1, 12.0, false, true)
+	if some == null and _goes():
+		_closer(7.6, 1.1, 12.0)
+	if some:
+		top = some.at.y - high
+	lift = lerpf(lift, clampf(top * 0.42, 1.3, 4.4), 1.0 - exp(-2.5 * delta))
+	reach = lerpf(reach, clampf(at.distance_to(Vector2(some.at.x, some.at.z)), 3.7, 6.0) if some else 4.6, 1.0 - exp(-3.0 * delta))
+	match act:
+		"":
+			cab = lerp_angle(cab, 0.0, 1.0 - exp(-3.0 * delta))
+			if _goes():
+				_goal.x = 0.0
+				if wish != Vector3.INF:
+					_goal.x = _cab_to(Vector2(wish.x, wish.z))
+				elif some:
+					_goal.x = _cab_to(Vector2(some.at.x, some.at.z), 1.2)
+				wish = Vector3.INF
+				_side = -_side
+				_start("swing")
+		"swing":  # back, then with all its weight to the other side
+			working = true
+			if time < 0.45:
+				cab = lerpf(cab, _goal.x - 1.15 * _side, 1.0 - exp(-8.0 * delta))
+			elif time < 1.15:
+				cab = move_toward(cab, _goal.x + 1.25 * _side, delta * 4.6)
+			elif held:
+				_start("whirl")
+				whirl = 2.4 * _side
+			else:
+				_start("")
+		"whirl":  # held: round and round
+			working = true
+			if some and stick.length() < 0.12 and at.distance_to(Vector2(some.at.x, some.at.z)) > 5.4:  # rolls after the house
+				yaw = rotate_toward(yaw, atan2(some.at.x - at.x, some.at.z - at.y), delta)
+				speed = 1.8
+			whirl = move_toward(whirl, 3.7 * _side if held else 0.0, delta * (3.0 if held else 6.0))
+			cab = wrapf(cab + whirl * delta, -PI, PI)
+			if not held and absf(whirl) < 0.5:
+				_start("")
+	# the ball hangs on its chain: a weight that wants to be below the end of the boom
+	var from := hang()
+	var long := maxf(1.2, boom_high() - lift)
+	# whirling lifts the ball: it is pulled down to what is still standing
+	ball_move.y -= (130.0 if act == "whirl" and ball.y > high + top * 0.7 else 22.0) * delta
+	ball_move *= exp(-0.5 * delta)
+	ball += ball_move * delta
+	var off := ball - from
+	if off.length() > 0.01:
+		var fixed := from + off.normalized() * long
+		ball_move += (fixed - ball) / maxf(delta, 0.004) * 0.92
+		ball = fixed
+	ball_move = ball_move.limit_length(24.0)
+	var floor_ := ground.height(Vector2(ball.x, ball.z)) + BALL
+	if ball.y < floor_:
+		ball.y = floor_
+		ball_move.y = maxf(0.0, ball_move.y)
+	var fast := ball_move.length()
+	if fast > 2.5:
+		var met := blocks.inside(ball, BALL + 0.25)
+		if not met.is_empty():
+			var big := false
+			for block in met:
+				big = big or block.state == SiteBlocks.STAND
+				blocks.hit(block, 3 if fast > 5.0 else 1, ball_move * 0.75 + Vector3(0, 2.2, 0))
+			if big:
+				ball_move *= 0.72
+				if _calm <= 0.0:
+					_calm = 0.12
+					smashed.emit(ball, clampf(fast / 11.0, 0.35, 1.0))
+	_calm -= delta
+
+
+# --- jaws and drill ---
+
+func _jaws(delta: float) -> void:
+	time += delta
+	working = act != ""
+	match act:
+		"":
+			_rest(delta)
+			curl = lerpf(curl, 0.35 + 0.1 * sin(time * 2.0), 0.15)
+			if not _goes():
+				return
+			_target = find(6.2, 1.2, 7.6, false)
+			if _target == null and _closer(6.2, 1.2, 7.6):
+				return
+			if _target == null:
+				_target = find(6.2, 1.2, 7.6)
+			wish = Vector3.INF
+			_start("bite" if _target else "snap")
+		"bite":
+			if _target.state == SiteBlocks.GONE:
+				_start("")
+				return
+			var flat := Vector2(_target.at.x, _target.at.z)
+			_goal = Vector3(_cab_to(flat), _target.at.y - high, clampf(at.distance_to(flat) - 0.3, 3.0, 6.2))
+			if time < 0.3:
+				curl = lerpf(curl, 0.0, 0.3)
+			_toward(_goal.z, _goal.y, _goal.x, 1.0 - exp(-13.0 * delta))
+			if time > 0.34:
+				curl = move_toward(curl, 1.0, delta * 12.0)
+			if time > 0.42 and not _done:
+				_done = true
+				bitten.emit(_target)
+				blocks.take(_target, "eaten")
+			if time > 0.62:
+				_start("")
+		"snap":
+			curl = 1.0 if fmod(time, 0.3) > 0.15 else 0.0
+			if time > 0.6:
+				_start("")
+
+
+func _drill(delta: float) -> void:
+	time += delta
+	working = act != ""
+	if act == "":
+		_rest(delta)
+		if not _goes():
+			return
+		_target = find(5.4, 0.8, 6.0, false)
+		if _target == null and _closer(5.4, 0.8, 6.0):
+			return
+		var place := front(4.6)
+		if wish != Vector3.INF:
+			var off := Vector2(wish.x, wish.z) - at
+			place = at + off.limit_length(5.4)
+		if _target:
+			place = Vector2(_target.at.x, _target.at.z)
+		_goal = Vector3(place.x, 0, place.y)
+		wish = Vector3.INF
+		_start("drill")
+		return
+	var here := Vector2(_goal.x, _goal.z)
+	var far := clampf(at.distance_to(here), 3.0, 5.6)
+	if _target:
+		_toward(far - 0.4, _target.at.y - high, _cab_to(here), 1.0 - exp(-9.0 * delta))
+		if time > 0.35 and fmod(time, 0.16) < delta:
+			if _target.state == SiteBlocks.STAND:
+				if blocks.hit(_target, 1, Vector3(way(yaw).x, 0.6, way(yaw).y) * 2.5):
+					smashed.emit(tip(), 0.5)
+			else:
+				_target = null
+				_start("")
+				return
+	else:
+		_toward(far, ground.height(here) - high + 0.1, _cab_to(here), 1.0 - exp(-9.0 * delta))
+		if time > 0.3:
+			var out := ground.dig(here, 1.35, 1.9 * delta)
+			if out > 0.0:
+				var off := Vector2.from_angle(randf() * TAU) * randf_range(1.7, 2.3)
+				ground.heap(here + off, out, SiteGround.Look.EARTH, 0.9)
+				if not _done or fmod(time, 0.25) < delta:
+					_done = true
+					scooped.emit(here, out)
+				if fmod(time, 0.3) < delta:
+					blocks.wake_near(Vector3(here.x, 0, here.y), 2.6)
+	if time > 0.75 and not held:
+		_start("")
+	elif time > 3.0:
+		_start("")
+
+
+# --- the tank ---
+
+func _tank(delta: float) -> void:
+	time += delta
+	var some := find(21.0, 1.0, 9.0, false)
+	var goal := _cab_to(Vector2(some.at.x, some.at.z)) if some else 0.0
+	if act == "" and wish != Vector3.INF:
+		goal = _cab_to(Vector2(wish.x, wish.z))
+	cab = lerp_angle(cab, goal, 1.0 - exp(-7.0 * delta))
+	curl = maxf(0.0, curl - delta * 3.0)
+	if act == "load":
+		if time > 0.75:
+			_start("")
+		return
+	if _goes():
+		cab = goal
+		var ahead := way(yaw + cab)
+		var there := at + ahead * 15.0
+		var to := Vector3(there.x, ground.height(there), there.y)
+		if wish != Vector3.INF:
+			to = wish
+		elif some:
+			to = Vector3(some.at.x, minf(some.at.y, high + 3.4), some.at.z)
+		wish = Vector3.INF
+		var mouth := at + ahead * 3.0
+		var from := Vector3(mouth.x, high + 2.0, mouth.y)
+		var long := maxf(0.22, from.distance_to(to) / 26.0)
+		_shells.append({"from": from, "to": to, "age": 0.0, "time": long, "at": from})
+		curl = 1.0
+		speed -= 2.5
+		shot.emit(from, to)
+		_start("load")
+
+
+func _fly(delta: float) -> void:
+	for i in range(_shells.size() - 1, -1, -1):
+		var one := _shells[i]
+		one.age += delta
+		var t := minf(1.0, float(one.age) / float(one.time))
+		one.at = (one.from as Vector3).lerp(one.to, t) + Vector3(0, sin(t * PI) * (0.5 + float(one.time) * 1.6), 0)
+		if t >= 1.0:
+			_shells.remove_at(i)
+			explode(one.to)
+
+
+func explode(there: Vector3) -> void:
+	blocks.blast(there, 1.9, 4, 9.5)
+	var flat := Vector2(there.x, there.z)
+	if there.y < ground.height(flat) + 1.4:
+		ground.dig(flat, 2.3, 0.75)
+		blocks.wake_near(there, 4.0)
+	burst.emit(there)

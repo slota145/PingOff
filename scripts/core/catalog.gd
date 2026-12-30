@@ -446,6 +446,7 @@ const GAMES: Dictionary[String, Dictionary] = {
 	"sea": {"scene": "res://scenes/sea.tscn", "mark": "sea_chest", "unit": "", "frozen": false},
 	"factory": {"scene": "res://scenes/factory.tscn", "mark": "factory_order", "unit": "", "frozen": false},
 	"flock": {"scene": "res://scenes/flock.tscn", "mark": "flock_three", "unit": "", "frozen": false},
+	"site": {"scene": "res://scenes/site.tscn", "mark": "site_house", "unit": "", "frozen": false},
 	"hockey": {"scene": "", "mark": "", "unit": "", "frozen": true},
 	"fishing": {"scene": "", "mark": "", "unit": "", "frozen": true},
 }
@@ -542,6 +543,11 @@ const KART_LEVEL: Array[float] = [0.10, 0.04, 0.0, -0.03, -0.05, -0.07, -0.09, -
 ## The open sea (sea.gd): price of every ship; they come one after another.
 const SHIPS: Dictionary[String, int] = {"boat": 0, "sloop": 200, "galleon": 500, "royal": 1200}
 
+## The building site (site.gd): every machine and its price, 0 = there from the start.
+const SITE_MACHINES: Dictionary[String, int] = {"excavator": 0, "dozer": 0, "truck": 0, "roller": 120, "crane": 200, "mixer": 250, "drill": 300, "jaws": 400, "tank": 600}
+## Coins for a site with all orders done, and for a whole dinosaur in the museum.
+const SITE_COINS := 80
+const SITE_DINO := 150
 ## The penguin crowd (flock.gd): so many penguins reach each step of the tower at the end, and coins for that step.
 const FLOCK_STEPS: Array[int] = [1, 10, 25, 45, 70, 100]
 const FLOCK_COINS: Array[int] = [20, 30, 40, 55, 70, 90]

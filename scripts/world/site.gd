@@ -1,0 +1,537 @@
+extends Node3D
+## The building site (docs/references/site_scene.jpg): a sandbox with machines. Drive, dig, knock houses down, put new ones up. The rules are in site/site_game.gd,
+## the machines in site/site_machine.gd, the falling blocks in site/site_blocks.gd.
+
+static var favourite := "kaniek"
+
+@onready var camera: Camera3D = %Camera
+@onready var hud: SiteHud = %Hud
+
+## work, build
+var state := "work"
+var game: SiteGame
+var view: SiteView
+var blocks_view: SiteBlocksView
+var ground_view: SiteGroundView
+var actor: SiteMachineActor
+var crane: SiteCrane
+## Pictures: the camera stands still where a tool has put it.
+var still := false
+var _look := Vector3.ZERO
+var _pitch := 0.62
+var _far := 17.0
+var _shake := 0.0
+var _slow := 0.0
+var _save_in := 20.0
+var _landed_calm := 0.0
+var _engine: AudioStreamPlayer
+var _work: Dictionary[String, AudioStreamPlayer] = {}
+var _act := ""
+var _coin_calm := 0.0
+var _leaving := false
+
+
+func _ready() -> void:
+	ShaderWarm.run()
+	Game.music.play("site_song")
+	Game.quality_changed.connect(_on_quality_changed)
+	if not favourite in Save.penguins:
+		favourite = Save.penguins[0] if not Save.penguins.is_empty() else "kaniek"
+	hud.back_pressed.connect(go_back)
+	hud.machine_chosen.connect(change_machine)
+	hud.driver_chosen.connect(change_driver)
+	hud.order_pressed.connect(_on_order_pressed)
+	hud.lot_pressed.connect(_on_lot_pressed)
+	hud.next_pressed.connect(next_site)
+	hud.drop_pressed.connect(func() -> void:
+		if crane:
+			crane.drop())
+	hud.pad.pressed.connect(func() -> void: game.machine.press())
+	hud.pad.tapped.connect(_on_tapped)
+	hud.pad.call_stick = not Save.site.seen
+	hud.pad.call_button = not Save.site.seen
+	_engine = Sounds.loop(self, "site_engine", -60.0)
+	_engine.play()
+	for what: String in ["site_drill", "site_pour"]:
+		_work[what] = Sounds.loop(self, what, -60.0)
+	game = SiteGame.new(int(Save.site.number), int(Save.site.bones))
+	game.machine.change(Save.site.now)
+	game.open(SiteGame.load_site(game.number))
+	_listen()
+	ground_view = SiteGroundView.new()
+	add_child(ground_view)
+	ground_view.build(game.ground)
+	blocks_view = SiteBlocksView.new()
+	add_child(blocks_view)
+	blocks_view.build(game.blocks)
+	actor = SiteMachineActor.new()
+	add_child(actor)
+	actor.build(game.machine)
+	actor.seat(_driver(favourite))
+	view = SiteView.new()
+	add_child(view)
+	view.build(game)
+	hud.show_machine(game.machine.kind, favourite)
+	_refresh_orders()
+	_see(1.0)
+
+
+func _listen() -> void:
+	var m := game.machine
+	game.coins_came.connect(_on_coins)
+	game.house_falling.connect(func(house: SiteBlocks.Ruin) -> void:
+		var at := Vector3(house.at.x, 2.0, house.at.y)
+		Sounds.play(self, "site_collapse", -4.0)
+		_shake = maxf(_shake, 0.75)
+		_slow = 0.30
+		Buzz.go(90)
+		blocks_view.dust(at, 16, 2.6, Color("#efe3d3"), 4.0))
+	game.house_fallen.connect(func(house: SiteBlocks.Ruin) -> void:
+		Save.site.down += 1
+		Save.save_game()
+		blocks_view.dust(Vector3(house.at.x, 0.8, house.at.y), 14, 2.4, Color("#efe3d3"), 4.0)
+		view.cheer(true)
+		Sounds.play(self, "crowd_yay", -10.0))
+	game.found.connect(_on_found)
+	game.pool_ready.connect(func() -> void:
+		view.pool_ready()
+		view.cheer(true)
+		Sounds.play(self, "fanfare" if ResourceLoader.exists(Sounds.FOLDER % "fanfare") else "chest", -8.0)
+		_move_view())
+	game.order_done.connect(func(_which: String) -> void: Sounds.play(self, "golden_ready", -8.0))
+	game.all_done.connect(_on_all_done)
+	game.blocks.landed.connect(func(block: SiteBlocks.Block, how: float) -> void:
+		if _landed_calm > 0.0 or how < 3.5:
+			return
+		_landed_calm = 0.07
+		Sounds.play(self, "site_block", clampf(-17.0 + how * 0.7, -16.0, -7.0), randf_range(0.8, 1.2))
+		if how > 6.0:
+			blocks_view.dust(block.at - Vector3(0, 0.7, 0), 1, 1.0))
+	game.blocks.loosened.connect(func(block: SiteBlocks.Block) -> void:
+		blocks_view.crumbs(block.at, 2, _color_of(block), 3.5))
+	game.blocks.knocked.connect(func(block: SiteBlocks.Block) -> void:
+		blocks_view.crumbs(block.at, 3, _color_of(block), 3.0))
+	game.blocks.gone.connect(func(block: SiteBlocks.Block, why: String) -> void:
+		if why in ["cleared", "faded"]:
+			blocks_view.dust(block.at, 1, 0.9))
+	m.scooped.connect(func(at: Vector2, _much: float) -> void:
+		var spot := Vector3(at.x, game.ground.height(at) + 0.3, at.y)
+		if m.kind != "drill":
+			Sounds.play(self, "site_scoop", -6.0, randf_range(0.92, 1.12))
+			Buzz.go(18)
+		blocks_view.crumbs(spot, 7 if m.kind != "drill" else 3, Color("#a0673c"), 3.2))
+	m.tipped.connect(func(at: Vector3, _much: float, what: SiteGround.Look) -> void:
+		Sounds.play(self, "site_tip", -7.0, randf_range(0.95, 1.1))
+		var color := Color("#a0673c") if what == SiteGround.Look.EARTH else Color("#f0cb80")
+		blocks_view.crumbs(at, 12, color, 2.0)
+		blocks_view.dust(at - Vector3(0, 0.6, 0), 4, 1.0, color.lightened(0.45)))
+	m.smashed.connect(func(at: Vector3, how: float) -> void:
+		Sounds.play(self, "site_crash", lerpf(-12.0, -3.0, how), randf_range(0.92, 1.12))
+		_shake = maxf(_shake, 0.25 + 0.45 * how)
+		actor.kick(how)
+		Buzz.go(int(20 + 40 * how))
+		blocks_view.crumbs(at, int(6 + 8 * how), Color("#e6d2ba"), 4.0 + 3.0 * how)
+		blocks_view.dust(at, int(3 + 4 * how), 1.3)
+		if how > 0.6:
+			view.cheer())
+	m.bitten.connect(func(block: SiteBlocks.Block) -> void:
+		Sounds.play(self, "site_bite", -4.0, randf_range(0.9, 1.15))
+		Buzz.go(35)
+		_shake = maxf(_shake, 0.3)
+		blocks_view.crumbs(block.at, 14, _color_of(block), 5.0)
+		blocks_view.dust(block.at, 3, 1.1))
+	m.squashed.connect(func(block: SiteBlocks.Block) -> void:
+		Sounds.play(self, "site_squash", -5.0, randf_range(0.9, 1.2))
+		Buzz.go(30)
+		blocks_view.dust(block.at, 3, 1.0))
+	m.shot.connect(func(from: Vector3, _to: Vector3) -> void:
+		Sounds.play(self, "boss_cannon", -6.0, 1.1)
+		_shake = maxf(_shake, 0.35)
+		actor.kick(1.0)
+		Buzz.go(40)
+		blocks_view.dust(from, 5, 0.9, Color("#fff2d2"), 0.5))
+	m.burst.connect(_on_burst)
+	m.bumped.connect(func(_how: float) -> void:
+		Sounds.play(self, "glove_boing", -12.0, randf_range(0.8, 1.0))
+		view.boing(m.at))
+	m.empty.connect(func() -> void:
+		Sounds.play(self, "star_wait", -14.0)
+		view.point_at(SiteGame.SILO))
+
+
+## A crumb of a block looks like the block.
+static func _color_of(block: SiteBlocks.Block) -> Color:
+	var piece := block.piece
+	if piece.begins_with("b_ice") or piece == "b_flag":
+		return Color("#bfe9fa")
+	if "brick" in piece or piece in ["b_bars", "b_saw", "b_chimney", "b_stackred", "b_stacktop", "b_slope", "b_ridge", "b_cone"]:
+		return Color("#d8674a")
+	if "plank" in piece or "wood" in piece or piece in ["b_leg", "b_deck"]:
+		return Color("#c08a50")
+	return Color("#5aa6d8") if piece == "b_tank" else Color("#c9ccd3")
+
+
+## Stars, a flash, smoke: a firework that knocks houses down.
+func _on_burst(at: Vector3) -> void:
+	Sounds.play(self, "site_boom", -3.0, randf_range(0.93, 1.08))
+	_shake = maxf(_shake, 0.9)
+	Buzz.go(80)
+	blocks_view.dust(at, 9, 2.0, Color("#fff0c8"), 1.8)
+	blocks_view.crumbs(at, 18, Color("#e6d2ba"), 7.5)
+	var flash := MeshInstance3D.new()
+	flash.mesh = Puff.ball(Color("#fff6c8"), 1.0)
+	flash.position = at
+	flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(flash)
+	var tween := flash.create_tween()
+	tween.tween_property(flash, "scale", Vector3.ONE * 2.6, 0.10)
+	tween.tween_property(flash, "scale", Vector3.ZERO, 0.12)
+	tween.tween_callback(flash.queue_free)
+	for color: Color in [Color("#ff5f6d"), Color("#ffd23f"), Color("#4fc3ff")]:
+		Puff.burst(self, at, 12, 180.0, 13.0, color, 0.17, 0.9, Vector3.UP, -8.0)
+	view.cheer()
+
+
+func _on_quality_changed() -> void:
+	if is_instance_valid(view) and view.sun:
+		view.sun.shadow_enabled = Game.shadows()
+
+
+func change_machine(kind: String) -> void:
+	if not Save.has_machine(kind) or state != "work":
+		return
+	Save.site.now = kind
+	if kind == game.machine.kind:
+		return
+	game.machine.change(kind)
+	actor.change()
+	hud.show_machine(kind, favourite)
+	Puff.burst(self, actor.position + Vector3(0, 1.0, 0), 26, 80.0, 6.0, Color.WHITE, 0.14)
+	blocks_view.dust(actor.position + Vector3(0, 0.8, 0), 8, 1.6, Color("#f4f9ff"), 1.6)
+	Sounds.play(self, "kart_siren" if kind == "tank" else "truck_beep", -12.0)
+	Save.save_game()
+
+
+## Everybody who works here wears the orange helmet.
+static func _driver(species: String) -> Penguin:
+	var who := Slide._penguin(species)
+	var worn: Array = Save.worn(species).filter(func(id: String) -> bool: return not Wear._on_head(id))
+	who.ready.connect(func() -> void: Wear.dress(who, worn + ["hardhat"]))
+	return who
+
+
+func change_driver(species: String) -> void:
+	if not species in Save.penguins:
+		return
+	favourite = species
+	actor.seat(_driver(species))
+	hud.show_machine(game.machine.kind, species)
+	Sounds.play(self, "quack_1", -8.0, Catalog.PITCH[species])
+
+
+# --- the thumb points ---
+
+func _on_tapped(at: Vector2) -> void:
+	if state != "work":
+		return
+	var from := camera.project_ray_origin(at)
+	var way := camera.project_ray_normal(at)
+	var goal := Vector3.INF
+	for i in 160:
+		var spot := from + way * (4.0 + i * 0.3)
+		if spot.y < game.ground.height(Vector2(spot.x, spot.z)):
+			goal = spot
+			break
+		if spot.y < 13.0 and i % 2 == 0:
+			for block in game.blocks.all:
+				if block.state != SiteBlocks.GONE and block.at.distance_squared_to(spot) < 0.9:
+					goal = block.at
+					break
+			if goal != Vector3.INF:
+				break
+	if goal == Vector3.INF:
+		return
+	var m := game.machine
+	var reach := 24.0 if m.kind == "tank" else 8.0
+	if m.kind in ["excavator", "crane", "jaws", "drill", "tank"] and Vector2(goal.x, goal.z).distance_to(m.at) < reach:
+		m.wish = goal
+		m.press()
+
+
+func _on_order_pressed(which: String) -> void:
+	Sounds.play(self, "click", -10.0)
+	var goals: Array[Vector2] = []
+	match which:
+		"knock", "build":
+			for i in SiteGame.AGAIN:
+				if game.lots[i].state == ("down" if which == "build" and game.lots.any(func(lot: SiteGame.Lot) -> bool: return lot.state == "down") else "old"):
+					goals.append(game.lots[i].at + Vector2(0, 4))
+		"pool":
+			if not game.pool:
+				goals.append(SiteGame.POOL)
+		"find":
+			for one in game.finds:
+				if not one.done:
+					goals.append(one.at)
+	if goals.is_empty():
+		view.cheer()
+		return
+	goals.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_to(game.machine.at) < b.distance_to(game.machine.at))
+	view.point_at(goals[0])
+
+
+func _refresh_orders() -> void:
+	for which in SiteGame.ORDERS:
+		var now := game.order(which)
+		hud.set_order(which, now[0], now[1])
+
+
+# --- something new on a lot ---
+
+func _on_lot_pressed(i: int) -> void:
+	if state != "work" or not game.waits(i):
+		return
+	Sounds.play(self, "click", -8.0)
+	if i == SiteGame.AGAIN:
+		var house := game.raise_again()
+		_move_view()
+		Sounds.play(self, "site_place", -6.0)
+		blocks_view.dust(Vector3(house.at.x, 0.6, house.at.y), 14, 2.0, Color("#f4f9ff"), 4.0)
+		for block: SiteBlocks.Block in house.standing.values():  # it pops up floor by floor
+			block.shiver = 0.2 + 0.12 * block.cell.y
+		return
+	game.clear(i)
+	_move_view()
+	state = "build"
+	hud.pad.let_go()
+	game.machine.stick = Vector2.ZERO
+	game.machine.held = false
+	hud.set_building(true)
+	crane = SiteCrane.new()
+	add_child(crane)
+	crane.build(game.lots[i].new, Vector3(game.lots[i].at.x, 0, game.lots[i].at.y))
+	crane.placed.connect(func(at: Vector3, good: bool) -> void:
+		_shake = maxf(_shake, 0.35)
+		Buzz.go(45)
+		Sounds.play(self, "site_place", -4.0, 1.12 if good else 0.95)
+		blocks_view.dust(at, 6, 1.4, Color("#f4f9ff"), 2.6)
+		if good:
+			Sounds.play(self, "golden_ready", -9.0, 1.0 + 0.12 * crane.good)
+			Puff.burst(self, at + Vector3(0, 1.5, 0), 20, 180.0, 7.0, Color("#ffd23f"), 0.13))
+	crane.finished.connect(func() -> void:
+		var much := game.built(i, crane.good)
+		view.show_new(i)
+		view.boing(game.lots[i].at)
+		crane.queue_free()
+		crane = null
+		state = "work"
+		hud.set_building(false)
+		view.cheer(true)
+		Sounds.play(self, "fireworks", -8.0)
+		for k in 3:
+			Puff.burst(self, Vector3(game.lots[i].at.x + (k - 1) * 3.0, 7.0, game.lots[i].at.y), 22, 180.0, 8.0, [Color("#ff5f6d"), Color("#ffd23f"), Color("#4fc3ff")][k], 0.14, 1.2)
+		if much > 0:
+			_refresh_orders()
+		keep())
+
+
+## The machine was set aside: the camera must not fly.
+func _move_view() -> void:
+	actor.frame(0.0)
+
+
+# --- finds, the end ---
+
+func _on_found(kind: String, at: Vector3) -> void:
+	var bone := kind in SiteGame.BONES
+	Sounds.play(self, "chest", -5.0)
+	Buzz.go(60)
+	_shake = maxf(_shake, 0.2)
+	blocks_view.crumbs(at + Vector3(0, 0.5, 0), 14, Color("#a0673c"), 5.0)
+	var one := SiteModel.make(kind)
+	one.position = at
+	add_child(one)
+	var tween := one.create_tween()
+	tween.tween_property(one, "position:y", 3.4, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.parallel().tween_property(one, "scale", Vector3.ONE * 1.7, 0.7)
+	tween.parallel().tween_property(one, "rotation:y", TAU, 0.7)
+	tween.tween_callback(func() -> void: Puff.burst(self, one.position, 26, 180.0, 6.0, Color("#ffe27a"), 0.12, 1.0))
+	tween.tween_property(one, "rotation:y", TAU * 2.0, 1.4)
+	tween.tween_property(one, "scale", Vector3.ONE * 0.01, 0.35)
+	tween.tween_callback(one.queue_free)
+	view.cheer(true)
+	if bone:
+		Save.site.bones += 1
+		view.new_bone()
+		if int(Save.site.bones) % SiteGame.BONES.size() == 0:
+			_on_coins(at, Catalog.SITE_DINO)
+			hud.text("+%d" % Catalog.SITE_DINO, _screen(at + Vector3(0, 4, 0)))
+		Save.save_game()
+
+
+func _on_all_done() -> void:
+	_on_coins(Vector3(game.machine.at.x, 3, game.machine.at.y), Catalog.SITE_COINS)
+	var timer := get_tree().create_timer(3.2)
+	timer.timeout.connect(func() -> void:
+		if is_instance_valid(self) and is_inside_tree() and not _leaving and state == "work":
+			Sounds.play(self, "fireworks", -6.0)
+			view.cheer(true)
+			hud.show_card(int(Save.site.earned), int(Save.site.bones)))
+
+
+func next_site() -> void:
+	if _leaving or not game.finished:
+		return
+	_leaving = true
+	Save.site.number += 1
+	Save.site.earned = 0
+	Save.save_game()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SiteGame.FILE))
+	Game.go(Game.SITE)
+
+
+func _on_coins(at: Vector3, count: int) -> void:
+	Save.add_coins(count)
+	Save.site.earned += count
+	hud.fly(_screen(at), count)
+	if _coin_calm <= 0.0:
+		_coin_calm = 0.15
+		Sounds.play(self, "coin", -9.0)
+	if count >= 10:
+		hud.text("+%d" % count, _screen(at + Vector3(0, 2, 0)))
+
+
+func _screen(at: Vector3) -> Vector2:
+	return camera.unproject_position(at) if not camera.is_position_behind(at) else Vector2(640, 200)
+
+
+# --- every frame ---
+
+func _process(delta: float) -> void:
+	delta = minf(delta, 0.05)
+	_landed_calm -= delta
+	_coin_calm -= delta
+	_slow -= delta
+	var m := game.machine
+	if state == "work" and not still:
+		m.stick = hud.pad.stick
+		m.held = hud.pad.held
+	var slow := 0.45 if _slow > 0.0 else 1.0
+	game.step(delta * slow)
+	if crane:
+		crane.frame(delta)
+	ground_view.frame()
+	blocks_view.frame(delta * slow)
+	actor.frame(delta)
+	view.frame(delta)
+	_sounds(delta)
+	if not still:
+		_see(1.0 - exp(-4.5 * delta))
+	if state == "work":
+		_marks()
+	if hud.pad.visible and not Save.site.seen and not hud.pad.call_stick and not hud.pad.call_button:
+		Save.site.seen = true
+	_save_in -= delta
+	if _save_in < 0.0:
+		keep()
+
+
+func _marks() -> void:
+	var m := game.machine
+	if Engine.get_process_frames() % 10 == 0:
+		_refresh_orders()
+	hud.show_next(game.finished and not hud.is_open())
+	for i in game.lots.size():
+		var shown := game.waits(i) and not hud.is_open() and not game.blocks.all.any(func(block: SiteBlocks.Block) -> bool: return block.state == SiteBlocks.FALL and block.at.y > 2.5)
+		var at := Vector3(game.lots[i].at.x, 3.0, game.lots[i].at.y)
+		if i == SiteGame.AGAIN and Vector2(at.x, at.z).distance_to(m.at) > 17.0:
+			shown = false
+		hud.show_lot(i, _screen(at) if shown and not camera.is_position_behind(at) else Vector2.INF)
+	if m.kind == "excavator":
+		hud.button("site_tip" if m.load > 0.0 and m.act != "dig" else "site_excavator")
+	var goal := view.arrow_place()
+	if goal != Vector3.INF:
+		var here := _screen(actor.position + Vector3(0, 1, 0))
+		var there := _screen(goal)
+		if camera.is_position_behind(goal):
+			there = here + Vector2(goal.x - actor.position.x, goal.z - actor.position.z) * 40.0
+		hud.point(here, there if not get_viewport().get_visible_rect().grow(-80).has_point(there) else Vector2.INF)
+	else:
+		hud.point(Vector2.ZERO, Vector2.INF)
+
+
+func _sounds(delta: float) -> void:
+	var m := game.machine
+	var quick := 1.0 - exp(-6.0 * delta)
+	_engine.volume_db = lerpf(_engine.volume_db, (-13.0 if absf(m.speed) > 0.5 or m.working else -19.0) if state == "work" else -40.0, quick)
+	_engine.pitch_scale = lerpf(_engine.pitch_scale, 0.85 + absf(m.speed) * 0.05 + (0.18 if m.working else 0.0), quick)
+	for what in _work:
+		var on := m.working and (what == "site_drill" and m.kind == "drill" or what == "site_pour" and m.kind == "mixer")
+		var player := _work[what]
+		if on and not player.playing:
+			player.play()
+		player.volume_db = lerpf(player.volume_db, -6.0 if on else -60.0, quick * (1.0 if on else 0.6))
+		if not on and player.volume_db < -50.0:
+			player.stop()
+	if m.act != _act:
+		if m.act in ["dig", "smash", "bite", "swing", "tip"]:
+			Sounds.play(self, "site_arm", -14.0, randf_range(0.9, 1.15))
+		_act = m.act
+
+
+## From behind and above, always the same way round, so that the thumb never has to think. Behind a house the camera looks down more steeply.
+func _see(part: float) -> void:
+	var m := game.machine
+	var goal: Vector3
+	var pitch := 0.56
+	var far := 18.5 if m.kind != "tank" else 20.0
+	if state == "build" and crane:
+		goal = crane.position + Vector3(0, crane.top() * 0.5 + 1.2, 0)
+		pitch = 0.30
+		far = 17.0 + crane.top() * 0.9
+	else:
+		var ahead := SiteMachine.way(m.yaw) * 2.6
+		goal = Vector3(m.at.x + ahead.x, 1.6, m.at.y + ahead.y - 2.4)
+		for lot in game.lots:
+			if lot.at.y > m.at.y - 1.0 and lot.at.y < m.at.y + 11.0 and absf(lot.at.x - m.at.x) < 6.0:
+				if lot.state == "built" or lot.house and not lot.house.done:
+					pitch = 1.12
+			elif lot.state == "old" and absf(lot.at.x - m.at.x) < 9.0 and m.at.y - lot.at.y < 14.0:  # a tall house: up to its roof
+				var tall := clampf(SitePlans.size_of(lot.old).y * SitePlans.CELL - 3.0, 0.0, 9.0)
+				goal.y += tall * 0.42
+				far += tall * 0.55
+				pitch = 0.5
+	goal.x = clampf(goal.x, -SiteGround.HALF.x + 9.0, SiteGround.HALF.x - 9.0)
+	goal.z = minf(goal.z, SiteGround.HALF.y - 6.0)
+	_look = _look.lerp(goal, part)
+	_pitch = lerpf(_pitch, pitch, part * 0.6)
+	_far = lerpf(_far, far, part * 0.6)
+	_shake = maxf(0.0, _shake - get_process_delta_time() * 1.8)
+	var jolt := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * _shake * 0.4
+	camera.look_at_from_position(_look + Vector3(0, sin(_pitch), cos(_pitch)) * _far + jolt, _look + jolt * 0.5, Vector3.UP)
+
+
+# --- leaving ---
+
+func keep() -> void:
+	_save_in = 20.0
+	if not _leaving and state == "work":
+		game.save_site()
+		Save.save_game()
+
+
+func go_back() -> void:
+	if hud.close_window():
+		return
+	if state == "build":
+		return
+	keep()
+	Game.go(Game.ENCLOSURE)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_node_ready():
+		if not hud.is_open():  # a window hears it itself
+			go_back()
+	elif what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST] and is_node_ready():
+		keep()

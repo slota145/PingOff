@@ -1,0 +1,150 @@
+extends SceneTree
+## Pictures of the building site: ... -s res://tools/site/shots.gd [--resolution 1600x720] -- <folder> <what> ...
+## what = car:<machine>[:frames[:x,z,yaw]] (works, button held), near:<lot>:<machine>[:frames], fall:<lot>:<frames>, dug, pool, build:<lot>:<parts>, garage, list, card,
+## at:x,z, site:<number>, find:<nr>, up:<metres> (seen from above), wait:<frames>, speed. Every word makes one picture (or only sets something).
+
+var site: Node
+var _number := 0
+var _folder := ""
+
+
+func _initialize() -> void:
+	_go.call_deferred()
+
+
+func _go() -> void:
+	var words := OS.get_cmdline_user_args()
+	_folder = words[0]
+	DirAccess.make_dir_recursive_absolute(_folder)
+	var save: Node = root.get_node("Save")
+	save.set("path", "user://shots_site.json") if save.get("path") != null else null
+	save.penguins.assign(["kaniek", "king", "macaroni", "gentoo"].filter(func(one: String) -> bool: return load("res://scripts/core/catalog.gd").RARITY.has(one)))
+	save.coins = 640
+	save.site.number = 0
+	save.site.seen = true
+	for word in words.slice(1):
+		if word.begins_with("site:"):
+			save.site.number = int(word.get_slice(":", 1))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://site.dat"))
+	change_scene_to_file("res://scenes/site.tscn")
+	await _wait(12)
+	site = current_scene
+	for word in words.slice(1):
+		var bits := word.split(":")
+		var m: Object = site.game.machine
+		match bits[0]:
+			"site":
+				continue
+			"at":
+				var some := bits[1].split(",")
+				m.at = Vector2(float(some[0]), float(some[1]))
+				if some.size() > 2:
+					m.yaw = float(some[2])
+				await _wait(50)
+			"car":
+				save.site.machines.append(bits[1])
+				site.change_machine(bits[1])
+				if bits.size() > 3:
+					var some := bits[3].split(",")
+					m.at = Vector2(float(some[0]), float(some[1]))
+					m.yaw = float(some[2])
+					await _wait(40)
+				await _hold(int(bits[2]) if bits.size() > 2 else 12, Vector2.ZERO)
+			"near":
+				save.site.machines.append(bits[2])
+				site.change_machine(bits[2])
+				m.at = site.game.lots[int(bits[1])].at + Vector2(0, 9.0)
+				m.yaw = PI
+				await _wait(50)
+				await _hold(int(bits[3]) if bits.size() > 3 else 30, Vector2.ZERO)
+			"fall":
+				var lot: Object = site.game.lots[int(bits[1])]
+				m.at = lot.at + Vector2(0, 11.0)
+				m.yaw = PI
+				await _wait(50)
+				for i in 5:
+					site.game.blocks.blast(Vector3(lot.at.x - 2 + i, 1.0, lot.at.y + 1), 2.6, 4, 5.0)
+				await _wait(int(bits[2]))
+			"dug":
+				for i in 9:
+					site.game.ground.dig(m.at + Vector2(-5.5 + i % 3, -3.0 + i / 3), 1.6, 0.7)
+				site.game.ground.heap(m.at + Vector2(5, -3), 11.0)
+				await _wait(30)
+			"pool":
+				m.at = load("res://scripts/world/site/site_game.gd").POOL + Vector2(7, 5)
+				for i in 30:
+					site.game.ground.dig(load("res://scripts/world/site/site_game.gd").POOL + Vector2.from_angle(i) * 2.0, 1.5, 0.6)
+				await _wait(170)
+			"find":
+				var one: Object = site.game.finds[int(bits[1])]
+				m.at = one.at + Vector2(0, 5)
+				await _wait(40)
+				for i in 6:
+					site.game.ground.dig(one.at, 1.4, 0.5)
+				await _wait(45)
+			"build":
+				var i := int(bits[1])
+				var lot: Object = site.game.lots[i]
+				for turn in 40:
+					site.game.blocks.blast(Vector3(lot.at.x + randf_range(-3, 3), 1, lot.at.y + randf_range(-2, 2)), 2.6, 4, 8.0)
+					await _wait(4)
+					if lot.state == "down":
+						break
+				lot.since = 5.0
+				site._on_lot_pressed(i)
+				await _wait(70)
+				for part in int(bits[2]):
+					site.crane.drop()
+					await _wait(60)
+				await _wait(int(bits[3]) if bits.size() > 3 else 10)
+			"garage":
+				site.hud.open_garage()
+				await _wait(12)
+			"list":
+				site.hud.open_list()
+				await _wait(12)
+			"card":
+				site.hud.show_card(372, 3)
+				await _wait(12)
+			"close":
+				site.hud.close_window()
+				await _wait(6)
+			"up":
+				site.still = true
+				site.camera.position = Vector3(0, float(bits[1]), float(bits[1]) * 0.55)
+				site.camera.look_at(Vector3(0, 0, 0))
+				await _wait(4)
+			"look":  # look:x,y,z,x,y,z = from, to
+				var n := bits[1].split(",")
+				site.still = true
+				site.camera.position = Vector3(float(n[0]), float(n[1]), float(n[2]))
+				site.camera.look_at(Vector3(float(n[3]), float(n[4]), float(n[5])))
+				await _wait(4)
+			"wait":
+				await _wait(int(bits[1]))
+				continue
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("%s/%02d_%s.png" % [_folder, _number, word.replace(":", "_").replace(",", "_").left(40)])
+		_number += 1
+	print("triangles %d, calls %d" % [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+	quit()
+
+
+## Only the last frames are drawn: a computer without a graphics card is slow at that.
+func _wait(frames: int) -> void:
+	RenderingServer.render_loop_enabled = false
+	for i in frames:
+		if i >= frames - 2:
+			RenderingServer.render_loop_enabled = true
+		await process_frame
+	RenderingServer.render_loop_enabled = true
+
+
+func _hold(frames: int, stick: Vector2) -> void:
+	for i in frames:
+		RenderingServer.render_loop_enabled = i >= frames - 2
+		site.hud.pad.held = true
+		site.hud.pad.stick = stick
+		await process_frame
+	site.hud.pad.held = false
+	site.hud.pad.stick = Vector2.ZERO

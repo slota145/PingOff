@@ -19,13 +19,14 @@ const FILES: Array[String] = [
 	"res://assets/shaders/sea_window.gdshader",
 	"res://assets/shaders/factory_belt.gdshader",
 	"res://assets/shaders/flock.gdshader",
+	"res://assets/shaders/site_ground.gdshader",
 	"res://assets/shaders/floe_glow.gdshader",
 	"res://assets/shaders/floe_paint.gdshader",
 	"res://assets/shaders/floe_snow.gdshader",
 ]
 ## c = colours of points, s = these are sRGB, u = unshaded, e = emission, r = rim, a = alpha, d = alpha with depth, n = no shadows on it,
 ## t = texture, g = glowing texture added, f = without fog, + = light added, b = turned to the camera, 1 and 2 = culling. Models come from the file without c and get it later.
-const KINDS: Array[String] = ["", "c", "2", "2c", "2t", "t", "e", "ce", "2e", "2te", "u", "uc", "2u", "2uc", "2ucs", "1u", "a", "ar", "au", "aut", "d", "dc", "dt", "2ucsan", "2ce", "2teg", "ct", "2d", "2cs", "auc", "ucf", "2ucf", "auc+f", "2auc+f", "de", "2ucsf", "2ucsaf", "2ucsa", "aer", "2ucsb"]
+const KINDS: Array[String] = ["", "c", "2", "2c", "2t", "t", "e", "ce", "2e", "2te", "u", "uc", "2u", "2uc", "2ucs", "1u", "a", "ar", "au", "aut", "d", "dc", "dt", "2ucsan", "2ce", "2teg", "ct", "2d", "2cs", "auc", "ucf", "2ucf", "auc+f", "2auc+f", "de", "2ucsf", "2ucsaf", "2ucsa", "aer", "2ucsb", "auctsB"]
 static var _kept: Array[Resource] = []
 
 
@@ -46,6 +47,9 @@ static func run() -> void:
 		look.disable_fog = "f" in kind
 		if "b" in kind:
 			look.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+			look.billboard_keep_scale = true
+		if "B" in kind:
+			look.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 			look.billboard_keep_scale = true
 		if "+" in kind:
 			look.blend_mode = BaseMaterial3D.BLEND_MODE_ADD

@@ -462,6 +462,19 @@ FACTORY_BIGGER,Więcej miejsca!,More room!
 FACTORY_TRY,Testujemy!,Let's test!
 FACTORY_ALL,Wszystko leży!,All down!
 FLOCK_GO,Biegniemy!,Run!
+SITE_GARAGE,Maszyny,Machines
+SITE_DONE,Gotowe!,All done!
+SITE_NEXT,Nowy plac!,New site!
+SITE_STAY,Jeszcze tu,Stay here
+SITE_CAR_EXCAVATOR,Koparka,Digger
+SITE_CAR_DOZER,Spychacz,Dozer
+SITE_CAR_TRUCK,Wywrotka,Dump truck
+SITE_CAR_ROLLER,Walec,Roller
+SITE_CAR_CRANE,Dźwig z kulą,Wrecking ball
+SITE_CAR_MIXER,Betoniarka,Mixer
+SITE_CAR_DRILL,Wiertło,Drill
+SITE_CAR_JAWS,Dinoszczęki,Dino jaws
+SITE_CAR_TANK,Czołg,Tank
 FLOE_CLOSET,Szafa,Wardrobe
 CLOSET_GLIDER,Lotnie,Gliders
 CLOSET_GUN,Wyrzutnie,Launchers
