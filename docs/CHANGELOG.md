@@ -1,5 +1,14 @@
 # Co nowego
 
+## 0.65.0 – Burzymy miasto!
+
+- Nowa zabawa na budowie: **całe miasteczko do zburzenia**! Zrównaj je z ziemią na **100%**. 💥
+- Każde następne miasto jest **większe**. Zmieści się w nim aż 12 domów!
+- Dom stawiasz teraz **z lotu ptaka**: przesuń go palcem i naciśnij ✔. 🦅
+- Buduj, **gdzie chcesz**! Koniec z wyznaczonymi miejscami.
+- Gotowy dom kamera pokazuje ze wszystkich stron.
+- W worku są też **stare domy do burzenia**. 🏚️
+
 ## 0.64.0 – Noc na budowie!
 
 - Naciśnij **księżyc**, a zajdzie słońce i wyjdą gwiazdy! 🌙

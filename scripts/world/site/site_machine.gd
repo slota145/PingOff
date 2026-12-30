@@ -578,7 +578,7 @@ func _gaze() -> void:
 	var line := Vector3(ahead.x * cos(down), -sin(down), ahead.y * cos(down))
 	var near: Array[SiteBlocks.Block] = []
 	for block in blocks.all:
-		if block.state != SiteBlocks.STAND:
+		if absf(block.at.x - at.x) > 27.0 or block.state != SiteBlocks.STAND:
 			continue
 		var off := Vector2(block.at.x, block.at.z) - at
 		if off.dot(ahead) > 2.5 and absf(off.cross(ahead)) < 1.3:
@@ -627,6 +627,8 @@ func find(far: float, wide: float, top: float, lying := true, prefer_high := fal
 		wide = minf(wide, 0.5)
 	var wanted := lerpf(0.8, top, smoothstep(0.35, 1.0, rise))
 	for block in blocks.all:
+		if absf(block.at.x - at.x) > far + 0.8 or absf(block.at.z - at.y) > far + 0.8:
+			continue
 		if block.state in [SiteBlocks.GONE, SiteBlocks.HELD] or block.rolled or block.state != SiteBlocks.STAND and not lying:
 			continue
 		var off := Vector2(block.at.x, block.at.z) - at

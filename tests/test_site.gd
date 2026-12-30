@@ -14,7 +14,9 @@ func run() -> void:
 	_water()
 	_magnet()
 	_crazy()
+	_flat_towns()
 	await _scene()
+	await _town_scene()
 
 
 func _plans() -> void:
@@ -423,9 +425,9 @@ func _orders() -> void:
 			if game_.lots[i].state == "down":
 				break
 		_drive(game_, 2.5)
-		check(game_.waits(i), "lot %d waits for something new" % i)
-		game_.clear(i)
-		game_.built(i, 2)
+		check(game_.lots[i].state == "gone" and game_.has_room(house.at) and game_.ground.dig(house.at, 1.0, 0.4) > 0.0, "the place of house %d is free snow again" % i)
+	for i in 3:  # new ones stand somewhere else
+		game_.built(game_.add_lot("t_castle", Vector2(-20 + i * 10, -4)), 2)
 	check(seen.all and (seen.orders as Array).size() == 4, "all orders done (%d coins)" % seen.coins)
 	check(seen.coins > 250 and seen.coins < 500, "worth it")
 
@@ -436,12 +438,12 @@ func _file() -> void:
 	game_.ground.dig(Vector2(3, 3), 2.0, 1.0)
 	var house := game_.lots[0].house
 	game_.blocks.take(house.standing.values()[-1], "test")
-	game_.lots[1].state = "built"
 	game_.save_site()
 	var saved := SiteGame.load_site(2)
 	var twin := SiteGame.new(2)
 	twin.open(saved)
-	check(absf(twin.ground.height(Vector2(3, 3)) + 1.0) < 0.1 and twin.lots[0].house.standing.size() == house.standing.size() and twin.lots[1].state == "built", "the site stays as it was left")
+	check(absf(twin.ground.height(Vector2(3, 3)) + 1.0) < 0.1 and twin.lots[0].house.standing.size() == house.standing.size() and twin.lots[1].id == game_.lots[1].id, "the site stays as it was left")
+	_old_file()
 	check(SiteGame.load_site(3).is_empty(), "the next site begins fresh")
 
 
@@ -507,12 +509,18 @@ func _scene() -> void:
 			await wait_frames(2)
 			if lot.state == "down":
 				break
-		lot.since = 9.0
-		site._on_lot_pressed(i)
+		await wait_frames(130)
+		check(lot.state == "gone", "nothing waits where a house was")
+		(site.hud._orders["build"] as Control).pressed.emit()
 		await wait_frames(2)
 		(site.hud._window.find_child(["t_pizza", "t_wheel", "t_castle"][i], true, false) as Button).pressed.emit()
 		await wait_frames(3)
-		check(site.state == "build", "the crane comes to lot %d" % i)
+		check(site.state == "plan" and site.hud._plan.visible and site.planner.good, "the plan from above")
+		site.planner.move(lot.at)
+		var here: Vector2 = site.planner.at
+		site.hud.plan_yes.emit()
+		await wait_frames(3)
+		check(site.state == "build" and lot.at == here and lot.id == ["t_pizza", "t_wheel", "t_castle"][i], "the crane comes to house %d" % i)
 		site.go_back()
 		for turn in 300:
 			if site.crane:
@@ -538,7 +546,7 @@ func _scene() -> void:
 		check(some.size() == SitePlans.blocks(id).size() and far < 1.6, "every block of %s sits in its own cell (%.2f)" % [id, far])
 	for i in 3:  # new houses can be knocked down too, again and again
 		var lot: Object = site.game.lots[i]
-		var was: String = lot.new
+		var was: String = lot.id
 		for block: Object in site.game.blocks.all.duplicate():  # flying ruins may have cracked it: a fresh one
 			if block.state == SiteBlocks.FALL or block.state == SiteBlocks.REST:
 				site.game.blocks.take(block, "cleared")
@@ -560,20 +568,24 @@ func _scene() -> void:
 		var saved: Dictionary = site.game.to_save()
 		var again := SiteGame.new(site.game.number)
 		again.open(saved)
-		check(again.lots[i].new == was and again.lots[i].house.standing.size() == lot.house.standing.size() and not again.lots[i].house.whole, "half a house is kept")
+		check(again.lots.any(func(one: Object) -> bool: return one.at == lot.at and one.id == was and one.house.standing.size() == lot.house.standing.size() and not one.house.whole), "half a house is kept")
 		for turn in 90:
 			site.game.blocks.blast(Vector3(lot.at.x + randf_range(-3, 3), 1.0, lot.at.y + randf_range(-2, 2)), 2.5, 4, 8.0)
 			await wait_frames(2)
 			if lot.state == "down":
 				break
-		check(lot.state == "down" and lot.new != was and site.game.order("build")[0] == 3.0 and site.game.order("knock")[0] == 3.0, "%s is down, the orders stay done, %s comes next" % [was, lot.new])
+		check(lot.state == "down" and site.game.order("build")[0] == 3.0 and site.game.order("knock")[0] == 3.0, "%s is down, the orders stay done" % was)
 	check(save.site.down >= 3 and save.coins > before + 100, "it brings coins (%d houses, %d coins)" % [save.site.down, save.coins - before])
-	site.game.lots[3].house.standing.clear()
-	site.game.lots[3].state = "down"
-	site.game.lots[3].since = 9.0
-	site._on_lot_pressed(3)
+	site.hud.open_bag("old")
+	await wait_frames(2)
+	(site.hud._window.find_child("flats", true, false) as Button).pressed.emit()
+	await wait_frames(2)
+	site.go_back()
+	check(site.state == "work" and site.hud._area.visible and not site.hud._plan.visible, "back = rather not")
+	site.plan("flats")
+	site.hud.plan_yes.emit()
 	await wait_frames(3)
-	check(site.game.lots[3].state == "old" and not site.game.lots[3].house.standing.is_empty(), "an old house again")
+	check(site.state == "work" and site.game.lots.any(func(one: Object) -> bool: return one.id == "flats" and one.state == "old" and one.house.standing.size() == one.house.total), "an old house to knock down")
 	for i in 40:
 		site.game.ground.dig(SiteGame.POOL + Vector2.from_angle(i) * 1.8, 1.5, 0.6)
 	for one: Object in site.game.finds:
@@ -592,7 +604,99 @@ func _scene() -> void:
 	check(current_scene.game.ground.height(Vector2(2, 2)) < -0.8, "the hole is still there")
 	current_scene.go_back()
 	await wait_frames(4)
-	check(save._known_site({"machines": ["tank", "x", 3], "now": "crane", "bones": -4}) == {"number": 0, "down": 0, "bones": 0, "earned": 0, "machines": ["tank"], "now": "excavator", "seen": false, "looked": false, "night": false, "leap": 0.0}, "a broken save is mended")
+	check(save._known_site({"machines": ["tank", "x", 3], "now": "crane", "bones": -4}) == {"number": 0, "down": 0, "bones": 0, "earned": 0, "machines": ["tank"], "now": "excavator", "seen": false, "looked": false, "night": false, "leap": 0.0, "mode": "site", "town": 0, "paid": 0}, "a broken save is mended")
+
+
+## Up to 0.64.0 four places had an old and a new house each.
+func _old_file() -> void:
+	var game_ := SiteGame.new(1)
+	game_.open()
+	var saved := game_.to_save()
+	saved.erase("knocked")
+	saved.erase("raised")
+	saved.erase("bulk")
+	saved.lots = [{"state": "built", "old": "shed", "new": "t_castle", "broke": true, "made": true, "at": SiteGame.RUINS[0], "cells": [], "coat": 0},
+		{"state": "down", "old": "brick", "new": "t_pizza", "broke": true, "made": false, "at": SiteGame.RUINS[1], "cells": [], "coat": 0},
+		{"state": "old", "old": "water", "new": "t_wheel", "broke": false, "made": false, "at": SiteGame.RUINS[2], "cells": [], "coat": 1}, {"state": "old", "old": "flats", "new": ""},
+		{"state": "gone", "old": "", "new": "t_toys", "at": Vector2(0, 14)}, {"state": "built", "old": "", "new": "t_rocket", "broke": true, "made": true, "at": Vector2(2, 14), "cells": [], "coat": 0}]
+	var twin := SiteGame.new(1)
+	twin.open(saved)
+	var stand := twin.lots.filter(func(lot: SiteGame.Lot) -> bool: return lot.stands()).map(func(lot: SiteGame.Lot) -> String: return lot.id)
+	check(stand == ["t_castle", "water", "flats", "t_rocket"] and twin.order("knock")[0] == 2.0 and twin.order("build")[0] == 1.0, "a site of an older version opens (%s)" % [stand])
+	check(twin.has_room(SiteGame.RUINS[1]), "and its empty places are snow")
+
+
+## The other mode: a whole town, flat to the ground.
+func _flat_towns() -> void:
+	for number in 14:
+		var some := SiteTowns.houses(number)
+		var ids := some.map(func(one: Array) -> String: return one[0])
+		check(some.size() == SiteTowns.many(number) and ids.all(func(id: String) -> bool: return ids.count(id) == 1), "town %d has %d different houses" % [number, some.size()])
+	var game_ := SiteGame.new(8, 0, true)
+	game_.open()
+	check(game_.lots.size() == SiteTowns.MOST and game_.lots.all(func(lot: SiteGame.Lot) -> bool: return lot.house.whole) and game_.flat() == 0.0, "all stand")
+	check(game_.finds.is_empty() and game_.toys.all.size() > 15, "trees and lamps along the streets (%d)" % game_.toys.all.size())
+	check(not game_.lots.any(func(lot: SiteGame.Lot) -> bool: return Rect2(lot.at - SiteGame.LOT / 2.0, SiteGame.LOT).grow(1.0).has_point(game_.machine.at)), "the machine stands in the street")
+	var done := {"n": 0}
+	game_.all_done.connect(func() -> void: done.n += 1)
+	for lot in game_.lots:
+		if lot == game_.lots[6]:
+			var saved := game_.to_save()
+			var twin := SiteGame.new(8, 0, true)
+			twin.open(saved)
+			check(absf(twin.flat() - game_.flat()) < 0.001 and twin.flat() > 0.3 and twin.lots.filter(func(one: SiteGame.Lot) -> bool: return one.stands()).size() == 6, "half a town is kept (%.2f)" % twin.flat())
+		for turn in 90:
+			game_.blocks.blast(Vector3(lot.at.x + randf_range(-3, 3), 1.5, lot.at.y + randf_range(-2, 2)), 2.5, 4, 8.0)
+			_drive(game_, 0.1)
+			if lot.state != "built":
+				break
+	check(done.n == 1 and game_.finished and game_.flat() == 1.0, "the town is flat, once")
+
+
+func _town_scene() -> void:
+	save_town("town")
+	change_scene_to_file("res://scenes/site.tscn")
+	await wait_frames(6)
+	var site: Node = current_scene
+	var save := root.get_node("Save")
+	check(site.town and site.hud._town.visible and not site.hud._orders["pool"].visible, "a town with one goal")
+	site.hud.open_bag("house")
+	await wait_frames(2)
+	check(site.hud._window.find_child("barrel", true, false) != null and site.hud._window.find_child("Tab_house", true, false) == null, "only toys in the bag")
+	site.go_back()
+	site.hud._town.pressed.emit()
+	check(site.view.arrow_place() != Vector3.INF, "the arrow shows a house that stands")
+	for lot: Object in site.game.lots:
+		for turn in 90:
+			site.game.blocks.blast(Vector3(lot.at.x + randf_range(-3, 3), 1.5, lot.at.y + randf_range(-2, 2)), 2.5, 4, 8.0)
+			await wait_frames(2)
+			if lot.state != "built":
+				break
+	await wait_frames(150)
+	check(site.game.finished and site.hud.is_open() and site.hud._window.find_child("Houses", true, false).get_child_count() == 6, "the card with six houses")
+	check(site.hud._town.percent() == 100 and save.site.paid > 200, "100 percent, %d coins" % save.site.paid)
+	(site.hud._window.find_child("Next", true, false) as Button).pressed.emit()
+	await wait_frames(8)
+	check(current_scene != site and save.site.town == 1 and save.site.paid == 0 and current_scene.game.lots.size() == 7, "a bigger town")
+	current_scene.go_back()
+	await wait_frames(4)
+	var window: Control = load("res://scripts/ui/games_window.gd").new()
+	root.add_child(window)
+	var got: Array = []
+	window.chosen.connect(func(id: String) -> void: got.append(id))
+	(window.find_child("site", true, false).find_child("Card", true, false) as Button).pressed.emit()
+	await wait_frames(2)
+	check(got.is_empty(), "first: what shall we do?")
+	(window.get_child(-1).find_child("site", true, false) as Button).pressed.emit()
+	await wait_frames(2)
+	check(got == ["site"] and save.site.mode == "site", "building it is")
+	window.queue_free()
+	await wait_frames(2)
+
+
+func save_town(mode: String) -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://town.dat"))
+	root.get_node("Save").site.mode = mode
 
 
 ## The camera and the upper half turn, and every tool works exactly where its mark is.
@@ -821,8 +925,8 @@ func _magnet() -> void:
 func _town() -> void:
 	var game_ := SiteGame.new(1)
 	game_.open()
-	check(SitePlans.TOWN.size() == 18 and SitePlans.NEW.all(func(some: Array) -> bool: return some.all(func(id: String) -> bool: return id in SitePlans.TOWN)), "eighteen houses to choose from")
-	check(not game_.has_room(SiteGame.LOTS[0] + Vector2(3, 3)) and not game_.has_room(SiteGame.POOL) and not game_.has_room(Vector2(0, 40)), "no house on another one, on the pool or behind the fence")
+	check(SitePlans.TOWN.size() == 18, "eighteen houses to choose from")
+	check(not game_.has_room(SiteGame.RUINS[0] + Vector2(3, 3)) and not game_.has_room(SiteGame.POOL) and not game_.has_room(Vector2(0, 40)), "no house on another one, on the pool or behind the fence")
 	var hidden := game_.finds[3]
 	var i := game_.add_lot("t_castle", hidden.at)
 	var lot := game_.lots[i]
@@ -830,20 +934,18 @@ func _town() -> void:
 	check(not game_.has_room(lot.at + Vector2(4, 0)), "the place is taken")
 	game_.built(i, 1)
 	check(lot.state == "built" and lot.house.whole and game_.ground.dig(lot.at, 1.0, 0.5) == 0.0, "the castle stands on firm ground")
-	check(game_.order("build")[0] == 0.0, "the orders are about their own lots")
+	check(game_.order("build")[0] == 1.0, "a house anywhere counts")
 	game_.toys.add("tree", lot.at + Vector2(0, 7), 0.0)
 	game_.save_site()
 	var twin := SiteGame.new(1)
 	twin.open(SiteGame.load_site(1))
-	check(twin.lots.size() == 5 and twin.lots[4].new == "t_castle" and twin.lots[4].at == lot.at and twin.lots[4].house.standing.size() == lot.house.standing.size() and twin.finds[3].at == hidden.at and twin.toys.all.size() == 1, "the town stays")
+	check(twin.lots.size() == 5 and twin.lots[4].id == "t_castle" and twin.lots[4].at == lot.at and twin.lots[4].house.standing.size() == lot.house.standing.size() and twin.finds[3].at == hidden.at and twin.toys.all.size() == 1, "the town stays")
 	for turn in 80:
 		game_.blocks.blast(Vector3(lot.at.x + randf_range(-3, 3), 1.0, lot.at.y + randf_range(-2, 2)), 2.5, 4, 8.0)
 		_drive(game_, 0.1)
 		if lot.state == "down":
 			break
 	_drive(game_, 2.5)
-	check(game_.waits(4), "a house of one's own can be knocked down, too")
-	game_.forget_lot(4)
 	check(game_.has_room(lot.at) and game_.ground.dig(lot.at, 1.0, 0.5) > 0.0, "and the place is snow again")
 	var more := 0
 	for x in range(-24, 25, 3):
@@ -851,7 +953,7 @@ func _town() -> void:
 			if game_.has_room(Vector2(x, z)):
 				game_.add_lot("t_toys", Vector2(x, z))
 				more += 1
-	check(more >= 3 and game_.lots.size() <= SiteGame.LOTS.size() + SiteGame.MORE, "room for %d houses at once" % more)
+	check(more >= 5 and game_.lots.filter(func(one: SiteGame.Lot) -> bool: return one.state != "gone").size() <= SiteGame.MOST, "room for %d houses more" % more)
 	# little things: a machine runs into them, an explosion throws them, a fence stands in a row
 	var yard := SiteGame.new(1)
 	yard.open()
@@ -914,13 +1016,25 @@ func _build_town(site: Node) -> void:
 	await wait_frames(1)
 	(site.hud._window.find_child("t_lighthouse", true, false) as Button).pressed.emit()
 	await wait_frames(4)
-	check(site.putting == "t_lighthouse", "a house in the hand")
-	var had: int = site.game.lots.size()
-	_touch(site, site.hud.pad.button_at(), true, 1)
+	check(site.state == "plan", "the plan")
+	await wait_frames(90)
+	check(site.camera.position.y > 40.0, "from high above (%.0f m)" % site.camera.position.y)
+	site._on_plan_touched(site._screen(Vector3(where.x, 0, where.y)), true)
+	check(site.planner.at.distance_to(where) < 1.1 and site.planner.good, "a tap calls the house (%s, %s)" % [site.planner.at, where])
+	var from: Vector2 = site.planner.at
+	site._on_plan_touched(site._screen(Vector3(from.x + 2.0, 0, from.y)), true)
+	check(site.planner.at.distance_to(from) < 0.6, "whoever takes it does not move it (%s)" % (site.planner.at - from))
+	site._on_plan_touched(site._screen(Vector3(SiteGame.POOL.x + 2.0, 0, SiteGame.POOL.y)), false)
+	var free: bool = site.planner.good
+	check(not free or site.game.has_room(site.planner.at), "never on the pool")
+	site.planner.move(where)
+	var had := -1
+	site.hud.plan_yes.emit()
 	await wait_frames(3)
-	_touch(site, site.hud.pad.button_at(), false, 1)
-	await wait_frames(3)
-	check(site.state == "build" and site.game.lots.size() == had + 1 and site.putting == "", "the crane builds it right here")
+	for i in site.game.lots.size():
+		if site.game.lots[i].id == "t_lighthouse":
+			had = i
+	check(site.state == "build" and had >= 0 and m.at.distance_to(where) > 5.0, "the crane builds it right here, the machine makes room")
 	for turn in 400:
 		if site.crane:
 			site.crane.drop()
@@ -928,19 +1042,14 @@ func _build_town(site: Node) -> void:
 		if site.state == "work":
 			break
 	var lot: Object = site.game.lots[had]
-	check(lot.state == "built" and lot.new == "t_lighthouse" and site.view.news.has(had), "the lighthouse stands")
+	check(lot.state == "built" and lot.id == "t_lighthouse" and site.view.news.has(had), "the lighthouse stands")
 	for turn in 90:
 		site.game.blocks.blast(Vector3(lot.at.x + randf_range(-3, 3), 1.0, lot.at.y + randf_range(-2, 2)), 2.5, 4, 8.0)
 		await wait_frames(2)
 		if lot.state == "down":
 			break
-	lot.since = 9.0
-	site._on_lot_pressed(had)
-	await wait_frames(3)
-	check(site.hud._window.find_child("Tab_toy", true, false) == null, "only houses for a lot")
-	(site.hud._window.find_child("tidy", true, false) as Button).pressed.emit()
-	await wait_frames(3)
-	check(lot.state == "gone" and not site.hud.is_open(), "or none")
+	await wait_frames(130)
+	check(lot.state == "gone" and not site.hud.is_open(), "and nothing is left")
 	site.choose_toy("bench")
 	await wait_frames(3)
 	site._put(true)
@@ -960,6 +1069,8 @@ func _bag(site: Node) -> void:
 	site.hud.open_bag()
 	await wait_frames(3)
 	check(str(site.hud._window.get_script().resource_path).ends_with("site_bag.gd") and site.hud._window.find_child("tidy", true, false) == null, "the bag opens, nothing to tidy up yet")
+	(site.hud._window.find_child("Tab_toy", true, false) as TextureButton).pressed.emit()
+	await wait_frames(1)
 	(site.hud._window.find_child("barrel", true, false) as Button).pressed.emit()
 	await wait_frames(4)
 	_touch(site, site.hud.pad.button_at(), true, 1)

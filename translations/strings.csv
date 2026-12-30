@@ -467,6 +467,19 @@ SITE_DONE,Gotowe!,All done!
 SITE_NEXT,Nowy plac!,New site!
 SITE_STAY,Jeszcze tu,Stay here
 SITE_BOOM,BUM!,BOOM!
+SITE_WHAT,Co robimy?,What shall we do?
+SITE_MODE_BUILD,Budujemy!,Let's build!
+SITE_MODE_TOWN,Burzymy miasto!,Smash the town!
+SITE_TOWN_DONE,Równiutko!,All flat!
+SITE_NEXT_TOWN,Nowe miasto!,New town!
+SITE_FULL,Pełno!,Full!
+SITE_OLD,Do burzenia,To smash
+SITE_OLD_SHED,Szopa,Shed
+SITE_OLD_BRICK,Kamienica,Brick house
+SITE_OLD_FLATS,Bloki,Flats
+SITE_OLD_WORKS,Fabryka,Factory
+SITE_OLD_WATER,Wieża,Water tower
+SITE_OLD_CASTLE,Z lodu,Ice castle
 SITE_BAG,Zabawki,Toys
 SITE_TIDY,Posprzątaj,Tidy up
 SITE_F_BARREL,Beczka,Barrel

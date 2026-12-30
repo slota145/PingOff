@@ -42,7 +42,7 @@ func build(game_: SiteGame) -> void:
 	_people()
 	_marks()
 	for i in game.lots.size():
-		if game.lots[i].state == "built" and game.lots[i].house.whole:
+		if game.lots[i].state == "built" and game.lots[i].house and game.lots[i].house.whole:
 			show_new(i)
 	_light()
 
@@ -162,6 +162,8 @@ func _around() -> void:
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for part: MeshInstance3D in far.find_children("*", "MeshInstance3D"):
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if game.town:  # its streets reach to the fence
+		return
 	_silo = _put("silo", Vector3(SiteGame.SILO.x, 0, SiteGame.SILO.y), 0.0)
 	_put("logs", Vector3(-28.5, 0, -19.5), 0.4)
 	_put("towercrane", Vector3(-29.5, 0, -31.5), 0.7)
@@ -207,7 +209,7 @@ func cheer(big := false) -> void:
 func _marks() -> void:
 	_pool_marks = Node3D.new()
 	add_child(_pool_marks)
-	for i in 10:
+	for i in 10 if not game.town else 0:
 		var a := i * TAU / 10.0
 		var cone := SiteModel.make("cone")
 		cone.position = Vector3(SiteGame.POOL.x + sin(a) * 5.6, 0, SiteGame.POOL.y + cos(a) * 5.6)
@@ -218,7 +220,7 @@ func _marks() -> void:
 	sign_.pixel_size = 0.013
 	sign_.position = Vector3(SiteGame.POOL.x, 3.4, SiteGame.POOL.y - 5.4)
 	_pool_marks.add_child(sign_)
-	_pool_marks.visible = not game.pool
+	_pool_marks.visible = not game.pool and not game.town
 	if game.pool:
 		_fill(false)
 	for one in game.finds:  # a soft twinkle over what is hidden
@@ -371,7 +373,7 @@ func new_bone() -> void:
 
 func show_new(i: int) -> Node3D:
 	var lot := game.lots[i]
-	var one := SiteModel.make(lot.new)
+	var one := SiteModel.make(lot.id)
 	one.position = Vector3(lot.at.x, 0, lot.at.y)
 	add_child(one)
 	news[i] = one

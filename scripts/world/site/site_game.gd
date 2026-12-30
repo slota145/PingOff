@@ -2,6 +2,7 @@ class_name SiteGame
 extends RefCounted
 ## The rules of the building site without graphics: the ground, the old houses, the machine, what lies in the earth, and four orders of the penguins (knock down,
 ## build, dig a pool, find). Nothing can be lost, everything may be done in any order or not at all. When all orders are done the next site waits; there is always one.
+## A house may stand anywhere; when it is down its place is free again. town = a finished town (site_towns.gd) that wants to be flattened, without orders.
 
 signal house_falling(house: SiteBlocks.Ruin)
 signal house_fallen(house: SiteBlocks.Ruin)
@@ -12,12 +13,13 @@ signal pool_ready
 signal order_done(which: String)
 signal all_done
 
-const LOTS: Array[Vector2] = [Vector2(-19.5, -15), Vector2(0, -16.5), Vector2(19, -15), Vector2(18.5, 10)]
-## The lot where an old house comes again and again.
-const AGAIN := 3
+## Where the old houses of a fresh site stand.
+const RUINS: Array[Vector2] = [Vector2(-19.5, -15), Vector2(0, -16.5), Vector2(19, -15), Vector2(18.5, 10)]
 const LOT := Vector2(9.0, 7.6)
-## So many more houses the player may put wherever there is room; their lots come after the four.
-const MORE := 6
+## So many houses at once.
+const MOST := 12
+## The orders want so many knocked down and so many built.
+const NEED := 3
 const POOL := Vector2(-17, 9)
 const POOL_WIDE := 4.2
 const POOL_NEED := 15.0
@@ -28,21 +30,21 @@ const FINDS := 4
 const TREASURES: Array[String] = ["chest", "crystals", "crown", "fossil"]
 const BONES: Array[String] = ["skull", "ribs", "tail", "leg"]
 const FILE := "user://site.dat"
+const TOWN_FILE := "user://town.dat"
 
 
 class Lot:
 	extends RefCounted
 	var at := Vector2.ZERO
-	## old, down, built, gone (a place of the player's own which is free again)
-	var state := "old"
+	## old, built, down (the rubble still settles), gone (snow again, the number is free for the next house)
+	var state := "gone"
+	var id := ""
 	var house: SiteBlocks.Ruin
-	var old := ""
-	var new := ""
-	## For the orders: an old house was here and is gone / a new one has been built (they stay done if it is knocked down).
-	var broke := false
-	var made := false
 	## Seconds since the house is down.
 	var since := 0.0
+
+	func stands() -> bool:
+		return state == "old" or state == "built"
 
 
 class Find:
@@ -54,6 +56,7 @@ class Find:
 
 
 var number := 0
+var town := false
 var ground := SiteGround.new()
 var blocks: SiteBlocks
 var machine: SiteMachine
@@ -64,16 +67,21 @@ var finds: Array[Find] = []
 var pool := false
 var pool_part := 0.0
 var finished := false
+## Houses knocked down and built so far.
+var knocked := 0
+var raised := 0
+## All blocks of the town, when it was whole.
+var bulk := 0
 var _crumbs := 0
 var _measure := 0.0
-var _again := 0
 
 
-func _init(number_ := 0, bones := 0) -> void:
+func _init(number_ := 0, bones := 0, town_ := false) -> void:
 	number = number_
+	town = town_
 	blocks = SiteBlocks.new(ground)
 	machine = SiteMachine.new(ground, blocks)
-	machine.at = START
+	machine.at = START if not town else SiteTowns.START
 	toys = SiteToys.new(ground, blocks, machine)
 	water = SiteWater.new(ground)
 	machine.water = water
@@ -83,18 +91,16 @@ func _init(number_ := 0, bones := 0) -> void:
 	blocks.fallen.connect(_on_fallen)
 	machine.bitten.connect(func(block: SiteBlocks.Block) -> void: _crumb(block.at))
 	machine.squashed.connect(func(block: SiteBlocks.Block) -> void: _crumb(block.at))
+	if town:
+		SiteTowns.streets(ground)
+		for one: Array in SiteTowns.houses(number):
+			_settle(one[0], one[1])
+		return
 	var luck := RandomNumberGenerator.new()
 	luck.seed = 77 + number * 13
 	var old: Array = SitePlans.ORDER[number % SitePlans.ORDER.size()]
-	var new: Array = SitePlans.NEW[number % SitePlans.NEW.size()]
-	for i in LOTS.size():
-		var lot := Lot.new()
-		lot.at = LOTS[i]
-		lot.old = old[i] if i != AGAIN else SitePlans.AGAIN[number % SitePlans.AGAIN.size()]
-		lot.new = new[i] if i != AGAIN else ""
-		ground.make_firm(Rect2(lot.at - LOT / 2.0, LOT))
-		lots.append(lot)
-	_again = number
+	for i in RUINS.size():
+		_settle(old[i] if i < old.size() else SitePlans.AGAIN[number % SitePlans.AGAIN.size()], RUINS[i])
 	ground.make_firm(Rect2(SILO - Vector2(3.4, 4.0), Vector2(6.8, 8.0)))
 	for side: Vector2 in [Vector2(-2.6, -2.2), Vector2(2.6, -2.2), Vector2(-2.6, 2.2), Vector2(2.6, 2.2)]:
 		machine.walls.append(Rect2(SILO + side * Vector2(1.25, 1.0) - Vector2(0.3, 0.3), Vector2(0.6, 0.6)))
@@ -124,7 +130,7 @@ func _is_free(at: Vector2, many: int) -> bool:
 	if at.distance_to(POOL) < 6.5 or at.distance_to(START) < 5.0 or at.distance_to(Vector2(23, 19.5)) < 6.0 or at.distance_to(Vector2(6, 18.5)) < 4.5:
 		return false
 	for lot in lots:
-		if lot.state != "gone" and Rect2(lot.at - LOT / 2.0, LOT).grow(1.8).has_point(at):
+		if lot.stands() and Rect2(lot.at - LOT / 2.0, LOT).grow(1.8).has_point(at):
 			return false
 	if Rect2(SILO - Vector2(3.4, 4), Vector2(6.8, 8)).grow(1.5).has_point(at):
 		return false
@@ -134,16 +140,45 @@ func _is_free(at: Vector2, many: int) -> bool:
 	return true
 
 
-## Puts the old houses up; saved = what load_site() has read.
+## A house gets its place and its number (it is raised later). Numbers of houses that are gone are used again.
+func _settle(id: String, at: Vector2) -> int:
+	var i := -1
+	for k in lots.size():
+		if lots[k].state == "gone":
+			i = k
+			break
+	if i < 0:
+		i = lots.size()
+		lots.append(Lot.new())
+	var lot := lots[i]
+	lot.at = at
+	lot.id = id
+	lot.state = "old" if SitePlans.HOUSES.has(id) else "built"
+	lot.since = 0.0
+	lot.house = null
+	ground.make_firm(_area(at))
+	return i
+
+
+static func _area(at: Vector2) -> Rect2:
+	return Rect2(at - LOT / 2.0, LOT)
+
+
+## Puts the houses up; saved = what load_site() has read.
 func open(saved := {}) -> void:
 	if not saved.is_empty():
 		_put_back(saved)
+	elif town:
+		for one: Array in SiteTowns.things(number):
+			if toys.fits(one[0], one[1]):
+				toys.add(one[0], one[1], one[2])
 	for i in lots.size():
 		var lot := lots[i]
-		if lot.state == "old" and lot.house == null:
-			lot.house = blocks.raise(lot.old, i, lot.at, number + i)
-		elif lot.state == "built" and lot.house == null:
-			lot.house = blocks.raise(lot.new, i, lot.at)
+		if lot.stands() and lot.house == null:
+			lot.house = blocks.raise(lot.id, i, lot.at, number + i if lot.state == "old" else 0)
+	if town and bulk == 0:
+		for lot in lots:
+			bulk += lot.house.total
 
 
 func step(delta: float) -> void:
@@ -152,9 +187,14 @@ func step(delta: float) -> void:
 	water.step(delta)
 	blocks.step(delta)
 	ground.settle()
-	for lot in lots:
-		if lot.state == "down":
-			lot.since += delta
+	for i in lots.size():
+		if lots[i].state == "down":
+			lots[i].since += delta
+			if lots[i].since > 2.0:
+				_free(i)
+	if town:  # nobody drives to the silo here
+		machine.fill(delta * 1.5)
+		return
 	if machine.kind == "truck" and machine.at.distance_to(SILO) < 2.6 and absf(machine.speed) < 5.0:
 		machine.fill(delta * 6.0)
 	for one in finds:
@@ -180,80 +220,112 @@ func _on_fallen(house: SiteBlocks.Ruin) -> void:
 	var lot := lots[house.lot]
 	lot.state = "down"
 	lot.since = 0.0
-	var first := house.lot != AGAIN and not lot.broke
-	lot.broke = true
-	if not SitePlans.HOUSES.has(house.id):
-		lot.new = _next_new(lot)
-	coins_came.emit(Vector3(lot.at.x, 3.0, lot.at.y), (15 if first else 8) + roundi(house.total * (0.3 if first else 0.15)))
+	knocked += 1
+	var first := knocked <= NEED or town
+	coins_came.emit(Vector3(lot.at.x, 3.0, lot.at.y), (15 if first else 8) + roundi(house.total * (0.3 if first and not town else 0.15)))
 	house_fallen.emit(house)
 	blocks.houses.erase(house)
-	_check("knock")
+	if not town:
+		_check("knock")
+	elif not finished and not lots.any(func(one: Lot) -> bool: return one.stands()):
+		finished = true
+		all_done.emit()
 
 
-## May something new be put here now?
-func waits(i: int) -> bool:
-	return lots[i].state == "down" and lots[i].since > 2.2
+## Snow again: one may dig here, and build.
+func _free(i: int) -> void:
+	lots[i].state = "gone"
+	lots[i].house = null
+	ground.make_firm(_area(lots[i].at), false, false)
 
 
-## What lies on the lot is cleared away.
+## How much of the town is flat, 0..1.
+func flat() -> float:
+	var left := 0
+	for lot in lots:
+		if lot.stands() and lot.house:
+			left += lot.house.standing.size()
+	return 1.0 - left / float(maxi(1, bulk))
+
+
+## What lies on the place of a new house is cleared away, and the machine makes room.
 func clear(i: int) -> void:
 	for block in blocks.all.duplicate():
-		if block.state != SiteBlocks.STAND and Rect2(lots[i].at - LOT / 2.0, LOT).grow(1.2).has_point(Vector2(block.at.x, block.at.z)):
+		if block.state != SiteBlocks.STAND and _area(lots[i].at).grow(1.2).has_point(Vector2(block.at.x, block.at.z)):
 			blocks.take(block, "cleared")
-	var area := Rect2(lots[i].at - LOT / 2.0, LOT).grow(2.4)
-	toys.clear_area(Rect2(lots[i].at - LOT / 2.0, LOT))
-	if area.has_point(machine.at):  # the machine makes room
-		machine.at = lots[i].at + Vector2(0, LOT.y / 2.0 + 3.6)
+	toys.clear_area(_area(lots[i].at))
+	if _area(lots[i].at).grow(2.4).has_point(machine.at):
+		machine.at = _way_out(lots[i].at)
 		machine.speed = 0.0
 
 
-## What will be built where a new house has been knocked down: something else, and nothing that stands here already.
-func _next_new(lot: Lot) -> String:
-	var every := SitePlans.TOWN
-	for i in range(1, every.size()):
-		var id: String = every[(every.find(lot.new) + i) % every.size()]
-		if not lots.any(func(other: Lot) -> bool: return other.new == id):
-			return id
-	return lot.new
+## The nearest place beside a new house where the machine can stand.
+func _way_out(at: Vector2) -> Vector2:
+	var best := at + Vector2(0, LOT.y / 2.0 + 3.6)
+	var least := INF
+	for way: Vector2 in [Vector2(0, LOT.y / 2.0 + 3.6), Vector2(LOT.x / 2.0 + 3.6, 0), Vector2(-LOT.x / 2.0 - 3.6, 0), Vector2(0, -LOT.y / 2.0 - 3.6)]:
+		var spot := at + way
+		if absf(spot.x) > SiteGround.HALF.x - 2.6 or absf(spot.y) > SiteGround.HALF.y - 2.6:
+			continue
+		if lots.any(func(lot: Lot) -> bool: return lot.stands() and _area(lot.at).grow(1.8).has_point(spot)) or machine.walls.any(func(wall: Rect2) -> bool: return wall.grow(2.0).has_point(spot)):
+			continue
+		if spot.distance_to(machine.at) < least:
+			least = spot.distance_to(machine.at)
+			best = spot
+	return best
+
+
+func is_full() -> bool:
+	return lots.filter(func(lot: Lot) -> bool: return lot.state != "gone").size() >= MOST
 
 
 ## May a house stand here? Not on another one, the pool or the silo; a treasure moves on to another place (add_lot).
 func has_room(at: Vector2) -> bool:
-	var area := Rect2(at - LOT / 2.0, LOT)
-	if absf(at.x) > SiteGround.HALF.x - LOT.x / 2.0 - 0.8 or absf(at.y) > SiteGround.HALF.y - LOT.y / 2.0 - 0.8:
+	if absf(at.x) > SiteGround.HALF.x - LOT.x / 2.0 - 0.8 or absf(at.y) > SiteGround.HALF.y - LOT.y / 2.0 - 0.8 or is_full():
 		return false
-	if lots.size() - LOTS.size() >= MORE and not lots.any(func(lot: Lot) -> bool: return lot.state == "gone"):
-		return false
+	return not taken().any(func(area: Rect2) -> bool: return area.intersects(_area(at)))
+
+
+## Where no house can stand.
+func taken() -> Array[Rect2]:
+	var out: Array[Rect2] = []
 	for lot in lots:
-		if lot.state != "gone" and area.intersects(Rect2(lot.at - LOT / 2.0, LOT)):
-			return false
-	if area.intersects(Rect2(POOL - Vector2.ONE * 5.4, Vector2.ONE * 10.8)) or area.intersects(Rect2(SILO - Vector2(3.4, 4.0), Vector2(6.8, 8.0))):
-		return false
-	return true
+		if lot.state != "gone":
+			out.append(_area(lot.at))
+	if not town:
+		out.append(Rect2(POOL - Vector2.ONE * 5.4, Vector2.ONE * 10.8))
+		out.append(Rect2(SILO - Vector2(3.4, 4.0), Vector2(6.8, 8.0)))
+	return out
 
 
-## A place for one more house. Returns its number (its state is down until built() is called).
-func add_lot(id: String, at: Vector2, fresh := true) -> int:
-	var i := -1
-	for k in range(LOTS.size(), lots.size()):
-		if lots[k].state == "gone":
-			i = k
-			break
-	if i < 0:
-		i = lots.size()
-		lots.append(Lot.new())
-	var lot := lots[i]
-	lot.at = at
-	lot.new = id
-	lot.state = "down"
-	lot.since = 9.0
-	lot.house = null
-	lot.broke = true
-	lot.made = true
-	ground.make_firm(Rect2(at - LOT / 2.0, LOT))
-	if fresh:
-		ground.paint(at, 5.6, SiteGround.Look.EARTH, 0.6)
-		_move_finds()
+## The nearest place with room, not further than far; INF = there is none.
+func room_near(at: Vector2, far: float) -> Vector2:
+	var start := at.snappedf(0.5)
+	if is_full():
+		return Vector2.INF
+	if has_room(start):
+		return start
+	var best := Vector2.INF
+	var least := far
+	var step := 0.5 if far < 6.0 else 1.0
+	var reach := ceili(far / step)
+	for x in range(-reach, reach + 1):
+		for y in range(-reach, reach + 1):
+			var spot := start + Vector2(x, y) * step
+			if spot.distance_to(at) < least and has_room(spot):
+				least = spot.distance_to(at)
+				best = spot
+	return best
+
+
+## A place for one more house. Returns its number; built() or raise_old() puts it there.
+func add_lot(id: String, at: Vector2) -> int:
+	var i := _settle(id, at)
+	lots[i].state = "down"
+	lots[i].since = -INF  # the crane works here
+	ground.paint(at, 5.6, SiteGround.Look.EARTH, 0.6)
+	clear(i)
+	_move_finds()
 	return i
 
 
@@ -261,7 +333,7 @@ func add_lot(id: String, at: Vector2, fresh := true) -> int:
 func _move_finds() -> void:
 	for k in finds.size():
 		var one := finds[k]
-		if one.done or not lots.any(func(lot: Lot) -> bool: return lot.state != "gone" and Rect2(lot.at - LOT / 2.0, LOT).grow(0.8).has_point(one.at)):
+		if one.done or not lots.any(func(lot: Lot) -> bool: return lot.state != "gone" and _area(lot.at).grow(0.8).has_point(one.at)):
 			continue
 		for turn in 300:
 			var at := Vector2(randf_range(-26, 26), randf_range(-10, 22))
@@ -270,28 +342,11 @@ func _move_finds() -> void:
 				break
 
 
-## The place of the player's own is snow again.
-func forget_lot(i: int) -> void:
-	if i < LOTS.size() or lots[i].state != "down":
-		return
-	clear(i)
-	lots[i].state = "gone"
-	lots[i].house = null
-	ground.make_firm(Rect2(lots[i].at - LOT / 2.0, LOT), false, false)
-
-
-## The next old house on the lot in front.
-func next_old() -> String:
-	return SitePlans.AGAIN[(_again + 1) % SitePlans.AGAIN.size()]
-
-
-func raise_again() -> SiteBlocks.Ruin:
-	var lot := lots[AGAIN]
-	clear(AGAIN)
-	lot.old = next_old()
-	_again += 1
+## An old house pops up, to be knocked down.
+func raise_old(i: int) -> SiteBlocks.Ruin:
+	var lot := lots[i]
 	lot.state = "old"
-	lot.house = blocks.raise(lot.old, AGAIN, lot.at, _again)
+	lot.house = blocks.raise(lot.id, i, lot.at, randi() % 4)
 	return lot.house
 
 
@@ -299,11 +354,12 @@ func raise_again() -> SiteBlocks.Ruin:
 func built(i: int, good: int) -> int:
 	var lot := lots[i]
 	lot.state = "built"
-	lot.house = blocks.raise(lot.new, i, lot.at)
-	var much := 10 + good * 3 if lot.made else 25 + good * 5
-	lot.made = true
+	lot.house = blocks.raise(lot.id, i, lot.at)
+	raised += 1
+	var much := 10 + good * 3 if raised > NEED else 25 + good * 5
 	coins_came.emit(Vector3(lot.at.x, 4.0, lot.at.y), much)
-	_check("build")
+	if not town:
+		_check("build")
 	return much
 
 
@@ -341,8 +397,8 @@ func _dug_up(one: Find) -> void:
 ## How far an order is: [have, need].
 func order(which: String) -> Array[float]:
 	match which:
-		"knock": return [float(lots.slice(0, AGAIN).filter(func(lot: Lot) -> bool: return lot.broke).size()), 3.0]
-		"build": return [float(lots.slice(0, AGAIN).filter(func(lot: Lot) -> bool: return lot.made).size()), 3.0]
+		"knock": return [float(mini(knocked, NEED)), float(NEED)]
+		"build": return [float(mini(raised, NEED)), float(NEED)]
 		"pool": return [pool_part, 1.0]
 	return [float(finds.filter(func(one: Find) -> bool: return one.done).size()), float(FINDS)]
 
@@ -361,25 +417,27 @@ func _check(which: String) -> void:
 func to_save() -> Dictionary:
 	var out: Array = []
 	for lot in lots:
-		out.append({"state": lot.state, "old": lot.old, "new": lot.new, "broke": lot.broke, "made": lot.made, "at": lot.at, "cells": lot.house.standing.keys() if lot.state in ["old", "built"] and lot.house else [], "coat": lot.house.coat if lot.house else 0})
-	return {"number": number, "ground": ground.to_bytes(), "lots": out, "pool": pool, "finds": finds.map(func(one: Find) -> bool: return one.done), "spots": finds.map(func(one: Find) -> Vector2: return one.at), "again": _again, "finished": finished,
-		"at": machine.at, "toys": toys.to_save(), "water": water.to_save()}
+		if lot.stands() and lot.house:
+			out.append({"state": lot.state, "id": lot.id, "at": lot.at, "cells": lot.house.standing.keys(), "coat": lot.house.coat})
+	return {"number": number, "ground": ground.to_bytes(), "lots": out, "pool": pool, "finds": finds.map(func(one: Find) -> bool: return one.done), "spots": finds.map(func(one: Find) -> Vector2: return one.at), "knocked": knocked, "raised": raised,
+		"bulk": bulk, "finished": finished, "at": machine.at, "toys": toys.to_save(), "water": water.to_save()}
 
 
 func save_site() -> void:
-	var file := FileAccess.open(FILE, FileAccess.WRITE)
+	var file := FileAccess.open(TOWN_FILE if town else FILE, FileAccess.WRITE)
 	if file:
 		file.store_var(to_save())
 
 
-static func load_site(number_: int) -> Dictionary:
-	if not FileAccess.file_exists(FILE):
+static func load_site(number_: int, town_ := false) -> Dictionary:
+	var path := TOWN_FILE if town_ else FILE
+	if not FileAccess.file_exists(path):
 		return {}
-	var file := FileAccess.open(FILE, FileAccess.READ)
+	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null or file.get_length() < 8:
 		return {}
 	var data: Variant = file.get_var()
-	if data is Dictionary and data.get("number") is int and data.number == number_ and data.get("lots") is Array and data.lots.size() >= LOTS.size() and data.get("ground") is PackedByteArray and data.get("finds") is Array:
+	if data is Dictionary and data.get("number") is int and data.number == number_ and data.get("lots") is Array and data.get("ground") is PackedByteArray and data.get("finds") is Array:
 		return data
 	return {}
 
@@ -388,7 +446,9 @@ func _put_back(saved: Dictionary) -> void:
 	ground.from_bytes(saved.ground)
 	pool = saved.get("pool") == true
 	finished = saved.get("finished") == true
-	_again = int(saved.get("again", number))
+	bulk = maxi(0, int(saved.get("bulk", 0)))
+	knocked = maxi(0, int(saved.get("knocked", _count(saved.lots, "broke"))))
+	raised = maxi(0, int(saved.get("raised", _count(saved.lots, "made"))))
 	if pool:
 		pool_part = 1.0
 		_close_pool()
@@ -396,33 +456,24 @@ func _put_back(saved: Dictionary) -> void:
 		finds[i].done = saved.finds[i] == true
 		if saved.get("spots") is Array and saved.spots.size() > i and saved.spots[i] is Vector2:
 			finds[i].at = saved.spots[i]
-	for i in range(LOTS.size(), mini(saved.lots.size(), LOTS.size() + MORE)):
+	for i in lots.size():
+		_free(i)
+	for i in saved.lots.size():
 		var one: Variant = saved.lots[i]
-		if one is Dictionary and one.get("at") is Vector2 and one.get("new") in SitePlans.TOWN and one.get("state") in ["down", "built"] and has_room(one.at):
-			var k := add_lot(one.new, one.at, false)
-			lots[k].state = one.state
-			if one.state == "built":
-				lots[k].house = blocks.raise(one.new, k, one.at, 0, one.get("cells") if one.get("cells") is Array else [])
-	for i in LOTS.size():
-		var one: Variant = saved.lots[i]
-		if not one is Dictionary or not one.get("state") in ["old", "down", "built"]:
+		if not one is Dictionary or not one.get("state") in ["old", "built"]:
 			continue
-		var lot := lots[i]
-		if SitePlans.HOUSES.has(one.get("old")):
-			lot.old = one.old
-		lot.state = one.state
-		if i != AGAIN and one.get("new") in SitePlans.TOWN:
-			lot.new = one.new
-		lot.made = one.get("made", one.state == "built") == true
-		lot.broke = one.get("broke", one.state != "old") == true
-		if i == AGAIN and lot.state == "built":
-			lot.state = "down"
-		if lot.state == "down":
-			lot.since = 1.0
-		if lot.state != "down":
-			var cells: Array = one.get("cells") if one.get("cells") is Array else []
-			lot.house = blocks.raise(lot.old if lot.state == "old" else lot.new, i, lot.at, int(one.get("coat", 0)), cells)
+		var id: Variant = one.get("id", one.get("old") if one.state == "old" else one.get("new"))  # up to 0.64.0 every place had two houses
+		var at: Variant = one.get("at", RUINS[mini(i, RUINS.size() - 1)])
+		if not at is Vector2 or not id is String or not (id in SitePlans.TOWN or SitePlans.HOUSES.has(id)) or not has_room(at):
+			continue
+		var k := _settle(id, at)
+		lots[k].house = blocks.raise(id, k, at, int(one.get("coat", 0)), one.get("cells") if one.get("cells") is Array else [])
 	if saved.get("at") is Vector2:
 		machine.at = saved.at
 	toys.put_back(saved.get("toys"))
 	water.put_back(saved.get("water"))
+
+
+## Saves up to 0.64.0: the first three places counted for the orders.
+static func _count(some: Array, what: String) -> int:
+	return some.slice(0, NEED).filter(func(one: Variant) -> bool: return one is Dictionary and one.get(what) == true).size()

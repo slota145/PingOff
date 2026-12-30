@@ -82,7 +82,7 @@ func frame(delta: float) -> void:
 	_time += delta
 	var sum := 0
 	for block in blocks.all:
-		if _shown(block):
+		if block.state != SiteBlocks.GONE and (block.state != SiteBlocks.STAND or not block.house.whole):
 			sum += block.number * 7 + 1
 	if sum != _all:
 		_all = sum

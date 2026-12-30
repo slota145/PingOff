@@ -28,11 +28,9 @@ const HOUSES: Dictionary[String, Array] = {
 }
 ## Which houses stand on a site: easy ones first, then all in turn.
 const ORDER: Array = [["shed", "brick", "water"], ["castle", "shed", "flats"], ["works", "water", "brick"], ["flats", "castle", "works"], ["water", "flats", "castle"], ["brick", "works", "shed"]]
-## What is built in their places.
-const NEW: Array = [["t_icecream", "t_play", "t_pizza"], ["t_fountain", "t_castle", "t_pool"], ["t_fire", "t_wheel", "t_cupcake"], ["t_lighthouse", "t_toys", "t_windmill"], ["t_rocket", "t_treehouse", "t_museum"], ["t_aquarium", "t_stars", "t_flats"]]
 ## Everything the player may choose from (docs/references/site_town_*.jpg).
 const TOWN: Array[String] = ["t_pizza", "t_cupcake", "t_icecream", "t_toys", "t_fire", "t_castle", "t_lighthouse", "t_windmill", "t_rocket", "t_wheel", "t_aquarium", "t_treehouse", "t_stars", "t_museum", "t_flats", "t_play", "t_pool", "t_fountain"]
-## The lot in front where an old house comes again and again.
+## The fourth old house of a site.
 const AGAIN: Array[String] = ["water", "castle", "flats", "shed", "works", "brick"]
 
 

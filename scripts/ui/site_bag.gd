@@ -1,18 +1,18 @@
 class_name SiteBag
 extends Screen
-## The bag of the building site: toys, houses and little things for the town, a page each, all of them free. One more card on a page takes everything of its kind away.
+## The bag of the building site: toys, houses, old houses to knock down and little things for the town, a page each, all of them free. One more card on a page takes everything of its kind away.
 
 signal chosen(what: String)
 signal tidied(page: String)
 
-const PAGES: Dictionary[String, Array] = {"toy": ["site_barrel", "SITE_BAG"], "house": ["site_house_new", "SITE_HOUSES"], "decor": ["site_tree_new", "SITE_DECOR"]}
+const PAGES: Dictionary[String, Array] = {"toy": ["site_barrel", "SITE_BAG"], "house": ["site_house_new", "SITE_HOUSES"], "decor": ["site_tree_new", "SITE_DECOR"], "old": ["site_house", "SITE_OLD"]}
 
 ## The page that was open last time.
 static var last := "toy"
 
 var page := last
-## The houses are for this lot (then there are no other pages); -1 = for anywhere.
-var lot := -1
+## In a town that is to be flattened: only toys.
+var only_toys := false
 ## Is there anything to tidy up on a page?
 var full: Dictionary = {}
 var _grid: GridContainer
@@ -26,7 +26,9 @@ func _ready() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
 	box.add_child(row)
-	if lot < 0:
+	if only_toys:
+		page = "toy"
+	else:
 		var tabs := VBoxContainer.new()
 		tabs.alignment = BoxContainer.ALIGNMENT_CENTER
 		tabs.add_theme_constant_override("separation", 16)
@@ -51,7 +53,7 @@ func _ready() -> void:
 
 func _show(id: String) -> void:
 	page = id
-	if lot < 0:
+	if not only_toys:
 		last = id
 	_title.text = PAGES[id][1]
 	for one in _tabs:
@@ -61,15 +63,15 @@ func _show(id: String) -> void:
 	for old in _grid.get_children():
 		_grid.remove_child(old)
 		old.queue_free()
-	var some: Array = SitePlans.TOWN if id == "house" else SiteToys.KINDS.keys().filter(func(kind: String) -> bool: return SiteToys.is_decor(kind) == (id == "decor"))
+	var some: Array = SitePlans.TOWN if id == "house" else SitePlans.HOUSES.keys() if id == "old" else SiteToys.KINDS.keys().filter(func(kind: String) -> bool: return SiteToys.is_decor(kind) == (id == "decor"))
 	if full.get(id, false):
 		some = some + ["tidy"]
 	var tall := 172.0 if some.size() > 12 else 206.0
 	if some.size() > 18:  # one row more
 		tall = 126.0
 	for what: String in some:
-		var house := what.begins_with("t_")
-		var card := _card("tool_brush", "SITE_TIDY", Color("#ffd9d2"), tall) if what == "tidy" else _card("site_" + what if house else "site_f_" + what, "SITE_" + what.to_upper() if house else "SITE_F_" + what.to_upper(), Ice.PAPER, tall)
+		var house := id in ["house", "old"]
+		var card := _card("tool_brush", "SITE_TIDY", Color("#ffd9d2"), tall) if what == "tidy" else _card("site_" + what if house else "site_f_" + what, "SITE_" + ("OLD_" if id == "old" else "") + what.to_upper() if house else "SITE_F_" + what.to_upper(), Ice.PAPER, tall)
 		card.name = what
 		card.pressed.connect(func() -> void:
 			if what == "tidy":

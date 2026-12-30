@@ -1,20 +1,21 @@
 class_name SiteHud
 extends CanvasLayer
-## The screen of the building site: coins, the machine, four orders of the penguins, the thumbs, big round pictures over lots that wait, the card at the end.
+## The screen of the building site: coins, the machine, four orders of the penguins (or how much of the town is flat), the thumbs, the plan for a new house, the card at the end.
 
 signal back_pressed
 signal machine_chosen(kind: String)
 signal driver_chosen(species: String)
 signal order_pressed(which: String)
-signal lot_pressed(i: int)
 signal next_pressed
 signal drop_pressed
 ## A thing from the bag / everything away / back to the tool of the machine.
 signal toy_chosen(kind: String)
 signal tidy_pressed(decor: bool)
-## A house from the bag: for this lot, or wherever there is room (i = -1).
-signal house_chosen(id: String, i: int)
-signal lot_forgotten(i: int)
+## A house from the bag. On the plan: a finger goes down (first) or moves; here it shall stand / rather not.
+signal house_chosen(id: String)
+signal plan_touched(at: Vector2, first: bool)
+signal plan_yes
+signal plan_no
 signal stop_pressed
 signal night_pressed
 
@@ -34,7 +35,12 @@ var has_toys := false
 var has_decor := false
 var _orders: Dictionary[String, Order] = {}
 var _row: HBoxContainer
-var _lots: Array[TextureButton] = []
+var _plan: Control
+var _plan_yes: TextureButton
+## Where the house of the plan is on the screen.
+var plan_at := Vector2.ZERO
+var _town: Flat
+var _hand: Control
 var _next: TextureButton
 var _window: Screen
 var _pointer: Control
@@ -96,6 +102,63 @@ class Order:
 			draw_string(font, Vector2(38, 98), text, HORIZONTAL_ALIGNMENT_CENTER, 64, 32, Color.WHITE)
 
 
+## How much of the town is flat: a house, a long bar and so many percent.
+class Flat:
+	extends Control
+	signal pressed
+	var part := 0.0
+	var _shown := 0.0
+	var _pop := 0.0
+	var _said := 0
+	var _house: Texture2D = load("res://assets/ui/site_house.png")
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(470, 104)
+		mouse_filter = Control.MOUSE_FILTER_STOP
+
+	func _gui_input(event: InputEvent) -> void:
+		var click := event as InputEventMouseButton
+		if click and click.pressed:
+			accept_event()
+			_pop = 1.0
+			pressed.emit()
+
+	func percent() -> int:
+		return floori(_shown * 100.0 + 0.001)
+
+	func _process(delta: float) -> void:
+		var before := _shown
+		_shown = move_toward(_shown, part, delta * maxf(0.05, absf(part - _shown) * 5.0))
+		if percent() / 10 > _said:  # every ten
+			_said = percent() / 10
+			_pop = 1.0
+		if _pop > 0.0 or _shown != before:
+			_pop = maxf(0.0, _pop - delta * 3.0)
+			queue_redraw()
+
+	func _draw() -> void:
+		var big := 1.0 + 0.16 * sin(_pop * PI)
+		var bar := Rect2(70, 26, 394, 48)
+		var back := StyleBoxFlat.new()
+		back.bg_color = Color("#17406d")
+		back.set_corner_radius_all(24)
+		back.set_border_width_all(5)
+		back.border_color = Color.WHITE
+		draw_style_box(back, bar)
+		if _shown > 0.005:
+			var fill := StyleBoxFlat.new()
+			fill.bg_color = Color("#ffb02e").lerp(Color("#4fd35c"), _shown)
+			fill.set_corner_radius_all(18)
+			var inner := bar.grow(-7)
+			inner.size.x = maxf(34.0, inner.size.x * _shown)
+			draw_style_box(fill, inner)
+		draw_texture_rect(_house, Rect2(Vector2(49, 49) - Vector2.ONE * 49 * big, Vector2.ONE * 98 * big), false)
+		var font: Font = load("res://ui/fonts/baloo2_800.ttf")
+		var tall := int(40 * big)
+		draw_string_outline(font, Vector2(98, 65), "%d%%" % percent(), HORIZONTAL_ALIGNMENT_CENTER, 340, tall, 12, Color("#1b4470"))
+		draw_string(font, Vector2(98, 65), "%d%%" % percent(), HORIZONTAL_ALIGNMENT_CENTER, 340, tall, Color.WHITE)
+
+
 func _ready() -> void:
 	_root = Control.new()
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -103,13 +166,6 @@ func _ready() -> void:
 	add_child(_root)
 	aim = SiteAim.new()
 	_root.add_child(aim)
-	for i in SiteGame.LOTS.size() + SiteGame.MORE:
-		var one := Hud.button_of("site_house_new" if i != SiteGame.AGAIN else "site_house", 128)
-		one.name = "Lot%d" % i
-		one.hide()
-		one.pressed.connect(lot_pressed.emit.bind(i))
-		_root.add_child(one)
-		_lots.append(one)
 	_pointer = Control.new()
 	_pointer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pointer.draw.connect(func() -> void:
@@ -156,7 +212,7 @@ func _ready() -> void:
 	_bag = Hud.button_of("site_barrel", 124)
 	_bag.name = "Bag"
 	_bag.position = Vector2(12, 268)
-	_bag.pressed.connect(open_bag.bind("", -1))
+	_bag.pressed.connect(open_bag.bind(""))
 	_area.add_child(_bag)
 	_stop = Hud.button_of("button_no", 92)
 	_stop.name = "Stop"
@@ -177,6 +233,11 @@ func _ready() -> void:
 		one.pressed.connect(order_pressed.emit.bind(which))
 		_row.add_child(one)
 		_orders[which] = one
+	_town = Flat.new()
+	_town.name = "Town"
+	_town.hide()
+	_town.pressed.connect(order_pressed.emit.bind("knock"))
+	_row.add_child(_town)
 	_next = Hud.button_of("site_next", 150)
 	_next.name = "Next"
 	_next.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
@@ -200,6 +261,8 @@ func _ready() -> void:
 	hand.position += Vector2(-75, -190)
 	hand.pivot_offset = Vector2(60, 30)
 	_drop.add_child(hand)
+	_hand = hand
+	_make_plan()
 
 
 func show_machine(kind: String, driver: String) -> void:
@@ -238,15 +301,74 @@ func set_order(which: String, have: float, need: float) -> void:
 	one.queue_redraw()
 
 
-## A big round picture over a lot that waits. at = on the screen, INF = none.
-func show_lot(i: int, at: Vector2) -> void:
-	var one := _lots[i]
-	one.visible = at != Vector2.INF
-	if one.visible:
-		var view := _root.size
-		var spot := at - one.size / 2.0
-		spot = spot.clamp(Vector2(170, 118), view - Vector2(330, 330))
-		one.position = spot + Vector2(0, sin(_time * 4.0) * 8.0)
+## The town mode has one goal instead of four orders.
+func set_town() -> void:
+	for one: Order in _orders.values():
+		one.hide()
+	_town.show()
+
+
+func show_flat(part: float) -> void:
+	_town.part = part
+
+
+func _make_plan() -> void:
+	_plan = Control.new()
+	_plan.name = "Plan"
+	_plan.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_plan.hide()
+	_plan.gui_input.connect(func(event: InputEvent) -> void:
+		var click := event as InputEventMouseButton
+		if click and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+			plan_touched.emit(click.position, true)
+		var move := event as InputEventMouseMotion
+		if move and move.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			plan_touched.emit(move.position, false))
+	_plan.draw.connect(_draw_plan)
+	_root.add_child(_plan)
+	var safe := SafeArea.new()
+	safe.set_anchors_preset(Control.PRESET_FULL_RECT)
+	safe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_plan.add_child(safe)
+	var area := Control.new()
+	area.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	safe.add_child(area)
+	_plan_yes = Hud.button_of("button_yes", 190)
+	_plan_yes.name = "Yes"
+	_plan_yes.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_plan_yes.position = Vector2(-200, -200)
+	_plan_yes.pressed.connect(plan_yes.emit)
+	area.add_child(_plan_yes)
+	var no := Hud.button_of("button_no", 130)
+	no.name = "No"
+	no.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	no.position = Vector2(10, -140)
+	no.pressed.connect(plan_no.emit)
+	area.add_child(no)
+
+
+## Four arrows round the house: it can be pulled.
+func _draw_plan() -> void:
+	for i in 4:
+		var way := Vector2.UP.rotated(i * PI / 2.0)
+		var tip := plan_at + way * (Vector2(118, 96)[i % 2 ^ 1] + 7.0 * sin(_time * 5.0))
+		for grow: float in [6.0, 0.0]:
+			_plan.draw_colored_polygon(PackedVector2Array([tip + way * grow * 1.6, tip - way * (26 + grow) + way.orthogonal() * (24 + grow * 1.5), tip - way * (26 + grow) - way.orthogonal() * (24 + grow * 1.5)]), Color("#1b4470") if grow > 0.0 else Color.WHITE)
+
+
+## The plan: nothing but the house, yes and no.
+func set_planning(on: bool) -> void:
+	_plan.visible = on
+	_area.visible = not on
+	_pointer.hide()
+	aim.what = SiteAim.NONE
+	aim.queue_redraw()
+
+
+func show_plan(at: Vector2, good: bool) -> void:
+	plan_at = at
+	_plan_yes.modulate = Color.WHITE if good else Color(0.6, 0.66, 0.74, 0.6)
+	_plan.queue_redraw()
 
 
 func show_next(on: bool) -> void:
@@ -271,16 +393,14 @@ func point(from: Vector2, to: Vector2) -> void:
 func set_building(on: bool) -> void:
 	_area.visible = not on
 	_drop.visible = on
-	for one in _lots:
-		one.hide()
+	_hand.visible = on
 	_pointer.hide()
 
 
 func _process(delta: float) -> void:
 	_time += delta
 	if _drop.visible:
-		var hand := _drop.get_node("Hand") as Control
-		hand.scale = Vector2.ONE * (1.0 + 0.10 * sin(_time * 6.0))
+		_hand.scale = Vector2.ONE * (1.0 + 0.10 * sin(_time * 6.0))
 
 
 func fly(at: Vector2, count: int) -> void:
@@ -357,24 +477,19 @@ func open_garage() -> void:
 	_open(garage)
 
 
-## lot = the houses are for this lot, -1 = for anywhere.
-func open_bag(page := "", lot := -1) -> void:
+func open_bag(page := "") -> void:
 	Sounds.play(self, "click", -8.0)
 	var bag := SiteBag.new()
 	if page != "":
 		bag.page = page
-	bag.lot = lot
-	bag.full = {"toy": has_toys, "decor": has_decor, "house": lot >= SiteGame.LOTS.size()}
+	bag.only_toys = _town.visible
+	bag.full = {"toy": has_toys, "decor": has_decor}
 	bag.chosen.connect(func(what: String) -> void:
-		if what.begins_with("t_"):
-			house_chosen.emit(what, lot)
+		if what.begins_with("t_") or SitePlans.HOUSES.has(what):
+			house_chosen.emit(what)
 		else:
 			toy_chosen.emit(what))
-	bag.tidied.connect(func(what: String) -> void:
-		if what == "house":
-			lot_forgotten.emit(lot)
-		else:
-			tidy_pressed.emit(what == "decor"))
+	bag.tidied.connect(func(what: String) -> void: tidy_pressed.emit(what == "decor"))
 	_open(bag)
 
 
@@ -387,8 +502,9 @@ func open_list() -> void:
 
 
 ## The site is done: what has been earned, the bones so far, and on to the next one.
-func show_card(coins: int, bones: int) -> void:
+func show_card(coins: int, bones: int, houses: Array[String] = []) -> void:
 	var card := SiteCard.new()
+	card.houses = houses
 	card.coins = coins
 	card.bones = bones
 	card.next.connect(next_pressed.emit)

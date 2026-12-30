@@ -946,12 +946,14 @@ static func _known_flock(saved: Variant) -> Dictionary:
 
 # --- the building site ---
 
-## number = which site it is, down = houses knocked down so far, bones = of the dinosaurs, machines = bought ones, now = the one used last.
+## number = which site it is, down = houses knocked down so far, bones = of the dinosaurs, machines = bought ones, now = the one used last, mode = site or town,
+## town = which town is to be flattened, paid = its coins so far.
 static func _known_site(saved: Variant) -> Dictionary:
 	var data: Dictionary = saved if saved is Dictionary else {}
 	var out_ := {"number": maxi(0, int(_number(data.get("number")))), "down": maxi(0, int(_number(data.get("down")))), "bones": maxi(0, int(_number(data.get("bones")))),
 		"earned": maxi(0, int(_number(data.get("earned")))), "machines": [], "now": "excavator", "seen": data.get("seen") is bool and data.seen,
-		"looked": data.get("looked") is bool and data.looked, "night": data.get("night") is bool and data.night, "leap": clampf(_number(data.get("leap")), 0.0, 60.0)}
+		"looked": data.get("looked") is bool and data.looked, "night": data.get("night") is bool and data.night, "leap": clampf(_number(data.get("leap")), 0.0, 60.0),
+		"mode": "town" if data.get("mode") is String and data.mode == "town" else "site", "town": maxi(0, int(_number(data.get("town")))), "paid": maxi(0, int(_number(data.get("paid"))))}
 	var some: Variant = data.get("machines")
 	if some is Array:
 		for one: Variant in some:

@@ -78,5 +78,18 @@ static func many(mesh_: Mesh, count: int, colors := false) -> MultiMeshInstance3
 	return out
 
 
+## An old house as one thing, put together from its blocks (for the plan and for pictures).
+static func ruin(id: String) -> Node3D:
+	var out := Node3D.new()
+	for one in SitePlans.blocks(id):
+		var part := MeshInstance3D.new()
+		part.mesh = mesh(one.piece)
+		part.position = one.at
+		part.rotation.y = one.turn * PI / 2.0
+		out.add_child(part)
+		part.owner = out
+	return out
+
+
 static func box_of(what: Node3D) -> AABB:
 	return Furniture.box_of(what)

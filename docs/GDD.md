@@ -632,6 +632,7 @@ Reszta to propozycje, tak jak są w grze od 0.25.0:
 Postawione domy też można burzyć (0.58.0), a burzenie ma dawać jak najwięcej frajdy.
 Kamera się obraca, a z nią góra maszyn, które naprawdę ją obracają. Czołg ma celownik, koparka znacznik miejsca kopania, a jazda ma cieszyć (0.59.0).
 Beczki z fajerwerkami, rampy i skoki są w grze od 0.60.0. Budowanie gdzie się chce i 18 domów do wyboru: od 0.61.0. Magnes i woda: od 0.62.0. Szalone maszyny: od 0.63.0. Noc: od 0.64.0.
+Dom ustawia się z widoku z góry, wyznaczonych miejsc na domy nie ma, a osobny tryb to gotowe miasteczko do zrównania z ziemią (0.65.0).
 Reszta to propozycje, tak jak są w grze od 0.57.0:
 
 - Sterowanie: przeciągnięcie po prawej stronie (także z wciśniętego przycisku) obraca kamerę i górę maszyny, w górę i w dół zmienia odległość albo wysokość celu. Znacznik zawsze pokazuje prawdę.
@@ -644,8 +645,11 @@ Reszta to propozycje, tak jak są w grze od 0.57.0:
   Monster (700): najszybszy, miażdży klocki kołami, guzik to skok, drugi raz w powietrzu salto. Robot (800): dwa ciosy pięścią i trzeci obiema w ziemię, góra obraca się z kamerą.
 - Magnes i woda (0.62.0): magnes (350 monet) chwyta do sześciu klocków albo jedną zabawkę i odkłada tam, gdzie jest znacznik. Straż (450) leje wodę: gasi, popycha, podlewa (drzewa, kwiaty i bałwan rosną, zostają duże).
   Każdy dołek to jeden basen z jednym poziomem wody, najwyżej do brzegu; ziemia wsypana do wody zajmuje jej miejsce, rów łączy dwa baseny. Klocki, beczki i kaczka pływają, maszyny nie toną. Woda zapisuje się z placem.
-- Własne miasteczko (0.61.0): worek ma trzy strony: zabawki, domy i drobiazgi. Dom można postawić w dowolnym wolnym miejscu (do sześciu własnych naraz oprócz czterech placów), a po stuknięciu w obrazek nad pustym placem
-  gracz sam wybiera, co tam stanie. Skarb, na którym stanąłby dom, sam chowa się gdzie indziej. Własny dom też można zburzyć, a potem postawić inny albo posprzątać miejsce. Drobiazgi po uderzeniu odlatują i znikają: nic nie zawadza maszynom.
+- Miasteczka do zburzenia (0.65.0): po wejściu na budowę wybiera się obrazek „Budujemy!” albo „Burzymy miasto!”. Miasteczko ma ulice, drzewa i latarnie, a na górze pasek z procentami. Pierwsze ma 6 domów, każde następne o jeden więcej, najwyżej 12.
+  Za każdy dom są monety, za całe miasto 120, potem fajerwerki i karta z obrazkami zburzonych domów. Bez czasu i bez przegranej, a niedokończone miasto czeka. W worku są tam tylko zabawki, a wywrotka sama się napełnia. Plac budowy ma osobny zapis.
+- Stawianie domu (0.65.0): po wyborze domu kamera wzlatuje nad cały plac. Dom przesuwa się palcem albo woła stuknięciem, zielone pole mówi „pasuje”, czerwone „tu nie”, a gdy obok jest miejsce, dom sam na nie wskakuje.
+  Potem przyjeżdża dźwig, a na koniec kamera objeżdża gotowy dom. Naraz stoi najwyżej 12 domów. Po zburzeniu miejsce od razu jest wolne. Stare domy do burzenia są w worku na osobnej stronie i wyskakują bez dźwigu.
+- Własne miasteczko (0.61.0): worek ma strony: zabawki, domy, drobiazgi i (od 0.65.0) stare domy. Skarb, na którym stanąłby dom, sam chowa się gdzie indziej. Drobiazgi po uderzeniu odlatują i znikają: nic nie zawadza maszynom.
   Po wyborze wielki guzik stawia rzecz przed maszyną, stuknięcie w plac stawia ją pod palcem, a jazda z wciśniętym guzikiem zostawia rząd za maszyną. Mały krzyżyk wraca do pracy.
   Beczki odpala łyżka, kula, pocisk, spadający klocek, sąsiednia beczka albo stuknięcie palcem. Maszynie nic się nie dzieje, najwyżej podskoczy. Skok daje 2–9 monet, trafienie w poduchę 5 albo 10 więcej.
 - Lewy kciuk jeździ, prawy ma jeden wielki przycisk: to, co robi maszyna. Można też stuknąć w dom albo w śnieg, a maszyna popracuje tam, gdzie dosięgnie.

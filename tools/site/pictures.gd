@@ -6,6 +6,7 @@ const CARS: Array[String] = ["excavator", "dozer", "truck", "crane", "roller", "
 const BONES: Array[String] = ["skull", "ribs", "tail", "leg"]
 const RAW: Array[String] = ["chest", "t_pool", "mixer", "b_brick"]
 const TOYS: Array[String] = ["f_barrel", "f_rocket", "f_box", "f_button", "f_ramp", "f_jump", "f_trampoline", "f_cushion", "f_ball", "f_domino", "f_pump", "f_fire", "f_duck", "d_tree", "pine", "d_flowers", "d_fence", "d_lamp", "d_bench", "d_snowman", "d_flag", "d_fountain", "d_letters", "d_gate", "d_bridge"]
+const RUINS: Array[String] = ["shed", "brick", "flats", "works", "water", "castle"]
 const HOUSES: Array[String] = ["t_pizza", "t_cupcake", "t_icecream", "t_toys", "t_fire", "t_castle", "t_lighthouse", "t_windmill", "t_rocket", "t_wheel", "t_aquarium", "t_treehouse", "t_stars", "t_museum", "t_flats", "t_play", "t_pool", "t_fountain"]
 
 
@@ -38,8 +39,8 @@ func _go() -> void:
 	var models: GDScript = load("res://scripts/world/site/site_model.gd")
 	var rules: GDScript = load("res://scripts/world/site/site_game.gd")
 	var actors: GDScript = load("res://scripts/world/site/site_machine_actor.gd")
-	for id: String in CARS + BONES + RAW + TOYS + HOUSES:
-		if not OS.get_cmdline_user_args().is_empty() and not id in OS.get_cmdline_user_args() or not models.has(id):
+	for id: String in CARS + BONES + RAW + TOYS + HOUSES + RUINS:
+		if not OS.get_cmdline_user_args().is_empty() and not id in OS.get_cmdline_user_args() or not models.has(id) and not id in RUINS:
 			continue
 		var thing: Node3D
 		if id in CARS:  # with its tracks, in the pose it has in the game
@@ -58,7 +59,7 @@ func _go() -> void:
 			thing.build(game.machine)
 			thing._smoke.hide()
 		else:
-			thing = models.make(id)
+			thing = models.make(id) if not id in RUINS else models.ruin(id)
 			view.add_child(thing)
 		await process_frame
 		var box: AABB = models.box_of(thing if id not in CARS else thing._model)

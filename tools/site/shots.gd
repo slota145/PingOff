@@ -1,6 +1,6 @@
 extends SceneTree
 ## Pictures of the building site: ... -s res://tools/site/shots.gd [--resolution 1600x720] -- <folder> <what> ...
-## what = car:<machine>[:frames[:x,z,yaw]] (works, button held), near:<lot>:<machine>[:frames], fall:<lot>:<frames>, dug, pool, build:<lot>:<parts>, garage, list, card,
+## what = car:<machine>[:frames[:x,z,yaw]] (works, button held), near:<lot>:<machine>[:frames], fall:<lot>:<frames>, dug, pool, build:<house>:x,z:<parts>[:frames], plan:<house>[:x,z], town:<number> (the other mode), flat:<so many houses stay>, modes, garage, list, card,
 ## toy:<kind>:x,z,yaw, put:<kind>, light:<nr>:<frames>, push:<nr>:x,z:<frames>, bag[:page], house:<id>:x,z, at:x,z, site:<number>, find:<nr>, up:<metres> (seen from above), wait:<frames>, speed. Every word makes one picture (or only sets something).
 
 var site: Node
@@ -26,7 +26,11 @@ func _go() -> void:
 	for word in words.slice(1):
 		if word.begins_with("site:"):
 			save.site.number = int(word.get_slice(":", 1))
+		if word.begins_with("town:"):
+			save.site.mode = "town"
+			save.site.town = int(word.get_slice(":", 1))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://site.dat"))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://town.dat"))
 	change_scene_to_file("res://scenes/site.tscn")
 	await _wait(12)
 	site = current_scene
@@ -34,7 +38,7 @@ func _go() -> void:
 		var bits := word.split(":")
 		var m: Object = site.game.machine
 		match bits[0]:
-			"site":
+			"site", "town":
 				continue
 			"at":
 				var some := bits[1].split(",")
@@ -84,20 +88,35 @@ func _go() -> void:
 					site.game.ground.dig(one.at, 1.4, 0.5)
 				await _wait(45)
 			"build":
-				var i := int(bits[1])
-				var lot: Object = site.game.lots[i]
-				for turn in 40:
-					site.game.blocks.blast(Vector3(lot.at.x + randf_range(-3, 3), 1, lot.at.y + randf_range(-2, 2)), 2.6, 4, 8.0)
-					await _wait(4)
-					if lot.state == "down":
-						break
-				lot.since = 5.0
-				site._on_lot_pressed(i)
+				var some := bits[2].split(",")
+				site.plan(bits[1])
+				site.planner.move(Vector2(float(some[0]), float(some[1])))
+				site._on_plan_yes()
 				await _wait(70)
-				for part in int(bits[2]):
-					site.crane.drop()
-					await _wait(60)
-				await _wait(int(bits[3]) if bits.size() > 3 else 10)
+				for part in int(bits[3]):
+					if site.crane:
+						site.crane.drop()
+						await _wait(60)
+				await _wait(int(bits[4]) if bits.size() > 4 else 10)
+			"plan":
+				while site.state == "show":
+					await _wait(5)
+				site.plan(bits[1])
+				if bits.size() > 2:
+					var some := bits[2].split(",")
+					site.planner.move(Vector2(float(some[0]), float(some[1])))
+				await _wait(70)
+			"flat":
+				for lot: Object in site.game.lots:
+					if not lot.stands() or site.game.lots.filter(func(one: Object) -> bool: return one.stands()).size() <= int(bits[1]):
+						continue
+					while lot.stands():
+						site.game.blocks.blast(Vector3(lot.at.x + randf_range(-3, 3), 1.5, lot.at.y + randf_range(-2, 2)), 2.0, 4, 8.0)
+						await _wait(3)
+				await _wait(30)
+			"modes":
+				site.hud._open(load("res://scripts/ui/site_modes.gd").new())
+				await _wait(12)
 			"new":  # new:<lot>:<house>:<frames after a blast; 0 = only a crack; 999 = until it is down>: a new house stands there and is hit
 				var i := int(bits[1])
 				var lot: Object = site.game.lots[i]
@@ -106,7 +125,7 @@ func _go() -> void:
 						block.state = 3
 				site.game.blocks.houses.erase(lot.house)
 				site.view.open_house(i)
-				lot.new = bits[2]
+				lot.id = bits[2]
 				site.blocks_view.prepare(bits[2])
 				site.game.built(i, 0)
 				site.view.show_new(i)
@@ -189,14 +208,17 @@ func _go() -> void:
 			"house":  # house:<id>:x,z (stands there at once)
 				var some := bits[2].split(",")
 				var i: int = site.game.add_lot(bits[1], Vector2(float(some[0]), float(some[1])))
+				if not bits[1].begins_with("t_"):
+					site.game.raise_old(i)
+					continue
 				site.blocks_view.prepare(bits[1])
 				site.game.built(i, 0)
 				site.view.show_new(i)
 				continue
-			"bag":  # bag[:toy|house|decor[:lot]]
+			"bag":  # bag[:toy|house|decor|old]
 				site.hud.has_toys = true
 				site.hud.has_decor = true
-				site.hud.open_bag(bits[1] if bits.size() > 1 else "", int(bits[2]) if bits.size() > 2 else -1)
+				site.hud.open_bag(bits[1] if bits.size() > 1 else "")
 				await _wait(12)
 			"garage":
 				site.hud.open_garage()
@@ -205,8 +227,14 @@ func _go() -> void:
 				site.hud.open_list()
 				await _wait(12)
 			"card":
-				site.hud.show_card(372, 3)
+				if site.town:
+					site._card()
+				else:
+					site.hud.show_card(372, 3)
 				await _wait(12)
+			"clean":  # no screen over it
+				site.hud.visible = false
+				continue
 			"close":
 				site.hud.close_window()
 				await _wait(6)

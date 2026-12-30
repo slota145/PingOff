@@ -167,6 +167,8 @@ static func prey(m: SiteMachine) -> Variant:
 	var least := INF
 	var here := horn(m)
 	for block in m.blocks.all:
+		if absf(block.at.x - here.x) > PULL + 1.0:
+			continue
 		if block.state in [SiteBlocks.GONE, SiteBlocks.HELD] or block.rolled or block.at.y - m.high > 6.0:
 			continue
 		var far := NEAR if block.state == SiteBlocks.STAND else PULL

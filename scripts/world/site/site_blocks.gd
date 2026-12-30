@@ -22,6 +22,7 @@ const PULL := 17.0
 const SIDES: Array[Vector3i] = [Vector3i.LEFT, Vector3i.RIGHT, Vector3i.FORWARD, Vector3i.BACK]
 ## More loose blocks than that: the oldest ones vanish.
 const MOST := 110
+const NONE: Array = []
 
 
 class Block:
@@ -81,6 +82,9 @@ var ground: SiteGround
 var water: SiteWater
 var _next := 0
 var _grid: Dictionary[int, Array] = {}
+## The same for what stands; made anew only when something has changed (a town has hundreds of blocks).
+var _walls: Dictionary[int, Array] = {}
+var _stale := true
 var _look_at := 0
 
 
@@ -122,6 +126,7 @@ func raise(id: String, lot: int, at: Vector2, coat := 0, only: Array = []) -> Ru
 		all.append(block)
 	house.whole = not SitePlans.HOUSES.has(id) and house.standing.size() == house.total
 	houses.append(house)
+	_stale = true
 	return house
 
 
@@ -136,6 +141,7 @@ func remove_house(house: Ruin) -> void:
 	for block in all:
 		if block.house == house and block.state == STAND:
 			block.state = GONE
+	_stale = true
 	_sweep()
 
 
@@ -176,6 +182,7 @@ func _loosen(block: Block, push: Vector3) -> void:
 	if block.state != STAND:
 		return
 	_open(block.house)
+	_stale = true
 	block.house.standing.erase(block.cell)
 	block.house.wait = minf(block.house.wait, 0.0) if block.house.wait <= 0.0 else block.house.wait
 	block.state = FALL
@@ -196,6 +203,7 @@ func take(block: Block, why: String) -> void:
 		return
 	if block.state == STAND:
 		_open(block.house)
+		_stale = true
 		block.house.standing.erase(block.cell)
 	block.state = GONE
 	gone.emit(block, why)
@@ -245,7 +253,7 @@ func _floor(here: Vector2) -> float:
 func top(here: Vector2, far := 0.95) -> float:
 	var out := _floor(here)
 	for block in all:
-		if (block.state == STAND or block.state == REST) and absf(block.at.x - here.x) < far and absf(block.at.z - here.y) < far:
+		if absf(block.at.x - here.x) < far and absf(block.at.z - here.y) < far and (block.state == STAND or block.state == REST):
 			out = maxf(out, block.at.y + HALF * (1.0 - 0.86 * block.flat))
 	return out
 
@@ -259,9 +267,10 @@ func wake_near(at: Vector3, radius: float) -> void:
 ## Everything in a ball: machines, the wrecking ball. Returns the blocks met.
 func inside(at: Vector3, radius: float, standing := true, lying := true) -> Array[Block]:
 	var out: Array[Block] = []
-	var far := (radius + 0.75) * (radius + 0.75)
+	var reach := radius + 0.75
+	var far := reach * reach
 	for block in all:
-		if (block.state == STAND and standing or lying and (block.state == FALL or block.state == REST)) and block.at.distance_squared_to(at) < far:
+		if absf(block.at.x - at.x) < reach and (block.state == STAND and standing or lying and (block.state == FALL or block.state == REST)) and block.at.distance_squared_to(at) < far:
 			out.append(block)
 	return out
 
@@ -305,7 +314,10 @@ func step(delta: float) -> void:
 	_grid.clear()
 	var moving: Array[Block] = []
 	for block in all:
-		block.shiver = maxf(0.0, block.shiver - delta)
+		if block.shiver > 0.0:
+			block.shiver = maxf(0.0, block.shiver - delta)
+		if block.state == STAND:
+			continue
 		if block.state == FALL:
 			moving.append(block)
 		if block.state == FALL or block.state == REST:
@@ -316,12 +328,16 @@ func step(delta: float) -> void:
 					take(block, "faded")
 					continue
 			_grid.get_or_add(_key(block.at), []).append(block)
-		elif block.state == STAND:
-			_grid.get_or_add(_key(block.at), []).append(block)
+	if _stale:
+		_stale = false
+		_walls.clear()
+		for block in all:
+			if block.state == STAND:
+				_walls.get_or_add(_key(block.at), []).append(block)
 	for block in moving:
 		_tumble(block, delta)
 	_rest_check()
-	if Engine.get_process_frames() % 20 == 0 or all.size() > 260:
+	if Engine.get_process_frames() % 20 == 0:
 		_sweep()
 
 
@@ -362,9 +378,7 @@ func _tumble(block: Block, delta: float) -> void:
 	var key := _key(block.at)
 	for dx in range(-1, 2):
 		for dz in range(-1, 2):
-			var some: Variant = _grid.get(key + dx * 1024 + dz)
-			if some == null:
-				continue
+			var some: Array = _grid.get(key + dx * 1024 + dz, NONE) + _walls.get(key + dx * 1024 + dz, NONE)
 			for other: Block in some:
 				if other == block or other.state == GONE or other.rolled or block.rolled:
 					continue
@@ -444,7 +458,7 @@ func _rest_check() -> void:
 			var key := _key(block.at)
 			for dx in range(-1, 2):
 				for dz in range(-1, 2):
-					for other: Block in _grid.get(key + dx * 1024 + dz, []):
+					for other: Block in _grid.get(key + dx * 1024 + dz, NONE) + _walls.get(key + dx * 1024 + dz, NONE):
 						if other != block and other.state != GONE and other.at.y < block.at.y - 0.4 and other.at.distance_to(block.at) < NEAR + 0.12:
 							held = true
 			if not held:

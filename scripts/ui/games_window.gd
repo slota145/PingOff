@@ -90,7 +90,13 @@ func _game(id: String) -> VBoxContainer:
 	else:
 		plate.modulate = Color(0.86, 0.90, 0.95, 0.8)
 	card.pressed.connect(func() -> void:
-		if open:
+		if open and id == "site":  # to build, or to flatten a town
+			var modes := SiteModes.new()
+			modes.chosen.connect(func(mode: String) -> void:
+				Save.site.mode = mode
+				chosen.emit(id))
+			add_child(modes)
+		elif open:
 			chosen.emit(id)
 		else:
 			Ice.shake(card, "egg_crack", 1.4))

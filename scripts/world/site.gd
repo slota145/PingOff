@@ -1,5 +1,6 @@
 extends Node3D
-## The building site (docs/references/site_scene.jpg): a sandbox with machines. Drive, dig, knock houses down, put new ones up. The rules are in site/site_game.gd,
+## The building site (docs/references/site_scene.jpg): a sandbox with machines. Drive, dig, knock houses down, put new ones up; or (Save.site.mode = town) flatten a
+## whole town. The rules are in site/site_game.gd,
 ## the machines in site/site_machine.gd, the falling blocks in site/site_blocks.gd.
 
 static var favourite := "kaniek"
@@ -7,7 +8,7 @@ static var favourite := "kaniek"
 @onready var camera: Camera3D = %Camera
 @onready var hud: SiteHud = %Hud
 
-## work, build
+## work, plan (from above: where shall the house stand?), build (the crane), show (round the new house)
 var state := "work"
 var game: SiteGame
 var view: SiteView
@@ -23,6 +24,14 @@ var _put_at := Vector2.INF
 var _boom_calm := 0.0
 var _fuse_calm := 0.0
 var crane: SiteCrane
+var planner: SitePlanner
+var town := false
+## The finger holds the house here.
+var _grip := Vector2.ZERO
+var _show_at := Vector3.ZERO
+var _show_high := 0.0
+var _show_time := 0.0
+var _side := 0.0
 ## Pictures: the camera stands still where a tool has put it.
 var still := false
 var _look := Vector3.ZERO
@@ -68,17 +77,16 @@ func _ready() -> void:
 	hud.machine_chosen.connect(change_machine)
 	hud.driver_chosen.connect(change_driver)
 	hud.order_pressed.connect(_on_order_pressed)
-	hud.lot_pressed.connect(_on_lot_pressed)
-	hud.house_chosen.connect(_on_house_chosen)
-	hud.lot_forgotten.connect(func(i: int) -> void:
-		if i < game.lots.size() and state == "work":
-			blocks_view.dust(Vector3(game.lots[i].at.x, 0.6, game.lots[i].at.y), 10, 1.8, Color("#f4f9ff"), 4.0)
-			game.forget_lot(i)
-			Sounds.play(self, "poof", -5.0))
+	hud.house_chosen.connect(plan)
+	hud.plan_touched.connect(_on_plan_touched)
+	hud.plan_yes.connect(_on_plan_yes)
+	hud.plan_no.connect(stop_plan)
 	hud.next_pressed.connect(next_site)
 	hud.drop_pressed.connect(func() -> void:
 		if crane:
-			crane.drop())
+			crane.drop()
+		elif state == "show":
+			_show_time = 99.0)
 	hud.pad.pressed.connect(func() -> void:
 		if putting != "":
 			_put(true)
@@ -104,9 +112,10 @@ func _ready() -> void:
 	_engine.play()
 	for what: String in ["site_drill", "site_pour", "site_turn", "site_spray", "site_vacuum", "snow_roll"]:
 		_work[what] = Sounds.loop(self, what, -60.0)
-	game = SiteGame.new(int(Save.site.number), int(Save.site.bones))
+	town = Save.site.mode == "town"
+	game = SiteGame.new(int(Save.site.town if town else Save.site.number), int(Save.site.bones), town)
 	game.machine.change(Save.site.now)
-	game.open(SiteGame.load_site(game.number))
+	game.open(SiteGame.load_site(game.number, town))
 	_listen()
 	ground_view = SiteGroundView.new()
 	add_child(ground_view)
@@ -116,7 +125,7 @@ func _ready() -> void:
 	blocks_view.build(game.blocks)
 	for lot in game.lots:
 		if lot.state == "built":
-			blocks_view.prepare(lot.new)
+			blocks_view.prepare(lot.id)
 	toys_view = SiteToysView.new()
 	add_child(toys_view)
 	toys_view.build(game.toys, blocks_view)
@@ -138,6 +147,8 @@ func _ready() -> void:
 	night.build(view, game.toys, game.machine, blocks_view, Save.site.night)
 	hud.show_night(Save.site.night)
 	hud.show_machine(game.machine.kind, favourite)
+	if town:
+		hud.set_town()
 	_refresh_orders()
 	_see(1.0)
 
@@ -244,7 +255,8 @@ func _listen() -> void:
 		view.boing(m.at))
 	m.empty.connect(func() -> void:
 		Sounds.play(self, "star_wait", -14.0)
-		view.point_at(SiteGame.SILO))
+		if not town:
+			view.point_at(SiteGame.SILO))
 
 
 func _listen_crazy() -> void:
@@ -431,18 +443,8 @@ func choose_toy(kind: String) -> void:
 		toys_view.ghost("", Vector2.ZERO, 0.0, false)
 
 
-static func _is_house(what: String) -> bool:
-	return what.begins_with("t_")
-
-
-func _fits(what: String, at: Vector2) -> bool:
-	return game.has_room(at) if _is_house(what) else game.toys.fits(what, at)
-
-
-## A house looks to the camera of the start, a bench to whoever puts it.
+## A toy goes where the machine looks, a bench looks to whoever puts it.
 func _turned(what: String) -> float:
-	if _is_house(what):
-		return 0.0
 	var yaw := game.machine.yaw
 	return yaw + PI + float(SiteToys.KINDS[what].get("turn", 0.0)) if SiteToys.is_decor(what) else yaw
 
@@ -450,15 +452,13 @@ func _turned(what: String) -> float:
 ## In front of the machine; while it drives they are left behind it, so that a row grows.
 func _put_place() -> Vector2:
 	var m := game.machine
-	if _is_house(putting):
-		return (m.at + SiteMachine.way(m.yaw) * (float(m.spec.long) * 0.5 + 6.4)).snappedf(0.5)
 	var far := float(m.spec.long) * 0.5 + float(SiteToys.KINDS[putting].far)
 	return m.front(far + 1.6) if m.speed < 1.5 else m.front(-far - 0.5)
 
 
 func _put(loud: bool) -> void:
 	var at := _put_place()
-	if _fits(putting, at):
+	if game.toys.fits(putting, at):
 		_put_at = at
 		_set_down(at)
 	elif loud:
@@ -466,11 +466,6 @@ func _put(loud: bool) -> void:
 
 
 func _set_down(at: Vector2) -> void:
-	if _is_house(putting):
-		var id := putting
-		choose_toy("")
-		_build(game.add_lot(id, at))
-		return
 	var toy := game.toys.add(putting, at, _turned(putting))
 	Sounds.play(self, "site_place", -9.0, randf_range(1.15, 1.35))
 	Buzz.go(20)
@@ -481,9 +476,9 @@ func _putting(_delta: float) -> void:
 	if state != "work" or putting == "":
 		return
 	var at := _put_place()
-	if hud.pad.held and not _is_house(putting) and game.machine.speed > 1.5 and at.distance_to(_put_at) > float(SiteToys.KINDS[putting].gap):
+	if hud.pad.held and game.machine.speed > 1.5 and at.distance_to(_put_at) > float(SiteToys.KINDS[putting].gap):
 		_put(false)
-	toys_view.ghost(putting, at, _turned(putting), _fits(putting, at))
+	toys_view.ghost(putting, at, _turned(putting), game.toys.fits(putting, at))
 
 
 func _tidy(decor: bool) -> void:
@@ -734,7 +729,7 @@ func _on_tapped(at: Vector2) -> void:
 	var m := game.machine
 	var flat := Vector2(goal.x, goal.z)
 	if putting != "":  # right where the finger points
-		if _fits(putting, flat) and (_is_house(putting) or flat.distance_to(m.at) > float(m.spec.long) * 0.5 + float(SiteToys.KINDS[putting].far)):
+		if game.toys.fits(putting, flat) and flat.distance_to(m.at) > float(m.spec.long) * 0.5 + float(SiteToys.KINDS[putting].far):
 			_set_down(flat)
 		else:
 			Sounds.play(self, "star_wait", -14.0)
@@ -760,10 +755,16 @@ func _on_order_pressed(which: String) -> void:
 	Sounds.play(self, "click", -10.0)
 	var goals: Array[Vector2] = []
 	match which:
-		"knock", "build":
-			for i in SiteGame.AGAIN:
-				if game.lots[i].state == ("down" if which == "build" and game.lots.slice(0, SiteGame.AGAIN).any(func(lot: SiteGame.Lot) -> bool: return lot.state == "down") else "old"):
-					goals.append(game.lots[i].at + Vector2(0, 4))
+		"build":
+			hud.open_bag("house")
+			return
+		"knock":
+			for lot in game.lots:
+				if lot.stands():
+					goals.append(lot.at + Vector2(0, 4))
+			if goals.is_empty() and not town:  # nothing left to knock down: choose an old house
+				hud.open_bag("old")
+				return
 		"pool":
 			if not game.pool:
 				goals.append(SiteGame.POOL)
@@ -779,52 +780,102 @@ func _on_order_pressed(which: String) -> void:
 
 
 func _refresh_orders() -> void:
+	if town:
+		hud.show_flat(game.flat())
+		return
 	for which in SiteGame.ORDERS:
 		var now := game.order(which)
 		hud.set_order(which, now[0], now[1])
 
 
-# --- something new on a lot ---
+# --- a new house: the plan from above, then the crane ---
 
-func _on_lot_pressed(i: int) -> void:
-	if state != "work" or not game.waits(i):
-		return
-	Sounds.play(self, "click", -8.0)
-	if i == SiteGame.AGAIN:
-		var house := game.raise_again()
-		_move_view()
-		Sounds.play(self, "site_place", -6.0)
-		blocks_view.dust(Vector3(house.at.x, 0.6, house.at.y), 14, 2.0, Color("#f4f9ff"), 4.0)
-		for block: SiteBlocks.Block in house.standing.values():  # it pops up floor by floor
-			block.shiver = 0.2 + 0.12 * block.cell.y
-		return
-	hud.open_bag("house", i)  # which one shall it be?
-
-
-func _on_house_chosen(id: String, i: int) -> void:
+func plan(id: String) -> void:
 	if state != "work":
 		return
-	if i < 0:
-		choose_toy(id)
-	elif game.waits(i):
-		game.lots[i].new = id
-		_build(i)
-
-
-## The crane brings the house of this lot, part by part.
-func _build(i: int) -> void:
+	var at := game.room_near(game.machine.at + SiteMachine.way(PI + _shown_turn) * 9.0, 60.0)
+	if at == Vector2.INF:
+		Sounds.play(self, "star_wait", -10.0)
+		hud.text(tr("SITE_FULL"), get_viewport().get_visible_rect().size * Vector2(0.5, 0.4))
+		return
 	choose_toy("")
-	game.clear(i)
+	state = "plan"
+	hud.pad.let_go()
+	game.machine.stick = Vector2.ZERO
+	game.machine.held = false
+	planner = SitePlanner.new()
+	add_child(planner)
+	planner.build(game, id, at)
+	planner.frame(0.0)
+	hud.set_planning(true)
+	view.sun.directional_shadow_max_distance = 105.0
+	Sounds.play(self, "whoosh" if ResourceLoader.exists(Sounds.FOLDER % "whoosh") else "site_arm", -10.0)
+
+
+func stop_plan() -> void:
+	if state != "plan":
+		return
+	state = "work"
+	planner.queue_free()
+	planner = null
+	hud.set_planning(false)
+	view.sun.directional_shadow_max_distance = 46.0
+	Sounds.play(self, "click", -8.0)
+
+
+## Whoever takes the house pulls it; whoever taps somewhere else calls it there.
+func _on_plan_touched(at: Vector2, first: bool) -> void:
+	if state != "plan":
+		return
+	var way := camera.project_ray_normal(at)
+	if way.y > -0.05:
+		return
+	var from := camera.project_ray_origin(at)
+	var spot := from - way * (from.y / way.y)
+	var flat := Vector2(spot.x, spot.z)
+	if first:
+		_grip = planner.at - flat if planner.at.distance_to(flat) < 7.5 else Vector2.ZERO
+	var was := planner.at
+	planner.move(flat + _grip)
+	if planner.at != was and _tick <= 0.0:
+		_tick = 0.07
+		Sounds.play(self, "site_lock", -20.0, 1.3 if planner.good else 0.8)
+		Buzz.go(6)
+
+
+func _on_plan_yes() -> void:
+	if state != "plan":
+		return
+	if not planner.good:
+		Sounds.play(self, "star_wait", -10.0)
+		return
+	var id := planner.id
+	var at := planner.at
+	stop_plan()
+	var i := game.add_lot(id, at)
 	_move_view()
+	if SitePlans.HOUSES.has(id):
+		var house := game.raise_old(i)
+		Sounds.play(self, "site_place", -6.0)
+		blocks_view.dust(Vector3(at.x, 0.6, at.y), 14, 2.0, Color("#f4f9ff"), 4.0)
+		for block: SiteBlocks.Block in house.standing.values():  # it pops up floor by floor
+			block.shiver = 0.2 + 0.12 * block.cell.y
+		keep()
+		return
+	_build(i)
+
+
+## The crane brings the house, part by part.
+func _build(i: int) -> void:
 	state = "build"
 	hud.pad.let_go()
 	game.machine.stick = Vector2.ZERO
 	game.machine.held = false
 	hud.set_building(true)
-	blocks_view.prepare(game.lots[i].new)
+	blocks_view.prepare(game.lots[i].id)
 	crane = SiteCrane.new()
 	add_child(crane)
-	crane.build(game.lots[i].new, Vector3(game.lots[i].at.x, 0, game.lots[i].at.y))
+	crane.build(game.lots[i].id, Vector3(game.lots[i].at.x, 0, game.lots[i].at.y))
 	crane.placed.connect(func(at: Vector3, good: bool) -> void:
 		_shake = maxf(_shake, 0.35)
 		Buzz.go(45)
@@ -839,15 +890,28 @@ func _build(i: int) -> void:
 		view.boing(game.lots[i].at)
 		crane.queue_free()
 		crane = null
-		state = "work"
-		hud.set_building(false)
+		state = "show"
+		_show_at = Vector3(game.lots[i].at.x, 0, game.lots[i].at.y)
+		_show_high = game.lots[i].house.size.y * SitePlans.CELL
+		_show_time = 0.0
+		hud._hand.hide()
 		view.cheer(true)
 		Sounds.play(self, "fireworks", -8.0)
 		for k in 3:
 			Puff.burst(self, Vector3(game.lots[i].at.x + (k - 1) * 3.0, 7.0, game.lots[i].at.y), 22, 180.0, 8.0, [Color("#ff5f6d"), Color("#ffd23f"), Color("#4fc3ff")][k], 0.14, 1.2)
 		if much > 0:
-			_refresh_orders()
-		keep())
+			_refresh_orders())
+
+
+## Once round the new house, then back to the machine.
+func _showing(delta: float) -> void:
+	if state != "show":
+		return
+	_show_time += delta
+	if _show_time > 3.4:
+		state = "work"
+		hud.set_building(false)
+		keep()
 
 
 ## The machine was set aside: the camera must not fly.
@@ -885,29 +949,49 @@ func _on_found(kind: String, at: Vector3) -> void:
 
 
 func _on_all_done() -> void:
-	_on_coins(Vector3(game.machine.at.x, 3, game.machine.at.y), Catalog.SITE_COINS)
+	_on_coins(Vector3(game.machine.at.x, 3, game.machine.at.y), Catalog.SITE_COINS if not town else Catalog.SITE_TOWN)
+	if town:
+		hud.text("100%", get_viewport().get_visible_rect().size * Vector2(0.5, 0.4), Color("#4fe06a"), 170)
+		_fireworks()
 	var timer := get_tree().create_timer(3.2)
 	timer.timeout.connect(func() -> void:
 		if is_instance_valid(self) and is_inside_tree() and not _leaving and state == "work":
 			Sounds.play(self, "fireworks", -6.0)
 			view.cheer(true)
-			hud.show_card(int(Save.site.earned), int(Save.site.bones)))
+			_card())
+
+
+func _card() -> void:
+	var houses: Array[String] = []
+	if town:
+		for one: Array in SiteTowns.houses(game.number):
+			houses.append(one[0])
+	hud.show_card(int(Save.site.paid if town else Save.site.earned), int(Save.site.bones), houses)
+
+
+## The town is flat: rockets over the whole place.
+func _fireworks() -> void:
+	for i in 9:
+		var timer := get_tree().create_timer(0.2 + i * 0.28)
+		timer.timeout.connect(func() -> void:
+			if is_instance_valid(self) and is_inside_tree() and not _leaving:
+				game.toys.starred.emit(Vector3(game.machine.at.x + randf_range(-9, 9), 1.0, game.machine.at.y - randf_range(5, 14))))
 
 
 func next_site() -> void:
 	if _leaving or not game.finished:
 		return
 	_leaving = true
-	Save.site.number += 1
-	Save.site.earned = 0
+	Save.site["town" if town else "number"] += 1
+	Save.site["paid" if town else "earned"] = 0
 	Save.save_game()
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(SiteGame.FILE))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SiteGame.TOWN_FILE if town else SiteGame.FILE))
 	Game.go(Game.SITE)
 
 
 func _on_coins(at: Vector3, count: int) -> void:
 	Save.add_coins(count)
-	Save.site.earned += count
+	Save.site["paid" if town else "earned"] += count
 	hud.fly(_screen(at), count)
 	if _coin_calm <= 0.0:
 		_coin_calm = 0.15
@@ -947,6 +1031,10 @@ func _process(delta: float) -> void:
 	game.step(delta * slow)
 	if crane:
 		crane.frame(delta)
+	if planner:
+		planner.frame(delta)
+		hud.show_plan(_screen(planner.middle()), planner.good)
+	_showing(delta)
 	ground_view.frame()
 	blocks_view.frame(delta * slow)
 	_putting(delta)
@@ -977,12 +1065,6 @@ func _marks() -> void:
 	if Engine.get_process_frames() % 10 == 0:
 		_refresh_orders()
 	hud.show_next(game.finished and not hud.is_open())
-	for i in game.lots.size():
-		var shown := game.waits(i) and not hud.is_open() and not game.blocks.all.any(func(block: SiteBlocks.Block) -> bool: return block.state == SiteBlocks.FALL and block.at.y > 2.5)
-		var at := Vector3(game.lots[i].at.x, 3.0, game.lots[i].at.y)
-		if i >= SiteGame.AGAIN and Vector2(at.x, at.z).distance_to(m.at) > 17.0:
-			shown = false
-		hud.show_lot(i, _screen(at) if shown and not camera.is_position_behind(at) else Vector2.INF)
 	hud.has_toys = game.toys.all.any(func(toy: SiteToys.Toy) -> bool: return not SiteToys.is_decor(toy.kind))
 	hud.has_decor = game.toys.all.any(func(toy: SiteToys.Toy) -> bool: return SiteToys.is_decor(toy.kind))
 	if m.kind == "vacuum" and putting == "":
@@ -1029,47 +1111,74 @@ func _sounds(delta: float) -> void:
 		_act = m.act
 
 
+## The whole place from above / round the new house.
+func _see_house(part: float) -> void:
+	var goal := Vector3(0, 0, 1.5)
+	var pitch := 1.12
+	var far := 60.0
+	var side := 0.0
+	if state == "show":
+		goal = _show_at + Vector3(0, _show_high * 0.45, 0)
+		pitch = 0.34
+		far = 15.0 + _show_high * 0.9
+		side = 1.0 * sin(_show_time / 3.4 * TAU)
+	elif state == "build" and crane:  # a little to and fro, so that it looks like a house and not like a picture
+		goal = crane.position + Vector3(0, crane.top() * 0.5 + 1.2, 0)
+		pitch = 0.30
+		far = 17.0 + crane.top() * 0.9
+		side = 0.16 * sin(Time.get_ticks_msec() * 0.0006)
+	_look = _look.lerp(goal, part)
+	_pitch = lerpf(_pitch, pitch, part)
+	_far = lerpf(_far, far, part)
+	_side = lerpf(_side, side, part)
+	_beside = lerpf(_beside, 0.0, part)
+
+
 ## From behind and above. It turns only when the player turns it. Behind a house, or with the back to the fence, it looks down more steeply.
 func _see(part: float) -> void:
 	var m := game.machine
 	var goal: Vector3
 	_shown_turn = lerp_angle(_shown_turn, _turn if state == "work" else 0.0, minf(1.0, part * 3.5))
-	var f := _ahead()
+	var f := _ahead().rotated(_side)
+	if state != "work":
+		_see_house(part)
+		_aim_camera(f)
+		return
 	var pitch := (0.56 if not m.turns() or m.kind in ["tank", "firetruck"] else 0.68) + (0.35 - _rise) * 0.42  # the place of the bucket has to be seen over the cab
 	var far := 18.5 if not m.kind in ["tank", "firetruck", "magnet"] else 20.0
-	if state == "build" and crane:
-		goal = crane.position + Vector3(0, crane.top() * 0.5 + 1.2, 0)
-		pitch = 0.30
-		far = 17.0 + crane.top() * 0.9
-	else:
-		var ahead := m.at + SiteMachine.way(m.facing()) * 2.6 + f * (2.4 if not m.kind in ["tank", "firetruck"] or not m.looks() else 4.5)
-		goal = Vector3(ahead.x, 1.6 + maxf(0.0, m.high) * 0.7, ahead.y)
-		far += absf(m.speed) * 0.13
-		for lot in game.lots:
-			var away := (lot.at - m.at).dot(f)
-			var aside := absf((lot.at - m.at).cross(f))
-			if away < 1.0 and away > -11.0 and aside < 6.0:
-				if lot.house and not lot.house.done:
-					pitch = 1.12
-			elif lot.house and not lot.house.done and aside < 9.0 and away > 0.0 and away < 14.0:  # a tall house: up to its roof
-				var tall := clampf(lot.house.size.y * SitePlans.CELL - 3.0, 0.0, 9.0)
-				goal.y += tall * 0.42
-				far += tall * 0.55
-				pitch -= 0.06
+	var ahead := m.at + SiteMachine.way(m.facing()) * 2.6 + f * (2.4 if not m.kind in ["tank", "firetruck"] or not m.looks() else 4.5)
+	goal = Vector3(ahead.x, 1.6 + maxf(0.0, m.high) * 0.7, ahead.y)
+	far += absf(m.speed) * 0.13
+	for lot in game.lots:
+		var away := (lot.at - m.at).dot(f)
+		var aside := absf((lot.at - m.at).cross(f))
+		if away < 1.0 and away > -11.0 and aside < 6.0:
+			if lot.house and not lot.house.done:
+				pitch = 1.12
+		elif lot.house and not lot.house.done and aside < 9.0 and away > 0.0 and away < 14.0:  # a tall house: up to its roof
+			var tall := clampf(lot.house.size.y * SitePlans.CELL - 3.0, 0.0, 9.0)
+			goal.y += tall * 0.42
+			far += tall * 0.55
+			pitch -= 0.06
 	goal.x = clampf(goal.x, -SiteGround.HALF.x + 9.0, SiteGround.HALF.x - 9.0)
 	goal.z = clampf(goal.z, -SiteGround.HALF.y - 3.0, SiteGround.HALF.y - 6.0)
 	# no room behind: up instead
 	var room := minf(((goal.x + 32.5) if f.x > 0.0 else (32.5 - goal.x)) / maxf(absf(f.x), 0.001), ((goal.z + 29.0) if f.y > 0.0 else (44.0 - goal.z)) / maxf(absf(f.y), 0.001))
 	pitch = minf(maxf(pitch, acos(clampf(room / far, 0.2, 1.0))), 1.35)
 	_look = _look.lerp(goal, part)
+	_side = lerpf(_side, 0.0, part)
 	_pitch = lerpf(_pitch, pitch, part * 0.6)
 	_far = lerpf(_far, far, part * 0.6)
 	if _slow > 0.0:  # a house comes down: nearer
 		_far = lerpf(_far, far * 0.84, part * 1.2)
-	_shake = maxf(0.0, _shake - get_process_delta_time() * 1.8)
-	var jolt := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * _shake * 0.4
 	# the boom of the magnet would hide what hangs on it, the cannon its water: seen a little from the side
 	_beside = lerpf(_beside, float({"magnet": 5.2, "firetruck": 4.0, "robot": 5.0, "vacuum": 4.0, "snowball": 4.5}.get(m.kind, 0.0)) if state == "work" else 0.0, part * 0.6)
+	_aim_camera(f)
+
+
+func _aim_camera(f: Vector2) -> void:
+	_shake = maxf(0.0, _shake - get_process_delta_time() * 1.8)
+	var jolt := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * _shake * 0.4
 	var aside := Vector3(-f.y, 0, f.x) * _beside
 	camera.look_at_from_position(_look + aside + Vector3(-f.x * cos(_pitch), sin(_pitch), -f.y * cos(_pitch)) * _far + jolt, _look + jolt * 0.5, Vector3.UP)
 
@@ -1086,7 +1195,10 @@ func keep() -> void:
 func go_back() -> void:
 	if hud.close_window():
 		return
-	if state == "build":
+	if state == "plan":
+		stop_plan()
+		return
+	if state != "work":
 		return
 	if putting != "":
 		choose_toy("")

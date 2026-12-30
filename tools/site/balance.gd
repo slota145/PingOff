@@ -17,7 +17,7 @@ func _go() -> void:
 		for id: String in plans.HOUSES:
 			seed(3)
 			var game: Object = rules.new(0)
-			game.lots[1].old = id
+			game.lots[1].id = id
 			game.open()
 			var lot: Object = game.lots[1]
 			var m: Object = game.machine
