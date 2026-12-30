@@ -1,5 +1,12 @@
 # Co nowego
 
+## 0.69.0 – Warsztat i jazda w wannie!
+
+- Przy zjeździe jest **warsztat**! 🔧 Kup tam coś do jazdy: kaczuszkę, tacę, **wannę z pianą**, deskę, arbuza, bobslej albo złote sanie! 🛁
+- Każda rzecz umie coś innego. Kaczuszka **odbija się** od bałwanka, a arbuz **strzela pestkami**! 🍉
+- Na **latającym dywanie** długo szybujesz po skoku, a na chmurce moce działają dłużej. ☁️
+- Możesz też **ulepszać** zjazd: szybszy brzuszek, więcej serduszek, **rakieta na start** i więcej złotych monet! 🚀
+
 ## 0.68.0 – Siedem szalonych mocy!
 
 - Na zjeździe czeka **śmigłowiec**! Pingwin wisi pod nim i leci nad torem. Dostajesz go od razu! 🚁

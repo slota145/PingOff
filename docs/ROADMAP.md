@@ -168,7 +168,7 @@ Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, k
   Plan zjazdu (zatwierdzony przez autora), prompty: `docs/PROMPTY.md`, część 46:
   - [x] szeroki tor i wklęsłe, wysokie zakręty jak w bobslejach (**0.67.0**)
   - [x] nowe moce, zawsze jedna naraz: ręczny helikopter, pęk balonów, wieloryb, śnieżna kula, pingwini pociąg, złota rybka, ufo (0.68.0)
-  - [ ] warsztat między zjazdami i sprzęt do jazdy (koło, taca, wanna, deska, latający dywan)
+  - [x] warsztat między zjazdami i sprzęt do jazdy (koło, taca, wanna, deska, arbuz, latający dywan, bobslej, chmurka, złote sanie) (**0.69.0**)
   - [ ] nowe klimaty, po jednym lub dwa: dinozaury, kosmos, podwodna kraina, zamek z duszkami, pokój z zabawkami
   - [ ] rozwidlenia i wielkie momenty: pętla, tunel, skok nad przepaścią, ucieczka przed kulą
 - [ ] Kolejne minigierki, zagrody, czapki, dorastanie piskląt

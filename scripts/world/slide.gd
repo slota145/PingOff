@@ -66,11 +66,22 @@ var _back := 0.0
 var _air := 0.0
 var _climb := 0.0
 var _flying := false
+## In the air from a ramp, not from anything else.
+var _ramped := false
 var _boost := 0.0
 ## Seconds left of each power, and how many it had.
 var powers: Dictionary[String, float] = {}
 ## The powers that carry the penguin or go along with it.
 var kit: SlidePowers
+## What it slides on (Save.slide.gear).
+var gear: SlideGear
+## Hearts at the start of this ride (the workshop gives more).
+var most := HEARTS
+## The swim ring bounces once after every gate.
+var _bounces := 1
+## Seconds to the next seed of the melon.
+var _seed := 1.0
+var _third := 0
 var _full: Dictionary[String, float] = {}
 ## The sea under the ice while the penguin swims there.
 var deep: SlideDeep
@@ -114,12 +125,18 @@ func _ready() -> void:
 		track.powers.append(what)
 	for i in SlideTheme.ORDER.size():
 		track.themes.append(SlideTheme.make(SlideTheme.ORDER[(first_climate + i) % SlideTheme.ORDER.size()]))
+	track.luck = int(Save.slide_part("luck"))
+	track.rich = Save.slide_part("coin")
 	track.build(randi())
 	climate = SlideClimate.new()
 	add_child(climate)
 	climate.set_up(_world, _sun, _sea, track.theme_at(0.0))
 	_rig = Node3D.new()
 	add_child(_rig)
+	gear = SlideGear.new()
+	_rig.add_child(gear)
+	most = HEARTS + int(Save.slide_part("heart"))
+	hearts = most
 	_spray = CPUParticles3D.new()
 	_spray.mesh = Puff.ball(Color("#f4fbff"), 0.075)
 	_spray.amount = 60
@@ -151,6 +168,13 @@ func _ready() -> void:
 	_hud.powers_bought.connect(func() -> void: get_tree().reload_current_scene())
 	_hud.go_pressed.connect(start)
 	_hud.chosen.connect(change_runner)
+	_hud.gear_changed.connect(func() -> void:
+		if state == "choose":
+			gear.wear(Save.slide.gear, favourite)
+			runner.transform = Transform3D(Basis.IDENTITY, Vector3(0, -HEART, 0))
+			most = HEARTS + int(Save.slide_part("heart"))
+			hearts = most
+			Puff.burst(self, _rig.position, 24))
 	_hud.again_pressed.connect(func() -> void: get_tree().reload_current_scene())
 	kit = SlidePowers.new()
 	kit.ride = self
@@ -192,6 +216,7 @@ func _dress(species: String) -> void:
 	runner = _penguin(species)
 	_rig.add_child(runner)
 	runner.position.y = -HEART
+	gear.wear(Save.slide.gear, species)
 	_hud.show_runner(species, Save.penguins.size() > 1)
 	for friend in _friends:
 		friend.queue_free()
@@ -236,12 +261,20 @@ func start() -> void:
 	first_climate = (first_climate + 1) % SlideTheme.ORDER.size()
 	speed = 3.0
 	_hud.set_running(hearts)
+	_bounces = 1
 	_record = Save.records.get("slide", 0)
 	runner.quack()
 	Sounds.play(self, "jump", -8.0)
 	_climb = 4.0
 	_flying = true
 	_hud.hint(true)
+	var rocket := Save.slide_part("start")
+	if rocket > 0.0:  # the rocket start from the workshop
+		_full["turbo"] = rocket
+		powers.turbo = rocket
+		Sounds.play(self, "rocket_start", -5.0)
+		_hud.shout("SLIDE_ROCKET", Color("#ffb14d"))
+		runner.eyes = "happy"
 
 
 func _process(delta: float) -> void:
@@ -285,7 +318,7 @@ func _slide(delta: float) -> void:
 		_hud.show_power(what, powers[what] / _full.get(what, 1.0))
 	var wanted := SlideTrack.speed_at(s) + (ROCKET if powers.turbo > 0.0 else TURBO if _boost > 0.0 else 0.0)
 	_ride_bank(delta)
-	wanted = maxf(6.0, wanted + HIGH * high + kit.faster())
+	wanted = maxf(6.0, wanted + HIGH * high + kit.faster() + Save.slide_part("speed") + (gear.faster() if kit.carry == "" else 0.0))
 	speed = move_toward(speed, wanted, (22.0 if _boost > 0.0 or kit.carry != "" else 9.0) * delta)
 	var arrows := Input.get_axis("ui_left", "ui_right")
 	if arrows != 0.0:
@@ -306,6 +339,8 @@ func _slide(delta: float) -> void:
 	elif not _diving:
 		_fly(delta)
 		_meet()
+	if gear.id == "melon" and deep == null and not _diving and kit.carry == "":
+		_shoot(delta)
 	kit.step(delta)
 	_attract(delta)
 	_combo_left -= delta
@@ -357,6 +392,7 @@ func metres() -> int:
 ## Through an ice gate: coins for bravery, another light and a harder way.
 func _next_level() -> void:
 	level += 1
+	_bounces = 1
 	climate.go(track.theme_at(s), level / track.themes.size())
 	coins += 5
 	_hud.set_coins(coins)
@@ -384,7 +420,7 @@ func _fly(delta: float) -> void:
 		return
 	var ground := track.ramp_height(s, u)
 	if _flying:
-		_climb -= SlideTrack.GRAVITY * delta
+		_climb -= SlideTrack.GRAVITY * delta * (SlideGear.FALL.get(gear.id, 1.0) if _climb < 1.5 and kit.carry == "" else 1.0)
 		height += _climb * delta
 		if height <= ground and _climb < 0.0:
 			_flying = false
@@ -392,9 +428,16 @@ func _fly(delta: float) -> void:
 			Puff.burst(self, _rig.position - Vector3(0, 0.3, 0), 26, 70.0, 3.2, Color("#f4fbff"), 0.09)
 			Sounds.play(self, "egg_land", -14.0, 1.4)
 			runner.eyes = "open"
+			if gear.id == "surf" and state == "run" and _ramped:
+				coins += SlideGear.JUMP_COINS
+				_hud.set_coins(coins)
+				_hud.shout("+%d" % SlideGear.JUMP_COINS, Color("#ffd23c"))
+				Sounds.play(self, "floe_coins", -8.0)
+			_ramped = false
 	elif ground < height - 0.25:  # the end of a ramp
 		_flying = true
-		_climb = SlideTrack.LAUNCH
+		_climb = SlideTrack.LAUNCH * (SlideGear.JUMP.get(gear.id, 1.0) if kit.carry == "" else 1.0)
+		_ramped = true
 		runner.eyes = "happy"
 		runner.quack()
 		Sounds.play(self, "jump", -6.0, randf_range(0.95, 1.1))
@@ -417,7 +460,7 @@ func _meet() -> void:
 		var aside: float = absf(float(item.u) - u)
 		match item.kind:
 			"coin":  # generous: small fingers are not exact
-				if ahead > -1.0 and aside < kit.reach(true) and absf(float(item.h) - height) < (2.2 if kit.smashes() else 1.3):
+				if ahead > -1.0 and aside < kit.reach(true) + SlideGear.REACH.get(gear.id, 0.0) and absf(float(item.h) - height) < (2.2 if kit.smashes() else 1.3):
 					item["met"] = true
 					_collect(item)
 			"magnet", "turbo", "friends", "goldfish":
@@ -478,7 +521,7 @@ func _power(item: Dictionary) -> void:
 
 
 func _switch_on(what: String) -> void:
-	_full[what] = maxf(Save.power_seconds(what), 1.0)
+	_full[what] = maxf(Save.power_seconds(what), 1.0) * SlideGear.LONGER.get(gear.id, 1.0)
 	powers[what] = _full[what]
 	Sounds.play(self, "power", -4.0)
 	_hud.shout("POWER_" + what.to_upper(), {"magnet": Color("#ff8c8c"), "turbo": Color("#ffe14d"), "hole": Color("#7fe9ff")}.get(what, SlidePowers.COLORS.get(what, Color.WHITE)))
@@ -615,6 +658,12 @@ func _show_top(on: bool) -> void:
 func _collect(item: Dictionary) -> void:
 	coins += int(item.worth)
 	kit.coin_taken()
+	if gear.id == "sledge":  # every third one counts double
+		_third += 1
+		if _third % 3 == 0:
+			coins += int(item.worth)
+			Sounds.play(self, "gold_ting", -13.0, randf_range(0.95, 1.1))
+			Puff.burst(self, _rig.position + Vector3(0, 0.9, 0), 8, 80.0, 3.0, Color("#ffe98a"), 0.06, 0.6)
 	_combo = _combo + 1 if _combo_left > 0.0 else 0
 	_combo_left = 0.7
 	Sounds.play(self, "coin", -7.0, 1.0 + 0.06 * mini(_combo, 14))
@@ -638,7 +687,7 @@ func _heal(item: Dictionary) -> void:
 	Puff.burst(self, (item.node as Node3D).position, 16, 80.0, 3.2, Color("#ff6f8a"), 0.07, 0.6)
 	Sounds.play(self, "success", -6.0, 1.15)
 	runner.quack()
-	if hearts < HEARTS:
+	if hearts < most:
 		hearts += 1
 		_hud.set_hearts(hearts)
 	else:
@@ -653,11 +702,22 @@ func _crash(item: Dictionary) -> void:
 	Puff.burst(self, node.position + Vector3(0, 1.0, 0), 14, 60.0, 5.0, Color("#d5e8f8"), 0.26, 1.0)
 	node.hide()
 	Sounds.play(self, "snow_boom", -2.0)
-	_hud.shout("SLIDE_BOOM", Color("#ff8a5c"), true)
+	if gear.id != "ring" or _bounces <= 0:
+		_hud.shout("SLIDE_BOOM", Color("#ff8a5c"), true)
 	if _boost > 0.0 or powers.turbo > 0.0 or kit.smashes():  # turbo goes right through, and the snowman had coins in the belly
 		coins += 3
 		kit.grow()
 		_hud.set_coins(coins)
+		return
+	if gear.id == "ring" and _bounces > 0:  # boing! The duck takes it
+		_bounces -= 1
+		_safe = 1.8
+		_climb = 5.4
+		_flying = true
+		runner.eyes = "happy"
+		runner.quack()
+		Sounds.play(self, "belly_boing", -3.0)
+		_hud.shout("SLIDE_BOING", Color("#ffe14d"))
 		return
 	_safe = 1.6
 	speed = 3.2
@@ -682,6 +742,44 @@ func _crash(item: Dictionary) -> void:
 		fall.tween_callback(coin.queue_free)
 	if hearts <= 0:
 		_finish()
+
+
+## The melon spits a seed at the next snowman in front of it.
+func _shoot(delta: float) -> void:
+	_seed -= delta
+	if _seed > 0.0:
+		return
+	for item in track.items:
+		var ahead := float(item.s) - s
+		if ahead > SlideGear.SEED_FAR:
+			return
+		if ahead < 5.0 or item.kind != "snowman" or item.has("met") or item.has("aimed") or absf(float(item.u) - u) > 1.7:
+			continue
+		_seed = SlideGear.SEED_TIME
+		item["aimed"] = true
+		Sounds.play(self, "site_spit", -4.0, 1.15)
+		var seed_ := MeshInstance3D.new()
+		seed_.mesh = SlideGear.mesh("Seed")
+		seed_.scale = Vector3.ONE * 2.4
+		add_child(seed_)
+		var from := _rig.position + Vector3(0, 0.4, 0)
+		seed_.position = from
+		var fly := seed_.create_tween()
+		fly.tween_method(func(t: float) -> void:
+			seed_.position = from.lerp(track.place(item.s, item.u, 0.8), t) + Vector3(0, sin(t * PI) * 0.7, 0)
+			seed_.rotation.x = -t * 14.0, 0.0, 1.0, 0.30)
+		fly.tween_callback(func() -> void:
+			seed_.queue_free()
+			if item.has("met") or not is_instance_valid(item.node) or state != "run":
+				return
+			item["met"] = true
+			var node: Node3D = item.node
+			node.hide()
+			Puff.burst(self, node.position + Vector3(0, 0.6, 0), 40, 75.0, 5.0, track.theme_at(item.s).crumbs, 0.13, 0.9)
+			Sounds.play(self, "floe_splat", -5.0)
+			for k in 2:
+				track._add("coin", item.s, item.u, k * 0.62))
+		return
 
 
 ## Coins and hearts turn, some snowmen skate.
@@ -785,7 +883,7 @@ func stars() -> int:
 
 func _move_runner(delta: float) -> void:
 	var sliding := state == "run" and not (s < 5.0 and _climb > 0.0) or state == "arrive" and speed > 2.0
-	runner.stance = "swim" if deep else "stand" if kit.carry != "" else "belly" if sliding else "stand"
+	runner.stance = "swim" if deep else "stand" if kit.carry != "" else gear.stance() if sliding or gear.has_gear() and state in ["choose", "run"] else "stand"
 	_rig.position = track.place(s, u, height + HEART)
 	var turned := PI if state != "choose" else 0.35
 	if state in ["arrive", "card"] and speed <= 2.0:
@@ -805,6 +903,17 @@ func _move_runner(delta: float) -> void:
 	var roll: float = _rig.get_meta("roll", 0.0) if sliding else 0.0
 	# around the way of travel: first the roll, then up or down the hill, then the direction
 	_rig.basis = (track.leaning(s, u) if deep == null and height < 1.0 and state != "card" else Basis.IDENTITY) * Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -tilt) * Basis(Vector3.BACK, -roll + (clampf(_swerve * 0.055, -0.4, 0.4) if sliding and kit.carry == "" else 0.0))
+	var on := deep == null and not _diving and kit.carry == ""
+	if gear.has_gear() and (on or deep):
+		var spin: float = roll / TAU if gear.id in ["tray", "surf"] else 0.0  # these two turn round like a top
+		if spin != 0.0:
+			_rig.basis = _rig.basis * Basis(Vector3.BACK, roll)
+		if on:
+			gear.step(delta, runner, -HEART, true, state in ["arrive", "card"] and speed <= 2.0, spin, _swerve)
+		else:
+			runner.transform = Transform3D(Basis.IDENTITY, Vector3(0, -HEART, 0))
+	if not on:
+		gear.hide()
 	if sliding and kit.carry == "":
 		runner.wings = lerpf(runner.wings, 0.95 if _flying else 0.55 + 0.12 * sin(_time * 9.0), 1.0 - exp(-8.0 * delta))
 	_shadow.visible = state != "choose" and deep == null

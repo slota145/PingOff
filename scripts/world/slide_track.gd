@@ -35,6 +35,10 @@ const KINDS: Array[Array] = [
 	["ramp", "boost", "slalom", "skater", "wall", "skaters", "gate"],
 ]
 
+## From the workshop, set before build(): how often powers come (0..3).
+var luck := 0
+## So many coins of a hundred are worth five.
+var rich := 0.0
 ## Powers that may wait on the way (Catalog.POWERS), set before build().
 var powers: Array[String] = []
 ## Things to meet, ordered by s: {kind, s, u, h, worth, node}. Kinds: coin, snowman, ramp, boost, heart, magnet, turbo, hole.
@@ -297,6 +301,8 @@ func slope(s: float) -> float:
 # --- what is on the way ---
 
 func _add(kind: String, s: float, u: float, h := 0.0, worth := 1, skate := 0.0) -> void:
+	if kind == "coin" and worth == 1 and rich > 0.0 and random.randf() * 100.0 < rich:
+		worth = 5
 	var item := {"kind": kind, "s": s, "u": u, "h": h, "worth": worth}
 	if skate > 0.0:
 		item["skate"] = skate
@@ -322,7 +328,7 @@ func _section_plan(s: float) -> void:
 	var turn := lean(s + 12.0)
 	_wait -= 1
 	if _wait < 0 and not powers.is_empty():
-		_wait = random.randi_range(3, 4)
+		_wait = random.randi_range(3, 4) if luck == 0 else random.randi_range(mini(3, 4 - luck), 4 - luck)
 		if _power(s):
 			return
 	if _bag.is_empty():

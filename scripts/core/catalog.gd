@@ -214,6 +214,17 @@ const PLACES: Dictionary[String, Vector2i] = {
 ## Where the places really lie and how they are joined: the plan that also shapes the models (tools/blender/island_plan.py).
 static var PLAN: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/places/island.json"))
 ## Powers of the belly slide, bought and then made longer in the shop: price and seconds of every level.
+## Things to slide on (scripts/world/slide/slide_gear.gd): prices.
+const SLIDE_GEAR: Dictionary[String, int] = {"belly": 0, "ring": 150, "tray": 250, "tub": 450, "surf": 700, "melon": 1000, "carpet": 1400, "bob": 1900, "cloud": 2500, "sledge": 3500}
+## Things made better in the workshop of the belly slide: prices of the levels and what each level gives.
+## speed: metres a second more; heart: hearts more; start: seconds of the rocket at the start; coin: how many coins of a hundred are worth five; luck: how often powers lie on the way.
+const SLIDE_PARTS: Dictionary[String, Dictionary] = {
+	"speed": {"prices": [80, 160, 300, 500, 800], "gives": [0.8, 1.6, 2.4, 3.2, 4.0]},
+	"heart": {"prices": [250, 900], "gives": [1.0, 2.0]},
+	"start": {"prices": [100, 200, 350, 600, 1000], "gives": [2.0, 3.0, 4.0, 5.5, 7.0]},
+	"coin": {"prices": [150, 300, 500, 850, 1400], "gives": [3.0, 6.0, 9.0, 12.0, 16.0]},
+	"luck": {"prices": [200, 450, 900], "gives": [1.0, 2.0, 3.0]},
+}
 ## The power everybody has from the beginning, so that there is something to find on the first ride.
 const POWER_GIFT := "heli"
 const POWERS: Dictionary[String, Dictionary] = {

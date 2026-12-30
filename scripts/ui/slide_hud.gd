@@ -9,6 +9,8 @@ signal chosen(species: String)
 signal again_pressed
 ## Something new from the shop: the track has to be laid again.
 signal powers_bought
+## Another thing to slide on, or a better part.
+signal gear_changed
 
 var _root: Control
 var _area: Control
@@ -73,6 +75,12 @@ func _ready() -> void:
 	shop.position = Vector2(0, -150)
 	shop.pressed.connect(open_shop)
 	_choose.add_child(shop)
+	var work := Hud.button_of("slide_workshop", 150)
+	work.name = "Work"
+	work.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	work.position = Vector2(-150, -150)
+	work.pressed.connect(open_workshop)
+	_choose.add_child(work)
 	var rings := HBoxContainer.new()
 	rings.position = Vector2(0, 128)
 	rings.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -91,7 +99,7 @@ func _ready() -> void:
 	_row.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_row.hide()
 	_area.add_child(_row)
-	for i in 3:
+	for i in 3 + int(Catalog.SLIDE_PARTS.heart.gives[-1]):
 		var heart := Hud.picture_of(load("res://assets/icons/heart.svg"), 68)
 		heart.pivot_offset = Vector2(34, 34)
 		_row.add_child(heart)
@@ -134,6 +142,8 @@ func show_runner(species: String, others: bool) -> void:
 
 ## The plate counts the coins of this ride from now on.
 func set_running(hearts: int) -> void:
+	for i in _hearts.size():
+		_hearts[i].visible = i < hearts
 	_choose.hide()
 	_row.show()
 	set_hearts(hearts)
@@ -170,6 +180,20 @@ func open_list() -> void:
 	list.chosen.connect(chosen.emit)
 	_window = list
 	_root.add_child(list)
+
+
+func open_workshop() -> void:
+	if is_instance_valid(_window):
+		return
+	var work := SlideWorkshop.new()
+	work.species = _now
+	var before := Save.slide.duplicate(true)
+	work.changed.connect(gear_changed.emit)
+	work.tree_exited.connect(func() -> void:  # more powers and more great coins: the track has to be laid again
+		if is_inside_tree() and (Save.slide.parts.get("luck") != before.parts.get("luck") or Save.slide.parts.get("coin") != before.parts.get("coin")):
+			powers_bought.emit())
+	_window = work
+	_root.add_child(work)
 
 
 func open_shop() -> void:

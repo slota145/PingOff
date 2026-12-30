@@ -1171,6 +1171,27 @@ def slide():
         solid = cv2.erode(cv2.morphologyEx(solid, cv2.MORPH_OPEN, np.ones((9, 9), np.uint8)), np.ones((3, 3), np.uint8))
         full = np.dstack([part, cv2.GaussianBlur(solid, (3, 3), 0)])
         save(name, cv2.resize(full, (size, size), interpolation=cv2.INTER_AREA))
+    # the things to slide on: cut along their dark outline
+    art = reference("slide_gear")
+    cuts = [(110, 110, 740, 610), (800, 170, 1530, 580), (1590, 110, 2230, 610), (105, 670, 760, 1100), (785, 640, 1560, 1105), (1570, 640, 2230, 1115), (130, 1150, 720, 1620), (820, 1130, 1500, 1640), (1580, 1140, 2240, 1650)]
+    for name, (x0, y0, x1, y1) in zip("ring tray tub surf carpet bob melon cloud sledge".split(), cuts):
+        part = art[y0:y1, x0:x1].copy()
+        h, w = part.shape[:2]
+        mask = np.zeros((h + 2, w + 2), np.uint8)
+        for at in [(x, y) for x in range(0, w, 20) for y in (0, h - 1)] + [(x, y) for y in range(0, h, 20) for x in (0, w - 1)]:
+            if mask[at[1] + 1, at[0] + 1] == 0:
+                cv2.floodFill(part.copy(), mask, at, 0, (3, 3, 3), (3, 3, 3), cv2.FLOODFILL_MASK_ONLY | (255 << 8))
+        solid = np.where(mask[1:-1, 1:-1] > 0, 0, 255).astype(np.uint8)
+        solid = cv2.morphologyEx(solid, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+        _, labels, stats, _ = cv2.connectedComponentsWithStats(solid)
+        solid = np.where(labels == 1 + np.argmax(stats[1:, cv2.CC_STAT_AREA]), 255, 0).astype(np.uint8)
+        full = cut_out(part, cv2.GaussianBlur(cv2.erode(solid, np.ones((3, 3), np.uint8)), (3, 3), 0) / 255.0)
+        ys, xs = np.nonzero(solid)
+        full = full[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        k = 230 / max(full.shape[:2])
+        save("gear_" + name, cv2.resize(full, None, fx=k, fy=k, interpolation=cv2.INTER_AREA))
+    room = cv2.resize(reference("slide_workshop"), (1600, 900), interpolation=cv2.INTER_AREA)
+    cv2.imwrite(os.path.join(OUT, "slide_room.jpg"), room, [cv2.IMWRITE_JPEG_QUALITY, 88])
 
 
 if __name__ == "__main__":

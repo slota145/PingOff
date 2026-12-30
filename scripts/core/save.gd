@@ -39,6 +39,8 @@ var bay := 0
 var toys: Array[String] = []
 ## Powers of the belly slide: how far each has been improved (Catalog.POWERS).
 var powers: Dictionary[String, int] = {Catalog.POWER_GIFT: 1}
+## The workshop of the belly slide: {gear: what is slid on, own: bought gear, parts: {what: level}}.
+var slide: Dictionary = _known_slide(null)
 ## Things from the daily treasures.
 var finds: Array[String] = []
 ## The snowball battle, see _known_battle().
@@ -130,6 +132,9 @@ func open_everything() -> void:
 	for id: String in Catalog.SHIPS:
 		if not has_ship(id):
 			sea.ships.append(id)
+	for id: String in Catalog.SLIDE_GEAR:
+		if not has_gear(id):
+			slide.own.append(id)
 	save_game()
 
 
@@ -267,6 +272,72 @@ func power_seconds(what: String) -> float:
 	return Catalog.POWERS[what].seconds[level - 1] if level > 0 else 0.0
 
 
+# --- the workshop of the belly slide ---
+
+static func _known_slide(saved: Variant) -> Dictionary:
+	var data: Dictionary = saved if saved is Dictionary else {}
+	var out_ := {"gear": "belly", "own": [], "parts": {}}
+	var own: Variant = data.get("own")
+	if own is Array:
+		for id: Variant in own:
+			if id is String and Catalog.SLIDE_GEAR.has(id) and not id in out_.own:
+				out_.own.append(id)
+	var gear: Variant = data.get("gear")
+	if gear is String and gear in out_.own:
+		out_.gear = gear
+	var parts: Variant = data.get("parts")
+	if parts is Dictionary:
+		for what: String in Catalog.SLIDE_PARTS:
+			var level := clampi(int(_number(parts.get(what))), 0, (Catalog.SLIDE_PARTS[what].prices as Array).size())
+			if level > 0:
+				out_.parts[what] = level
+	return out_
+
+
+func has_gear(id: String) -> bool:
+	return Catalog.SLIDE_GEAR[id] == 0 or id in slide.own
+
+
+## Buys the gear and takes it at once.
+func buy_gear(id: String) -> bool:
+	if has_gear(id) or coins < Catalog.SLIDE_GEAR[id]:
+		return false
+	add_coins(-Catalog.SLIDE_GEAR[id])
+	slide.own.append(id)
+	slide.gear = id
+	save_game()
+	return true
+
+
+func take_gear(id: String) -> void:
+	if has_gear(id) and slide.gear != id:
+		slide.gear = id
+		save_game()
+
+
+## Price of the next level; 0 = it cannot get any better.
+func slide_part_price(what: String) -> int:
+	var prices: Array = Catalog.SLIDE_PARTS[what].prices
+	var level: int = slide.parts.get(what, 0)
+	return prices[level] if level < prices.size() else 0
+
+
+func buy_slide_part(what: String) -> bool:
+	var price := slide_part_price(what)
+	if price == 0 or coins < price:
+		return false
+	add_coins(-price)
+	slide.parts[what] = int(slide.parts.get(what, 0)) + 1
+	save_game()
+	return true
+
+
+## What this part gives now, 0 = nothing yet.
+func slide_part(what: String) -> float:
+	var level: int = slide.parts.get(what, 0)
+	return Catalog.SLIDE_PARTS[what].gives[level - 1] if level > 0 else 0.0
+
+
 ## More penguins than this do not fit in the bay.
 func room() -> int:
 	return Catalog.BAY_ROOM[mini(bay, 2)] + maxi(0, bay - 1) / 2  # one more in every second place of the big island
@@ -330,7 +401,7 @@ func save_game() -> void:
 		push_warning("Cannot write the save")
 		return
 	file.store_string(JSON.stringify({"version": VERSION, "battle": battle, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "flock": flock, "site": site, "coins": coins, "love": love,
-		"penguins": penguins, "out": out, "again": again, "things": things, "away_things": away_things, "dress": dress, "plain": plain, "eggs": eggs, "dry": dry, "records": records, "bay": bay, "toys": toys, "powers": powers, "finds": finds, "daily": daily, "ride": ride, "sorry": sorry, "seen": seen,
+		"penguins": penguins, "out": out, "again": again, "things": things, "away_things": away_things, "dress": dress, "plain": plain, "eggs": eggs, "dry": dry, "records": records, "bay": bay, "toys": toys, "powers": powers, "slide": slide, "finds": finds, "daily": daily, "ride": ride, "sorry": sorry, "seen": seen,
 		"house": {"rooms": rooms, "furniture": furniture, "patterns": patterns, "looks": looks, "now": room_now}}))
 	file.close()
 	if FileAccess.file_exists(path) and not _read(path).is_empty():
@@ -394,6 +465,7 @@ func load_game() -> void:
 				powers[what] = mini(int(strong[what]), (Catalog.POWERS[what].prices as Array).size())
 	if not powers.has(Catalog.POWER_GIFT):
 		powers[Catalog.POWER_GIFT] = 1
+	slide = _known_slide(data.get("slide"))
 	finds.clear()
 	var found: Variant = data.get("finds", [])
 	if found is Array:

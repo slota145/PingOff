@@ -91,6 +91,35 @@ SHOP_ROLLER,Kula,Snowball
 SHOP_FRIENDS,Pociąg,Train
 SHOP_GOLDFISH,Rybka,Fish
 SHOP_UFO,Ufo,Ufo
+GEAR_BELLY,Brzuszek,Belly
+GEAR_BELLY_IS,"Klasyka!","The classic!"
+GEAR_RING,Kaczuszka,Duck ring
+GEAR_RING_IS,Odbija się od bałwanka!,Bounces off a snowman!
+GEAR_TRAY,Taca,Tray
+GEAR_TRAY_IS,Szybka i kręci się!,Fast and spinning!
+GEAR_TUB,Wanna,Bathtub
+GEAR_TUB_IS,Łapie monety z daleka!,Catches coins from far!
+GEAR_SURF,Deska,Surfboard
+GEAR_SURF_IS,Wysokie skoki po monety!,High jumps for coins!
+GEAR_MELON,Arbuz,Watermelon
+GEAR_MELON_IS,Strzela pestkami!,Shoots seeds!
+GEAR_CARPET,Dywan,Carpet
+GEAR_CARPET_IS,Długo leci po skoku!,Glides after jumps!
+GEAR_BOB,Bobslej,Bobsled
+GEAR_BOB_IS,Najszybszy ze wszystkich!,The fastest of all!
+GEAR_CLOUD,Chmurka,Cloud
+GEAR_CLOUD_IS,Moce działają dłużej!,Powers last longer!
+GEAR_SLEDGE,Złote sanie,Golden sledge
+GEAR_SLEDGE_IS,Co trzecia moneta podwójna!,Every third coin is double!
+SLIDE_TAB_GEAR,Sprzęt,Gear
+SLIDE_TAB_PARTS,Ulepsz,Upgrade
+SLIDE_PART_SPEED,Szybkość,Speed
+SLIDE_PART_HEART,Serduszka,Hearts
+SLIDE_PART_START,Rakieta na start,Rocket start
+SLIDE_PART_COIN,Złote monety,Great coins
+SLIDE_PART_LUCK,Więcej mocy,More powers
+SLIDE_BOING,Boing!,Boing!
+SLIDE_ROCKET,Odpalamy!,Blast off!
 SLIDE_GO,Jazda!,Go!
 SLIDE_AGAIN,Jeszcze raz,Again
 SLIDE_HIGH,Wysoko!,High!

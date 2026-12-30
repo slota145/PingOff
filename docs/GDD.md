@@ -255,6 +255,10 @@ Trzy małe gwiazdki przy przycisku pokazują, ile jeszcze brakuje; liczenie prze
    **Siedem nowych mocy (0.68.0, pomysł autora: helikopter „i tym podobne”):** kupuje się je i ulepsza w sklepie (strona „Zjazd”, po pięć gwiazdek), a na trasie leżą w bańkach. Śmigłowiec w pierwszej gwiazdce ma każdy za darmo.
    Śmigłowiec, balony i ufo niosą pingwina nad torem, wieloryb połyka go i wystrzeliwuje daleko w przód, kula rośnie i taranuje bałwany. Niesie zawsze **tylko jedna** taka moc naraz (przeręble wtedy też omijamy).
    Pociąg (2–4 własne pingwiny z widowni, każdy bierze taką samą monetę jak gracz) i złota rybka (zamienia bałwany w monety, sypie monety po drodze) mogą działać razem z innymi, tak jak magnes i rakieta.
+   **Warsztat i sprzęt do jazdy (0.69.0):** przycisk z kluczami na starcie zjazdu. Stuknięcie w kartę = przymiarka na obrotnicy, kupione od razu jedzie. Sprzęt nigdy nie jest gorszy od brzuszka:
+   kaczuszka odbija się od pierwszego bałwanka po każdej bramie, taca jest szybsza i kręci się w skoku, wanna łapie monety z daleka, deska wysoko skacze (+3 monety za skok), arbuz strzela pestkami w bałwanki,
+   dywan długo szybuje, bobslej jest najszybszy, na chmurce moce działają o 40% dłużej, a w złotych saniach co trzecia moneta liczy się podwójnie. Gdy pingwina niesie moc albo jest pod lodem, sprzęt znika i potem wraca.
+   Ulepszenia: szybkość, serduszka (do 5), rakieta na start, złote monety (część monet jest warta 5), więcej mocy na trasie. Wyścig na brzuszkach z tego nie korzysta, żeby był równy.
 2. **Wyścig na brzuszkach (0.17.0, pomysł szefa):** cztery pingwiny (od 0.17.1, wcześniej sześć), jedna trasa z metą, około minuty jazdy. Ustalone z autorem: steruje się jak na
    zjeździe, prezenty dają moc na jeden duży przycisk (rakieta, śnieżka, bańka, magnes, śluz, wielka kula, zamieć, skrzydła), a na końcu jest
    podium. Propozycje: kto jest z tyłu, dostaje lepsze moce; na trasie dwa rozwidlenia; monety za miejsce 45/35/25/20 plus zebrane;

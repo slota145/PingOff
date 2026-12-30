@@ -175,6 +175,16 @@ func _slide_windows() -> void:
 		check(_outside(ride._hud._shop) + _small(ride._hud._shop) == "", "powers fit %s %s" % [size, _outside(ride._hud._shop)])
 		ride._hud.close_window()
 		await wait_frames(2)
+		for page: String in ["gear", "parts"]:
+			ride._hud.open_workshop()
+			var work: Control = ride._hud._window
+			work.page = page
+			work._on_gear("sledge")
+			await wait_frames(2)
+			check(_outside(work.panel) + _small(work) + _outside(work._title) + _outside(work._buy) == "", "the workshop (%s) fits %s %s" % [page, size, _outside(work.panel) + _small(work) + _outside(work._title) + _outside(work._buy)])
+			check(not work.panel.get_global_rect().intersects(work._buy.get_global_rect()) and not work._title.get_global_rect().intersects(work._coins.get_global_rect()), "nothing lies on anything in the workshop %s" % size)
+			work.go_back()
+			await wait_frames(2)
 	ride._hud.set_running(3)
 	ride._hud.show_card(120, 3, 12840, true, Vector2(600, 300))
 	for size in SIZES:
