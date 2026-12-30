@@ -31,6 +31,8 @@ const TREASURES: Array[String] = ["chest", "crystals", "crown", "fossil"]
 const BONES: Array[String] = ["skull", "ribs", "tail", "leg"]
 const FILE := "user://site.dat"
 const TOWN_FILE := "user://town.dat"
+## The town of the last site, kept when a new site begins.
+const KEPT_FILE := "user://mytown.dat"
 
 
 class Lot:
@@ -57,6 +59,8 @@ class Find:
 
 var number := 0
 var town := false
+## A copy of the town the player has built: it is never saved, so the real one cannot be harmed.
+var own := false
 var ground := SiteGround.new()
 var blocks: SiteBlocks
 var machine: SiteMachine
@@ -76,9 +80,10 @@ var _crumbs := 0
 var _measure := 0.0
 
 
-func _init(number_ := 0, bones := 0, town_ := false) -> void:
+func _init(number_ := 0, bones := 0, town_ := false, own_ := false) -> void:
 	number = number_
-	town = town_
+	town = town_ or own_
+	own = own_
 	blocks = SiteBlocks.new(ground)
 	machine = SiteMachine.new(ground, blocks)
 	machine.at = START if not town else SiteTowns.START
@@ -91,6 +96,8 @@ func _init(number_ := 0, bones := 0, town_ := false) -> void:
 	blocks.fallen.connect(_on_fallen)
 	machine.bitten.connect(func(block: SiteBlocks.Block) -> void: _crumb(block.at))
 	machine.squashed.connect(func(block: SiteBlocks.Block) -> void: _crumb(block.at))
+	if own:  # everything comes with open()
+		return
 	if town:
 		SiteTowns.streets(ground)
 		for one: Array in SiteTowns.houses(number):
@@ -424,22 +431,61 @@ func to_save() -> Dictionary:
 
 
 func save_site() -> void:
+	if own:
+		return
 	var file := FileAccess.open(TOWN_FILE if town else FILE, FileAccess.WRITE)
 	if file:
 		file.store_var(to_save())
 
 
 static func load_site(number_: int, town_ := false) -> Dictionary:
-	var path := TOWN_FILE if town_ else FILE
+	var data := _read(TOWN_FILE if town_ else FILE)
+	return data if not data.is_empty() and data.number == number_ else {}
+
+
+static func _read(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {}
 	var file := FileAccess.open(path, FileAccess.READ)
 	if file == null or file.get_length() < 8:
 		return {}
 	var data: Variant = file.get_var()
-	if data is Dictionary and data.get("number") is int and data.number == number_ and data.get("lots") is Array and data.get("ground") is PackedByteArray and data.get("finds") is Array:
+	if data is Dictionary and data.get("number") is int and data.get("lots") is Array and data.get("ground") is PackedByteArray and data.get("finds") is Array:
 		return data
 	return {}
+
+
+## What the player has built, new again and whole: from this site, or from the last one if nothing has been built here yet. Empty = no house so far.
+static func own_town() -> Dictionary:
+	for path: String in [FILE, KEPT_FILE]:
+		var data := _read(path)
+		if data.is_empty() or not has_built(data):
+			continue
+		for key: String in ["finds", "spots"]:
+			data[key] = []
+		for key: String in ["bulk", "knocked", "raised"]:
+			data[key] = 0
+		data.finished = false
+		for one: Variant in data.lots:
+			if one is Dictionary:
+				one.cells = []
+		return data
+	return {}
+
+
+static func has_built(data: Dictionary) -> bool:
+	return data.lots.any(func(one: Variant) -> bool: return one is Dictionary and one.get("state") == "built")
+
+
+static func houses_of(data: Dictionary) -> int:
+	return data.lots.filter(func(one: Variant) -> bool: return one is Dictionary and one.get("state") in ["old", "built"]).size() if not data.is_empty() else 0
+
+
+## A new site begins: the town of this one is kept.
+func keep_town() -> void:
+	save_site()
+	if has_built(to_save()):
+		DirAccess.copy_absolute(ProjectSettings.globalize_path(FILE), ProjectSettings.globalize_path(KEPT_FILE))
 
 
 func _put_back(saved: Dictionary) -> void:

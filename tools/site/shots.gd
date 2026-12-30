@@ -114,7 +114,14 @@ func _go() -> void:
 						site.game.blocks.blast(Vector3(lot.at.x + randf_range(-3, 3), 1.5, lot.at.y + randf_range(-2, 2)), 2.0, 4, 8.0)
 						await _wait(3)
 				await _wait(30)
+			"own":  # the copy of what stands here now
+				site.game.save_site()
+				save.site.mode = "own"
+				change_scene_to_file("res://scenes/site.tscn")
+				await _wait(30)
+				site = current_scene
 			"modes":
+				site.game.save_site()
 				site.hud._open(load("res://scripts/ui/site_modes.gd").new())
 				await _wait(12)
 			"new":  # new:<lot>:<house>:<frames after a blast; 0 = only a crack; 999 = until it is down>: a new house stands there and is hit

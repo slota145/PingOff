@@ -26,6 +26,10 @@ var _fuse_calm := 0.0
 var crane: SiteCrane
 var planner: SitePlanner
 var town := false
+## The town is a copy of what the player has built: its houses, its coins so far.
+var own := false
+var _own_houses: Array[String] = []
+var _own_paid := 0
 ## The finger holds the house here.
 var _grip := Vector2.ZERO
 var _show_at := Vector3.ZERO
@@ -112,10 +116,15 @@ func _ready() -> void:
 	_engine.play()
 	for what: String in ["site_drill", "site_pour", "site_turn", "site_spray", "site_vacuum", "snow_roll"]:
 		_work[what] = Sounds.loop(self, what, -60.0)
-	town = Save.site.mode == "town"
-	game = SiteGame.new(int(Save.site.town if town else Save.site.number), int(Save.site.bones), town)
+	var copy := SiteGame.own_town() if Save.site.mode == "own" else {}
+	own = not copy.is_empty()
+	town = Save.site.mode == "town" or own
+	game = SiteGame.new(int(Save.site.town if town else Save.site.number), int(Save.site.bones), town, own)
 	game.machine.change(Save.site.now)
-	game.open(SiteGame.load_site(game.number, town))
+	game.open(copy if own else SiteGame.load_site(game.number, town))
+	for lot in game.lots:
+		if own and lot.stands():
+			_own_houses.append(lot.id)
 	_listen()
 	ground_view = SiteGroundView.new()
 	add_child(ground_view)
@@ -949,7 +958,7 @@ func _on_found(kind: String, at: Vector3) -> void:
 
 
 func _on_all_done() -> void:
-	_on_coins(Vector3(game.machine.at.x, 3, game.machine.at.y), Catalog.SITE_COINS if not town else Catalog.SITE_TOWN)
+	_on_coins(Vector3(game.machine.at.x, 3, game.machine.at.y), Catalog.SITE_COINS if not town else Catalog.SITE_TOWN if not own else Catalog.SITE_OWN * _own_houses.size())
 	if town:
 		hud.text("100%", get_viewport().get_visible_rect().size * Vector2(0.5, 0.4), Color("#4fe06a"), 170)
 		_fireworks()
@@ -963,6 +972,9 @@ func _on_all_done() -> void:
 
 func _card() -> void:
 	var houses: Array[String] = []
+	if own:
+		hud.show_card(_own_paid, 0, _own_houses, true)
+		return
 	if town:
 		for one: Array in SiteTowns.houses(game.number):
 			houses.append(one[0])
@@ -982,6 +994,12 @@ func next_site() -> void:
 	if _leaving or not game.finished:
 		return
 	_leaving = true
+	if own:  # the same once more
+		Save.save_game()
+		Game.go(Game.SITE)
+		return
+	if not town:
+		game.keep_town()
 	Save.site["town" if town else "number"] += 1
 	Save.site["paid" if town else "earned"] = 0
 	Save.save_game()
@@ -991,7 +1009,10 @@ func next_site() -> void:
 
 func _on_coins(at: Vector3, count: int) -> void:
 	Save.add_coins(count)
-	Save.site["paid" if town else "earned"] += count
+	if own:
+		_own_paid += count
+	else:
+		Save.site["paid" if town else "earned"] += count
 	hud.fly(_screen(at), count)
 	if _coin_calm <= 0.0:
 		_coin_calm = 0.15

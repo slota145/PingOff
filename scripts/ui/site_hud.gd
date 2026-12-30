@@ -502,8 +502,9 @@ func open_list() -> void:
 
 
 ## The site is done: what has been earned, the bones so far, and on to the next one.
-func show_card(coins: int, bones: int, houses: Array[String] = []) -> void:
+func show_card(coins: int, bones: int, houses: Array[String] = [], again := false) -> void:
 	var card := SiteCard.new()
+	card.again = again
 	card.houses = houses
 	card.coins = coins
 	card.bones = bones

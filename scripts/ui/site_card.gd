@@ -8,6 +8,8 @@ var coins := 0
 var bones := 0
 ## The houses of the town that is flat now; empty = a building site.
 var houses: Array[String] = []
+## The town of the player: the same once more.
+var again := false
 
 
 func _ready() -> void:
@@ -28,7 +30,7 @@ func _ready() -> void:
 	stay.add_theme_font_size_override("font_size", 36)
 	stay.pressed.connect(go_back)
 	line.add_child(stay)
-	var go := SlideHud._big_button("SITE_NEXT" if houses.is_empty() else "SITE_NEXT_TOWN", "res://assets/icons/play.svg")
+	var go := SlideHud._big_button("SITE_NEXT" if houses.is_empty() else "SITE_AGAIN" if again else "SITE_NEXT_TOWN", "res://assets/icons/play.svg")
 	go.name = "Next"
 	go.pressed.connect(next.emit)
 	line.add_child(go)

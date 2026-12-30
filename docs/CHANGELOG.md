@@ -1,5 +1,11 @@
 # Co nowego
 
+## 0.66.0 – Burzę moje miasto!
+
+- Zbuduj miasteczko, a potem je zburz! Wybierz **„Moje miasto!”** 🏰💥
+- Burzysz **kopię**. Prawdziwe miasteczko stoi całe i bezpieczne. 😎
+- Wszystko zburzone? Naciśnij **„Jeszcze raz!”** i domy znowu stoją.
+
 ## 0.65.0 – Burzymy miasto!
 
 - Nowa zabawa na budowie: **całe miasteczko do zburzenia**! Zrównaj je z ziemią na **100%**. 💥

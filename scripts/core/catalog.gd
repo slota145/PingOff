@@ -548,8 +548,9 @@ const SITE_MACHINES: Dictionary[String, int] = {"excavator": 0, "dozer": 0, "tru
 ## Coins for a site with all orders done, and for a whole dinosaur in the museum.
 const SITE_COINS := 80
 const SITE_DINO := 150
-## Coins for a whole town that is flat.
+## Coins for a whole town that is flat; for the copy of one's own town so many for every house.
 const SITE_TOWN := 120
+const SITE_OWN := 10
 ## The penguin crowd (flock.gd): so many penguins reach each step of the tower at the end, and coins for that step.
 const FLOCK_STEPS: Array[int] = [1, 10, 25, 45, 70, 100]
 const FLOCK_COINS: Array[int] = [20, 30, 40, 55, 70, 90]

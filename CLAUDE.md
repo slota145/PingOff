@@ -211,6 +211,7 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   noc: `site_night.gd` (`SKIES`: dzień, zachód, noc; `_find()`: co świeci, prawdziwe światło ma tylko kilka najbliższych lamp), szyby domów to w modelach rodzaj `lit` (`site_clay.py`: punkty bez alfy) i `assets/shaders/site_paint.gdshader`,
   gwiazdy i księżyc `scripts/world/night_sky.gd` (wspólne z autkami), zrzut `night:<0-1>`,
   miasteczka do zburzenia (`Save.site.mode` = `town`, plik `user://town.dat`): układ `site_towns.gd`, wybór trybu `scripts/ui/site_modes.gd`, zrzuty `town:<nr> flat:<ile domów zostaje> modes card`,
+  „Moje miasto” (`own`): kopia z `SiteGame.own_town()` (`site.dat`, a gdy tam nic nie zbudowano, `mytown.dat`), nigdy jej nie zapisuj; zrzut: `own` po `house:...`,
   ile trwa burzenie: `tools/site/balance.gd -- [maszyna ...]`, test `tests/test_site.gd`.
 - Zimny start: silnik potrafi stanąć na zawsze, gdy nowy rodzaj materiału pojawia się zaraz po wczytaniu modeli. `ShaderWarm.run()` (`scripts/core/shader_warm.gd`)
   szykuje shadery przed modelami; nowy rodzaj materiału w piłce dopisz w `KINDS` (`tools/football/keys.gd` je wypisze).

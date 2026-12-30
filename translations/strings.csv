@@ -470,6 +470,9 @@ SITE_BOOM,BUM!,BOOM!
 SITE_WHAT,Co robimy?,What shall we do?
 SITE_MODE_BUILD,Budujemy!,Let's build!
 SITE_MODE_TOWN,Burzymy miasto!,Smash the town!
+SITE_MODE_OWN,Moje miasto!,My town!
+SITE_MODE_EMPTY,Najpierw zbuduj!,Build first!
+SITE_AGAIN,Jeszcze raz!,Once more!
 SITE_TOWN_DONE,Równiutko!,All flat!
 SITE_NEXT_TOWN,Nowe miasto!,New town!
 SITE_FULL,Pełno!,Full!

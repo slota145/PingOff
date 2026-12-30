@@ -17,6 +17,7 @@ func run() -> void:
 	_flat_towns()
 	await _scene()
 	await _town_scene()
+	await _own_town()
 
 
 func _plans() -> void:
@@ -692,6 +693,61 @@ func _town_scene() -> void:
 	check(got == ["site"] and save.site.mode == "site", "building it is")
 	window.queue_free()
 	await wait_frames(2)
+
+
+## The third mode: a copy of the player's own town; the real one stays as it is.
+func _own_town() -> void:
+	var save := root.get_node("Save")
+	for file: String in ["site.dat", "town.dat", "mytown.dat"]:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path("user://" + file))
+	check(SiteGame.own_town().is_empty(), "nothing built, no town")
+	save.site.number = 0
+	var real := SiteGame.new(0)
+	real.open()
+	real.save_site()
+	check(SiteGame.own_town().is_empty(), "old houses alone are no town")
+	var i := real.add_lot("t_castle", Vector2(0, 14))
+	real.built(i, 0)
+	real.blocks.take(real.lots[i].house.standing.values()[-1], "test")
+	real.toys.add("tree", Vector2(9, 14), 0.0)
+	real.save_site()
+	var before := FileAccess.get_file_as_bytes("user://site.dat")
+	save.site.mode = "own"
+	change_scene_to_file("res://scenes/site.tscn")
+	await wait_frames(6)
+	var site: Node = current_scene
+	var game_: SiteGame = site.game
+	var castle: SiteGame.Lot = game_.lots.filter(func(lot: SiteGame.Lot) -> bool: return lot.id == "t_castle")[0]
+	check(site.own and site.hud._town.visible and game_.flat() == 0.0 and castle.at == Vector2(0, 14) and castle.house.whole and game_.toys.all.size() == 1, "the copy is whole, with its tree")
+	var earned: int = save.site.earned
+	for lot in game_.lots:
+		for turn in 90:
+			game_.blocks.blast(Vector3(lot.at.x + randf_range(-3, 3), 1.5, lot.at.y + randf_range(-2, 2)), 2.5, 4, 8.0)
+			await wait_frames(2)
+			if not lot.stands():
+				break
+	site.keep()
+	await wait_frames(150)
+	check(game_.finished and site.hud.is_open() and site.hud._window.find_child("Houses", true, false).get_child_count() == 5 and site._own_paid > 80, "flat: five houses, %d coins" % site._own_paid)
+	check(save.site.earned == earned and FileAccess.get_file_as_bytes("user://site.dat") == before, "the real town has not been touched")
+	(site.hud._window.find_child("Next", true, false) as Button).pressed.emit()
+	await wait_frames(8)
+	check(current_scene != site and current_scene.own and current_scene.game.flat() == 0.0 and save.site.number == 0, "once more")
+	save.site.mode = "site"
+	change_scene_to_file("res://scenes/site.tscn")
+	await wait_frames(6)
+	site = current_scene
+	check(not site.town and site.game.lots.any(func(lot: SiteGame.Lot) -> bool: return lot.id == "t_castle" and not lot.house.whole), "the real one is as it was, with its hole")
+	site.game.finished = true
+	site.next_site()
+	await wait_frames(8)
+	check(save.site.number == 1 and SiteGame.houses_of(SiteGame.own_town()) == 5, "a new site: the last town is kept")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://mytown.dat"))
+	save.site.mode = "own"
+	change_scene_to_file("res://scenes/site.tscn")
+	await wait_frames(6)
+	check(not current_scene.town, "without a town: the building site")
+	save.site.mode = "site"
 
 
 func save_town(mode: String) -> void:
