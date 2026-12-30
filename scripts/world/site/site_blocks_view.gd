@@ -4,7 +4,7 @@ extends Node3D
 
 const ROOM := 80
 ## So many blocks of the same place in the same new house.
-const SAME := 3
+const SAME := 6
 const CRUMBS := 90
 const CLOUDS := 60
 

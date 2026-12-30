@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of the building site: ... -s res://tools/site/shots.gd [--resolution 1600x720] -- <folder> <what> ...
 ## what = car:<machine>[:frames[:x,z,yaw]] (works, button held), near:<lot>:<machine>[:frames], fall:<lot>:<frames>, dug, pool, build:<lot>:<parts>, garage, list, card,
-## toy:<kind>:x,z,yaw, put:<kind>, light:<nr>:<frames>, push:<nr>:x,z:<frames>, bag, at:x,z, site:<number>, find:<nr>, up:<metres> (seen from above), wait:<frames>, speed. Every word makes one picture (or only sets something).
+## toy:<kind>:x,z,yaw, put:<kind>, light:<nr>:<frames>, push:<nr>:x,z:<frames>, bag[:page], house:<id>:x,z, at:x,z, site:<number>, find:<nr>, up:<metres> (seen from above), wait:<frames>, speed. Every word makes one picture (or only sets something).
 
 var site: Node
 var _number := 0
@@ -157,9 +157,17 @@ func _go() -> void:
 				else:
 					site.game.toys.topple(toy, Vector2(float(some[0]), float(some[1])))
 				await _wait(int(bits[3]))
-			"bag":
+			"house":  # house:<id>:x,z (stands there at once)
+				var some := bits[2].split(",")
+				var i: int = site.game.add_lot(bits[1], Vector2(float(some[0]), float(some[1])))
+				site.blocks_view.prepare(bits[1])
+				site.game.built(i, 0)
+				site.view.show_new(i)
+				continue
+			"bag":  # bag[:toy|house|decor[:lot]]
 				site.hud.has_toys = true
-				site.hud.open_bag()
+				site.hud.has_decor = true
+				site.hud.open_bag(bits[1] if bits.size() > 1 else "", int(bits[2]) if bits.size() > 2 else -1)
 				await _wait(12)
 			"garage":
 				site.hud.open_garage()

@@ -10,6 +10,7 @@ func run() -> void:
 	_orders()
 	_file()
 	_toys()
+	_town()
 	await _scene()
 
 
@@ -375,6 +376,8 @@ func _scene() -> void:
 				break
 		lot.since = 9.0
 		site._on_lot_pressed(i)
+		await wait_frames(2)
+		(site.hud._window.find_child(["t_pizza", "t_wheel", "t_castle"][i], true, false) as Button).pressed.emit()
 		await wait_frames(3)
 		check(site.state == "build", "the crane comes to lot %d" % i)
 		site.go_back()
@@ -387,13 +390,14 @@ func _scene() -> void:
 		check(site.state == "work" and lot.state == "built", "a new house stands")
 	await _look_round(site)
 	await _bag(current_scene)
+	await _build_town(current_scene)
 	for kind: String in ["excavator", "dozer", "crane", "drill", "jaws", "tank"]:
 		var road: Dictionary = load("res://scripts/world/site/site_model.gd").numbers("machines", kind).tracks
 		var box := AABB(load("res://scripts/world/site/site_machine_actor.gd").link(road, 0, 0.0).origin, Vector3.ZERO)
 		for i in 60:
 			box = box.expand(load("res://scripts/world/site/site_machine_actor.gd").link(road, 0, i * load("res://scripts/world/site/site_machine_actor.gd").around(road) / 60.0).origin)
 		check(absf(box.get_center().z) < 0.05 and absf(box.position.y - 0.09) < 0.02, "the tracks of the %s lie under it on the ground (%s)" % [kind, box])
-	for id: String in ["t_flats", "t_icecream", "t_pool", "t_play", "t_museum", "t_fountain"]:
+	for id: String in SitePlans.TOWN:
 		var some: Dictionary = load("res://scripts/world/site/site_model.gd").meshes("c_" + id.trim_prefix("t_"))
 		var far := 0.0
 		for one: Mesh in some.values():
@@ -459,6 +463,138 @@ func _scene() -> void:
 
 ## The camera and the upper half turn, and every tool works exactly where its mark is.
 ## The bag: choose, put with the button, put with a finger, light with a finger, tidy up, back to the tool.
+func _town() -> void:
+	var game_ := SiteGame.new(1)
+	game_.open()
+	check(SitePlans.TOWN.size() == 18 and SitePlans.NEW.all(func(some: Array) -> bool: return some.all(func(id: String) -> bool: return id in SitePlans.TOWN)), "eighteen houses to choose from")
+	check(not game_.has_room(SiteGame.LOTS[0] + Vector2(3, 3)) and not game_.has_room(SiteGame.POOL) and not game_.has_room(Vector2(0, 40)), "no house on another one, on the pool or behind the fence")
+	var hidden := game_.finds[3]
+	var i := game_.add_lot("t_castle", hidden.at)
+	var lot := game_.lots[i]
+	check(i == 4 and hidden.at.distance_to(lot.at) > 3.5, "a treasure moves away from under a house")
+	check(not game_.has_room(lot.at + Vector2(4, 0)), "the place is taken")
+	game_.built(i, 1)
+	check(lot.state == "built" and lot.house.whole and game_.ground.dig(lot.at, 1.0, 0.5) == 0.0, "the castle stands on firm ground")
+	check(game_.order("build")[0] == 0.0, "the orders are about their own lots")
+	game_.toys.add("tree", lot.at + Vector2(0, 7), 0.0)
+	game_.save_site()
+	var twin := SiteGame.new(1)
+	twin.open(SiteGame.load_site(1))
+	check(twin.lots.size() == 5 and twin.lots[4].new == "t_castle" and twin.lots[4].at == lot.at and twin.lots[4].house.standing.size() == lot.house.standing.size() and twin.finds[3].at == hidden.at and twin.toys.all.size() == 1, "the town stays")
+	for turn in 80:
+		game_.blocks.blast(Vector3(lot.at.x + randf_range(-3, 3), 1.0, lot.at.y + randf_range(-2, 2)), 2.5, 4, 8.0)
+		_drive(game_, 0.1)
+		if lot.state == "down":
+			break
+	_drive(game_, 2.5)
+	check(game_.waits(4), "a house of one's own can be knocked down, too")
+	game_.forget_lot(4)
+	check(game_.has_room(lot.at) and game_.ground.dig(lot.at, 1.0, 0.5) > 0.0, "and the place is snow again")
+	var more := 0
+	for x in range(-24, 25, 3):
+		for z in range(-6, 22, 3):
+			if game_.has_room(Vector2(x, z)):
+				game_.add_lot("t_toys", Vector2(x, z))
+				more += 1
+	check(more >= 3 and game_.lots.size() <= SiteGame.LOTS.size() + SiteGame.MORE, "room for %d houses at once" % more)
+	# little things: a machine runs into them, an explosion throws them, a fence stands in a row
+	var yard := SiteGame.new(1)
+	yard.open()
+	var toys := yard.toys
+	var m := yard.machine
+	m.at = Vector2(-8, 4)
+	m.yaw = PI / 2.0
+	for kind: String in SiteToys.KINDS:
+		check(ResourceLoader.exists("res://assets/models/site/%s.glb" % SiteToys.model_of(kind)), "a model of %s" % kind)
+		if not SiteToys.is_decor(kind):
+			continue
+		toys.clear(true)
+		m.at = Vector2(-8, 4)
+		m.speed = 0.0
+		var one := toys.add(kind, Vector2(0, 4), 0.0)
+		_drive(yard, 0.3)
+		check(not one.loose, "%s stands" % kind)
+		m.stick = Vector2(0, -1)
+		var flew := false
+		for turn in 40:
+			m.stick = Vector2(1, 0)
+			_drive(yard, 0.1)
+			flew = flew or one.loose
+			if not one in toys.all:
+				break
+		m.stick = Vector2.ZERO
+		check(flew and not one in toys.all, "%s flies off and is gone" % kind)
+	m.at = Vector2(-8, 20)
+	m.speed = 0.0
+	var at := Vector2(-2, 6)
+	toys.add("fence", at, PI / 2.0)
+	check(toys.fits("fence", at + Vector2(2.4, 0)) and not toys.fits("fence", at + Vector2(1.2, 0)), "fences stand side by side")
+	var flag := toys.add("flag", at + Vector2(0, 3), 0.0)
+	toys.blow(Vector3(at.x, 0.5, at.y + 4.5), 4.0)
+	check(flag.loose, "an explosion throws a flag")
+	toys.add("barrel", Vector2(8, 16), 0.0)
+	toys.clear()
+	check(toys.all.any(func(one: SiteToys.Toy) -> bool: return one.kind == "fence") and not toys.all.any(func(one: SiteToys.Toy) -> bool: return one.kind == "barrel"), "toys and little things are tidied up each by itself")
+
+
+## The scene: a house from the bag, another one for a lot, the pages.
+func _build_town(site: Node) -> void:
+	var m: SiteMachine = site.game.machine
+	var where := Vector2.INF
+	for z in range(-6, 16):
+		for x in range(-14, 15, 2):
+			if where == Vector2.INF and site.game.has_room(Vector2(x, z)) and site.game.has_room(Vector2(x, z + 1)):
+				where = Vector2(x, z)
+	check(where != Vector2.INF, "there is room for a house of one's own")
+	m.at = where + Vector2(0, float(m.spec.long) * 0.5 + 6.4)
+	m.yaw = PI
+	m.speed = 0.0
+	await wait_frames(20)
+	site.hud.open_bag("toy")
+	await wait_frames(2)
+	(site.hud._window.find_child("Tab_decor", true, false) as TextureButton).pressed.emit()
+	await wait_frames(1)
+	check(site.hud._window.find_child("snowman", true, false) != null and site.hud._window.find_child("barrel", true, false) == null, "the page with little things")
+	(site.hud._window.find_child("Tab_house", true, false) as TextureButton).pressed.emit()
+	await wait_frames(1)
+	(site.hud._window.find_child("t_lighthouse", true, false) as Button).pressed.emit()
+	await wait_frames(4)
+	check(site.putting == "t_lighthouse", "a house in the hand")
+	var had: int = site.game.lots.size()
+	_touch(site, site.hud.pad.button_at(), true, 1)
+	await wait_frames(3)
+	_touch(site, site.hud.pad.button_at(), false, 1)
+	await wait_frames(3)
+	check(site.state == "build" and site.game.lots.size() == had + 1 and site.putting == "", "the crane builds it right here")
+	for turn in 400:
+		if site.crane:
+			site.crane.drop()
+		await wait_frames(1)
+		if site.state == "work":
+			break
+	var lot: Object = site.game.lots[had]
+	check(lot.state == "built" and lot.new == "t_lighthouse" and site.view.news.has(had), "the lighthouse stands")
+	for turn in 90:
+		site.game.blocks.blast(Vector3(lot.at.x + randf_range(-3, 3), 1.0, lot.at.y + randf_range(-2, 2)), 2.5, 4, 8.0)
+		await wait_frames(2)
+		if lot.state == "down":
+			break
+	lot.since = 9.0
+	site._on_lot_pressed(had)
+	await wait_frames(3)
+	check(site.hud._window.find_child("Tab_toy", true, false) == null, "only houses for a lot")
+	(site.hud._window.find_child("tidy", true, false) as Button).pressed.emit()
+	await wait_frames(3)
+	check(lot.state == "gone" and not site.hud.is_open(), "or none")
+	site.choose_toy("bench")
+	await wait_frames(3)
+	site._put(true)
+	await wait_frames(3)
+	check(site.game.toys.all.any(func(one: SiteToys.Toy) -> bool: return one.kind == "bench"), "a bench")
+	site.game.toys.clear(true)
+	site.choose_toy("")
+
+
 func _bag(site: Node) -> void:
 	var m: SiteMachine = site.game.machine
 	var toys: SiteToys = site.game.toys
@@ -468,7 +604,7 @@ func _bag(site: Node) -> void:
 	await wait_frames(30)
 	site.hud.open_bag()
 	await wait_frames(3)
-	check(str(site.hud._window.get_script().resource_path).ends_with("site_bag.gd") and site.hud._window.find_child("Tidy", true, false) == null, "the bag opens, nothing to tidy up yet")
+	check(str(site.hud._window.get_script().resource_path).ends_with("site_bag.gd") and site.hud._window.find_child("tidy", true, false) == null, "the bag opens, nothing to tidy up yet")
 	(site.hud._window.find_child("barrel", true, false) as Button).pressed.emit()
 	await wait_frames(4)
 	_touch(site, site.hud.pad.button_at(), true, 1)
@@ -495,7 +631,7 @@ func _bag(site: Node) -> void:
 	site.hud.has_toys = true
 	site.hud.open_bag()
 	await wait_frames(2)
-	(site.hud._window.find_child("Tidy", true, false) as Button).pressed.emit()
+	(site.hud._window.find_child("tidy", true, false) as Button).pressed.emit()
 	await wait_frames(4)
 	check(toys.all.is_empty() and not site.hud.is_open(), "everything is tidied up")
 	site.choose_toy("")

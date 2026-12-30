@@ -62,6 +62,12 @@ func _ready() -> void:
 	hud.driver_chosen.connect(change_driver)
 	hud.order_pressed.connect(_on_order_pressed)
 	hud.lot_pressed.connect(_on_lot_pressed)
+	hud.house_chosen.connect(_on_house_chosen)
+	hud.lot_forgotten.connect(func(i: int) -> void:
+		if i < game.lots.size() and state == "work":
+			blocks_view.dust(Vector3(game.lots[i].at.x, 0.6, game.lots[i].at.y), 10, 1.8, Color("#f4f9ff"), 4.0)
+			game.forget_lot(i)
+			Sounds.play(self, "poof", -5.0))
 	hud.next_pressed.connect(next_site)
 	hud.drop_pressed.connect(func() -> void:
 		if crane:
@@ -222,12 +228,25 @@ func _listen_toys() -> void:
 			Sounds.play(self, "site_lock", -2.0, 0.6)
 			Sounds.play(self, "golden_ready", -8.0)
 			Buzz.go(40))
+	toys.tossed.connect(func(toy: SiteToys.Toy) -> void:
+		var at := toy.place() + Vector3(0, 0.8, 0)
+		Sounds.play(self, "poof" if toy.kind in ["snowman", "flowers"] else "splash" if toy.kind == "fountain" else "site_wood", -7.0, randf_range(0.95, 1.25))
+		Buzz.go(25)
+		_shake = maxf(_shake, 0.2)
+		var color: Color = {"tree": Color("#6fbf3f"), "pine": Color("#e2edf9"), "flowers": Color("#f080a8"), "snowman": Color.WHITE, "fountain": Color("#8fe3fa"), "gate": Color("#ffd23f"), "letters": Color("#7cc0f0")}.get(toy.kind, Color("#d9a466"))
+		blocks_view.crumbs(at, 9, color, 5.0)
+		blocks_view.dust(at, 2, 1.0, color.lightened(0.6)))
+	toys.removed.connect(func(toy: SiteToys.Toy) -> void:
+		if toy.loose:
+			blocks_view.dust(toy.air, 3, 1.1, Color("#f4f9ff")))
 	toys.knocked.connect(func(toy: SiteToys.Toy, how: float) -> void:
 		if toy.kind == "domino":
 			Sounds.play(self, "site_domino", -9.0 + 5.0 * how, randf_range(0.92, 1.12))
 			if how > 0.8:
 				blocks_view.dust(toy.place() + Vector3(0, 0.3, 0), 2, 1.0, Color("#f4f9ff"))
 			Buzz.go(10)
+		elif SiteToys.is_decor(toy.kind):
+			Sounds.play(self, "site_wood", -14.0, randf_range(1.0, 1.3))
 		elif toy.kind == "trampoline":
 			Sounds.play(self, "belly_boing", -12.0, 1.2)
 		else:
@@ -282,24 +301,47 @@ func choose_toy(kind: String) -> void:
 		toys_view.ghost("", Vector2.ZERO, 0.0, false)
 
 
+static func _is_house(what: String) -> bool:
+	return what.begins_with("t_")
+
+
+func _fits(what: String, at: Vector2) -> bool:
+	return game.has_room(at) if _is_house(what) else game.toys.fits(what, at)
+
+
+## A house looks to the camera of the start, a bench to whoever puts it.
+func _turned(what: String) -> float:
+	if _is_house(what):
+		return 0.0
+	var yaw := game.machine.yaw
+	return yaw + PI + float(SiteToys.KINDS[what].get("turn", 0.0)) if SiteToys.is_decor(what) else yaw
+
+
 ## In front of the machine; while it drives they are left behind it, so that a row grows.
 func _put_place() -> Vector2:
 	var m := game.machine
+	if _is_house(putting):
+		return (m.at + SiteMachine.way(m.yaw) * (float(m.spec.long) * 0.5 + 6.4)).snappedf(0.5)
 	var far := float(m.spec.long) * 0.5 + float(SiteToys.KINDS[putting].far)
 	return m.front(far + 1.6) if m.speed < 1.5 else m.front(-far - 0.5)
 
 
 func _put(loud: bool) -> void:
 	var at := _put_place()
-	if game.toys.fits(putting, at):
+	if _fits(putting, at):
 		_put_at = at
-		_set_down(at, game.machine.yaw)
+		_set_down(at)
 	elif loud:
 		Sounds.play(self, "star_wait", -14.0)
 
 
-func _set_down(at: Vector2, yaw: float) -> void:
-	var toy := game.toys.add(putting, at, yaw)
+func _set_down(at: Vector2) -> void:
+	if _is_house(putting):
+		var id := putting
+		choose_toy("")
+		_build(game.add_lot(id, at))
+		return
+	var toy := game.toys.add(putting, at, _turned(putting))
 	Sounds.play(self, "site_place", -9.0, randf_range(1.15, 1.35))
 	Buzz.go(20)
 	blocks_view.dust(toy.place() + Vector3(0, 0.3, 0), 4, 0.9, Color("#f4f9ff"), float(SiteToys.KINDS[putting].far))
@@ -309,15 +351,16 @@ func _putting(_delta: float) -> void:
 	if state != "work" or putting == "":
 		return
 	var at := _put_place()
-	if hud.pad.held and game.machine.speed > 1.5 and at.distance_to(_put_at) > float(SiteToys.KINDS[putting].gap):
+	if hud.pad.held and not _is_house(putting) and game.machine.speed > 1.5 and at.distance_to(_put_at) > float(SiteToys.KINDS[putting].gap):
 		_put(false)
-	toys_view.ghost(putting, at, game.machine.yaw, game.toys.fits(putting, at))
+	toys_view.ghost(putting, at, _turned(putting), _fits(putting, at))
 
 
-func _tidy() -> void:
+func _tidy(decor: bool) -> void:
 	for toy in game.toys.all:
-		blocks_view.dust(toy.place() + Vector3(0, 0.5, 0), 2, 1.1, Color("#f4f9ff"))
-	game.toys.clear()
+		if SiteToys.is_decor(toy.kind) == decor:
+			blocks_view.dust(toy.place() + Vector3(0, 0.5, 0), 2, 1.1, Color("#f4f9ff"))
+	game.toys.clear(decor)
 	Sounds.play(self, "poof", -5.0)
 
 
@@ -538,8 +581,8 @@ func _on_tapped(at: Vector2) -> void:
 	var m := game.machine
 	var flat := Vector2(goal.x, goal.z)
 	if putting != "":  # right where the finger points
-		if game.toys.fits(putting, flat) and flat.distance_to(m.at) > float(m.spec.long) * 0.5 + float(SiteToys.KINDS[putting].far):
-			_set_down(flat, m.yaw)
+		if _fits(putting, flat) and (_is_house(putting) or flat.distance_to(m.at) > float(m.spec.long) * 0.5 + float(SiteToys.KINDS[putting].far)):
+			_set_down(flat)
 		else:
 			Sounds.play(self, "star_wait", -14.0)
 		return
@@ -562,7 +605,7 @@ func _on_order_pressed(which: String) -> void:
 	match which:
 		"knock", "build":
 			for i in SiteGame.AGAIN:
-				if game.lots[i].state == ("down" if which == "build" and game.lots.any(func(lot: SiteGame.Lot) -> bool: return lot.state == "down") else "old"):
+				if game.lots[i].state == ("down" if which == "build" and game.lots.slice(0, SiteGame.AGAIN).any(func(lot: SiteGame.Lot) -> bool: return lot.state == "down") else "old"):
 					goals.append(game.lots[i].at + Vector2(0, 4))
 		"pool":
 			if not game.pool:
@@ -598,6 +641,21 @@ func _on_lot_pressed(i: int) -> void:
 		for block: SiteBlocks.Block in house.standing.values():  # it pops up floor by floor
 			block.shiver = 0.2 + 0.12 * block.cell.y
 		return
+	hud.open_bag("house", i)  # which one shall it be?
+
+
+func _on_house_chosen(id: String, i: int) -> void:
+	if state != "work":
+		return
+	if i < 0:
+		choose_toy(id)
+	elif game.waits(i):
+		game.lots[i].new = id
+		_build(i)
+
+
+## The crane brings the house of this lot, part by part.
+func _build(i: int) -> void:
 	choose_toy("")
 	game.clear(i)
 	_move_view()
@@ -760,10 +818,11 @@ func _marks() -> void:
 	for i in game.lots.size():
 		var shown := game.waits(i) and not hud.is_open() and not game.blocks.all.any(func(block: SiteBlocks.Block) -> bool: return block.state == SiteBlocks.FALL and block.at.y > 2.5)
 		var at := Vector3(game.lots[i].at.x, 3.0, game.lots[i].at.y)
-		if i == SiteGame.AGAIN and Vector2(at.x, at.z).distance_to(m.at) > 17.0:
+		if i >= SiteGame.AGAIN and Vector2(at.x, at.z).distance_to(m.at) > 17.0:
 			shown = false
 		hud.show_lot(i, _screen(at) if shown and not camera.is_position_behind(at) else Vector2.INF)
-	hud.has_toys = not game.toys.all.is_empty()
+	hud.has_toys = game.toys.all.any(func(toy: SiteToys.Toy) -> bool: return not SiteToys.is_decor(toy.kind))
+	hud.has_decor = game.toys.all.any(func(toy: SiteToys.Toy) -> bool: return SiteToys.is_decor(toy.kind))
 	if m.kind == "excavator" and putting == "":
 		hud.button("site_tip" if m.load > 0.0 and m.act != "dig" else "site_excavator")
 	var goal := view.arrow_place()

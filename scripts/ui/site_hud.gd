@@ -11,7 +11,10 @@ signal next_pressed
 signal drop_pressed
 ## A thing from the bag / everything away / back to the tool of the machine.
 signal toy_chosen(kind: String)
-signal tidy_pressed
+signal tidy_pressed(decor: bool)
+## A house from the bag: for this lot, or wherever there is room (i = -1).
+signal house_chosen(id: String, i: int)
+signal lot_forgotten(i: int)
 signal stop_pressed
 
 const ORDER_ART: Dictionary[String, String] = {"knock": "site_house", "build": "site_hook", "pool": "site_pool", "find": "site_find"}
@@ -26,6 +29,7 @@ var _bag: TextureButton
 var _stop: TextureButton
 ## Something to tidy up?
 var has_toys := false
+var has_decor := false
 var _orders: Dictionary[String, Order] = {}
 var _row: HBoxContainer
 var _lots: Array[TextureButton] = []
@@ -97,8 +101,8 @@ func _ready() -> void:
 	add_child(_root)
 	aim = SiteAim.new()
 	_root.add_child(aim)
-	for i in SiteGame.LOTS.size():
-		var one := Hud.button_of("site_hook" if i != SiteGame.AGAIN else "site_house", 128)
+	for i in SiteGame.LOTS.size() + SiteGame.MORE:
+		var one := Hud.button_of("site_house_new" if i != SiteGame.AGAIN else "site_house", 128)
 		one.name = "Lot%d" % i
 		one.hide()
 		one.pressed.connect(lot_pressed.emit.bind(i))
@@ -144,7 +148,7 @@ func _ready() -> void:
 	_bag = Hud.button_of("site_barrel", 124)
 	_bag.name = "Bag"
 	_bag.position = Vector2(12, 268)
-	_bag.pressed.connect(open_bag)
+	_bag.pressed.connect(open_bag.bind("", -1))
 	_area.add_child(_bag)
 	_stop = Hud.button_of("button_no", 92)
 	_stop.name = "Stop"
@@ -208,7 +212,7 @@ func show_machine(kind: String, driver: String) -> void:
 ## The button puts things from the bag now ("" = it works as the machine again).
 func putting(kind: String) -> void:
 	_stop.visible = kind != ""
-	button("site_put_" + kind if kind != "" else "site_" + _kind)
+	button("site_" + _kind if kind == "" else "site_place" if kind.begins_with("t_") else "site_put_" + kind)
 
 
 func button(art: String) -> void:
@@ -345,12 +349,24 @@ func open_garage() -> void:
 	_open(garage)
 
 
-func open_bag() -> void:
+## lot = the houses are for this lot, -1 = for anywhere.
+func open_bag(page := "", lot := -1) -> void:
 	Sounds.play(self, "click", -8.0)
 	var bag := SiteBag.new()
-	bag.full = has_toys
-	bag.chosen.connect(toy_chosen.emit)
-	bag.tidied.connect(tidy_pressed.emit)
+	if page != "":
+		bag.page = page
+	bag.lot = lot
+	bag.full = {"toy": has_toys, "decor": has_decor, "house": lot >= SiteGame.LOTS.size()}
+	bag.chosen.connect(func(what: String) -> void:
+		if what.begins_with("t_"):
+			house_chosen.emit(what, lot)
+		else:
+			toy_chosen.emit(what))
+	bag.tidied.connect(func(what: String) -> void:
+		if what == "house":
+			lot_forgotten.emit(lot)
+		else:
+			tidy_pressed.emit(what == "decor"))
 	_open(bag)
 
 

@@ -1065,7 +1065,9 @@ def site():
         x, y = round((180 + i % 4 * 282.3) * 1.92), round((177 + i // 4 * 276) * 1.92)
         save("site_" + name, cut_out(art[y - r:y + r, x - r:x + r].copy()))
     toys = "barrel rocket box button ramp jump trampoline cushion ball domino".split()
-    for name, raw, tall in [("find", "chest", 128), ("pool", "t_pool", 144), ("mixer", "mixer", 140)] + [("put_" + t, "f_" + t, 138) for t in toys]:
+    decor = "tree pine flowers fence lamp bench snowman flag fountain letters gate bridge".split()
+    for name, raw, tall in [("find", "chest", 128), ("pool", "t_pool", 144), ("mixer", "mixer", 140)] + [("put_" + t, "f_" + t, 138) for t in toys] \
+            + [("put_" + t, "pine" if t == "pine" else "d_" + t, 138) for t in decor]:
         picture = cv2.imread(os.path.join(ROOT, "build/site/%s.png" % raw), cv2.IMREAD_UNCHANGED)
         if picture is not None:
             put(name, picture, tall)

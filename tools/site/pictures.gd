@@ -5,7 +5,8 @@ extends SceneTree
 const CARS: Array[String] = ["excavator", "dozer", "truck", "crane", "roller", "jaws", "mixer", "drill", "tank"]
 const BONES: Array[String] = ["skull", "ribs", "tail", "leg"]
 const RAW: Array[String] = ["chest", "t_pool", "mixer"]
-const TOYS: Array[String] = ["f_barrel", "f_rocket", "f_box", "f_button", "f_ramp", "f_jump", "f_trampoline", "f_cushion", "f_ball", "f_domino"]
+const TOYS: Array[String] = ["f_barrel", "f_rocket", "f_box", "f_button", "f_ramp", "f_jump", "f_trampoline", "f_cushion", "f_ball", "f_domino", "d_tree", "pine", "d_flowers", "d_fence", "d_lamp", "d_bench", "d_snowman", "d_flag", "d_fountain", "d_letters", "d_gate", "d_bridge"]
+const HOUSES: Array[String] = ["t_pizza", "t_cupcake", "t_icecream", "t_toys", "t_fire", "t_castle", "t_lighthouse", "t_windmill", "t_rocket", "t_wheel", "t_aquarium", "t_treehouse", "t_stars", "t_museum", "t_flats", "t_play", "t_pool", "t_fountain"]
 
 
 func _initialize() -> void:
@@ -37,7 +38,7 @@ func _go() -> void:
 	var models: GDScript = load("res://scripts/world/site/site_model.gd")
 	var rules: GDScript = load("res://scripts/world/site/site_game.gd")
 	var actors: GDScript = load("res://scripts/world/site/site_machine_actor.gd")
-	for id: String in CARS + BONES + RAW + TOYS:
+	for id: String in CARS + BONES + RAW + TOYS + HOUSES:
 		if not OS.get_cmdline_user_args().is_empty() and not id in OS.get_cmdline_user_args() or not models.has(id):
 			continue
 		var thing: Node3D
@@ -64,8 +65,10 @@ func _go() -> void:
 		var way := Vector3(0.75, 0.42, 0.72) if id in CARS else Vector3(0.35, 0.45, 0.9)
 		if id in ["f_ramp", "f_jump"]:
 			way = Vector3(1.0, 0.65, -0.55)
+		elif id == "d_letters":
+			way = Vector3(-0.8, 0.4, 0.5)
 		elif id in TOYS:
-			way = Vector3(0.7, 0.55, 0.8)
+			way = Vector3(0.7, 0.55, 0.8) if id.begins_with("f_") else Vector3(0.5, 0.4, 0.9)
 		var middle := box.get_center()
 		camera.position = middle + way.normalized() * box.size.length() * 2.6
 		camera.look_at(middle)
@@ -76,10 +79,11 @@ func _go() -> void:
 		picture = picture.get_region(picture.get_used_rect().grow(6).intersection(Rect2i(Vector2i.ZERO, picture.get_size())))
 		if id in RAW + TOYS:
 			picture.save_png("res://build/site/%s.png" % id)
-		if not id in ["chest", "t_pool"]:
+		if id != "chest":
 			var k := 250.0 / maxi(picture.get_width(), picture.get_height())
 			picture.resize(int(picture.get_width() * k), int(picture.get_height() * k), Image.INTERPOLATE_LANCZOS)
-			picture.save_png("res://assets/ui/%s.png" % (("site_car_" if id in CARS else "site_") + id))
+			var name_ := "site_car_" + id if id in CARS else "site_f_" + id.trim_prefix("d_") if id.begins_with("d_") or id == "pine" else "site_" + id
+			picture.save_png("res://assets/ui/%s.png" % name_)
 		print(id, picture.get_size())
 		thing.queue_free()
 	quit()

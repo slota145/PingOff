@@ -785,7 +785,7 @@ def jaws():
 
 # --- files ---
 
-ORDER = ["excavator", "dozer", "truck", "crane", "jaws", "roller", "mixer", "drill", "tank"]
+ORDER = ["excavator", "dozer", "truck", "crane", "jaws", "roller", "mixer", "drill", "tank", "robot", "vacuum", "snowball", "firetruck", "monster", "magnet"]
 SMALL = ("link", "chain", "wreckball")
 
 

@@ -12,6 +12,8 @@ signal starred(at: Vector3)
 signal pushed(toy: Toy)
 ## The ball or a domino has hit something (how hard, 0..1).
 signal knocked(toy: Toy, how: float)
+## A tree, a bench... has been hit and flies away.
+signal tossed(toy: Toy)
 
 ## far = half its size for bumping and for free places, most = so many at once (then the oldest goes), gap = between two while the button is held.
 ## A ramp has long, wide, high; top = how high a machine stands on it.
@@ -26,6 +28,18 @@ const KINDS: Dictionary[String, Dictionary] = {
 	"cushion": {"far": 3.0, "most": 4, "gap": 7.0},
 	"ball": {"far": 1.3, "most": 5, "gap": 3.4},
 	"domino": {"far": 0.8, "most": 60, "gap": 1.9},
+	"tree": {"far": 0.8, "most": 20, "gap": 3.4, "decor": "d_tree"},
+	"pine": {"far": 0.8, "most": 20, "gap": 3.2, "decor": "pine"},
+	"flowers": {"far": 1.1, "most": 20, "gap": 2.6, "decor": "d_flowers"},
+	"fence": {"far": 1.2, "most": 60, "gap": 2.4, "decor": "d_fence", "turn": PI / 2.0},
+	"lamp": {"far": 0.5, "most": 20, "gap": 5.0, "decor": "d_lamp"},
+	"bench": {"far": 1.0, "most": 12, "gap": 3.2, "decor": "d_bench"},
+	"snowman": {"far": 0.95, "most": 12, "gap": 2.8, "decor": "d_snowman"},
+	"flag": {"far": 0.5, "most": 16, "gap": 3.2, "decor": "d_flag"},
+	"fountain": {"far": 1.5, "most": 6, "gap": 4.2, "decor": "d_fountain"},
+	"letters": {"far": 0.6, "most": 8, "gap": 3.0, "decor": "d_letters", "turn": PI / 2.0},
+	"gate": {"far": 2.1, "most": 5, "gap": 5.2, "decor": "d_gate"},
+	"bridge": {"far": 1.7, "most": 5, "gap": 4.8, "decor": "d_bridge"},
 }
 const FIRE: Array[String] = ["barrel", "rocket", "box"]
 const PUSH: Array[String] = ["barrel", "box", "ball"]
@@ -55,6 +69,10 @@ class Toy:
 	var calm := 0.0
 	var hit := false
 	var age := 0.0
+	## A thing for the town that flies off (its place is air): how fast, how it turns.
+	var loose := false
+	var throw := Vector3.ZERO
+	var tumble := Vector3.ZERO
 
 	func place() -> Vector3:
 		return Vector3(at.x, high, at.y)
@@ -78,6 +96,14 @@ func _init(ground_: SiteGround, blocks_: SiteBlocks, machine_: SiteMachine) -> v
 	blocks.landed.connect(func(block: SiteBlocks.Block, how: float) -> void:
 		if how > 4.5:
 			touch(block.at, 0.9, 0.4))
+
+
+static func model_of(kind: String) -> String:
+	return KINDS[kind].get("decor", "f_" + kind)
+
+
+static func is_decor(kind: String) -> bool:
+	return KINDS[kind].has("decor")
 
 
 # --- putting and taking ---
@@ -113,9 +139,11 @@ func clear_area(area: Rect2) -> void:
 			remove(toy)
 
 
-func clear() -> void:
+## decor = only the things for the town / only the toys.
+func clear(decor := false) -> void:
 	for toy: Toy in all.duplicate():
-		remove(toy)
+		if is_decor(toy.kind) == decor:
+			remove(toy)
 
 
 ## May this thing stand here?
@@ -127,7 +155,10 @@ func fits(kind: String, at: Vector2) -> bool:
 		if wall.grow(far * 0.8).has_point(at):
 			return false
 	for toy in all:
-		if toy.at.distance_to(at) < (far + float(KINDS[toy.kind].far)) * (0.8 if kind != "domino" or toy.kind != "domino" else 0.9):
+		var room := (far + float(KINDS[toy.kind].far)) * 0.8
+		if kind == toy.kind and kind in ["domino", "fence"]:  # they stand in rows
+			room = float(KINDS[kind].gap) * 0.75
+		if toy.at.distance_to(at) < room:
 			return false
 	for block in blocks.all:
 		if block.state == SiteBlocks.STAND and block.at.y < 3.0 and Vector2(block.at.x, block.at.z).distance_squared_to(at) < (far * 0.85 + 0.7) * (far * 0.85 + 0.7):
@@ -255,6 +286,9 @@ func touch(at: Vector3, radius: float, how: float) -> void:
 		if off.length() > radius + far or at.y > toy.high + 3.4:
 			continue
 		var away := off.normalized() if off.length() > 0.1 else Vector2(0, -1)
+		if is_decor(toy.kind):
+			toss(toy, away * (4.0 + 8.0 * how))
+			continue
 		match toy.kind:
 			"barrel", "box", "rocket":
 				light(toy, 0.3)
@@ -267,6 +301,39 @@ func touch(at: Vector3, radius: float, how: float) -> void:
 				topple(toy, away)
 
 
+## Off it goes: a thing for the town that something has run into.
+func toss(toy: Toy, push: Vector2) -> void:
+	if toy.loose:
+		return
+	toy.loose = true
+	toy.age = 0.0
+	toy.air = toy.place()
+	push = push.limit_length(13.0)
+	toy.throw = Vector3(push.x, 5.0 + push.length() * 0.35, push.y)
+	toy.tumble = Vector3(push.y, randf_range(-3.0, 3.0), -push.x) * 0.55
+	tossed.emit(toy)
+
+
+func _toss(toy: Toy, delta: float) -> void:
+	toy.throw.y -= 15.0 * delta
+	toy.air += toy.throw * delta
+	var turn := toy.tumble * delta
+	if turn.length() > 0.0001:
+		toy.spin = (Basis(turn.normalized(), turn.length()) * toy.spin).orthonormalized()
+	var under := ground.height(Vector2(toy.air.x, toy.air.z)) + 0.3
+	if toy.air.y < under and toy.throw.y < 0.0:
+		if toy.throw.y > -4.0 or toy.age > 2.5:
+			remove(toy)
+			return
+		toy.air.y = under
+		toy.throw *= Vector3(0.6, -0.45, 0.6)
+		knocked.emit(toy, 0.4)
+	for block in blocks.inside(toy.air + Vector3(0, 0.6, 0), 0.5, true, false):  # it breaks a window, too
+		blocks.hit(block, 1, toy.throw)
+		toy.throw *= Vector3(-0.3, 0.6, -0.3)
+		return
+
+
 ## An explosion reaches everything round it: this is how a chain runs.
 func blow(at: Vector3, radius: float) -> void:
 	for toy: Toy in all.duplicate():
@@ -275,6 +342,9 @@ func blow(at: Vector3, radius: float) -> void:
 		if far > radius + 1.6 or at.y > toy.high + 5.0:
 			continue
 		var away := off.normalized() if off.length() > 0.1 else Vector2(0, -1)
+		if is_decor(toy.kind):
+			toss(toy, away * 11.0)
+			continue
 		match toy.kind:
 			"barrel", "box", "rocket":
 				light(toy, 0.10 + far * 0.05)
@@ -335,6 +405,10 @@ func _domino(toy: Toy, delta: float) -> void:
 		var far := off.dot(ahead)
 		if far < 0.2 or absf(off.cross(ahead)) > float(KINDS[other.kind].far) + 0.6:
 			continue
+		if is_decor(other.kind):
+			if tip > far - float(KINDS[other.kind].far):
+				toss(other, ahead * 5.0)
+			continue
 		var gap := far - 0.35 if other.kind == "domino" else far - float(KINDS[other.kind].far)
 		if tip < gap or gap > TALL:
 			continue
@@ -386,6 +460,9 @@ func step(delta: float) -> void:
 		if not toy in all:
 			continue
 		toy.age += delta
+		if toy.loose:
+			_toss(toy, delta)
+			continue
 		if not toy.flies:
 			toy.high = lerpf(toy.high, ground.height(toy.at) if not toy.kind in ["ramp", "jump"] else maxf(ground.height(toy.at), 0.0), 1.0 - exp(-10.0 * delta))
 		match toy.kind:
@@ -456,7 +533,10 @@ func _machine_meets(_delta: float) -> void:
 			if not m.air and m.at.distance_to(toy.at) < 1.9:
 				press(toy)
 			continue
-		if not toy.kind in PUSH and toy.kind != "domino" and toy.kind != "rocket" or m.high > toy.high + 1.6:
+		var decor := is_decor(toy.kind)
+		if toy.loose:
+			continue
+		if not decor and not toy.kind in PUSH and toy.kind != "domino" and toy.kind != "rocket" or m.high > toy.high + 1.6:
 			continue
 		if toy.kind == "domino" and toy.lean != 0.0:
 			continue
@@ -469,6 +549,10 @@ func _machine_meets(_delta: float) -> void:
 			if deep <= 0.0:
 				continue
 			var away := off.normalized() if off.length() > 0.05 else ahead
+			if decor:
+				if absf(m.speed) > 0.6:
+					toss(toy, away * 3.0 + fast * 1.1)
+				break
 			if toy.kind == "domino":
 				topple(toy, away)
 				break
@@ -491,6 +575,8 @@ func _machine_meets(_delta: float) -> void:
 						knocked.emit(toy, 0.8)
 				elif toy.kind == "domino":
 					topple(toy, way)
+				elif is_decor(toy.kind):
+					toss(toy, way * 1.2)
 				elif toy.kind in FIRE:
 					light(toy, 0.15)
 
@@ -568,6 +654,9 @@ func _ball(toy: Toy, delta: float) -> void:
 		for other: Toy in all.duplicate():
 			if other == toy or other.at.distance_to(toy.at) > RADIUS + float(KINDS[other.kind].far):
 				continue
+			if is_decor(other.kind):
+				toss(other, toy.move * 1.1)
+				continue
 			match other.kind:
 				"domino":
 					topple(other, toy.move)
@@ -587,7 +676,7 @@ func _ball(toy: Toy, delta: float) -> void:
 # --- the file ---
 
 func to_save() -> Array:
-	return all.filter(func(one: Toy) -> bool: return one.fuse == INF).map(func(one: Toy) -> Array: return [one.kind, one.at, one.yaw])
+	return all.filter(func(one: Toy) -> bool: return one.fuse == INF and not one.loose).map(func(one: Toy) -> Array: return [one.kind, one.at, one.yaw])
 
 
 func put_back(saved: Variant) -> void:

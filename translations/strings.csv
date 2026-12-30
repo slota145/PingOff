@@ -479,6 +479,38 @@ SITE_F_TRAMPOLINE,Trampolina,Trampoline
 SITE_F_CUSHION,Poducha,Cushion
 SITE_F_BALL,Kula,Ball
 SITE_F_DOMINO,Domino,Domino
+SITE_HOUSES,Domy,Houses
+SITE_DECOR,Drobiazgi,Little things
+SITE_F_TREE,Drzewo,Tree
+SITE_F_PINE,Choinka,Pine
+SITE_F_FLOWERS,Kwiaty,Flowers
+SITE_F_FENCE,Płotek,Fence
+SITE_F_LAMP,Latarnia,Lamp
+SITE_F_BENCH,Ławka,Bench
+SITE_F_SNOWMAN,Bałwan,Snowman
+SITE_F_FLAG,Flaga,Flag
+SITE_F_FOUNTAIN,Fontanna,Fountain
+SITE_F_LETTERS,Skrzynka,Letter box
+SITE_F_GATE,Brama,Gate
+SITE_F_BRIDGE,Mostek,Bridge
+SITE_T_PIZZA,Pizzeria,Pizza
+SITE_T_CUPCAKE,Cukiernia,Cupcakes
+SITE_T_ICECREAM,Lodziarnia,Ice cream
+SITE_T_TOYS,Zabawki,Toy shop
+SITE_T_FIRE,Straż,Fire station
+SITE_T_CASTLE,Zamek,Castle
+SITE_T_LIGHTHOUSE,Latarnia,Lighthouse
+SITE_T_WINDMILL,Wiatrak,Windmill
+SITE_T_ROCKET,Rakieta,Rocket
+SITE_T_WHEEL,Młyn,Big wheel
+SITE_T_AQUARIUM,Akwarium,Aquarium
+SITE_T_TREEHOUSE,Domek,Tree house
+SITE_T_STARS,Gwiazdy,Stars
+SITE_T_MUSEUM,Muzeum,Museum
+SITE_T_FLATS,Bloki,Flats
+SITE_T_PLAY,Plac zabaw,Playground
+SITE_T_POOL,Basen,Pool
+SITE_T_FOUNTAIN,Fontanna,Fountain
 SITE_CAR_EXCAVATOR,Koparka,Digger
 SITE_CAR_DOZER,Spychacz,Dozer
 SITE_CAR_TRUCK,Wywrotka,Dump truck

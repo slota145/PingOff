@@ -1,5 +1,12 @@
 # Co nowego
 
+## 0.61.0 – Moje miasteczko!
+
+- W worku na budowie są teraz **domy**! Wybierz, stań maszyną tam, gdzie chcesz, i dźwig zbuduje go właśnie tam. 🏗️
+- **12 nowych budynków**: zamek, rakieta, latarnia morska, wiatrak, diabelski młyn, pizzeria i inne! 🏰
+- **Drobiazgi**: drzewa, płotki, lampy, bałwan, fontanna, brama z balonami... Ustaw swoje miasteczko! 🌳
+- A jak się znudzi? Wjedź w to czołgiem! 💥
+
 ## 0.60.0 – Fajerwerki i skoki!
 
 - Nowy **worek z zabawkami** na budowie! Stawiaj je, gdzie chcesz, wszystko za darmo. 🎁

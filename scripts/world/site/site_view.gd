@@ -410,7 +410,8 @@ func frame(delta: float) -> void:
 		one.visible = beat < 0.5
 		var big := sin(beat / 0.5 * PI)
 		one.scale = Vector3.ONE * maxf(big, 0.01)
-		one.position.y = maxf(game.ground.height(game.finds[i].at), -2.0) + 0.7 + beat
+		var spot := game.finds[i].at  # it moves when a house comes here
+		one.position = Vector3(spot.x, maxf(game.ground.height(spot), -2.0) + 0.7 + beat, spot.y)
 	for i in _swimmers.size():
 		var who := _swimmers[i]
 		if who.position.y < -0.5:
@@ -427,8 +428,15 @@ func frame(delta: float) -> void:
 
 
 func _sway(part: Node) -> void:
-	if part.name.begins_with("SwaySwing"):
+	var name_ := str(part.name)
+	if name_.begins_with("SwaySwing"):
 		(part as Node3D).rotation.x = 0.45 * sin(_time * 2.4)
+	elif name_ == "SpinSails":
+		(part as Node3D).rotation.z = _time * 0.9
+	elif name_ == "SpinWheel":
+		(part as Node3D).rotation.z = -_time * 0.35
+	elif name_.begins_with("Hang"):  # the cabins stay upright
+		(part as Node3D).rotation.z = _time * 0.35 + 0.08 * sin(_time * 1.9 + name_.right(1).to_int())
 	for more in part.get_children():
 		if more is Node3D:
 			_sway(more)

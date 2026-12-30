@@ -203,6 +203,7 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   podgląd `tools/site/sheet.gd` i `machine_sheet.gd`, ikonki `tools/site/pictures.gd` i potem `tools/ui/make_ui.py site`, zrzuty `tools/site/shots.gd -- <folder> car:<maszyna>[:klatki] near:<plac>:<maszyna>[:klatki] pool find:<n> build:<plac>:<części> garage card`,
   obracanie i celowanie: `look`, `rise`, `mark` w `site_machine.gd` (`_aim()`: to, co robi przycisk, musi zgadzać się ze znacznikiem), rysunek znacznika `scripts/ui/site_aim.gd`, zrzut `turn:<stopnie>:<wysokość 0-1>[:<klatki>]`,
   nowe domy pocięte na klocki: `tools/blender/site_break.py` (po każdej zmianie `site_town.py`; pisze `c_<dom>.glb` i `breaks.json`), dom nietknięty (`Ruin.whole`) rysuje się w całości; zrzut `new:<plac>:<dom>:<klatki>`,
+  domy gdziekolwiek: `SiteGame.add_lot()`, `has_room()`, `forget_lot()` (place od numeru 4; stan `gone` = wolne, numerów nie usuwaj), lista domów `SitePlans.TOWN`, modele `site_town_2.py`, `site_town_3.py`; drobiazgi to też `KINDS` z polem `decor` (`site_decor.py`, `toss()`), zrzut `house:<dom>:x,z bag:<strona>[:plac]`,
   zabawki z worka (beczki, rampy, domino...): zasady `site_toys.gd` (`KINDS`; `slope()` = ten sam łuk co w modelu), obraz `site_toys_view.gd`, okno `scripts/ui/site_bag.gd`, modele `f_<id>` w `tools/blender/site_fun.py`, skoki: `_rise()`, `_sail()` w `site_machine.gd`,
   zrzuty `toy:<rodzaj>:x,z,kąt put:<rodzaj> light:<nr>:<klatki> push:<nr>:x,z:<klatki> bag`,
   ile trwa burzenie: `tools/site/balance.gd -- [maszyna ...]`, test `tests/test_site.gd`.

@@ -43,7 +43,7 @@ func build(rules_: SiteToys, crumbs_: SiteBlocksView) -> void:
 
 
 func _show(toy: SiteToys.Toy) -> Node3D:
-	var one := SiteModel.make("f_" + toy.kind)
+	var one := SiteModel.make(SiteToys.model_of(toy.kind))
 	add_child(one)
 	_models[toy.number] = one
 	_place(toy, one)
@@ -58,7 +58,7 @@ func ghost(kind: String, at: Vector2, yaw: float, good: bool) -> void:
 			_ghost.queue_free()
 		_ghost = null
 		if kind != "":
-			_ghost = SiteModel.make("f_" + kind)
+			_ghost = SiteModel.make(SiteToys.model_of(kind) if SiteToys.KINDS.has(kind) else kind)
 			for part: MeshInstance3D in _ghost.find_children("*", "MeshInstance3D"):
 				part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(_ghost)
@@ -71,11 +71,15 @@ func ghost(kind: String, at: Vector2, yaw: float, good: bool) -> void:
 	_ghost.scale = Vector3.ONE * (0.86 + 0.05 * sin(_time * 5.0))
 	_ghost.visible = good
 	_ring.position = Vector3(at.x, high + 0.12, at.y)
-	_ring.scale = Vector3.ONE * (float(SiteToys.KINDS[kind].far) + 0.35 + 0.06 * sin(_time * 5.0))
+	_ring.scale = Vector3.ONE * ((float(SiteToys.KINDS[kind].far) if SiteToys.KINDS.has(kind) else 4.3) + 0.35 + 0.06 * sin(_time * 5.0))
 	_ring_look.albedo_color = Color("#4fe06a") if good else Color("#ff5a4a")
 
 
 func _place(toy: SiteToys.Toy, one: Node3D) -> void:
+	if toy.loose:
+		one.position = toy.air
+		one.basis = toy.spin * Basis(Vector3.UP, toy.yaw)
+		return
 	one.position = toy.place()
 	match toy.kind:
 		"ball":
@@ -102,7 +106,7 @@ func frame(delta: float) -> void:
 		if not _models.has(toy.number):
 			continue
 		var one := _models[toy.number]
-		if one.scale.is_equal_approx(Vector3.ONE) or toy.kind in ["ball", "domino"]:
+		if one.scale.is_equal_approx(Vector3.ONE) or toy.loose or toy.kind in ["ball", "domino"]:
 			_place(toy, one)
 		else:
 			one.position = toy.place() + (Vector3(0, SiteToys.RADIUS, 0) if toy.kind == "ball" else Vector3.ZERO)
@@ -112,6 +116,10 @@ func frame(delta: float) -> void:
 					var flag := one.find_child("SwayFlag%d" % k, true, false) as Node3D
 					if flag:
 						flag.rotation.y = 0.35 * sin(_time * 3.4 + k)
+			"flag":
+				var cloth := one.find_child("SwayFlag", true, false) as Node3D
+				if cloth:
+					cloth.rotation.y = 0.30 * sin(_time * 2.8 + toy.number)
 			"trampoline":
 				var net := one.find_child("Net", true, false) as Node3D
 				if net:

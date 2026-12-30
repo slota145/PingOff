@@ -16,6 +16,8 @@ const LOTS: Array[Vector2] = [Vector2(-19.5, -15), Vector2(0, -16.5), Vector2(19
 ## The lot where an old house comes again and again.
 const AGAIN := 3
 const LOT := Vector2(9.0, 7.6)
+## So many more houses the player may put wherever there is room; their lots come after the four.
+const MORE := 6
 const POOL := Vector2(-17, 9)
 const POOL_WIDE := 4.2
 const POOL_NEED := 15.0
@@ -31,7 +33,7 @@ const FILE := "user://site.dat"
 class Lot:
 	extends RefCounted
 	var at := Vector2.ZERO
-	## old, down, built
+	## old, down, built, gone (a place of the player's own which is free again)
 	var state := "old"
 	var house: SiteBlocks.Ruin
 	var old := ""
@@ -116,8 +118,8 @@ func _init(number_ := 0, bones := 0) -> void:
 func _is_free(at: Vector2, many: int) -> bool:
 	if at.distance_to(POOL) < 6.5 or at.distance_to(START) < 5.0 or at.distance_to(Vector2(23, 19.5)) < 6.0 or at.distance_to(Vector2(6, 18.5)) < 4.5:
 		return false
-	for lot in LOTS:
-		if Rect2(lot - LOT / 2.0, LOT).grow(1.8).has_point(at):
+	for lot in lots:
+		if lot.state != "gone" and Rect2(lot.at - LOT / 2.0, LOT).grow(1.8).has_point(at):
 			return false
 	if Rect2(SILO - Vector2(3.4, 4), Vector2(6.8, 8)).grow(1.5).has_point(at):
 		return false
@@ -201,12 +203,75 @@ func clear(i: int) -> void:
 
 ## What will be built where a new house has been knocked down: something else, and nothing that stands here already.
 func _next_new(lot: Lot) -> String:
-	var every: Array = SitePlans.NEW[0] + SitePlans.NEW[1]
+	var every := SitePlans.TOWN
 	for i in range(1, every.size()):
 		var id: String = every[(every.find(lot.new) + i) % every.size()]
 		if not lots.any(func(other: Lot) -> bool: return other.new == id):
 			return id
 	return lot.new
+
+
+## May a house stand here? Not on another one, the pool or the silo; a treasure moves on to another place (add_lot).
+func has_room(at: Vector2) -> bool:
+	var area := Rect2(at - LOT / 2.0, LOT)
+	if absf(at.x) > SiteGround.HALF.x - LOT.x / 2.0 - 0.8 or absf(at.y) > SiteGround.HALF.y - LOT.y / 2.0 - 0.8:
+		return false
+	if lots.size() - LOTS.size() >= MORE and not lots.any(func(lot: Lot) -> bool: return lot.state == "gone"):
+		return false
+	for lot in lots:
+		if lot.state != "gone" and area.intersects(Rect2(lot.at - LOT / 2.0, LOT)):
+			return false
+	if area.intersects(Rect2(POOL - Vector2.ONE * 5.4, Vector2.ONE * 10.8)) or area.intersects(Rect2(SILO - Vector2(3.4, 4.0), Vector2(6.8, 8.0))):
+		return false
+	return true
+
+
+## A place for one more house. Returns its number (its state is down until built() is called).
+func add_lot(id: String, at: Vector2, fresh := true) -> int:
+	var i := -1
+	for k in range(LOTS.size(), lots.size()):
+		if lots[k].state == "gone":
+			i = k
+			break
+	if i < 0:
+		i = lots.size()
+		lots.append(Lot.new())
+	var lot := lots[i]
+	lot.at = at
+	lot.new = id
+	lot.state = "down"
+	lot.since = 9.0
+	lot.house = null
+	lot.broke = true
+	lot.made = true
+	ground.make_firm(Rect2(at - LOT / 2.0, LOT))
+	if fresh:
+		ground.paint(at, 5.6, SiteGround.Look.EARTH, 0.6)
+		_move_finds()
+	return i
+
+
+## No house may stand on a treasure for ever: what has not been found yet hides somewhere else.
+func _move_finds() -> void:
+	for k in finds.size():
+		var one := finds[k]
+		if one.done or not lots.any(func(lot: Lot) -> bool: return lot.state != "gone" and Rect2(lot.at - LOT / 2.0, LOT).grow(0.8).has_point(one.at)):
+			continue
+		for turn in 300:
+			var at := Vector2(randf_range(-26, 26), randf_range(-10, 22))
+			if _is_free(at, 0) and finds.all(func(other: Find) -> bool: return other == one or other.at.distance_to(at) > 5.0) and ground.height(at) > -0.3:
+				one.at = at
+				break
+
+
+## The place of the player's own is snow again.
+func forget_lot(i: int) -> void:
+	if i < LOTS.size() or lots[i].state != "down":
+		return
+	clear(i)
+	lots[i].state = "gone"
+	lots[i].house = null
+	ground.make_firm(Rect2(lots[i].at - LOT / 2.0, LOT), false, false)
 
 
 ## The next old house on the lot in front.
@@ -289,8 +354,8 @@ func _check(which: String) -> void:
 func to_save() -> Dictionary:
 	var out: Array = []
 	for lot in lots:
-		out.append({"state": lot.state, "old": lot.old, "new": lot.new, "broke": lot.broke, "made": lot.made, "cells": lot.house.standing.keys() if lot.state != "down" and lot.house else [], "coat": lot.house.coat if lot.house else 0})
-	return {"number": number, "ground": ground.to_bytes(), "lots": out, "pool": pool, "finds": finds.map(func(one: Find) -> bool: return one.done), "again": _again, "finished": finished,
+		out.append({"state": lot.state, "old": lot.old, "new": lot.new, "broke": lot.broke, "made": lot.made, "at": lot.at, "cells": lot.house.standing.keys() if lot.state in ["old", "built"] and lot.house else [], "coat": lot.house.coat if lot.house else 0})
+	return {"number": number, "ground": ground.to_bytes(), "lots": out, "pool": pool, "finds": finds.map(func(one: Find) -> bool: return one.done), "spots": finds.map(func(one: Find) -> Vector2: return one.at), "again": _again, "finished": finished,
 		"at": machine.at, "toys": toys.to_save()}
 
 
@@ -307,7 +372,7 @@ static func load_site(number_: int) -> Dictionary:
 	if file == null or file.get_length() < 8:
 		return {}
 	var data: Variant = file.get_var()
-	if data is Dictionary and data.get("number") is int and data.number == number_ and data.get("lots") is Array and data.lots.size() == LOTS.size() and data.get("ground") is PackedByteArray and data.get("finds") is Array:
+	if data is Dictionary and data.get("number") is int and data.number == number_ and data.get("lots") is Array and data.lots.size() >= LOTS.size() and data.get("ground") is PackedByteArray and data.get("finds") is Array:
 		return data
 	return {}
 
@@ -322,7 +387,16 @@ func _put_back(saved: Dictionary) -> void:
 		_close_pool()
 	for i in mini(finds.size(), saved.finds.size()):
 		finds[i].done = saved.finds[i] == true
-	for i in lots.size():
+		if saved.get("spots") is Array and saved.spots.size() > i and saved.spots[i] is Vector2:
+			finds[i].at = saved.spots[i]
+	for i in range(LOTS.size(), mini(saved.lots.size(), LOTS.size() + MORE)):
+		var one: Variant = saved.lots[i]
+		if one is Dictionary and one.get("at") is Vector2 and one.get("new") in SitePlans.TOWN and one.get("state") in ["down", "built"] and has_room(one.at):
+			var k := add_lot(one.new, one.at, false)
+			lots[k].state = one.state
+			if one.state == "built":
+				lots[k].house = blocks.raise(one.new, k, one.at, 0, one.get("cells") if one.get("cells") is Array else [])
+	for i in LOTS.size():
 		var one: Variant = saved.lots[i]
 		if not one is Dictionary or not one.get("state") in ["old", "down", "built"]:
 			continue
@@ -330,7 +404,7 @@ func _put_back(saved: Dictionary) -> void:
 		if SitePlans.HOUSES.has(one.get("old")):
 			lot.old = one.old
 		lot.state = one.state
-		if i != AGAIN and one.get("new") in SitePlans.NEW[0] + SitePlans.NEW[1]:
+		if i != AGAIN and one.get("new") in SitePlans.TOWN:
 			lot.new = one.new
 		lot.made = one.get("made", one.state == "built") == true
 		lot.broke = one.get("broke", one.state != "old") == true
