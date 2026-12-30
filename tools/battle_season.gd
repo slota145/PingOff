@@ -2,6 +2,7 @@ extends SceneTree
 ## Pictures of the season road of the snowball battle, in a new save.
 ## godot --path . --resolution 1600x720 -s res://tools/battle_season.gd -- <folder> <what> ...
 ## what: map:<season>:<steps>:<taken> look:<id> frame:<id> egg chest closet:<look|frame> lobby fly:<species>:<look>
+## The endless levels: rank:<species>:<points> badge:<species>:<points> won:<species>:<points>:<frames> sparks:<species>:<spark>
 
 var _out := ""
 var _save: Node
@@ -121,3 +122,45 @@ func _fly(words: PackedStringArray) -> void:
 		await process_frame
 		if scene.battle.shots.any(func(shot: RefCounted) -> bool: return shot.alive and shot.owner == me and shot.age > 0.16):
 			break
+
+
+func _points(species: String, points: int) -> void:
+	var wins := floori(points / 3.0)
+	_save.battle.penguins[species] = [points - wins, wins, 3]
+
+
+func _badge(words: PackedStringArray) -> void:
+	_points(words[1], int(words[2]))
+	await _open_battle()
+	current_scene.choose(words[1])
+	await _frames(60)
+
+
+func _rank(words: PackedStringArray) -> void:
+	await _badge(words)
+	for kind: String in ["spark", "dance"]:
+		if not _save.battle_things(words[1], kind).is_empty():
+			_save.battle_put_on(words[1], kind, _save.battle_things(words[1], kind)[0])
+	current_scene.hud._open("rank")
+	await _frames(12)
+
+
+## The end of a won round, so many points before it.
+func _won(words: PackedStringArray) -> void:
+	await _badge(words)
+	if not _save.battle_things(words[1], "dance").is_empty():
+		_save.battle_put_on(words[1], "dance", _save.battle_things(words[1], "dance")[0])
+	if not _save.battle_things(words[1], "spark").is_empty():
+		_save.battle_put_on(words[1], "spark", _save.battle_things(words[1], "spark")[-1])
+	current_scene.start(5, 1)
+	await _frames(20)
+	current_scene.battle.winner = 0
+	current_scene._on_finished(0)
+	await _frames(int(words[3]))
+
+
+func _sparks(words: PackedStringArray) -> void:
+	_points(words[1], 400)
+	_save.battle_put_on(words[1], "spark", words[2])
+	await _fly(PackedStringArray(["", words[1], "fun_hat"]))
+	await _frames(int(words[3]) if words.size() > 3 else 6)

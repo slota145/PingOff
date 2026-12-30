@@ -326,8 +326,13 @@ const BATTLE_HUNT := 1.0
 const BATTLE_FRIENDS := 0.4
 ## Prices of the battle levels 2..5 of a penguin: snowballs come faster, one more heart, a bigger star, its own colours (BattleFighter).
 const BATTLE_UPGRADES: Array[int] = [30, 60, 100, 150]
-## Rounds won with a penguin for its bronze, silver and gold medal.
-const BATTLE_MEDALS: Array[int] = [1, 3, 7]
+## Levels of a penguin without an end (not the strength bought with coins): points from one to the next, the last number for ever. A round brings one point, a won one two.
+const BATTLE_RANKS: Array[int] = [2, 3, 4, 5, 6]
+## At every other level something to show: sparks behind the snowballs or a dance after a won round, every penguin in an order of its own. Coins at the others and after that.
+const BATTLE_SPARKS: Array[String] = ["smoke_stars", "smoke_bubbles", "smoke_hearts", "smoke_confetti", "smoke_snow", "smoke_flowers", "smoke_fish", "smoke_notes", "smoke_leaves", "smoke_candy", "smoke_paws",
+	"smoke_fire", "smoke_comet", "smoke_gold", "smoke_rainbow"]
+const BATTLE_DANCES: Array[String] = ["dance_hips", "dance_wave", "dance_robot", "dance_star", "dance_top", "dance_juggle", "dance_guitar", "dance_head"]
+const BATTLE_RANK_COINS := 30
 ## Coins for the first round ever finished with a penguin.
 const BATTLE_FIRST := 20
 ## So many rounds a day the penguin of the day brings twice as many coins.
@@ -361,6 +366,29 @@ const BATTLE_OLD_ROAD: Array[Array] = [[1, "coins", 20], [3, "look", "melon"], [
 ## How well opponents play at a level, 0..1.
 static func battle_skill(level: float) -> float:
 	return lerpf(0.05, 0.85, clampf(level / BATTLE_LEVELS, 0.0, 1.0))
+
+
+## The level of a penguin with so many points: {rank, have, need} = points on the way to the next one.
+static func battle_rank(points: int) -> Dictionary:
+	var rank := 1
+	for need in BATTLE_RANKS:
+		if points < need:
+			return {"rank": rank, "have": points, "need": need}
+		points -= need
+		rank += 1
+	var last := BATTLE_RANKS[-1]
+	return {"rank": rank + floori(points / float(last)), "have": points % last, "need": last}
+
+
+## What a level (from 2) brings a penguin: {spark}, {dance} or {coins}.
+static func battle_rank_gives(species: String, rank: int) -> Dictionary:
+	var number := floori(rank / 2.0) - 1
+	if rank % 2 == 1 or number >= BATTLE_SPARKS.size() + BATTLE_DANCES.size():
+		return {"coins": BATTLE_RANK_COINS}
+	var who := maxi(0, THROWS.keys().find(species))
+	if number % 3 == 1:
+		return {"dance": BATTLE_DANCES[(floori(number / 3.0) + who * 3) % BATTLE_DANCES.size()]}
+	return {"spark": BATTLE_SPARKS[(number - floori((number + 1) / 3.0) + who * 4) % BATTLE_SPARKS.size()]}
 
 
 static func battle_land(season: int) -> String:

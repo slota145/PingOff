@@ -1,10 +1,10 @@
 class_name BattlePrize
 extends Screen
-## Something won on the season road, big in the middle: a snowball, a frame, an egg or an arena. One button; what can be worn may be put on at once.
+## Something won on the season road (a snowball, a frame, an egg, an arena) or with a level (sparks, a dance), big in the middle. One button; what can be worn may be put on at once.
 
 signal done(wear: bool)
 
-const TITLES: Dictionary[String, String] = {"look": "BATTLE_NEW_BALL", "frame": "BATTLE_NEW_FRAME", "egg": "BATTLE_NEW_EGG", "arena": "BATTLE_NEW_ARENA"}
+const TITLES: Dictionary[String, String] = {"look": "BATTLE_NEW_BALL", "frame": "BATTLE_NEW_FRAME", "egg": "BATTLE_NEW_EGG", "arena": "BATTLE_NEW_ARENA", "spark": "BATTLE_NEW_SPARK", "dance": "BATTLE_NEW_DANCE"}
 
 var gives: Dictionary = {}
 var species := "kaniek"
@@ -27,7 +27,7 @@ func _ready() -> void:
 	add_child(middle)
 	middle.add_child(TrailHud.Rays.new())
 	var big := 440.0 if gives.has("frame") else 280.0
-	var thing: Control = BattleSeason.portrait(species, gives.frame, big) if gives.has("frame") else Hud.picture_of(BattleSeason.picture_of(gives), big)
+	var thing: Control = BattleSeason.portrait(species, gives.frame, big) if gives.has("frame") else Hud.picture_of(BattleRank.picture_of(gives) if gives.has("spark") or gives.has("dance") else BattleSeason.picture_of(gives), big)
 	thing.size = Vector2(big, big)
 	thing.position = Vector2(-big, -big) / 2.0
 	thing.pivot_offset = Vector2(big, big) / 2.0
@@ -45,7 +45,7 @@ func _ready() -> void:
 	title.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	title.offset_top = 14
 	add_child(title)
-	var wearable := gives.has("look") or gives.has("frame")
+	var wearable := gives.has("look") or gives.has("frame") or gives.has("spark") or gives.has("dance")
 	var row := HBoxContainer.new()
 	row.name = "Row"
 	row.add_theme_constant_override("separation", 26)

@@ -1,7 +1,7 @@
 class_name Battle
 extends Node3D
 ## The snowball battle, three penguins against three: this scene shows what the rules (battle_round.gd) decide and passes on the thumbs.
-## First the team is chosen (battle_lobby.gd), then comes a round, then coins, cups and "again".
+## First the team is chosen (battle_lobby.gd), then comes a round, then coins, cups, levels and "again".
 
 ## The camera looks down at this angle, from so far.
 const PITCH := deg_to_rad(53.0)
@@ -37,6 +37,7 @@ var mode := "fish"
 var _field: Node3D
 var _stage: BattleStage
 var _flying: BattleFlying
+var _sparks: BattleSparks
 var _effects: BattleEffects
 var _shows: BattleShows
 var _aim: BattleAim
@@ -79,6 +80,9 @@ func _ready() -> void:
 	hud.upgrade_pressed.connect(upgrade)
 	hud.about_pressed.connect(tell)
 	hud.about_closed.connect(_told)
+	hud.rank_chosen.connect(func(kind: String) -> void:
+		if state == "choose" and is_instance_valid(lobby):
+			lobby.show_own(kind))
 	hud.mode_chosen.connect(func() -> void:
 		if state == "choose" and is_instance_valid(lobby):
 			lobby.set_team(team, _together()))
@@ -344,6 +348,10 @@ func start(seed_ := randi(), arena := 0, mode_ := "") -> void:
 	_flying.my_look = Save.battle.look
 	_field.add_child(_flying)
 	_flying.show_round(battle)
+	_sparks = BattleSparks.new()
+	_sparks.battle = battle
+	_field.add_child(_sparks)
+	_sparks.smoke = Save.battle_worn(team[0], "spark")
 	_shows = BattleShows.new()
 	_field.add_child(_shows)
 	_shows.ready_for(battle.fighters)
@@ -641,6 +649,7 @@ func _on_star(who: BattleFighter) -> void:
 		_effects.sound({"olek": "star_olek", "ola": "star_ola", "daniel": "horn", "angel": "angel_choir", "devil": "kettle", "knight": "fanfare"}.get(who.species, "power"), (-5.0 if who.index == 0 else -12.0) + _near(who.at))
 	if who.index == 0:
 		_shake = maxf(_shake, 0.5)
+		_sparks.burst(Vector3(who.at.x, 0.9, who.at.y), 26)
 		if state != "show":
 			Save.battle.gold = who.golden
 
@@ -1048,7 +1057,10 @@ func _dance(delta: float) -> void:
 			p.waddle = move_toward(p.waddle, 0.0, delta * 6.0)
 			p.rotation.y = lerp_angle(p.rotation.y, 0.0, 1.0 - exp(-9.0 * delta))
 			if not p.busy:
-				p.trick("dance" if front else "hop")
+				var own := Save.battle_worn(team[0], "dance") if who.index == 0 else ""
+				if own != "":  # its own dance, in its own sparks
+					_sparks.burst(actor.position + Vector3(0, 1.0, 0), 14)
+				p.trick(own if own != "" else "dance" if front else "hop")
 	if state == "over" and _age > (3.0 if _heist and _heist.burst or _boss else 1.7):
 		state = "card"
 		hud.show_card(result, battle, Save.battle_of(team[0]), camera.unproject_position(actors[0].position + Vector3(0, 0.9, 0)))

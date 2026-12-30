@@ -1137,7 +1137,7 @@ func football_over(won: bool, goals: int) -> Dictionary:
 
 ## battle = {season: which one, from 1; steps: walked on its road; taken: stops whose reward has been taken; looks, frames, arenas: won for ever; look, frame: worn now, "" = none;
 ## cups: won rounds, never taken away; rounds; level: how good opponents are; seen: the hand has shown how to play; pressed: the green button is known, too; gold: star shows since
-## the last golden one; gifts: free eggs; penguins: {species: [rounds, wins, level]}; day: {day, who, left};
+## the last golden one; gifts: free eggs; penguins: {species: [rounds, wins, bought level]}; wear: {species: {spark, dance: what it shows, seen: level at which the player looked last}}; day: {day, who, left};
 ## mode: the way to play chosen last (Catalog.BATTLE_MODES); land: the big map, "" = another one every time; hunt: how good opponents are there;
 ## yeti: how strong the big yeti is; naps: how often he was put to bed}.
 static func _known_battle(saved: Variant) -> Dictionary:
@@ -1164,6 +1164,16 @@ static func _known_battle(saved: Variant) -> Dictionary:
 		_old_road(out_, maxi(0, int(_number(data.road))))
 	for what: String in ["look", "frame"]:  # the old road put its snowballs on by itself, now they are chosen
 		out_[what] = data[what] if not data.has("road") and data.get(what) is String and data[what] in out_[what + "s"] else ""
+	out_["wear"] = {}
+	var wear: Variant = data.get("wear")
+	if wear is Dictionary:
+		for species: Variant in wear:
+			if species is String and Catalog.THROWS.has(species) and wear[species] is Dictionary:
+				var own: Dictionary = wear[species]
+				out_.wear[species] = {"seen": maxi(1, int(_number(own.get("seen", 1))))}
+				for kind: String in ["spark", "dance"]:
+					if own.get(kind) is String:
+						out_.wear[species][kind] = own[kind]
 	var day: Variant = data.get("day")
 	if day is Dictionary and day.get("day") is String and day.get("who") is String and Catalog.THROWS.has(day.who):
 		out_.day = {"day": day.day, "who": day.who, "left": clampi(int(_number(day.get("left"))), 0, Catalog.BATTLE_DAY)}
@@ -1214,9 +1224,52 @@ func battle_of(species: String) -> Array:
 	return battle.penguins.get(species, [0, 0, 1])
 
 
-## 0 = none, 1 bronze, 2 silver, 3 gold.
-func battle_medal(species: String) -> int:
-	return Catalog.BATTLE_MEDALS.filter(func(needed: int) -> bool: return int(battle_of(species)[1]) >= needed).size()
+## The endless level of a penguin: {rank, have, need}. It comes from the rounds and wins, so nothing can ever get lost.
+func battle_rank(species: String) -> Dictionary:
+	return Catalog.battle_rank(int(battle_of(species)[0]) + int(battle_of(species)[1]))
+
+
+## Sparks or dances (kind = spark or dance) a penguin has won, in the order they came.
+func battle_things(species: String, kind: String, until := 0) -> Array[String]:
+	var out_: Array[String] = []
+	for rank in range(2, (until if until > 0 else int(battle_rank(species).rank)) + 1):
+		var gives := Catalog.battle_rank_gives(species, rank)
+		if gives.has(kind):
+			out_.append(gives[kind])
+	return out_
+
+
+## The sparks or the dance a penguin shows, "" = none.
+func battle_worn(species: String, kind: String) -> String:
+	var id: String = battle.wear.get(species, {}).get(kind, "")
+	return id if id in battle_things(species, kind) else ""
+
+
+func battle_put_on(species: String, kind: String, id: String) -> void:
+	if id == "" or id in battle_things(species, kind):
+		_battle_wear(species)[kind] = id
+		save_game()
+
+
+## Has it won something the player has not looked at yet?
+func battle_news(species: String) -> bool:
+	var seen: int = battle.wear.get(species, {}).get("seen", 1)
+	for kind: String in ["spark", "dance"]:
+		if battle_things(species, kind).size() > battle_things(species, kind, seen).size():
+			return true
+	return false
+
+
+func battle_looked(species: String) -> void:
+	if battle_news(species):
+		_battle_wear(species)["seen"] = int(battle_rank(species).rank)
+		save_game()
+
+
+func _battle_wear(species: String) -> Dictionary:
+	if not battle.wear.has(species):
+		battle.wear[species] = {}
+	return battle.wear[species]
 
 
 ## Penguins that have finished a round.
@@ -1250,8 +1303,8 @@ func battle_day(day := date()) -> Dictionary:
 	return battle.day
 
 
-## A finished round: coins, a cup, medals; saved at once. fish = caught by the player, cracks = its hits on the other safe.
-## Returns {coins: all, fish, first: for a new penguin, double, medal: a new one (0 = none), cup}.
+## A finished round: coins, a cup, the level; saved at once. fish = caught by the player, cracks = its hits on the other safe.
+## Returns {coins: all, fish, first: for a new penguin, double, rank: a new level (0 = none), gives: what it brought (its coins are in coins), points: for the level, cup, steps}.
 func battle_over(species: String, won: bool, fish: int, cracks := 0) -> Dictionary:
 	battle.level = next_level(battle.level, won)
 	return _battle_paid(species, won, Catalog.BATTLE_COINS[0 if won else 1] + Catalog.battle_fish(fish) + mini(cracks, Catalog.BATTLE_CRACKS), fish)
@@ -1279,7 +1332,7 @@ static func next_hunt(level: float, place: int, teams: int) -> float:
 
 func _battle_paid(species: String, won: bool, count: int, fish: int) -> Dictionary:
 	var day := battle_day()
-	var medal := battle_medal(species)
+	var rank: int = battle_rank(species).rank
 	var one := battle_of(species).duplicate()
 	var first := int(one[0]) == 0
 	one[0] = int(one[0]) + 1
@@ -1294,10 +1347,14 @@ func _battle_paid(species: String, won: bool, count: int, fish: int) -> Dictiona
 		count *= 2
 	if first:
 		count += Catalog.BATTLE_FIRST
+	var gives := {}
+	if int(battle_rank(species).rank) > rank:
+		gives = Catalog.battle_rank_gives(species, rank + 1)
+		count += int(gives.get("coins", 0))
 	ride = 0
 	add_coins(count)
 	save_game()
-	return {"coins": count, "fish": fish, "first": first, "double": double, "medal": battle_medal(species) if battle_medal(species) > medal else 0, "cup": won, "steps": Catalog.BATTLE_STEPS[0 if won else 1]}
+	return {"coins": count, "fish": fish, "first": first, "double": double, "rank": rank + 1 if not gives.is_empty() else 0, "gives": gives, "points": int(won) + 1, "cup": won, "steps": Catalog.BATTLE_STEPS[0 if won else 1]}
 
 
 ## What a stop of this season gives: a thing the player has already becomes coins.

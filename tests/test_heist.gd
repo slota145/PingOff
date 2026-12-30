@@ -121,7 +121,7 @@ func _saving() -> void:
 	save.battle.day = {"day": save.date(), "who": few.get("who", "kaniek"), "left": 0}
 	var plain: Dictionary = save.battle_over("kaniek", true, 0, 0)
 	var more: Dictionary = save.battle_over("kaniek", true, 0, 500)
-	check(more.coins - plain.coins == _catalog.BATTLE_CRACKS, "hits are paid, up to a limit")
+	check(int(more.coins) - int(more.gives.get("coins", 0)) - int(plain.coins) + int(plain.gives.get("coins", 0)) == _catalog.BATTLE_CRACKS, "hits are paid, up to a limit")
 	check(save._known_battle({"mode": "safe"}).mode == "safe", "the choice is kept")
 
 

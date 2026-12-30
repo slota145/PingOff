@@ -100,7 +100,7 @@ Liczby są w `scripts/core/catalog.gd` i łatwo je zmienić.
   Olek i Ola mają własne, wyjątkowe style i superataki; pozostałe gatunki też mają być jak najbardziej różne.
   Ma wciągać i zachęcać do wypróbowania każdego pingwina, a pingwiny **ulepsza się za monety**.
   Propozycje do bitwy (jeszcze nie ustalenia): 5 poziomów (30, 60, 100 i 150 monet: szybsze śnieżki, dodatkowe serduszko, większy superatak,
-  własny ślad śnieżek), premia za pierwszą rundę każdym pingwinem, medale za wygrane, pingwin dnia z podwójnymi monetami,
+  własny ślad śnieżek), premia za pierwszą rundę każdym pingwinem, poziomy pingwinów (najpierw były medale za wygrane), pingwin dnia z podwójnymi monetami,
   droga z nagrodami (od 0.55.0 droga sezonu). Niczego nigdy się nie traci.
   Gotowe w 0.14.0. Runda trwa do 10 rybek albo 90 sekund, zwykle około minuty. Monety (propozycja): 60 za wygraną, 30 za przegraną i 4 za
   każdą złapaną rybkę, czyli około 75 na rundę. Przeciwnicy dopasowują się do gracza, ale nie do ulepszeń.
@@ -186,10 +186,14 @@ Trzech na trzech na małych arenach: każda drużyna ma przy bazie sejf. Runda t
   nie zniknął własny rzut pingwina. Ramka jest przy pingwinie na mapie i na liczniku w bitwie oraz na podium.
 - Propozycje w środku: kolejność nagród, liczby kroków. Rzeczy starczą na 8 sezonów, potem przystanki dają monety i jajka.
 
-### Poziomy pingwinów (plan zatwierdzony przez autora, jeszcze nie ma w grze)
+### Poziomy pingwinów (od 0.56.0)
 
-- Każda bitwa napełnia pasek pingwina, także przegrana. Poziomy nie mają końca i dają ozdoby (śnieżki, ramki, tańce, iskry). Siła rośnie dalej tylko z ulepszeń za monety i ma szczyt.
-- Gwiazdki mistrzostwa (zadania dla każdego pingwina): **odrzucone przez autora**.
+- Każdy pingwin ma własny pasek i poziom bez końca. Bitwa daje 1 punkt, wygrana 2, w każdym trybie. Pierwsze poziomy przychodzą szybko (2, 3, 4, 5 punktów), potem co 6 punktów.
+- Poziomy liczą się z rozegranych i wygranych bitew, więc stare zapisy dostały je od razu i nic nie może przepaść.
+- Co drugi poziom daje coś do pokazania: iskry (15 rodzajów, lecą za śnieżkami, wybuchają przy trafieniu i przy supermocy) albo taniec po bitwie (8). Pozostałe i wszystkie od 48. dają 30 monet.
+- Każdy pingwin zdobywa je w innej kolejności i tylko dla siebie, żeby warto było grać różnymi.
+- Kółko z numerem zmienia kolor i kształt (2, 3, 5, 10, 15, 20, 30, 40, 50) i zastąpiło medale za wygrane. Stuknięcie otwiera okno z iskrami i tańcami.
+- Poziom nie daje siły. Siła rośnie tylko z ulepszeń za monety i ma szczyt. Gwiazdki mistrzostwa autor odrzucił.
 
 ### Co to robi? (gotowe od 0.51.0, pomysł autora)
 

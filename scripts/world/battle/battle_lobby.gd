@@ -15,10 +15,14 @@ var _flakes: CPUParticles3D
 var _time := 0.0
 var _demo := 0.0
 var _turn := 0
+## The sparks of the penguin fly behind what it throws here, too.
+var _sparks: BattleSparks
 
 
 func _ready() -> void:
 	add_child(BattleModel.make("team"))
+	_sparks = BattleSparks.new()
+	add_child(_sparks)
 	for cloth: MeshInstance3D in find_children("Cloth*", "MeshInstance3D", true, false):
 		var wave := ShaderMaterial.new()
 		wave.shader = load("res://assets/shaders/flutter.gdshader")
@@ -76,11 +80,25 @@ func set_team(three: Array[String], count := 3) -> void:
 		who.scale *= 0.6
 		who.create_tween().tween_property(who, "scale", who.scale / 0.6, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		if i == 0:
+			_sparks.smoke = Save.battle_worn(three[0], "spark")
 			_show.clear()
 			for part in _parts:
 				part.hide()
 			_demo = 0.9
 			_turn = 0
+
+
+## New sparks: a throw with them. A new dance: it dances.
+func show_own(kind: String) -> void:
+	_sparks.smoke = Save.battle_worn(team[0], "spark")
+	if kind == "spark":
+		_turn = 0
+		_demo = 0.35
+	elif is_instance_valid(penguins[0]):
+		var id := Save.battle_worn(team[0], "dance")
+		_show.clear()
+		_demo = 5.0
+		penguins[0].trick(id if id != "" else "dance")
 
 
 ## Shows a throw, the next time the star.
@@ -143,6 +161,9 @@ func _process(delta: float) -> void:
 			at += Vector3(sin(one.turn * 0.7 + 0.5), 0, cos(one.turn * 0.7 + 0.5)) * 6.0 * t + Vector3(0.35, sin(t * PI) * 0.9 - 1.2 * t, 0.3)
 		var info: Array = BattleMeshes.info(one.look)
 		part.position = at
+		if t < 0.06:
+			_sparks.forget(i)
+		_sparks.follow(i, at)
 		part.scale = Vector3.ONE * float(one.size) / float(info[1]) * minf(1.0, minf(t * 8.0, (1.0 - t) * 8.0))
 		part.rotation = Vector3(t * 7.0, one.turn, 0) if info[2] in ["roll", "tumble", "spin"] else Vector3(0, one.turn * 0.7 + 0.5, 0) if info[2] == "fly" else Vector3(0, 0.3 * sin(t * 9.0), 0)
 

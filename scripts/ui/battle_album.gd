@@ -1,6 +1,6 @@
 class_name BattleAlbum
 extends PenguinPicker
-## The list of penguins for the snowball battle: a new one shines, medals show with whom rounds have been won, shadows still wait in eggs.
+## The list of penguins for the snowball battle: a new one shines, shields show how far each has come, shadows still wait in eggs.
 
 
 func _init() -> void:
@@ -44,8 +44,8 @@ func _decorate(card: Button, species: String) -> void:
 		fresh.scale = Vector2.ONE * 0.62
 		card.add_child(fresh)
 	else:
-		var medal := BattleHud.Medal.new()
-		medal.show_medal(Save.battle_medal(species), int(one[1]))
-		medal.position = Vector2(CARD.x - 24, 32)
-		medal.scale = Vector2.ONE * 0.68
-		card.add_child(medal)
+		var badge := BattleRankBadge.new()
+		badge.radius = 27.0
+		badge.show_rank(Save.battle_rank(species))
+		badge.position = Vector2(CARD.x - 22, 26)
+		card.add_child(badge)

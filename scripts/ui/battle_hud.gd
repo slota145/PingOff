@@ -12,13 +12,14 @@ signal mode_chosen
 ## A tap on one of the three pictures of the penguin: "throw", "star" or "gadget". And: enough of it.
 signal about_pressed(kind: String)
 signal about_closed
+## Other sparks or another dance: kind = spark or dance.
+signal rank_chosen(kind: String)
 
 const ATTACK := "res://assets/ui/attack_%s.png"
 const POWER := "res://assets/ui/power_%s.png"
 const GADGET := "res://assets/ui/gadget_%s.png"
 ## What the bought levels 2..5 bring, as pictures.
 const GIFTS: Array[String] = ["res://assets/ui/throw_ball.png", "res://assets/ui/battle_heart.png", "res://assets/ui/battle_star.png", "res://assets/ui/throw_rainbow.png"]
-const MEDALS: Array[Color] = [Color("#d8894a"), Color("#c3d3e2"), Color("#ffc93a")]
 
 var pad: BattlePad
 var score: BattleScore
@@ -31,7 +32,8 @@ var _choose: Control
 var _pick: Control
 var _now := ""
 var _name: Label
-var _medal: Control
+## The level of the penguin: a tap shows what it has won and what comes.
+var _rank: Button
 var _fresh: Control
 var _day: Control
 var _count: Label
@@ -187,8 +189,10 @@ func _make_choice() -> void:
 	_choose.add_child(_road)
 	_mode = _picture_button("Mode", Vector2(-262, -196), Vector2(262, 196), "mode")
 	_land = _picture_button("Land", Vector2(-262, -330), Vector2(262, 122), "land")
-	_medal = Medal.new()
-	_choose.add_child(_medal)
+	_rank = rank_button(52.0)
+	_rank.pressed.connect(_open.bind("rank"))
+	_choose.add_child(_rank)
+	Ice.badge(_rank)
 	_fresh = Fresh.new()
 	_choose.add_child(_fresh)
 	_day = Day.new()
@@ -235,7 +239,7 @@ func _process(delta: float) -> void:
 	_time += delta
 	if _choose.visible:
 		var middle := _choose.size / 2.0
-		_medal.position = Vector2(middle.x - 104, 78)
+		_rank.position = Vector2(middle.x - 196, 66)
 		_fresh.position = Vector2(middle.x + 104, 116)
 		_day.position = Vector2(middle.x + 104, 196 if _fresh.visible else 116)
 		_star.rotation = 0.12 * sin(_time * 4.0)
@@ -263,7 +267,8 @@ func show_choice(species: String, others: bool) -> void:
 	_now = species
 	_pick.visible = others
 	var one := Save.battle_of(species)
-	(_medal as Medal).show_medal(Save.battle_medal(species), int(one[1]))
+	(_rank.get_node("Rank") as BattleRankBadge).show_rank(Save.battle_rank(species))
+	Ice.show_badge(_rank.get_node("Badge"), Save.battle_news(species), false)
 	_fresh.visible = int(one[0]) == 0
 	var day := Save.battle_day()
 	_day.visible = day.who == species and int(day.left) > 0
@@ -323,6 +328,12 @@ func _open(what: String) -> void:
 		all.now = _now
 		all.chosen.connect(chosen.emit)
 		_window = all
+	elif what == "rank":
+		var rank := BattleRank.new()
+		rank.species = _now
+		rank.chosen.connect(rank_chosen.emit)
+		Ice.show_badge(_rank.get_node("Badge"), false, false)
+		_window = rank
 	elif what == "mode":
 		var modes := BattleModes.new()
 		modes.chosen.connect(func(mode: String) -> void:
@@ -558,12 +569,7 @@ func show_card(result: Dictionary, battle: BattleRound, one: Array, from: Vector
 		new.custom_minimum_size = Vector2(96, 70)
 		new.shift = Vector2(48, 40)
 		line.add_child(new)
-	if result.medal > 0:
-		var medal := Medal.new()
-		medal.show_medal(result.medal, int(one[1]))
-		medal.custom_minimum_size = Vector2(84, 80)
-		medal.shift = Vector2(42, 40)
-		line.add_child(medal)
+	_raise_rank(line, result, battle.fighters[0].species)
 	var again := SlideHud._big_button("BATTLE_AGAIN", "res://assets/icons/play.svg")
 	again.name = "Again"
 	again.custom_minimum_size = Vector2(360, 122)
@@ -593,6 +599,69 @@ func show_card(result: Dictionary, battle: BattleRound, one: Array, from: Vector
 	_card.add_child(road)
 	road.refresh(result.steps)
 	_bar.coins_from(_root, from, result.coins)
+
+
+## An invisible button with the shield of the level on it.
+static func rank_button(radius: float) -> Button:
+	var button := Button.new()
+	button.name = "RankButton"
+	button.focus_mode = Control.FOCUS_NONE
+	for state: String in ["normal", "hover", "pressed", "focus", "disabled"]:
+		button.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	button.custom_minimum_size = Vector2.ONE * radius * 2.0
+	button.size = button.custom_minimum_size
+	var badge := BattleRankBadge.new()
+	badge.name = "Rank"
+	badge.radius = radius
+	badge.position = Vector2.ONE * radius
+	button.add_child(badge)
+	return button
+
+
+## The ring of the level fills; a new level jumps, and what it brings is shown big.
+func _raise_rank(line: HBoxContainer, result: Dictionary, species: String) -> void:
+	var now := Save.battle_rank(species)
+	var button := rank_button(48.0)
+	button.pressed.connect(_open.bind("rank"))
+	line.add_child(button)
+	var badge: BattleRankBadge = button.get_node("Rank")
+	badge.show_rank(now)
+	var goal := badge.part
+	var up: bool = result.rank > 0
+	if not up:
+		badge.part = maxf(0.0, goal - float(result.points) / float(now.need))
+		badge.create_tween().tween_property(badge, "part", goal, 0.6).set_delay(0.9)
+		return
+	badge.rank = int(result.rank) - 1
+	badge.part = 0.6
+	var show_ := badge.create_tween()
+	show_.tween_interval(0.8)
+	show_.tween_property(badge, "part", 1.0, 0.35)
+	show_.tween_callback(func() -> void:
+		badge.rank = result.rank
+		badge.part = goal
+		badge.scale = Vector2.ONE * 1.9
+		Sounds.play(self, "egg_upgrade", -5.0)
+		Buzz.go(30)
+		shout(tr("BATTLE_RANK") % result.rank, Color("#a6f56a")))
+	show_.tween_property(badge, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	if result.gives.has("coins"):
+		return
+	show_.tween_interval(0.5)
+	show_.tween_callback(func() -> void:
+		if is_instance_valid(_window) and not _window.is_queued_for_deletion():
+			return
+		var prize := BattlePrize.new()
+		prize.gives = result.gives
+		prize.species = species
+		prize.done.connect(func(wear: bool) -> void:
+			Save.battle_looked(species)
+			for kind: String in ["spark", "dance"]:
+				if wear and prize.gives.has(kind):
+					Save.battle_put_on(species, kind, prize.gives[kind])
+					Sounds.play(self, "dress", -6.0))
+		_window = prize
+		_root.add_child(prize))
 
 
 func _two_teams(row: HBoxContainer, result: Dictionary, battle: BattleRound) -> void:
@@ -732,36 +801,6 @@ class UpArrow:
 			var color := Color.WHITE if grow > 0.0 else Color("#3fbf4d")
 			draw_colored_polygon(PackedVector2Array([Vector2(17, -grow * 1.4), Vector2(34 + grow * 1.6, 19 + grow * 0.7), Vector2(-grow * 1.6, 19 + grow * 0.7)]), color)
 			draw_rect(Rect2(10 - grow, 17 - grow * 0.3, 14 + grow * 2.0, 20 + grow), color)
-
-
-## A round medal on a ribbon with the number of won rounds; nothing for none.
-class Medal:
-	extends Control
-	var kind := 0
-	var wins := 0
-	var shift := Vector2.ZERO
-	var _font: Font = load("res://ui/fonts/baloo2_800.ttf")
-
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func show_medal(kind_: int, wins_: int) -> void:
-		kind = kind_
-		wins = wins_
-		visible = kind > 0
-		queue_redraw()
-
-	func _draw() -> void:
-		draw_set_transform(shift)
-		var color := BattleHud.MEDALS[kind - 1]
-		draw_colored_polygon(PackedVector2Array([Vector2(-22, -40), Vector2(-4, -40), Vector2(10, -8), Vector2(-10, -8)]), Color("#3f8fe0"))
-		draw_colored_polygon(PackedVector2Array([Vector2(22, -40), Vector2(4, -40), Vector2(-10, -8), Vector2(10, -8)]), Color("#e8505a"))
-		draw_circle(Vector2(0, 10), 32, Color.WHITE, true, -1.0, true)
-		draw_circle(Vector2(0, 10), 28, color.darkened(0.18), true, -1.0, true)
-		draw_circle(Vector2(0, 10), 23, color, true, -1.0, true)
-		var wide := _font.get_string_size(str(wins), HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
-		draw_string_outline(_font, Vector2(-wide / 2.0, 21), str(wins), HORIZONTAL_ALIGNMENT_LEFT, -1, 30, 8, Color("#26486b"))
-		draw_string(_font, Vector2(-wide / 2.0, 21), str(wins), HORIZONTAL_ALIGNMENT_LEFT, -1, 30)
 
 
 ## Never tried: a shining star with the coins waiting for the first round.

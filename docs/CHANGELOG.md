@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.56.0 – Poziomy pingwinów!
+
+- W śnieżnej bitwie każdy pingwin ma teraz swój **poziom**. Rośnie po każdej bitwie i **nigdy się nie kończy**! 🐧
+- Za poziomy są **iskry**: serduszka, rybki, ogień, tęcza… Lecą za twoimi śnieżkami! ❤️🔥
+- Są też **tańce** po wygranej: robot, bączek, gitara i inne! 🎸
+- Stuknij w kółko z numerem obok pingwina. Tam wybierzesz iskry i taniec, i zobaczysz, co będzie dalej.
+- Twoje stare bitwy też się liczą. Zajrzyj, ile poziomów już masz!
+
 ## 0.55.0 – Droga sezonu!
 
 - W śnieżnej bitwie jest nowa, wielka mapa! Pingwin idzie drogą po **każdej bitwie**, nawet przegranej. 🐧

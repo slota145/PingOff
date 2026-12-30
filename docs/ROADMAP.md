@@ -133,7 +133,7 @@ Kolejność to propozycja. Po każdym etapie jest nowa wersja do sprawdzenia na 
   - [x] rozbijanie sejfu, trzech na trzech na małych arenach (**0.53.0**)
   - [x] wspólna walka z bossem: Wielki Yeti (0.54.0)
   - [x] droga sezonu wspólna dla wszystkich trybów, bez końca (0.55.0)
-  - [ ] potem poziomy pingwinów bez końca. Gwiazdki mistrzostwa autor odrzucił
+  - [x] 0.56.0: poziomy pingwinów bez końca (iskry, tańce, monety). Gwiazdki mistrzostwa autor odrzucił
   - obrazki wszystkich pięciu dużych map są w docs/references/battle_map_*.jpg
 
   *Zatwierdzone razem z planem: siła pingwina ma szczyt, a bez końca są nagrody i ozdoby; swoi zawsze niebiescy, wszyscy inni czerwoni;

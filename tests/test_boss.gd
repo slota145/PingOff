@@ -236,7 +236,7 @@ func _saving() -> void:
 	save.battle.penguins["kaniek"] = [3, 0, 1]
 	var before: int = save.coins
 	var got: Dictionary = save.yeti_over("kaniek", true, 2, 50, 2)
-	check(got.coins == 80 + 8 + 20 and save.coins == before + got.coins and got.cup, "coins for the bed, fish and hits")
+	check(got.coins == 80 + 8 + 20 + int(got.gives.get("coins", 0)) and save.coins == before + got.coins and got.cup, "coins for the bed, fish and hits")
 	check(save.battle.yeti > 2.0 and save.battle.naps == 1, "next time he is stronger")
 	got = save.yeti_over("kaniek", false, 0, 0, 1)
 	check(got.coins == 32 and not got.cup and save.battle.naps == 1, "coins even so")

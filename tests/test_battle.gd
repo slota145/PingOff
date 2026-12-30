@@ -200,12 +200,12 @@ func _saving() -> void:
 	check(save.battle_day("2031-01-02").who != before.who, "another one tomorrow")
 	save.battle.day = {"day": save.date(), "who": "blue", "left": 3}
 	var got: Dictionary = save.battle_over("kaniek", true, 4)
-	check(got.coins == 60 + 16 + 20 and got.first and got.medal == 1 and save.battle.cups == 1, "first round: coins, bonus, bronze, a cup")
+	check(got.coins == 60 + 16 + 20 and got.first and got.rank == 2 and save.battle.cups == 1, "first round: coins, bonus, a level, a cup")
 	got = save.battle_over("kaniek", false, 30)
 	check(got.coins == 30 + 40 and not got.first and save.battle.cups == 1, "a lost round pays too and takes nothing away")
 	for i in 2:
 		save.battle_over("kaniek", true, 0)
-	check(save.battle_medal("kaniek") == 2 and save.battle_tried() == 1, "silver after three won rounds")
+	check(int(save.battle_rank("kaniek").rank) == 3 and save.battle_tried() == 1, "the third level after three won rounds")
 	got = save.battle_over("blue", true, 0)
 	check(got.coins == 140 and got.double, "the penguin of the day brings twice as many")
 	save.coins = 95
