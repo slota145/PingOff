@@ -14,6 +14,12 @@ var view: SiteView
 var blocks_view: SiteBlocksView
 var ground_view: SiteGroundView
 var actor: SiteMachineActor
+var toys_view: SiteToysView
+## What the button puts instead of working ("" = the machine works).
+var putting := ""
+var _put_at := Vector2.INF
+var _boom_calm := 0.0
+var _fuse_calm := 0.0
 var crane: SiteCrane
 ## Pictures: the camera stands still where a tool has put it.
 var still := false
@@ -60,7 +66,16 @@ func _ready() -> void:
 	hud.drop_pressed.connect(func() -> void:
 		if crane:
 			crane.drop())
-	hud.pad.pressed.connect(func() -> void: game.machine.press())
+	hud.pad.pressed.connect(func() -> void:
+		if putting != "":
+			_put(true)
+		else:
+			game.machine.press())
+	hud.toy_chosen.connect(choose_toy)
+	hud.stop_pressed.connect(func() -> void:
+		Sounds.play(self, "click", -8.0)
+		choose_toy(""))
+	hud.tidy_pressed.connect(_tidy)
 	hud.pad.tapped.connect(_on_tapped)
 	hud.pad.looked.connect(_on_looked)
 	hud.pad.call_look = not Save.site.looked
@@ -83,6 +98,9 @@ func _ready() -> void:
 	for lot in game.lots:
 		if lot.state == "built":
 			blocks_view.prepare(lot.new)
+	toys_view = SiteToysView.new()
+	add_child(toys_view)
+	toys_view.build(game.toys, blocks_view)
 	actor = SiteMachineActor.new()
 	add_child(actor)
 	actor.build(game.machine)
@@ -169,12 +187,138 @@ func _listen() -> void:
 		Buzz.go(40)
 		blocks_view.dust(from, 5, 0.9, Color("#fff2d2"), 0.5))
 	m.burst.connect(_on_burst)
+	_listen_toys()
 	m.bumped.connect(func(_how: float) -> void:
 		Sounds.play(self, "glove_boing", -12.0, randf_range(0.8, 1.0))
 		view.boing(m.at))
 	m.empty.connect(func() -> void:
 		Sounds.play(self, "star_wait", -14.0)
 		view.point_at(SiteGame.SILO))
+
+
+func _listen_toys() -> void:
+	var toys := game.toys
+	toys.lit.connect(func(toy: SiteToys.Toy) -> void:
+		if _fuse_calm <= 0.0:
+			_fuse_calm = 0.35
+			Sounds.play(self, "site_fuse", -9.0, randf_range(0.95, 1.15)))
+	toys.boomed.connect(func(_toy: SiteToys.Toy, at: Vector3) -> void:
+		_on_burst(at + Vector3(0, 0.6, 0))
+		for k in 2:  # the fireworks inside fly up
+			var color: Color = [Color("#ff5f6d"), Color("#ffd23f"), Color("#4fc3ff"), Color("#7be36b"), Color("#ff9d3c")].pick_random()
+			Puff.burst(self, at + Vector3(randf_range(-2, 2), 4.0 + k * 2.5, randf_range(-2, 2)), 16, 180.0, 9.0, color, 0.16, 1.1, Vector3.UP, -5.0))
+	toys.starred.connect(func(at: Vector3) -> void:
+		var top := at + Vector3(randf_range(-3.0, 3.0), randf_range(6.0, 10.0), randf_range(-3.0, 3.0))
+		var color: Color = [Color("#ff5f6d"), Color("#ffd23f"), Color("#4fc3ff"), Color("#7be36b"), Color("#ff9d3c")].pick_random()
+		Sounds.play(self, "party_popper", -10.0, randf_range(1.1, 1.5))
+		blocks_view.dust(at, 2, 0.7, Color("#fff4e2"), 0.4)
+		blocks_view.crumbs(at, 5, Color("#ffd23f"), 4.0, (top - at))
+		Puff.burst(self, top, 26, 180.0, 10.0, color, 0.17, 1.2, Vector3.UP, -5.0))
+	toys.pushed.connect(func(toy: SiteToys.Toy) -> void:
+		if toy.kind == "rocket":
+			Sounds.play(self, "rocket_start", -8.0, 1.15)
+			_shake = maxf(_shake, 0.3)
+		else:
+			Sounds.play(self, "site_lock", -2.0, 0.6)
+			Sounds.play(self, "golden_ready", -8.0)
+			Buzz.go(40))
+	toys.knocked.connect(func(toy: SiteToys.Toy, how: float) -> void:
+		if toy.kind == "domino":
+			Sounds.play(self, "site_domino", -9.0 + 5.0 * how, randf_range(0.92, 1.12))
+			if how > 0.8:
+				blocks_view.dust(toy.place() + Vector3(0, 0.3, 0), 2, 1.0, Color("#f4f9ff"))
+			Buzz.go(10)
+		elif toy.kind == "trampoline":
+			Sounds.play(self, "belly_boing", -12.0, 1.2)
+		else:
+			Sounds.play(self, "floe_strike" if how > 0.55 else "site_block", lerpf(-14.0, -5.0, how), randf_range(0.85, 1.0))
+			Buzz.go(int(15 + 30 * how))
+			_shake = maxf(_shake, 0.4 * how))
+	var m := game.machine
+	m.took_off.connect(func(over: bool) -> void:
+		if over:
+			Sounds.play(self, "floe_slide_go", -8.0, 0.9)
+			if m.speed > 5.0:
+				_slow = 0.5
+		elif m.up > 5.0:
+			Sounds.play(self, "belly_boing", -5.0, 0.85)
+			Buzz.go(30))
+	m.touched_down.connect(_on_touched_down)
+
+
+## Down again after a jump: so many metres, so many coins.
+func _on_touched_down(metres: float, how: float, soft: int) -> void:
+	var at := Vector3(game.machine.at.x, game.machine.high + 0.4, game.machine.at.y)
+	if soft > 0:
+		Sounds.play(self, "pillow_puff", -3.0)
+		blocks_view.dust(at, 8, 1.4, Color("#fff8ea"), 2.6)
+	else:
+		Sounds.play(self, "site_land", lerpf(-14.0, -2.0, how), randf_range(0.95, 1.08))
+		blocks_view.dust(at, int(3 + 8 * how), 1.2, Color("#f4f9ff"), 2.4)
+		_shake = maxf(_shake, 0.7 * how)
+	if how > 0.6 and soft == 0:
+		blocks_view.wave(at, 7.0)
+	Buzz.go(int(20 + 50 * how))
+	actor.kick(how)
+	if metres < 3.0:
+		return
+	var best := metres > float(Save.site.leap) + 0.05
+	if best:
+		Save.site.leap = metres
+	hud.text(("%.1f m" % metres).replace(".", ","), get_viewport().get_visible_rect().size * Vector2(0.5, 0.36), Color("#ffe066") if not best else Color("#ff9d3c"), 110 if not best else 140)
+	view.cheer(best or soft == 2)
+	if best:
+		Sounds.play(self, "floe_combo_big", -8.0)
+	_on_coins(at + Vector3(0, 2, 0), clampi(int(metres * 0.5), 2, 9) + soft * 5)
+
+
+# --- things from the bag ---
+
+func choose_toy(kind: String) -> void:
+	putting = kind
+	_put_at = Vector2.INF
+	hud.putting(kind)
+	if kind == "":
+		toys_view.ghost("", Vector2.ZERO, 0.0, false)
+
+
+## In front of the machine; while it drives they are left behind it, so that a row grows.
+func _put_place() -> Vector2:
+	var m := game.machine
+	var far := float(m.spec.long) * 0.5 + float(SiteToys.KINDS[putting].far)
+	return m.front(far + 1.6) if m.speed < 1.5 else m.front(-far - 0.5)
+
+
+func _put(loud: bool) -> void:
+	var at := _put_place()
+	if game.toys.fits(putting, at):
+		_put_at = at
+		_set_down(at, game.machine.yaw)
+	elif loud:
+		Sounds.play(self, "star_wait", -14.0)
+
+
+func _set_down(at: Vector2, yaw: float) -> void:
+	var toy := game.toys.add(putting, at, yaw)
+	Sounds.play(self, "site_place", -9.0, randf_range(1.15, 1.35))
+	Buzz.go(20)
+	blocks_view.dust(toy.place() + Vector3(0, 0.3, 0), 4, 0.9, Color("#f4f9ff"), float(SiteToys.KINDS[putting].far))
+
+
+func _putting(_delta: float) -> void:
+	if state != "work" or putting == "":
+		return
+	var at := _put_place()
+	if hud.pad.held and game.machine.speed > 1.5 and at.distance_to(_put_at) > float(SiteToys.KINDS[putting].gap):
+		_put(false)
+	toys_view.ghost(putting, at, game.machine.yaw, game.toys.fits(putting, at))
+
+
+func _tidy() -> void:
+	for toy in game.toys.all:
+		blocks_view.dust(toy.place() + Vector3(0, 0.5, 0), 2, 1.1, Color("#f4f9ff"))
+	game.toys.clear()
+	Sounds.play(self, "poof", -5.0)
 
 
 ## A crumb of a block looks like the block.
@@ -235,7 +379,9 @@ func _pay_combo() -> void:
 
 ## Stars, a flash, smoke: a firework that knocks houses down.
 func _on_burst(at: Vector3) -> void:
-	Sounds.play(self, "site_boom", -3.0, randf_range(0.93, 1.08))
+	if _boom_calm <= 0.0:  # a long chain: not all of them at once
+		_boom_calm = 0.09
+		Sounds.play(self, "site_boom", -3.0, randf_range(0.88, 1.15))
 	_shake = maxf(_shake, 0.9)
 	Buzz.go(80)
 	blocks_view.dust(at, 9, 2.0, Color("#fff0c8"), 1.8)
@@ -268,6 +414,7 @@ func change_machine(kind: String) -> void:
 	game.machine.change(kind)
 	actor.change()
 	hud.show_machine(kind, favourite)
+	choose_toy("")
 	Puff.burst(self, actor.position + Vector3(0, 1.0, 0), 26, 80.0, 6.0, Color.WHITE, 0.14)
 	blocks_view.dust(actor.position + Vector3(0, 0.8, 0), 8, 1.6, Color("#f4f9ff"), 1.6)
 	Sounds.play(self, "kart_siren" if kind == "tank" else "truck_beep", -12.0)
@@ -315,7 +462,7 @@ func _show_aim(delta: float) -> void:
 	var aim := hud.aim
 	_tick -= delta
 	aim.what = SiteAim.NONE
-	if state != "work" or hud.is_open() or m.mark == Vector3.INF or m.act == "whirl" or camera.is_position_behind(m.mark):
+	if state != "work" or putting != "" or m.air or hud.is_open() or m.mark == Vector3.INF or m.act == "whirl" or camera.is_position_behind(m.mark):
 		return
 	if m.mark_block != _was_block:
 		if m.mark_block and m.looks() and _tick <= 0.0:
@@ -389,6 +536,20 @@ func _on_tapped(at: Vector2) -> void:
 	if goal == Vector3.INF:
 		return
 	var m := game.machine
+	var flat := Vector2(goal.x, goal.z)
+	if putting != "":  # right where the finger points
+		if game.toys.fits(putting, flat) and flat.distance_to(m.at) > float(m.spec.long) * 0.5 + float(SiteToys.KINDS[putting].far):
+			_set_down(flat, m.yaw)
+		else:
+			Sounds.play(self, "star_wait", -14.0)
+		return
+	var toy := game.toys.nearest(flat, 0.8)
+	if toy and (toy.kind in SiteToys.FIRE or toy.kind == "button"):  # a finger lights them, too
+		if toy.kind == "button":
+			game.toys.press(toy)
+		else:
+			game.toys.light(toy, 0.6)
+		return
 	var reach := 24.0 if m.kind == "tank" else 8.0
 	if m.kind in ["excavator", "crane", "jaws", "drill", "tank"] and Vector2(goal.x, goal.z).distance_to(m.at) < reach:
 		m.wish = goal
@@ -437,6 +598,7 @@ func _on_lot_pressed(i: int) -> void:
 		for block: SiteBlocks.Block in house.standing.values():  # it pops up floor by floor
 			block.shiver = 0.2 + 0.12 * block.cell.y
 		return
+	choose_toy("")
 	game.clear(i)
 	_move_view()
 	state = "build"
@@ -550,6 +712,8 @@ func _process(delta: float) -> void:
 	_landed_calm -= delta
 	_coin_calm -= delta
 	_break_calm -= delta
+	_boom_calm -= delta
+	_fuse_calm -= delta
 	if _combo > 0:
 		_combo_wait -= delta
 		if _combo_wait <= 0.0:
@@ -563,13 +727,15 @@ func _process(delta: float) -> void:
 		if hud.pad.looking and m.turns():
 			m.look = PI + _turn
 			m._since = 0.0
-		m.held = hud.pad.held
+		m.held = hud.pad.held and putting == ""
 	var slow := 0.45 if _slow > 0.0 else 1.0
 	game.step(delta * slow)
 	if crane:
 		crane.frame(delta)
 	ground_view.frame()
 	blocks_view.frame(delta * slow)
+	_putting(delta)
+	toys_view.frame(delta * slow)
 	actor.frame(delta)
 	view.frame(delta)
 	_sounds(delta)
@@ -597,7 +763,8 @@ func _marks() -> void:
 		if i == SiteGame.AGAIN and Vector2(at.x, at.z).distance_to(m.at) > 17.0:
 			shown = false
 		hud.show_lot(i, _screen(at) if shown and not camera.is_position_behind(at) else Vector2.INF)
-	if m.kind == "excavator":
+	hud.has_toys = not game.toys.all.is_empty()
+	if m.kind == "excavator" and putting == "":
 		hud.button("site_tip" if m.load > 0.0 and m.act != "dig" else "site_excavator")
 	var goal := view.arrow_place()
 	if goal != Vector3.INF:
@@ -652,7 +819,7 @@ func _see(part: float) -> void:
 		far = 17.0 + crane.top() * 0.9
 	else:
 		var ahead := m.at + SiteMachine.way(m.facing()) * 2.6 + f * (2.4 if m.kind != "tank" or not m.looks() else 4.5)
-		goal = Vector3(ahead.x, 1.6, ahead.y)
+		goal = Vector3(ahead.x, 1.6 + maxf(0.0, m.high) * 0.7, ahead.y)
 		far += absf(m.speed) * 0.13
 		for lot in game.lots:
 			var away := (lot.at - m.at).dot(f)
@@ -693,6 +860,9 @@ func go_back() -> void:
 	if hud.close_window():
 		return
 	if state == "build":
+		return
+	if putting != "":
+		choose_toy("")
 		return
 	keep()
 	Game.go(Game.ENCLOSURE)

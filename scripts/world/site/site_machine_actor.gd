@@ -112,7 +112,11 @@ func frame(delta: float) -> void:
 	var ground := rules.ground
 	var side := SiteMachine.way(rules.yaw).orthogonal()
 	var goal := Vector2((ground.height(rules.front(1.5)) - ground.height(rules.front(-1.5))) / 3.0, (ground.height(rules.at - side * 1.2) - ground.height(rules.at + side * 1.2)) / 2.4)
-	_tilt = _tilt.lerp(goal, 1.0 - exp(-9.0 * delta))
+	if rules.air:  # the nose follows the way it flies
+		goal = Vector2(clampf(rules.up / maxf(rules.speed, 5.0), -0.55, 0.7), 0.0)
+	elif rules.steep != 0.0:
+		goal = Vector2(rules.steep, 0.0)
+	_tilt = _tilt.lerp(goal, 1.0 - exp(-(9.0 if not rules.air else 4.0) * delta))
 	if delta > 0.0:
 		var push := Vector2(clampf((rules.speed - _was) / delta, -16.0, 16.0) * 0.0075, clampf(rules.veer * rules.speed, -20.0, 20.0) * 0.0045)
 		_was = rules.speed
@@ -263,7 +267,7 @@ func _roll() -> void:
 		for what: String in ["WheelFL", "WheelFR", "WheelML", "WheelMR", "WheelBL", "WheelBR", "WheelDrum"]:
 			if _parts.has(what):
 				var r := float(sizes.get("Drum" if what == "WheelDrum" else what[5], 0.6))
-				_turn(what, Vector3.RIGHT, (rules.rolled.x + rules.rolled.y) * 0.5 / r)
+				_turn(what, Vector3.RIGHT * signf(_rests[what].basis.x.x), (rules.rolled.x + rules.rolled.y) * 0.5 / r)  # the right ones are turned round
 
 
 ## The boom of the crane points at the place the chain hangs from; the chain goes down to the ball.

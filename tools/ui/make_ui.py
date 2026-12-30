@@ -1059,7 +1059,13 @@ def site():
         out[y:y + small.shape[0], x:x + small.shape[1], :3] = out[y:y + small.shape[0], x:x + small.shape[1], :3] * (1 - a) + small[..., :3] * a
         save("site_" + name, out.astype(np.uint8))
 
-    for name, raw, tall in [("find", "chest", 128), ("pool", "t_pool", 144), ("mixer", "mixer", 140)]:
+    art = reference("site_icons_2")
+    names = "barrel ramp magnet drop robot vacuum snowball monster house_new tree_new night place".split()
+    for i, name in enumerate(names):
+        x, y = round((180 + i % 4 * 282.3) * 1.92), round((177 + i // 4 * 276) * 1.92)
+        save("site_" + name, cut_out(art[y - r:y + r, x - r:x + r].copy()))
+    toys = "barrel rocket box button ramp jump trampoline cushion ball domino".split()
+    for name, raw, tall in [("find", "chest", 128), ("pool", "t_pool", 144), ("mixer", "mixer", 140)] + [("put_" + t, "f_" + t, 138) for t in toys]:
         picture = cv2.imread(os.path.join(ROOT, "build/site/%s.png" % raw), cv2.IMREAD_UNCHANGED)
         if picture is not None:
             put(name, picture, tall)

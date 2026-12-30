@@ -1,5 +1,12 @@
 # Co nowego
 
+## 0.60.0 – Fajerwerki i skoki!
+
+- Nowy **worek z zabawkami** na budowie! Stawiaj je, gdzie chcesz, wszystko za darmo. 🎁
+- **Beczki z fajerwerkami**: jedna wybucha i odpala następne! Złoty guzik odpala wszystkie naraz. 💥
+- **Rampy i skocznia**: rozpędź się i leć! Gra pokaże, ile metrów to było. 🚚
+- Do tego rakieta, trampolina, poducha, wielka kula i **domino**. Trzymaj guzik i jedź, a domino ustawi się samo! 🎳
+
 ## 0.59.0 – Kręcimy się na budowie!
 
 - Przesuń palcem po prawej stronie, a **rozejrzysz się dookoła**! Kabina koparki, dźwigu i czołgu kręci się razem z tobą. 🔄

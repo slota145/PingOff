@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of the building site: ... -s res://tools/site/shots.gd [--resolution 1600x720] -- <folder> <what> ...
 ## what = car:<machine>[:frames[:x,z,yaw]] (works, button held), near:<lot>:<machine>[:frames], fall:<lot>:<frames>, dug, pool, build:<lot>:<parts>, garage, list, card,
-## at:x,z, site:<number>, find:<nr>, up:<metres> (seen from above), wait:<frames>, speed. Every word makes one picture (or only sets something).
+## toy:<kind>:x,z,yaw, put:<kind>, light:<nr>:<frames>, push:<nr>:x,z:<frames>, bag, at:x,z, site:<number>, find:<nr>, up:<metres> (seen from above), wait:<frames>, speed. Every word makes one picture (or only sets something).
 
 var site: Node
 var _number := 0
@@ -22,6 +22,7 @@ func _go() -> void:
 	save.coins = 640
 	save.site.number = 0
 	save.site.seen = true
+	save.site.looked = true
 	for word in words.slice(1):
 		if word.begins_with("site:"):
 			save.site.number = int(word.get_slice(":", 1))
@@ -135,7 +136,31 @@ func _go() -> void:
 				for i in int(bits[3]):
 					RenderingServer.render_loop_enabled = i >= int(bits[3]) - 2
 					site.hud.pad.stick = Vector2(float(bits[1]), float(bits[2]))
+					if site.still:
+						m.stick = site.hud.pad.stick
 					await process_frame
+			"toy":  # toy:<kind>:x,z,yaw (stands there at once)
+				var some := bits[2].split(",")
+				site.game.toys.add(bits[1], Vector2(float(some[0]), float(some[1])), float(some[2]))
+				continue
+			"put":  # put:<kind>: the button puts it
+				site.choose_toy(bits[1])
+				await _wait(12)
+			"light":  # light:<nr of the toy>:<frames>
+				site.game.toys.light(site.game.toys.all[int(bits[1])], 0.1)
+				await _wait(int(bits[2]))
+			"push":  # push:<nr>:<x>,<z>:<frames>: the ball rolls, a domino falls
+				var some := bits[2].split(",")
+				var toy: Object = site.game.toys.all[int(bits[1])]
+				if toy.kind == "ball":
+					toy.move = Vector2(float(some[0]), float(some[1]))
+				else:
+					site.game.toys.topple(toy, Vector2(float(some[0]), float(some[1])))
+				await _wait(int(bits[3]))
+			"bag":
+				site.hud.has_toys = true
+				site.hud.open_bag()
+				await _wait(12)
 			"garage":
 				site.hud.open_garage()
 				await _wait(12)

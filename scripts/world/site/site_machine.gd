@@ -15,6 +15,9 @@ signal burst(at: Vector3)
 signal squashed(block: SiteBlocks.Block)
 signal bumped(how: float)
 signal empty
+## It has left a ramp (or a trampoline has thrown it up: over = false) / it is down again after so many metres; soft = 0 ground, 1 cushion, 2 the middle of the cushion.
+signal took_off(over: bool)
+signal touched_down(metres: float, how: float, soft: int)
 
 ## speed m/s, turn radians/s, long and wide (m), ram = power of a bump, reach = where the tool works.
 const KINDS: Dictionary[String, Dictionary] = {
@@ -36,6 +39,9 @@ const BALL := 0.95
 ## Length of the crane's boom (SiteMachineActor makes the model as long).
 const BOOM := 5.66
 const SAND := 7.0
+## It falls so fast in the air (m/s2), and a ramp makes it so much faster.
+const PULL := 13.0
+const BOARD := 1.25
 
 var kind := "excavator"
 var spec: Dictionary = KINDS["excavator"]
@@ -43,6 +49,15 @@ var ground: SiteGround
 var blocks: SiteBlocks
 ## Things nobody drives through: Rect2 on the ground (new houses, the silo's legs).
 var walls: Array[Rect2] = []
+## Ramps, barrels and so on (SiteToys sets it).
+var toys: SiteToys
+## In the air: how fast it goes up, and where it took off (INF = it was only thrown up).
+var air := false
+var up := 0.0
+var leapt := Vector2.INF
+## The board it is on, and how steep it is there.
+var steep := 0.0
+var _hops := 0
 var at := Vector2(0, 8)
 var yaw := PI
 var speed := 0.0
@@ -180,6 +195,9 @@ func step(delta: float) -> void:
 # --- driving ---
 
 func _drive(delta: float) -> void:
+	if air:
+		_sail(delta)
+		return
 	var want := minf(stick.length(), 1.0)
 	var busy := 0.45 if act != "" and kind in ["excavator", "jaws", "drill"] else 1.0
 	if want > 0.12:
@@ -195,14 +213,15 @@ func _drive(delta: float) -> void:
 		want = 0.0
 		veer = move_toward(veer, 0.0, delta * 20.0)
 	var ahead := ground.height(front(1.6)) - ground.height(front(-1.6))
-	var slow := clampf(1.0 - ahead * 0.35, 0.4, 1.15)
+	var slow := clampf(1.0 - ahead * 0.35, 0.4, 1.15) if steep == 0.0 else BOARD
 	speed = move_toward(speed, want * float(spec.speed) * slow * busy, delta * (15.0 if want < 0.1 else 12.0))
 	var from := at
 	at += way(yaw) * speed * delta
 	_bump(from)
+	_board(from)
 	var gone := (at - from).dot(way(yaw))
 	rolled += Vector2(gone, gone)
-	high = lerpf(high, _under(), 1.0 - exp(-12.0 * delta))
+	_rise(delta)
 	_ram_wait -= delta
 	_meet(delta)
 
@@ -211,8 +230,104 @@ func _under() -> float:
 	var side := way(yaw).orthogonal() * float(spec.wide) * 0.4
 	var out := 0.0
 	for far: float in [1.5, -1.5]:
-		out += ground.height(front(far) + side) + ground.height(front(far) - side)
+		if toys and not toys.all.is_empty():
+			out += toys.top(front(far) + side) + toys.top(front(far) - side)
+		else:
+			out += ground.height(front(far) + side) + ground.height(front(far) - side)
 	return out * 0.25
+
+
+## On a ramp it stands on the board; whoever goes over its upper end flies.
+func _rise(delta: float) -> void:
+	var board := toys.ramp_at(at) if toys else null
+	var before := steep
+	steep = 0.0
+	if board:
+		var off := SiteToys.inside(board, at)
+		var along := way(yaw).dot(way(board.yaw))
+		var goal := board.high + SiteToys.slope(board, off.y)
+		if goal < high + 0.9:
+			high = lerpf(high, goal, 1.0 - exp(-25.0 * delta))
+			steep = (SiteToys.slope(board, off.y + 0.3) - SiteToys.slope(board, off.y - 0.3)) / (0.6 if off.y < float(SiteToys.KINDS[board.kind].long) * 0.5 - 0.3 else 0.45) * along
+			return
+	if before > 0.12 and speed > 2.5:
+		start_flight(speed * minf(before, 0.9) * 0.92, true)
+		return
+	var under := _under()
+	if high - under > 1.1 and before != 0.0 or high - under > 2.0:  # nothing below it any more
+		start_flight(0.0, false)
+		return
+	high = lerpf(high, under, 1.0 - exp(-12.0 * delta))
+	var net := toys.trampoline_at(at) if toys else null
+	if net:
+		net.down = 1.0
+		_hops += 1
+		start_flight(7.5 + minf(_hops, 3) * 1.1, false)
+	elif speed > 0.5:
+		_hops = 0
+
+
+func start_flight(fast: float, over: bool) -> void:
+	air = true
+	up = fast
+	steep = 0.0
+	leapt = at if over else Vector2.INF
+	took_off.emit(over)
+
+
+## An explosion right beside it makes it hop.
+func tossed(from: Vector3) -> void:
+	var far := Vector3(at.x, high, at.y).distance_to(from)
+	if far < 5.0 and not air:
+		start_flight(4.6 * (1.0 - far / 7.0), false)
+
+
+## In the air: it keeps its speed, the thumb steers only a little.
+func _sail(delta: float) -> void:
+	if stick.length() > 0.3:
+		yaw = rotate_toward(yaw, atan2(stick.x, stick.y), delta * 0.7)
+	veer = 0.0
+	var from := at
+	at += way(yaw) * speed * delta
+	_bump(from)
+	up -= PULL * delta
+	high += up * delta
+	_ram_wait -= delta
+	_meet(delta)
+	var under := _under()
+	if high > under or up > 0.0:
+		return
+	high = under
+	air = false
+	var how := clampf(-up / 11.0, 0.1, 1.0)
+	var soft := toys.cushion_at(at) if toys else 0
+	var metres := at.distance_to(leapt) if leapt != Vector2.INF else 0.0
+	up = 0.0
+	if soft > 0:
+		toys.press_cushion(at)
+		speed *= 0.35
+	touched_down.emit(metres, how, soft)
+	if toys and toys.trampoline_at(at) == null and how > 0.45 and soft == 0:
+		blocks.tremble(Vector3(at.x, high, at.y), 4.5)
+
+
+## A ramp has only one way up: its back and its sides are walls.
+func _board(from: Vector2) -> void:
+	if toys == null or air:
+		return
+	var on := toys.ramp_at(at)
+	for far: float in [2.0, -2.0, 0.0]:
+		var spot := front(far)
+		var board := toys.ramp_at(spot)
+		if board == null or board == on and far != 0.0:
+			continue
+		if board.high + SiteToys.slope(board, SiteToys.inside(board, spot).y) > high + 0.95:
+			at = from
+			if absf(speed) > 4.0:
+				bumped.emit(speed)
+			speed = -1.5 if far > 0.0 else 1.0
+			at -= way(yaw) * (0.12 if far >= 0.0 else -0.12)
+			return
 
 
 ## Fence and houses: it slides along them.
@@ -253,6 +368,9 @@ func _meet(_delta: float) -> void:
 		return
 	var hard := speed
 	var power: int = spec.ram
+	if air:  # it flies into a house!
+		power = 2
+		hard += 2.5
 	if _ram_wait <= 0.0 and hard > (1.2 if power > 0 else 3.4):
 		_ram_wait = 0.5 if power == 2 else 0.8
 		var strong := 1

@@ -1481,6 +1481,7 @@ Sheet of round game buttons for a cute penguin construction mobile game for smal
 
 Decyzje autora: bierzemy wszystkie pomysły na swobodną zabawę i **więcej różnych budynków do postawienia**.
 Gdy skończy się limit, najważniejsze są 45a, 45b i 45c. Ikonki (45g) mogą poczekać.
+Wszystkie obrazki są już w `docs/references/`: `site_town_2.jpg`, `site_town_3.jpg`, `site_decor.jpg`, `site_fun.jpg`, `site_machines_4.jpg`, `site_machines_5.jpg`, `site_icons_2.jpg`.
 
 ### 45a. Nowe budynki, część 1
 

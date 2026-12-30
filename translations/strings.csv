@@ -467,6 +467,18 @@ SITE_DONE,Gotowe!,All done!
 SITE_NEXT,Nowy plac!,New site!
 SITE_STAY,Jeszcze tu,Stay here
 SITE_BOOM,BUM!,BOOM!
+SITE_BAG,Zabawki,Toys
+SITE_TIDY,Posprzątaj,Tidy up
+SITE_F_BARREL,Beczka,Barrel
+SITE_F_ROCKET,Rakieta,Rocket
+SITE_F_BOX,Fajerwerki,Fireworks
+SITE_F_BUTTON,Guzik,Button
+SITE_F_RAMP,Rampa,Ramp
+SITE_F_JUMP,Skocznia,Big jump
+SITE_F_TRAMPOLINE,Trampolina,Trampoline
+SITE_F_CUSHION,Poducha,Cushion
+SITE_F_BALL,Kula,Ball
+SITE_F_DOMINO,Domino,Domino
 SITE_CAR_EXCAVATOR,Koparka,Digger
 SITE_CAR_DOZER,Spychacz,Dozer
 SITE_CAR_TRUCK,Wywrotka,Dump truck

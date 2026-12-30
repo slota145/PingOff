@@ -17,8 +17,10 @@ import shapes  # noqa: E402
 from site_clay import FOLDER, Clay, made, reset  # noqa: E402
 
 CELL = 1.6
+GRID = 7      # so many points along a block tell what is solid
 SMALL = 1.3   # less surface than that (m2): it goes with its neighbour
-HOUSES = ["t_flats", "t_icecream", "t_pool", "t_play", "t_museum", "t_fountain"]
+HOUSES = ["t_flats", "t_icecream", "t_pool", "t_play", "t_museum", "t_fountain",
+          "t_fire", "t_windmill", "t_lighthouse", "t_castle", "t_rocket", "t_cupcake", "t_aquarium", "t_pizza", "t_wheel", "t_treehouse", "t_stars", "t_toys"]
 KINDS = {"paint": "soft", "paint_shine": "shine", "paint_glow": "glow"}
 
 
@@ -82,32 +84,62 @@ def area(poly):
     return sum(np.linalg.norm(np.cross(p[i] - p[0], p[i + 1] - p[0])) / 2 for i in range(1, len(p) - 1))
 
 
-def filling(points, pieces):
-    """A lump a bit smaller than the block: what one sees where it has broken off. It stays behind walls, doors and windows (what balconies and frames stick out does not count)."""
-    points = points.copy()
-    for axis in range(3):
-        for way in (-1, 1):
-            walls = sorted((way * p[:, axis].mean(), area(p)) for p in pieces if way * p[:, 3 + axis].mean() > 0.8)
-            whole = sum(a for _, a in walls)
-            if whole < 0.25:
-                continue
-            some = 0.0
-            for depth, a in walls:  # the innermost ones that are more than a trifle
-                some += a
-                if some > 0.08 * whole:
-                    break
-            points[:, axis] = way * np.minimum(way * points[:, axis], depth - 0.05)
+def inside(points, corners):
+    """Which points lie inside the building: how often its skin goes round them (triangles x 3 x 3)."""
+    out = []
+    for p in points:
+        a, b, c = (corners[:, k] - p for k in range(3))
+        la, lb, lc = (np.sqrt((q * q).sum(axis=1)) for q in (a, b, c))
+        det = (a * np.cross(b, c)).sum(axis=1)
+        flat = la * lb * lc + (a * b).sum(axis=1) * lc + (b * c).sum(axis=1) * la + (c * a).sum(axis=1) * lb
+        out.append(np.arctan2(det, flat).sum() / (2 * np.pi) > 0.5)
+    return np.array(out)
+
+
+def filling(low, corners):
+    """A lump a bit smaller than the block: what one sees where it has broken off. It fills only what is solid; low = the lowest corner of the cell.
+    Thin things (bars, flags, sails) get none."""
+    line = np.linspace(0.04, CELL - 0.04, GRID)
+    grid = np.array([(x, y, z) for x in line for y in line for z in line]) + low
+    full = inside(grid, corners)
+    if full.sum() < 8:
+        return [], []
+
+    def hull(points):
+        lump = bmesh.new()
+        for q in points:
+            lump.verts.new(q)
+        bmesh.ops.convex_hull(lump, input=lump.verts)
+        out = [([tuple(v.co) for v in f.verts], tuple(f.normal)) for f in lump.faces]
+        lump.free()
+        return out
     ways = np.array([(x, y, z) for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1) if (x, y, z) != (0, 0, 0)], float)
-    far = points[np.unique(np.argmax(points @ ways.T, axis=0))]
-    mid = (points.min(axis=0) + points.max(axis=0)) / 2
-    lump = bmesh.new()
-    for q in mid + (far - mid) * 0.95:
-        lump.verts.new(q)
-    bmesh.ops.convex_hull(lump, input=lump.verts)
-    out = [[tuple(v.co) for v in f.verts] for f in lump.faces]
-    normals = [tuple(f.normal) for f in lump.faces]
-    lump.free()
-    return out, normals
+    solid = grid[full]
+    far = solid[np.unique(np.argmax(solid @ ways.T, axis=0))]
+
+    def shrunk(points):
+        mid = (points.min(axis=0) + points.max(axis=0)) / 2
+        return hull(mid + (points - mid) * 0.94)
+    faces = shrunk(far)
+    if not full.all() and faces:
+        t = [(a / 5, b / 5) for a in range(6) for b in range(6 - a)]
+        spots = [np.array(f[0]) + (np.array(f[k]) - f[0]) * u + (np.array(f[k + 1]) - f[0]) * v for f, _ in faces for k in range(1, len(f) - 1) for u, v in t]
+        if not inside(np.unique(np.round(spots, 3), axis=0), corners).all():  # a corner that goes in: the biggest box that fits
+            cube, best = full.reshape(GRID, GRID, GRID), (0, None)
+            spans = [(a, b) for a in range(GRID) for b in range(a + 1, GRID)]
+            for x0, x1 in spans:
+                for y0, y1 in spans:
+                    plate = cube[x0:x1 + 1, y0:y1 + 1].all(axis=(0, 1))
+                    for z0, z1 in spans:
+                        size = (x1 - x0) * (y1 - y0) * (z1 - z0)
+                        if size > best[0] and plate[z0:z1 + 1].all():
+                            best = (size, (x0, x1, y0, y1, z0, z1))
+            if best[1] is None:
+                return [], []
+            q = best[1]
+            far = np.array([(line[q[i]], line[q[2 + k]], line[q[4 + m]]) for i in (0, 1) for k in (0, 1) for m in (0, 1)]) + low
+            faces = shrunk(far)
+    return [f for f, _ in faces], [n for _, n in faces]
 
 
 def broken(name):
@@ -117,6 +149,7 @@ def broken(name):
     count = np.maximum(1, np.ceil((np.array([np.ptp(every[:, 0]), every[:, 1].max(), np.ptp(every[:, 2])]) - (1.0, 0.6, 1.0)) / CELL).astype(int))
     mid = [(every[:, 0].max() + every[:, 0].min()) / 2, 0, (every[:, 2].max() + every[:, 2].min()) / 2]
     start = [mid[0] - count[0] * CELL / 2, 0.0, mid[2] - count[2] * CELL / 2]
+    corners = np.array([f[0][:, :3] for f in faces])
     cells = {}
     for poly, kind in faces:
         todo = [((), poly)]
@@ -150,7 +183,6 @@ def broken(name):
     for c in sorted(cells):
         at = np.array([start[k] + (c[k] + 0.5) * CELL for k in range(3)])
         clay = Clay()
-        points = np.vstack([p[:, :3] for p, _ in cells[c]])  # made() moves them to the middle
 
         def turned(q):  # Godot -> Blender
             return Vector((q[0], -q[2], q[1]))
@@ -161,7 +193,7 @@ def broken(name):
             whole += a
             color += a * piece[:, 6:9].mean(axis=0)
         color /= whole
-        lump, normals = filling(points, [p for p, _ in cells[c]])
+        lump, normals = filling(at - CELL / 2, corners)
         for f, n in zip(lump, normals):
             clay.faces.append(([turned(q) for q in f], [turned(n)] * len(f), [np.clip(color * 0.72, 0, 1)] * len(f), "soft"))
         made("C_%d_%d_%d" % c, [clay.part()], tuple(turned(at)))

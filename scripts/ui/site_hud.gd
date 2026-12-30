@@ -9,6 +9,10 @@ signal order_pressed(which: String)
 signal lot_pressed(i: int)
 signal next_pressed
 signal drop_pressed
+## A thing from the bag / everything away / back to the tool of the machine.
+signal toy_chosen(kind: String)
+signal tidy_pressed
+signal stop_pressed
 
 const ORDER_ART: Dictionary[String, String] = {"knock": "site_house", "build": "site_hook", "pool": "site_pool", "find": "site_find"}
 
@@ -18,6 +22,10 @@ var bar: CoinBar
 var _root: Control
 var _area: Control
 var _garage: Button
+var _bag: TextureButton
+var _stop: TextureButton
+## Something to tidy up?
+var has_toys := false
 var _orders: Dictionary[String, Order] = {}
 var _row: HBoxContainer
 var _lots: Array[TextureButton] = []
@@ -133,6 +141,18 @@ func _ready() -> void:
 	Ice.card(_garage, Color("#ffe48a"), Color("#ffb03a"))
 	_garage.pressed.connect(open_garage)
 	_area.add_child(_garage)
+	_bag = Hud.button_of("site_barrel", 124)
+	_bag.name = "Bag"
+	_bag.position = Vector2(12, 268)
+	_bag.pressed.connect(open_bag)
+	_area.add_child(_bag)
+	_stop = Hud.button_of("button_no", 92)
+	_stop.name = "Stop"
+	_stop.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_stop.position = Vector2(-92, -392)
+	_stop.hide()
+	_stop.pressed.connect(stop_pressed.emit)
+	_area.add_child(_stop)
 	_row = HBoxContainer.new()
 	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -183,6 +203,12 @@ func show_machine(kind: String, driver: String) -> void:
 	picture.offset_bottom = -12
 	_garage.add_child(picture)
 	button("site_" + kind)
+
+
+## The button puts things from the bag now ("" = it works as the machine again).
+func putting(kind: String) -> void:
+	_stop.visible = kind != ""
+	button("site_put_" + kind if kind != "" else "site_" + _kind)
 
 
 func button(art: String) -> void:
@@ -317,6 +343,15 @@ func open_garage() -> void:
 	garage.chosen.connect(machine_chosen.emit)
 	garage.driver_wanted.connect(open_list)
 	_open(garage)
+
+
+func open_bag() -> void:
+	Sounds.play(self, "click", -8.0)
+	var bag := SiteBag.new()
+	bag.full = has_toys
+	bag.chosen.connect(toy_chosen.emit)
+	bag.tidied.connect(tidy_pressed.emit)
+	_open(bag)
 
 
 func open_list() -> void:

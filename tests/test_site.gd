@@ -9,6 +9,7 @@ func run() -> void:
 	_machines()
 	_orders()
 	_file()
+	_toys()
 	await _scene()
 
 
@@ -146,6 +147,125 @@ func _machines() -> void:
 			check(lot.state == "down", "%s brings a house down in %.0f s (at %s, load %.1f, high %.1f, standing %d)" % [kind, used, m.at - lot.at, m.load, m.high, lot.house.standing.size()])
 
 
+func _toys() -> void:
+	var game_ := SiteGame.new(1)
+	game_.open()
+	var toys := game_.toys
+	var m := game_.machine
+	# a chain of barrels at a house, set off by a finger; the golden button sets off what the chain has not reached
+	var lot := game_.lots[1]
+	m.at = Vector2(-20, 20)
+	for i in 4:
+		toys.add("barrel", lot.at + Vector2(0, 3.4 + i * 3.0), 0.0)
+	var far := toys.add("barrel", Vector2(20, 20), 0.0)
+	var burst := [0]
+	toys.boomed.connect(func(_toy: SiteToys.Toy, _at: Vector3) -> void: burst[0] += 1)
+	var before := lot.house.standing.size()
+	toys.light(toys.all[3], 0.2)
+	_drive(game_, 3.0)
+	check(burst[0] == 4 and far in toys.all and lot.house.standing.size() < before - 3, "barrels set each other off and hurt the house (%d bangs, %d of %d blocks stand)" % [burst[0], lot.house.standing.size(), before])
+	var knob := toys.add("button", Vector2(-20, 14), 0.0)
+	toys.add("box", Vector2(16, 20), 0.0)
+	m.at = Vector2(-20, 19)
+	m.yaw = PI
+	m.stick = Vector2(0, -1)
+	_drive(game_, 1.4)
+	m.stick = Vector2.ZERO
+	_drive(game_, 5.0)
+	check(toys.all == [knob], "driving onto the golden button sets everything off (%d left)" % (toys.all.size() - 1))
+	toys.clear()
+	# the rocket finds a house
+	before = game_.lots[2].house.standing.size()
+	toys.add("rocket", game_.lots[2].at + Vector2(0, 11), PI)
+	toys.light(toys.all[0], 0.1)
+	_drive(game_, 3.0)
+	check(toys.all.is_empty() and game_.lots[2].house.standing.size() < before, "the rocket flies into a house")
+	# jumps: every machine, over both ramps, onto a cushion; the back of a ramp is a wall
+	var leaps := {}
+	m.touched_down.connect(func(metres: float, _how: float, soft: int) -> void: leaps["last"] = [metres, soft])
+	for kind: String in SiteMachine.KINDS:
+		m.change(kind)
+		for ramp: String in ["ramp", "jump"]:
+			toys.clear()
+			leaps["last"] = [0.0, 0]
+			game_.ground.high.fill(0.0)
+			toys.add(ramp, Vector2(-14, 19), PI / 2)
+			toys.add("cushion", Vector2(-3.5 if ramp == "ramp" else -2.0, 19), 0.0)
+			m.at = Vector2(-25, 19)
+			m.yaw = PI / 2
+			m.speed = 0.0
+			m.held = false
+			m.stick = Vector2(1, 0)
+			var top := 0.0
+			for i in 110:
+				game_.step(1.0 / 30.0)
+				top = maxf(top, m.high)
+				if m.at.x > -8.0:
+					m.stick = Vector2.ZERO
+			m.stick = Vector2.ZERO
+			_drive(game_, 1.0)
+			leaps[kind + " " + ramp] = snappedf(leaps["last"][0], 0.1)
+			check(leaps["last"][0] > 2.0 and top > 1.1 and not m.air, "%s flies over the %s (%.1f m, %.1f m high, cushion %d)" % [kind, ramp, leaps["last"][0], top, leaps["last"][1]])
+	m.change("excavator")
+	toys.clear()
+	toys.add("jump", Vector2(-14, 19), PI / 2)
+	m.at = Vector2(-5, 19)
+	m.yaw = -PI / 2
+	m.stick = Vector2(-1, 0)
+	_drive(game_, 2.0)
+	check(m.at.x > -12.5 and m.high < 0.3, "nobody drives into the back of a ramp")
+	m.stick = Vector2(1, 0.3)
+	_drive(game_, 2.5)
+	check(m.at.x > -8.0, "and one gets away from it")
+	# the trampoline
+	toys.clear()
+	toys.add("trampoline", Vector2(0, 19), 0.0)
+	m.at = Vector2(0, 19)
+	m.stick = Vector2.ZERO
+	m.speed = 0.0
+	var high := 0.0
+	for i in 90:
+		game_.step(1.0 / 30.0)
+		high = maxf(high, m.high)
+	check(high > 2.0, "the trampoline throws the machine up (%.1f m)" % high)
+	# dominoes and the ball
+	toys.clear()
+	m.at = Vector2(-20, 5)
+	_drive(game_, 2.0)
+	for i in 12:
+		toys.add("domino", Vector2(-12 + i * 1.9, 19), PI / 2)
+	toys.add("barrel", Vector2(-12 + 12 * 1.9 + 0.4, 19), 0.0)
+	burst[0] = 0
+	toys.topple(toys.all[0], Vector2(1, 0))
+	var time := 0.0
+	while burst[0] == 0 and time < 12.0:
+		_drive(game_, 0.1)
+		time += 0.1
+	var down := toys.all.filter(func(one: SiteToys.Toy) -> bool: return absf(one.lean) > 0.6).size()
+	check(burst[0] == 1 and down >= 11, "a row of dominoes falls and sets off the barrel at its end (%d of 12 in %.1f s)" % [down, time])
+	_drive(game_, 9.0)
+	check(toys.all.size() == 12 and toys.all.all(func(one: SiteToys.Toy) -> bool: return one.lean == 0.0), "and gets up again")
+	toys.clear()
+	before = game_.lots[0].house.standing.size()
+	toys.add("ball", game_.lots[0].at + Vector2(0, 11), 0.0).move = Vector2(0, -16)
+	_drive(game_, 3.0)
+	check(game_.lots[0].house.standing.size() < before - 2, "the big ball breaks into a house (%d of %d stand)" % [game_.lots[0].house.standing.size(), before])
+	# what may be put, the file
+	toys.clear()
+	check(not toys.fits("ramp", game_.lots[3].at) and not toys.fits("barrel", Vector2(33, 0)) and toys.fits("barrel", Vector2(2, 19)), "nothing is put into a house or the fence")
+	for i in 40:
+		toys.add("barrel", Vector2(-20 + i, 12), 0.0)
+	check(toys.all.size() == 30, "not too many at once")
+	var twin := SiteGame.new(1)
+	var file: Dictionary = bytes_to_var(var_to_bytes(game_.to_save()))
+	twin.open(file)
+	check(twin.toys.all.size() == 30 and twin.toys.all[3].at == toys.all[3].at, "toys are in the file")
+	file.toys = [["cheese", 1, 2], 7, ["barrel", Vector2(900, 0), 0.0], ["ball", Vector2(1, 1), 0.5]]
+	twin = SiteGame.new(1)
+	twin.open(file)
+	check(twin.toys.all.size() == 1, "a broken file does no harm")
+
+
 func _orders() -> void:
 	var game_ := SiteGame.new(0)
 	game_.open()
@@ -266,6 +386,7 @@ func _scene() -> void:
 				break
 		check(site.state == "work" and lot.state == "built", "a new house stands")
 	await _look_round(site)
+	await _bag(current_scene)
 	for kind: String in ["excavator", "dozer", "crane", "drill", "jaws", "tank"]:
 		var road: Dictionary = load("res://scripts/world/site/site_model.gd").numbers("machines", kind).tracks
 		var box := AABB(load("res://scripts/world/site/site_machine_actor.gd").link(road, 0, 0.0).origin, Vector3.ZERO)
@@ -333,10 +454,53 @@ func _scene() -> void:
 	check(current_scene.game.ground.height(Vector2(2, 2)) < -0.8, "the hole is still there")
 	current_scene.go_back()
 	await wait_frames(4)
-	check(save._known_site({"machines": ["tank", "x", 3], "now": "crane", "bones": -4}) == {"number": 0, "down": 0, "bones": 0, "earned": 0, "machines": ["tank"], "now": "excavator", "seen": false, "looked": false}, "a broken save is mended")
+	check(save._known_site({"machines": ["tank", "x", 3], "now": "crane", "bones": -4}) == {"number": 0, "down": 0, "bones": 0, "earned": 0, "machines": ["tank"], "now": "excavator", "seen": false, "looked": false, "leap": 0.0}, "a broken save is mended")
 
 
 ## The camera and the upper half turn, and every tool works exactly where its mark is.
+## The bag: choose, put with the button, put with a finger, light with a finger, tidy up, back to the tool.
+func _bag(site: Node) -> void:
+	var m: SiteMachine = site.game.machine
+	var toys: SiteToys = site.game.toys
+	m.at = Vector2(0, 18)
+	m.yaw = PI
+	m.speed = 0.0
+	await wait_frames(30)
+	site.hud.open_bag()
+	await wait_frames(3)
+	check(str(site.hud._window.get_script().resource_path).ends_with("site_bag.gd") and site.hud._window.find_child("Tidy", true, false) == null, "the bag opens, nothing to tidy up yet")
+	(site.hud._window.find_child("barrel", true, false) as Button).pressed.emit()
+	await wait_frames(4)
+	_touch(site, site.hud.pad.button_at(), true, 1)
+	await wait_frames(3)
+	_touch(site, site.hud.pad.button_at(), false, 1)
+	await wait_frames(3)
+	check(site.putting == "barrel" and toys.all.size() == 1 and m.act == "", "the button puts a barrel and the bucket rests")
+	var there: Vector2 = site._screen(Vector3(4, 0, 12))
+	site.hud.pad.tapped.emit(there)
+	await wait_frames(2)
+	check(toys.all.size() == 2 and toys.all[1].at.distance_to(Vector2(4, 12)) < 0.8, "a finger puts one where it points")
+	site.go_back()
+	check(site.putting == "" and current_scene == site, "back = the tool again")
+	site.hud.pad.tapped.emit(site._screen(toys.all[1].place() + Vector3(0, 0.6, 0)))
+	await wait_frames(60)
+	check(toys.all.size() < 2, "a finger lights it")
+	site.choose_toy("domino")
+	site.hud.pad.held = true
+	for i in 60:
+		site.hud.pad.stick = Vector2(0, -1)
+		await wait_frames(1)
+	site.hud.pad.let_go()
+	check(toys.all.filter(func(one: SiteToys.Toy) -> bool: return one.kind == "domino").size() >= 4, "driving with the button held leaves a row of dominoes (%d)" % toys.all.size())
+	site.hud.has_toys = true
+	site.hud.open_bag()
+	await wait_frames(2)
+	(site.hud._window.find_child("Tidy", true, false) as Button).pressed.emit()
+	await wait_frames(4)
+	check(toys.all.is_empty() and not site.hud.is_open(), "everything is tidied up")
+	site.choose_toy("")
+
+
 func _look_round(site: Node) -> void:
 	var m: Object = site.game.machine
 	var pad: Object = site.hud.pad

@@ -55,6 +55,7 @@ var number := 0
 var ground := SiteGround.new()
 var blocks: SiteBlocks
 var machine: SiteMachine
+var toys: SiteToys
 var lots: Array[Lot] = []
 var finds: Array[Find] = []
 var pool := false
@@ -70,6 +71,7 @@ func _init(number_ := 0, bones := 0) -> void:
 	blocks = SiteBlocks.new(ground)
 	machine = SiteMachine.new(ground, blocks)
 	machine.at = START
+	toys = SiteToys.new(ground, blocks, machine)
 	blocks.falling.connect(func(house: SiteBlocks.Ruin) -> void: house_falling.emit(house))
 	blocks.fallen.connect(_on_fallen)
 	machine.bitten.connect(func(block: SiteBlocks.Block) -> void: _crumb(block.at))
@@ -139,6 +141,7 @@ func open(saved := {}) -> void:
 
 func step(delta: float) -> void:
 	machine.step(delta)
+	toys.step(delta)
 	blocks.step(delta)
 	ground.settle()
 	for lot in lots:
@@ -190,6 +193,7 @@ func clear(i: int) -> void:
 		if block.state != SiteBlocks.STAND and Rect2(lots[i].at - LOT / 2.0, LOT).grow(1.2).has_point(Vector2(block.at.x, block.at.z)):
 			blocks.take(block, "cleared")
 	var area := Rect2(lots[i].at - LOT / 2.0, LOT).grow(2.4)
+	toys.clear_area(Rect2(lots[i].at - LOT / 2.0, LOT))
 	if area.has_point(machine.at):  # the machine makes room
 		machine.at = lots[i].at + Vector2(0, LOT.y / 2.0 + 3.6)
 		machine.speed = 0.0
@@ -287,7 +291,7 @@ func to_save() -> Dictionary:
 	for lot in lots:
 		out.append({"state": lot.state, "old": lot.old, "new": lot.new, "broke": lot.broke, "made": lot.made, "cells": lot.house.standing.keys() if lot.state != "down" and lot.house else [], "coat": lot.house.coat if lot.house else 0})
 	return {"number": number, "ground": ground.to_bytes(), "lots": out, "pool": pool, "finds": finds.map(func(one: Find) -> bool: return one.done), "again": _again, "finished": finished,
-		"at": machine.at}
+		"at": machine.at, "toys": toys.to_save()}
 
 
 func save_site() -> void:
@@ -339,3 +343,4 @@ func _put_back(saved: Dictionary) -> void:
 			lot.house = blocks.raise(lot.old if lot.state == "old" else lot.new, i, lot.at, int(one.get("coat", 0)), cells)
 	if saved.get("at") is Vector2:
 		machine.at = saved.at
+	toys.put_back(saved.get("toys"))

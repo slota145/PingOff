@@ -5,6 +5,7 @@ extends SceneTree
 const CARS: Array[String] = ["excavator", "dozer", "truck", "crane", "roller", "jaws", "mixer", "drill", "tank"]
 const BONES: Array[String] = ["skull", "ribs", "tail", "leg"]
 const RAW: Array[String] = ["chest", "t_pool", "mixer"]
+const TOYS: Array[String] = ["f_barrel", "f_rocket", "f_box", "f_button", "f_ramp", "f_jump", "f_trampoline", "f_cushion", "f_ball", "f_domino"]
 
 
 func _initialize() -> void:
@@ -36,7 +37,7 @@ func _go() -> void:
 	var models: GDScript = load("res://scripts/world/site/site_model.gd")
 	var rules: GDScript = load("res://scripts/world/site/site_game.gd")
 	var actors: GDScript = load("res://scripts/world/site/site_machine_actor.gd")
-	for id: String in CARS + BONES + RAW:
+	for id: String in CARS + BONES + RAW + TOYS:
 		if not OS.get_cmdline_user_args().is_empty() and not id in OS.get_cmdline_user_args() or not models.has(id):
 			continue
 		var thing: Node3D
@@ -61,6 +62,10 @@ func _go() -> void:
 		if id == "crane":
 			box = box.expand(Vector3(0, 1.6, 5.6)).expand(Vector3(0, 6.4, 4.6))
 		var way := Vector3(0.75, 0.42, 0.72) if id in CARS else Vector3(0.35, 0.45, 0.9)
+		if id in ["f_ramp", "f_jump"]:
+			way = Vector3(1.0, 0.65, -0.55)
+		elif id in TOYS:
+			way = Vector3(0.7, 0.55, 0.8)
 		var middle := box.get_center()
 		camera.position = middle + way.normalized() * box.size.length() * 2.6
 		camera.look_at(middle)
@@ -69,7 +74,7 @@ func _go() -> void:
 		await RenderingServer.frame_post_draw
 		var picture := view.get_texture().get_image()
 		picture = picture.get_region(picture.get_used_rect().grow(6).intersection(Rect2i(Vector2i.ZERO, picture.get_size())))
-		if id in RAW:
+		if id in RAW + TOYS:
 			picture.save_png("res://build/site/%s.png" % id)
 		if not id in ["chest", "t_pool"]:
 			var k := 250.0 / maxi(picture.get_width(), picture.get_height())
