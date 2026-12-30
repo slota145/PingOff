@@ -201,6 +201,7 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   klocki domów z własną fizyką `site_blocks.gd`, plany domów z liter `site_plans.gd`; obraz: `site_view.gd`, `site_machine_actor.gd` (ramiona, gąsienice, siłowniki), `site_blocks_view.gd`, `site_ground_view.gd`, stawianie domu `site_crane.gd`),
   `scripts/ui/site_*.gd`, ceny `Catalog.SITE_*`, `Save.site`, a cały plac w osobnym pliku `user://site.dat`. Modele `tools/blender/site_*.py` (wspólne: `site_clay.py`; miejsca i rozmiary: `machines.json`, `things.json`, nie edytuj),
   podgląd `tools/site/sheet.gd` i `machine_sheet.gd`, ikonki `tools/site/pictures.gd` i potem `tools/ui/make_ui.py site`, zrzuty `tools/site/shots.gd -- <folder> car:<maszyna>[:klatki] near:<plac>:<maszyna>[:klatki] pool find:<n> build:<plac>:<części> garage card`,
+  nowe domy pocięte na klocki: `tools/blender/site_break.py` (po każdej zmianie `site_town.py`; pisze `c_<dom>.glb` i `breaks.json`), dom nietknięty (`Ruin.whole`) rysuje się w całości; zrzut `new:<plac>:<dom>:<klatki>`,
   ile trwa burzenie: `tools/site/balance.gd -- [maszyna ...]`, test `tests/test_site.gd`.
 - Zimny start: silnik potrafi stanąć na zawsze, gdy nowy rodzaj materiału pojawia się zaraz po wczytaniu modeli. `ShaderWarm.run()` (`scripts/core/shader_warm.gd`)
   szykuje shadery przed modelami; nowy rodzaj materiału w piłce dopisz w `KINDS` (`tools/football/keys.gd` je wypisze).

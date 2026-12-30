@@ -3,6 +3,8 @@ extends Node3D
 ## Draws all blocks (one MultiMesh for every kind), the crumbs that fly from them and the soft clouds of dust.
 
 const ROOM := 80
+## So many blocks of the same place in the same new house.
+const SAME := 3
 const CRUMBS := 90
 const CLOUDS := 60
 
@@ -56,11 +58,24 @@ func build(blocks_: SiteBlocks) -> void:
 	add_child(_cloud_many)
 
 
+## The blocks of a new house are got ready before anybody knocks at it.
+func prepare(id: String) -> void:
+	var short := id.trim_prefix("t_")
+	var some := SiteModel.meshes("c_" + short)
+	for node in some:
+		var piece := "c_%s/%s" % [short, node.trim_prefix("C_")]
+		if not _many.has(piece):
+			var one := SiteModel.many(some[node], SAME, true)
+			one.custom_aabb = AABB(Vector3(-34, -5, -28), Vector3(68, 40, 56))
+			_many[piece] = one
+			add_child(one)
+
+
 func frame(delta: float) -> void:
 	_time += delta
 	var sum := 0
 	for block in blocks.all:
-		if block.state != SiteBlocks.GONE:
+		if _shown(block):
 			sum += block.number * 7 + 1
 	if sum != _all:
 		_all = sum
@@ -71,22 +86,38 @@ func frame(delta: float) -> void:
 	_fly(delta)
 
 
+## A house nobody has touched is drawn by SiteView.
+static func _shown(block: SiteBlocks.Block) -> bool:
+	return block.state != SiteBlocks.GONE and not (block.state == SiteBlocks.STAND and block.house.whole)
+
+
 ## Every block gets its place in the net of its kind.
 func _sort() -> void:
 	var count: Dictionary[String, int] = {}
 	_place.clear()
 	for block in blocks.all:
-		if block.state == SiteBlocks.GONE:
+		if not _shown(block) or not _many.has(block.piece):
 			continue
 		var i: int = count.get(block.piece, 0)
-		if i >= ROOM:
+		if i >= _many[block.piece].multimesh.instance_count:
 			continue
 		count[block.piece] = i + 1
 		_place[block.number] = i
-		_many[block.piece].multimesh.set_instance_color(i, block.tint)
+		_paint(block)
 		_put(block)
 	for piece in _many:
 		_many[piece].multimesh.visible_instance_count = count.get(piece, 0)
+		_many[piece].visible = count.has(piece)
+
+
+## What has felt a knock looks battered.
+func _paint(block: SiteBlocks.Block) -> void:
+	if _place.has(block.number):
+		_many[block.piece].multimesh.set_instance_color(_place[block.number], block.tint.darkened(minf(0.17 * block.hurt, 0.34)))
+
+
+func knocked(block: SiteBlocks.Block) -> void:
+	_paint(block)
 
 
 func _put(block: SiteBlocks.Block) -> void:
@@ -120,6 +151,15 @@ func dust(at: Vector3, many: int, size := 1.3, color := Color("#efe3d3"), spread
 			_clouds.pop_front()
 		var off := Vector3(randf_range(-1, 1), randf_range(0.0, 0.7), randf_range(-1, 1))
 		_clouds.append({"at": at + off * spread, "move": off * 1.6 + Vector3(0, 0.7, 0), "size": size * randf_range(0.7, 1.3), "age": -randf() * 0.12, "time": randf_range(0.7, 1.3), "color": color})
+
+
+## A wave of dust that runs over the ground.
+func wave(at: Vector3, speed: float, many := 22) -> void:
+	for i in many:
+		if _clouds.size() >= CLOUDS:
+			_clouds.pop_front()
+		var out := Vector3(sin(i * TAU / many), 0.0, cos(i * TAU / many))
+		_clouds.append({"at": at + out * 2.2, "move": out * speed * randf_range(0.85, 1.15) + Vector3(0, 0.5, 0), "size": randf_range(1.3, 1.9), "age": 0.0, "time": randf_range(0.8, 1.1), "color": Color("#f3e9dc")})
 
 
 func _fly(delta: float) -> void:

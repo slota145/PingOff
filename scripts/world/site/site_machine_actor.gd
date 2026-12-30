@@ -68,7 +68,7 @@ func change() -> void:
 		_rests[str(part.name)] = part.transform
 	if _numbers.has("tracks"):
 		var road: Dictionary = _numbers.tracks
-		var one := int((4.0 * float(road.half) + TAU * float(road.r)) / LINK)
+		var one := int(around(road) / LINK)
 		_links = SiteModel.many(SiteModel.mesh("link"), one * 2)
 		_links.multimesh.visible_instance_count = one * 2
 		_model.add_child(_links)
@@ -215,32 +215,40 @@ func _rams() -> void:
 			rod.look_at_from_position(to, from, up, true)
 
 
+## How long a track is, and where a link sits after so many metres of it. machines.json: z = how high the middle of the track is, y = how far behind the
+## middle of the machine, r = from there to the inner side of the links.
+static func around(road: Dictionary) -> float:
+	return 4.0 * float(road.half) + TAU * float(road.r)
+
+
+static func link(road: Dictionary, side: int, s: float) -> Transform3D:
+	var half := float(road.half)
+	var r := float(road.r)
+	var spot: Vector2  # z, y from the middle of the track
+	var angle: float
+	if s < 2.0 * half:  # below, backwards
+		spot = Vector2(half - s, -r)
+		angle = PI
+	elif s < 2.0 * half + PI * r:
+		angle = PI + (s - 2.0 * half) / r
+		spot = Vector2(-half + sin(angle) * r, cos(angle) * r)
+	elif s < 4.0 * half + PI * r:
+		spot = Vector2(-half + (s - 2.0 * half - PI * r), r)
+		angle = 0.0
+	else:
+		angle = (s - 4.0 * half - PI * r) / r
+		spot = Vector2(half + sin(angle) * r, cos(angle) * r)
+	return Transform3D(Basis(Vector3.RIGHT, angle) * Basis.from_scale(Vector3(float(road.wide), 1, 1)), Vector3(float(road.x) * (1 if side == 0 else -1), float(road.z) + spot.y, spot.x - float(road.y)))
+
+
 func _roll() -> void:
 	if _links:
 		var road: Dictionary = _numbers.tracks
-		var half := float(road.half)
-		var r := float(road.r)
-		var around := 4.0 * half + TAU * r
+		var long := around(road)
 		var one := _links.multimesh.instance_count / 2
 		for side in 2:
-			var gone := rules.rolled[side]
 			for i in one:
-				var s := fposmod(i * around / one + gone, around)
-				var spot: Vector2  # z, y from the middle of the track
-				var angle: float
-				if s < 2.0 * half:  # below, backwards
-					spot = Vector2(half - s, -r)
-					angle = PI
-				elif s < 2.0 * half + PI * r:
-					angle = PI + (s - 2.0 * half) / r
-					spot = Vector2(-half + sin(angle) * r, cos(angle) * r)
-				elif s < 4.0 * half + PI * r:
-					spot = Vector2(-half + (s - 2.0 * half - PI * r), r)
-					angle = 0.0
-				else:
-					angle = (s - 4.0 * half - PI * r) / r
-					spot = Vector2(half + sin(angle) * r, cos(angle) * r)
-				_links.multimesh.set_instance_transform(side * one + i, Transform3D(Basis(Vector3.RIGHT, angle), Vector3(float(road.x) * (1 if side == 0 else -1), float(road.y) + r + spot.y, float(road.z) + spot.x)))
+				_links.multimesh.set_instance_transform(side * one + i, link(road, side, fposmod(i * long / one + rules.rolled[side], long)))
 	if _numbers.has("wheels"):
 		var sizes: Dictionary = _numbers.wheels
 		for what: String in ["WheelFL", "WheelFR", "WheelML", "WheelMR", "WheelBL", "WheelBR", "WheelDrum"]:

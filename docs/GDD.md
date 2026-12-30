@@ -629,6 +629,7 @@ Reszta to propozycje, tak jak są w grze od 0.25.0:
 ### Pingwinia budowa
 
 **Ustalone z autorem:** piaskownica z maszynami. Wsiada się do nich, burzy budynki i kopie doły. Wśród maszyn do odblokowania jest czołg, który burzy wybuchowo.
+Postawione domy też można burzyć (0.58.0), a burzenie ma dawać jak najwięcej frajdy.
 Reszta to propozycje, tak jak są w grze od 0.57.0:
 
 - Lewy kciuk jeździ, prawy ma jeden wielki przycisk: to, co robi maszyna. Można też stuknąć w dom albo w śnieg, a maszyna popracuje tam, gdzie dosięgnie.
@@ -636,6 +637,8 @@ Reszta to propozycje, tak jak są w grze od 0.57.0:
 - Kierowcą jest wybrany pingwin w kasku. Domy są zawsze puste, a inne pingwiny patrzą z daleka i klaszczą.
 - Na każdym placu są cztery nieobowiązkowe zlecenia z obrazkami: zburz trzy domy, postaw trzy nowe, wykop basen, znajdź cztery skarby. Nic nie można przegrać i nic się nie spieszy.
 - Nowy dom stawia dźwig: część wisi na linie, stuknięcie ją upuszcza. Zawsze wychodzi dom, a równe trafienia dają więcej monet.
+- Zburzony nowy dom robi miejsce na inny: domy z całej szóstki idą po kolei. Zlecenia raz zrobione zostają zrobione, a za powtórki jest mniej monet.
+- Burzenie: szyby, trzaski desek, obity klocek ciemnieje, licznik klocków spadających naraz (dziesięć klocków = moneta), a na koniec zwolnienie, fala kurzu i BUM.
 - W ziemi są skrzynia, kryształy, korona, skamielina i kości dinozaura. Cztery kości to cały szkielet w muzeum i 150 monet.
 - Z przodu jest plac, na którym stary dom staje od nowa, ile razy się chce. Samo burzenie nigdy się nie kończy.
 - Po czterech zleceniach można jechać na nowy plac albo zostać. Doły, kupki i domy zapisują się same.

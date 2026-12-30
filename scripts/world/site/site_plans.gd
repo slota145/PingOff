@@ -34,7 +34,17 @@ const NEW: Array = [["t_icecream", "t_play", "t_flats"], ["t_fountain", "t_museu
 const AGAIN: Array[String] = ["water", "castle", "flats", "shed", "works", "brick"]
 
 
-## All models of blocks.
+static var _breaks: Dictionary = {}
+
+
+## The new buildings, cut into blocks (tools/blender/site_break.py). Their pieces are called c_<house>/<cell>.
+static func breaks(id: String) -> Dictionary:
+	if _breaks.is_empty():
+		_breaks = JSON.parse_string(FileAccess.get_file_as_string("res://assets/models/site/breaks.json"))
+	return _breaks[id]
+
+
+## All models of blocks of the old houses.
 static func models() -> Array[String]:
 	var out: Array[String] = []
 	for letter: String in PIECES:
@@ -47,13 +57,24 @@ static func models() -> Array[String]:
 
 
 static func size_of(id: String) -> Vector3i:
+	if not HOUSES.has(id):
+		var size: Array = breaks(id).size
+		return Vector3i(size[0], size[1], size[2])
 	var floors: Array = HOUSES[id]
 	return Vector3i((floors[0][0] as String).length(), floors.size(), (floors[0] as Array).size())
 
 
-## All blocks of a house: [{cell, piece, hard, tint, turn (quarters round the vertical), at (from the middle of the house on the ground)}].
+## All blocks of a house: [{cell, piece, hard, tint, color (of its crumbs; only new houses), turn (quarters round the vertical), at (from the middle of the house on the ground)}].
 static func blocks(id: String, coat := 0) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	if not HOUSES.has(id):
+		var some: Dictionary = breaks(id).blocks
+		for name_: String in some:
+			var cell := name_.split("_")
+			var one: Array = some[name_]
+			out.append({"cell": Vector3i(int(cell[0]), int(cell[1]), int(cell[2])), "piece": "c_%s/%s" % [id.trim_prefix("t_"), name_], "hard": 2, "tint": Color.WHITE,
+				"color": Color(str(one[3])), "turn": 0, "at": Vector3(one[0], one[1], one[2])})
+		return out
 	var size := size_of(id)
 	var balcony := coat
 	for y in size.y:

@@ -1,5 +1,12 @@
 # Co nowego
 
+## 0.58.0 – Jeszcze większe BUM!
+
+- Teraz możesz burzyć też **nowe domy**: lodziarnię, muzeum, zjeżdżalnię… A potem postawić coś innego! 🏗️
+- Burzenie jest fajniejsze: szyby brzęczą, deski trzaskają, a na koniec wielkie **BUM**! 💥
+- Licznik pokazuje, ile klocków spadło naraz. Zrób **x50**! Duży wynik daje monety. 🐟
+- Gąsienice siedzą na swoim miejscu, a w basenie jest sama woda. 🏊
+
 ## 0.57.0 – Pingwinia budowa!
 
 - Nowa gra! Wsiadaj do **koparki, spychacza albo wywrotki** i rób, co chcesz: kop doły, usypuj górki i **burz stare domy**! 🚜

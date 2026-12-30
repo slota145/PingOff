@@ -265,6 +265,48 @@ func _scene() -> void:
 			if site.state == "work":
 				break
 		check(site.state == "work" and lot.state == "built", "a new house stands")
+	for kind: String in ["excavator", "dozer", "crane", "drill", "jaws", "tank"]:
+		var road: Dictionary = load("res://scripts/world/site/site_model.gd").numbers("machines", kind).tracks
+		var box := AABB(load("res://scripts/world/site/site_machine_actor.gd").link(road, 0, 0.0).origin, Vector3.ZERO)
+		for i in 60:
+			box = box.expand(load("res://scripts/world/site/site_machine_actor.gd").link(road, 0, i * load("res://scripts/world/site/site_machine_actor.gd").around(road) / 60.0).origin)
+		check(absf(box.get_center().z) < 0.05 and absf(box.position.y - 0.09) < 0.02, "the tracks of the %s lie under it on the ground (%s)" % [kind, box])
+	for id: String in ["t_flats", "t_icecream", "t_pool", "t_play", "t_museum", "t_fountain"]:
+		var some: Dictionary = load("res://scripts/world/site/site_model.gd").meshes("c_" + id.trim_prefix("t_"))
+		var far := 0.0
+		for one: Mesh in some.values():
+			far = maxf(far, one.get_aabb().get_center().length())
+		check(some.size() == SitePlans.blocks(id).size() and far < 1.6, "every block of %s sits in its own cell (%.2f)" % [id, far])
+	for i in 3:  # new houses can be knocked down too, again and again
+		var lot: Object = site.game.lots[i]
+		var was: String = lot.new
+		for block: Object in site.game.blocks.all.duplicate():  # flying ruins may have cracked it: a fresh one
+			if block.state == SiteBlocks.FALL or block.state == SiteBlocks.REST:
+				site.game.blocks.take(block, "cleared")
+		site.view.open_house(i)
+		site.game.blocks.remove_house(lot.house)
+		lot.house = site.game.blocks.raise(was, i, lot.at)
+		site.view.show_new(i)
+		check(lot.house.whole and site.view.news.has(i), "a new house in one piece")
+		var one: Object = lot.house.standing.values()[0]
+		site.game.blocks.hit(one, 1, Vector3.ZERO)
+		await wait_frames(2)
+		check(not lot.house.whole and not site.view.news.has(i) and lot.house.standing.size() == lot.house.total, "%s: the first knock opens it, nothing falls by itself" % was)
+		await wait_frames(20)
+		check(lot.house.standing.size() == lot.house.total, "%s stands (%d of %d, %s)" % [was, lot.house.standing.size(), lot.house.total, (site.game.machine.at - lot.at)])
+		site.game.blocks.hit(one, 1, Vector3(0, 1, 2))
+		await wait_frames(10)
+		check(lot.house.standing.size() >= lot.house.total - 8, "%s: one block is gone, not the house (%d of %d)" % [was, lot.house.standing.size(), lot.house.total])
+		var saved: Dictionary = site.game.to_save()
+		var again := SiteGame.new(site.game.number)
+		again.open(saved)
+		check(again.lots[i].new == was and again.lots[i].house.standing.size() == lot.house.standing.size() and not again.lots[i].house.whole, "half a house is kept")
+		for turn in 90:
+			site.game.blocks.blast(Vector3(lot.at.x + randf_range(-3, 3), 1.0, lot.at.y + randf_range(-2, 2)), 2.5, 4, 8.0)
+			await wait_frames(2)
+			if lot.state == "down":
+				break
+		check(lot.state == "down" and lot.new != was and site.game.order("build")[0] == 3.0 and site.game.order("knock")[0] == 3.0, "%s is down, the orders stay done, %s comes next" % [was, lot.new])
 	check(save.site.down >= 3 and save.coins > before + 100, "it brings coins (%d houses, %d coins)" % [save.site.down, save.coins - before])
 	site.game.lots[3].house.standing.clear()
 	site.game.lots[3].state = "down"
@@ -277,6 +319,7 @@ func _scene() -> void:
 	for one: Object in site.game.finds:
 		site.game.ground.dig(one.at, 1.6, 2.2)
 	await wait_frames(150)
+	check(site.game.pool and range(12).all(func(i: int) -> bool: return site.game.ground.height(SiteGame.POOL + Vector2.from_angle(i) * 3.2) < -0.9), "water everywhere in the pool")
 	check(site.game.finished and save.site.bones == 1 and site.hud.is_open(), "everything done: the card")
 	(site.hud._window.find_child("Next", true, false) as Button).pressed.emit()
 	await wait_frames(8)

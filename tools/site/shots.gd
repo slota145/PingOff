@@ -59,7 +59,7 @@ func _go() -> void:
 				await _hold(int(bits[3]) if bits.size() > 3 else 30, Vector2.ZERO)
 			"fall":
 				var lot: Object = site.game.lots[int(bits[1])]
-				m.at = lot.at + Vector2(0, 11.0)
+				m.at = lot.at + Vector2(5, 11.0)
 				m.yaw = PI
 				await _wait(50)
 				for i in 5:
@@ -97,6 +97,33 @@ func _go() -> void:
 					site.crane.drop()
 					await _wait(60)
 				await _wait(int(bits[3]) if bits.size() > 3 else 10)
+			"new":  # new:<lot>:<house>:<frames after a blast; 0 = only a crack; 999 = until it is down>: a new house stands there and is hit
+				var i := int(bits[1])
+				var lot: Object = site.game.lots[i]
+				for block: Object in site.game.blocks.all:
+					if block.house == lot.house:
+						block.state = 3
+				site.game.blocks.houses.erase(lot.house)
+				site.view.open_house(i)
+				lot.new = bits[2]
+				site.blocks_view.prepare(bits[2])
+				site.game.built(i, 0)
+				site.view.show_new(i)
+				m.at = lot.at + Vector2(5, 11.0)
+				m.yaw = PI
+				await _wait(50)
+				if int(bits[3]) == 0:
+					site.game.blocks.hit(lot.house.standing.values()[0], 1, Vector3.ZERO)
+					await _wait(20)
+				elif int(bits[3]) == 999:
+					while lot.state != "down":
+						site.game.blocks.blast(Vector3(lot.at.x + randf_range(-3, 3), 1.5, lot.at.y + randf_range(-2, 2)), 2.0, 4, 8.0)
+						await _wait(3)
+					await _wait(12)
+				else:
+					for k in 3:
+						site.game.blocks.blast(Vector3(lot.at.x + 1.0, 1.0 + k * 1.2, lot.at.y + 3.0), 1.2, 4, 5.0)
+					await _wait(int(bits[3]))
 			"garage":
 				site.hud.open_garage()
 				await _wait(12)

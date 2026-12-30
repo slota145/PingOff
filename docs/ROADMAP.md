@@ -147,7 +147,7 @@ Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, k
   piracki galeon, fabryka, stado. Kursywą propozycje, jeszcze bez decyzji autora:
   - **Pingwinie stado** (autor, gotowe w 0.25.0): bieg po prostej, bramki +10, x2 i -10 zmieniają wielkość stada. Opis: `docs/GDD.md`, prompty: `docs/PROMPTY.md`, część 29.
     Etapami: 1) próba bardzo lekkiego tłumu na telefon, 2) bieg, bramki, przeszkody i finał, 3) kolejne krainy
-  - **Pingwinia budowa** (autor, gotowe w 0.57.0): piaskownica z dziewięcioma maszynami, burzenie, kopanie, stawianie domów i skarby. Opis: `docs/GDD.md`, prompty: `docs/PROMPTY.md`, część 44.
+  - **Pingwinia budowa** (autor, gotowe w 0.57.0): piaskownica z dziewięcioma maszynami, burzenie, kopanie, stawianie domów i skarby. Opis: `docs/GDD.md`, prompty: `docs/PROMPTY.md`, część 44. W 0.58.0 (autor): nowe domy też można burzyć, a burzenie bardziej cieszy.
   - **Pingwini survivors** (autor, następna nowa gra): *bałwanki chcą się przytulić, pingwin rzuca sam, co poziom wybór jednej z trzech mocy*
   - Potem **rekonstrukcje historyczne w stylu gry o zamku** (autor): *budowanie zamku i oblężenia w kolejnych epokach, gospodarka bardzo uproszczona*
   - **Samolot przez kółka** i **obrona wieżami** (autor). *Proponowana kolejność: po stadzie samolot, potem obrona jajek wynalazkami z fabryki.*

@@ -11,11 +11,14 @@ signal gone(block: Block, why: String)
 ## Nothing holds the rest of the house any more; it has fallen completely.
 signal falling(house: Ruin)
 signal fallen(house: Ruin)
+## The first crack in a new house: from now on it is blocks.
+signal opened(house: Ruin)
 
 enum {STAND, FALL, REST, GONE}
 const HALF := 0.8
 const NEAR := 1.42
 const PULL := 17.0
+const SIDES: Array[Vector3i] = [Vector3i.LEFT, Vector3i.RIGHT, Vector3i.FORWARD, Vector3i.BACK]
 ## More loose blocks than that: the oldest ones vanish.
 const MOST := 110
 
@@ -31,6 +34,9 @@ class Block:
 	var spin := Vector3.ZERO
 	var state := STAND
 	var hard := 2
+	## How many knocks it has felt already.
+	var hurt := 0
+	var color := Color.TRANSPARENT
 	var cell := Vector3i.ZERO
 	var house: Ruin
 	## Seconds it has lain still, since it came loose.
@@ -56,6 +62,10 @@ class Ruin:
 	var doomed := false
 	var done := false
 	var wait := 0.0
+	## Nobody has touched it yet (new houses are drawn in one piece so long).
+	var whole := false
+	## Blocks nothing stands under from the start: awnings, a scoop of ice cream. Any neighbour holds them.
+	var hanging: Dictionary[Vector3i, bool] = {}
 
 	func part_down() -> float:
 		return 1.0 - standing.size() / float(maxi(1, total))
@@ -80,7 +90,14 @@ func raise(id: String, lot: int, at: Vector2, coat := 0, only: Array = []) -> Ru
 	house.coat = coat
 	house.at = at
 	house.size = SitePlans.size_of(id)
-	for one in SitePlans.blocks(id, coat):
+	var plan := SitePlans.blocks(id, coat)
+	var full: Dictionary[Vector3i, bool] = {}
+	for one in plan:
+		full[one.cell] = true
+	for cell in full:
+		if not _stands(full, cell):
+			house.hanging[cell] = true
+	for one in plan:
 		house.total += 1
 		house.bottom += int(one.cell.y == 0)
 		if not only.is_empty() and not one.cell in only:
@@ -91,14 +108,22 @@ func raise(id: String, lot: int, at: Vector2, coat := 0, only: Array = []) -> Ru
 		block.piece = one.piece
 		block.tint = one.tint
 		block.hard = one.hard
+		block.color = one.get("color", Color.TRANSPARENT)
 		block.cell = one.cell
 		block.house = house
 		block.at = Vector3(at.x, 0, at.y) + (one.at as Vector3)
 		block.turn = Quaternion(Vector3.UP, one.turn * PI / 2.0)
 		house.standing[block.cell] = block
 		all.append(block)
+	house.whole = not SitePlans.HOUSES.has(id) and house.standing.size() == house.total
 	houses.append(house)
 	return house
+
+
+func _open(house: Ruin) -> void:
+	if house.whole:
+		house.whole = false
+		opened.emit(house)
 
 
 func remove_house(house: Ruin) -> void:
@@ -127,7 +152,9 @@ func hit(block: Block, power: int, push: Vector3) -> bool:
 		block.move += push * 0.8
 		block.spin += _whirl(push)
 		return true
+	_open(block.house)
 	block.hard -= power
+	block.hurt += 1
 	if block.hard > 0:
 		block.shiver = 0.35
 		knocked.emit(block)
@@ -143,6 +170,7 @@ func _whirl(push: Vector3) -> Vector3:
 func _loosen(block: Block, push: Vector3) -> void:
 	if block.state != STAND:
 		return
+	_open(block.house)
 	block.house.standing.erase(block.cell)
 	block.house.wait = minf(block.house.wait, 0.0) if block.house.wait <= 0.0 else block.house.wait
 	block.state = FALL
@@ -162,6 +190,7 @@ func take(block: Block, why: String) -> void:
 	if block.state == GONE:
 		return
 	if block.state == STAND:
+		_open(block.house)
 		block.house.standing.erase(block.cell)
 	block.state = GONE
 	gone.emit(block, why)
@@ -404,12 +433,32 @@ func _houses(delta: float) -> void:
 
 
 func _held(house: Ruin, cell: Vector3i) -> bool:
-	if cell.y == 0 or house.standing.has(cell + Vector3i.DOWN):
+	if _stands(house.standing, cell):
 		return true
-	for by: Vector3i in [Vector3i.LEFT, Vector3i.RIGHT, Vector3i.FORWARD, Vector3i.BACK]:
-		if house.standing.has(cell + by) and house.standing.has(cell + by + Vector3i.DOWN):
+	if house.hanging.has(cell):
+		for by: Vector3i in SIDES:
+			if house.standing.has(cell + by):
+				return true
+		return house.standing.has(cell + Vector3i.UP)
+	return false
+
+
+static func _stands(cells: Dictionary, cell: Vector3i) -> bool:
+	if cell.y == 0 or cells.has(cell + Vector3i.DOWN):
+		return true
+	for by: Vector3i in SIDES:
+		if cells.has(cell + by) and cells.has(cell + by + Vector3i.DOWN):
 			return true
 	return false
+
+
+## The ground trembles: what lies about hops.
+func tremble(at: Vector3, radius: float) -> void:
+	for block in all:
+		if block.state == REST and not block.rolled and block.at.distance_squared_to(at) < radius * radius:
+			_wake(block)
+			block.move = Vector3(randf_range(-0.6, 0.6), randf_range(2.2, 4.2), randf_range(-0.6, 0.6))
+			block.spin = Vector3(randf_range(-2, 2), randf_range(-2, 2), randf_range(-2, 2))
 
 
 func _sweep() -> void:

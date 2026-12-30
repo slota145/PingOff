@@ -40,7 +40,7 @@ func build(game_: SiteGame) -> void:
 	_people()
 	_marks()
 	for i in game.lots.size():
-		if game.lots[i].state == "built":
+		if game.lots[i].state == "built" and game.lots[i].house.whole:
 			show_new(i)
 	_light()
 
@@ -361,6 +361,18 @@ func show_new(i: int) -> Node3D:
 	add_child(one)
 	news[i] = one
 	return one
+
+
+## Somebody has knocked at a new house: from now on SiteBlocksView draws it.
+func open_house(i: int) -> void:
+	if not news.has(i):
+		return
+	var one := news[i]
+	news.erase(i)
+	if one.find_child("Water", true, false):
+		Sounds.play(self, "splash", -5.0, 0.9)
+		Puff.burst(self, one.position + Vector3(0, 1.4, 0), 40, 45.0, 9.0, Color("#bfeeff"), 0.16, 1.2)
+	one.queue_free()
 
 
 ## A machine has bumped into something that stays.

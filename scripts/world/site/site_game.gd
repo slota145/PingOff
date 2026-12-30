@@ -36,6 +36,9 @@ class Lot:
 	var house: SiteBlocks.Ruin
 	var old := ""
 	var new := ""
+	## For the orders: an old house was here and is gone / a new one has been built (they stay done if it is knocked down).
+	var broke := false
+	var made := false
 	## Seconds since the house is down.
 	var since := 0.0
 
@@ -130,8 +133,8 @@ func open(saved := {}) -> void:
 		var lot := lots[i]
 		if lot.state == "old" and lot.house == null:
 			lot.house = blocks.raise(lot.old, i, lot.at, number + i)
-		elif lot.state == "built":
-			_wall(lot)
+		elif lot.state == "built" and lot.house == null:
+			lot.house = blocks.raise(lot.new, i, lot.at)
 
 
 func step(delta: float) -> void:
@@ -166,7 +169,11 @@ func _on_fallen(house: SiteBlocks.Ruin) -> void:
 	var lot := lots[house.lot]
 	lot.state = "down"
 	lot.since = 0.0
-	coins_came.emit(Vector3(lot.at.x, 3.0, lot.at.y), (15 if house.lot != AGAIN else 8) + roundi(house.total * (0.3 if house.lot != AGAIN else 0.15)))
+	var first := house.lot != AGAIN and not lot.broke
+	lot.broke = true
+	if not SitePlans.HOUSES.has(house.id):
+		lot.new = _next_new(lot)
+	coins_came.emit(Vector3(lot.at.x, 3.0, lot.at.y), (15 if first else 8) + roundi(house.total * (0.3 if first else 0.15)))
 	house_fallen.emit(house)
 	blocks.houses.erase(house)
 	_check("knock")
@@ -188,6 +195,16 @@ func clear(i: int) -> void:
 		machine.speed = 0.0
 
 
+## What will be built where a new house has been knocked down: something else, and nothing that stands here already.
+func _next_new(lot: Lot) -> String:
+	var every: Array = SitePlans.NEW[0] + SitePlans.NEW[1]
+	for i in range(1, every.size()):
+		var id: String = every[(every.find(lot.new) + i) % every.size()]
+		if not lots.any(func(other: Lot) -> bool: return other.new == id):
+			return id
+	return lot.new
+
+
 ## The next old house on the lot in front.
 func next_old() -> String:
 	return SitePlans.AGAIN[(_again + 1) % SitePlans.AGAIN.size()]
@@ -207,15 +224,12 @@ func raise_again() -> SiteBlocks.Ruin:
 func built(i: int, good: int) -> int:
 	var lot := lots[i]
 	lot.state = "built"
-	_wall(lot)
-	var much := 25 + good * 5
+	lot.house = blocks.raise(lot.new, i, lot.at)
+	var much := 10 + good * 3 if lot.made else 25 + good * 5
+	lot.made = true
 	coins_came.emit(Vector3(lot.at.x, 4.0, lot.at.y), much)
 	_check("build")
 	return much
-
-
-func _wall(lot: Lot) -> void:
-	machine.walls.append(Rect2(lot.at - Vector2(3.3, 2.8), Vector2(6.6, 5.6)))
 
 
 # --- the pool, treasures, orders ---
@@ -231,6 +245,7 @@ func _fill_pool() -> void:
 
 func _close_pool() -> void:
 	ground.make_firm(Rect2(POOL - Vector2.ONE * 5.4, Vector2.ONE * 10.8), true, false)
+	ground.basin(POOL, POOL_WIDE + 0.5, 1.9)
 	machine.walls.append(Rect2(POOL - Vector2.ONE * (POOL_WIDE - 0.5), Vector2.ONE * (POOL_WIDE * 2.0 - 1.0)))
 	if Rect2(POOL - Vector2.ONE * 5.0, Vector2.ONE * 10.0).has_point(machine.at):
 		machine.at = POOL + Vector2(7.5, 0)
@@ -250,8 +265,8 @@ func _dug_up(one: Find) -> void:
 ## How far an order is: [have, need].
 func order(which: String) -> Array[float]:
 	match which:
-		"knock": return [float(lots.slice(0, AGAIN).filter(func(lot: Lot) -> bool: return lot.state != "old").size()), 3.0]
-		"build": return [float(lots.slice(0, AGAIN).filter(func(lot: Lot) -> bool: return lot.state == "built").size()), 3.0]
+		"knock": return [float(lots.slice(0, AGAIN).filter(func(lot: Lot) -> bool: return lot.broke).size()), 3.0]
+		"build": return [float(lots.slice(0, AGAIN).filter(func(lot: Lot) -> bool: return lot.made).size()), 3.0]
 		"pool": return [pool_part, 1.0]
 	return [float(finds.filter(func(one: Find) -> bool: return one.done).size()), float(FINDS)]
 
@@ -270,7 +285,7 @@ func _check(which: String) -> void:
 func to_save() -> Dictionary:
 	var out: Array = []
 	for lot in lots:
-		out.append({"state": lot.state, "old": lot.old, "cells": lot.house.standing.keys() if lot.state == "old" and lot.house else [], "coat": lot.house.coat if lot.house else 0})
+		out.append({"state": lot.state, "old": lot.old, "new": lot.new, "broke": lot.broke, "made": lot.made, "cells": lot.house.standing.keys() if lot.state != "down" and lot.house else [], "coat": lot.house.coat if lot.house else 0})
 	return {"number": number, "ground": ground.to_bytes(), "lots": out, "pool": pool, "finds": finds.map(func(one: Find) -> bool: return one.done), "again": _again, "finished": finished,
 		"at": machine.at}
 
@@ -311,12 +326,16 @@ func _put_back(saved: Dictionary) -> void:
 		if SitePlans.HOUSES.has(one.get("old")):
 			lot.old = one.old
 		lot.state = one.state
+		if i != AGAIN and one.get("new") in SitePlans.NEW[0] + SitePlans.NEW[1]:
+			lot.new = one.new
+		lot.made = one.get("made", one.state == "built") == true
+		lot.broke = one.get("broke", one.state != "old") == true
 		if i == AGAIN and lot.state == "built":
 			lot.state = "down"
 		if lot.state == "down":
 			lot.since = 1.0
-		if lot.state == "old":
+		if lot.state != "down":
 			var cells: Array = one.get("cells") if one.get("cells") is Array else []
-			lot.house = blocks.raise(lot.old, i, lot.at, int(one.get("coat", 0)), cells)
+			lot.house = blocks.raise(lot.old if lot.state == "old" else lot.new, i, lot.at, int(one.get("coat", 0)), cells)
 	if saved.get("at") is Vector2:
 		machine.at = saved.at

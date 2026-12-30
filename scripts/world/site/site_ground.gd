@@ -252,6 +252,22 @@ func make_firm(area: Rect2, on := true, flat := true) -> void:
 	_touch(Rect2i(Vector2i(maxi(1, floori(a.x)), maxi(1, floori(a.y))), Vector2i(ceili(b.x - a.x), ceili(b.y - a.y))))
 
 
+## A pool as it should be: deep and round inside, level round it, whatever has been dug before.
+func basin(at: Vector2, radius: float, deep: float) -> void:
+	var area := box(at, radius + 2.0)
+	for z in range(area.position.y, area.end.y):
+		for x in range(area.position.x, area.end.x):
+			var far := place(x, z).distance_to(at)
+			var i := z * NX + x
+			if far < radius:
+				high[i] = minf(high[i], -deep * smoothstep(radius, radius - 1.0, far))
+			elif far < radius + 1.4:
+				high[i] = 0.0
+			else:
+				high[i] = clampf(high[i], -0.2, 0.3)
+	changed = true
+
+
 ## How much is missing below the ground inside a circle.
 func hole(at: Vector2, radius: float) -> float:
 	var area := box(at, radius)

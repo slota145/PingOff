@@ -28,6 +28,8 @@ var _time := 0.0
 var _drop: Button
 var _kind := ""
 var _driver := ""
+var _combo: Label
+var _combo_pop: Tween
 
 
 ## A picture with a ring that fills.
@@ -98,6 +100,11 @@ func _ready() -> void:
 		_pointer.draw_colored_polygon(PackedVector2Array([Vector2(38, 0), Vector2(-18, -28), Vector2(-4, 0), Vector2(-18, 28)]), Color("#ffc21f")))
 	_pointer.hide()
 	_root.add_child(_pointer)
+	_combo = Label.new()
+	Hud.outlined(_combo, 92)
+	_combo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_combo.hide()
+	_root.add_child(_combo)
 	var safe := SafeArea.new()
 	safe.set_anchors_preset(Control.PRESET_FULL_RECT)
 	safe.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -254,6 +261,34 @@ func text(what: String, at: Vector2, color := Color("#ffe066"), size := 64) -> v
 	tween.tween_property(label, "position:y", label.position.y - 80.0, 0.8)
 	tween.parallel().tween_property(label, "modulate:a", 0.0, 0.8).set_ease(Tween.EASE_IN)
 	tween.tween_callback(label.queue_free)
+
+
+## So many blocks in one go, bigger and redder all the time; 0 = over.
+func show_combo(count: int) -> void:
+	if count < 5:
+		if count == 0 and _combo.visible:
+			_stop_pop()
+			_combo_pop = _combo.create_tween()
+			_combo_pop.tween_property(_combo, "modulate:a", 0.0, 0.35)
+			_combo_pop.tween_callback(_combo.hide)
+		return
+	_stop_pop()
+	_combo.text = "x%d" % count
+	_combo.modulate = Color.WHITE
+	_combo.show()
+	_combo.add_theme_color_override("font_color", Color("#ffe066").lerp(Color("#ff5a3c"), clampf(count / 60.0, 0.0, 1.0)))
+	_combo.reset_size()
+	_combo.pivot_offset = _combo.size / 2.0
+	_combo.position = Vector2(_root.size.x * 0.5, _root.size.y * 0.27) - _combo.size / 2.0
+	var big := 1.0 + minf(count / 60.0, 0.6)
+	_combo.scale = Vector2.ONE * big * 1.3
+	_combo_pop = _combo.create_tween()
+	_combo_pop.tween_property(_combo, "scale", Vector2.ONE * big, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _stop_pop() -> void:
+	if _combo_pop and _combo_pop.is_valid():
+		_combo_pop.kill()
 
 
 func _open(window: Screen) -> void:

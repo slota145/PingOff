@@ -28,6 +28,10 @@ var _engine: AudioStreamPlayer
 var _work: Dictionary[String, AudioStreamPlayer] = {}
 var _act := ""
 var _coin_calm := 0.0
+var _break_calm := 0.0
+## Blocks that have come down in one go, and how long the counting still waits for the next one.
+var _combo := 0
+var _combo_wait := 0.0
 var _leaving := false
 
 
@@ -64,6 +68,9 @@ func _ready() -> void:
 	blocks_view = SiteBlocksView.new()
 	add_child(blocks_view)
 	blocks_view.build(game.blocks)
+	for lot in game.lots:
+		if lot.state == "built":
+			blocks_view.prepare(lot.new)
 	actor = SiteMachineActor.new()
 	add_child(actor)
 	actor.build(game.machine)
@@ -83,15 +90,14 @@ func _listen() -> void:
 		var at := Vector3(house.at.x, 2.0, house.at.y)
 		Sounds.play(self, "site_collapse", -4.0)
 		_shake = maxf(_shake, 0.75)
-		_slow = 0.30
+		_slow = 0.55
 		Buzz.go(90)
 		blocks_view.dust(at, 16, 2.6, Color("#efe3d3"), 4.0))
 	game.house_fallen.connect(func(house: SiteBlocks.Ruin) -> void:
 		Save.site.down += 1
 		Save.save_game()
-		blocks_view.dust(Vector3(house.at.x, 0.8, house.at.y), 14, 2.4, Color("#efe3d3"), 4.0)
-		view.cheer(true)
-		Sounds.play(self, "crowd_yay", -10.0))
+		_slam(Vector3(house.at.x, 0.8, house.at.y)))
+	game.blocks.opened.connect(func(house: SiteBlocks.Ruin) -> void: view.open_house(house.lot))
 	game.found.connect(_on_found)
 	game.pool_ready.connect(func() -> void:
 		view.pool_ready()
@@ -107,9 +113,9 @@ func _listen() -> void:
 		Sounds.play(self, "site_block", clampf(-17.0 + how * 0.7, -16.0, -7.0), randf_range(0.8, 1.2))
 		if how > 6.0:
 			blocks_view.dust(block.at - Vector3(0, 0.7, 0), 1, 1.0))
-	game.blocks.loosened.connect(func(block: SiteBlocks.Block) -> void:
-		blocks_view.crumbs(block.at, 2, _color_of(block), 3.5))
+	game.blocks.loosened.connect(_on_loosened)
 	game.blocks.knocked.connect(func(block: SiteBlocks.Block) -> void:
+		blocks_view.knocked(block)
 		blocks_view.crumbs(block.at, 3, _color_of(block), 3.0))
 	game.blocks.gone.connect(func(block: SiteBlocks.Block, why: String) -> void:
 		if why in ["cleared", "faded"]:
@@ -161,6 +167,8 @@ func _listen() -> void:
 
 ## A crumb of a block looks like the block.
 static func _color_of(block: SiteBlocks.Block) -> Color:
+	if block.color.a > 0.0:
+		return block.color
 	var piece := block.piece
 	if piece.begins_with("b_ice") or piece == "b_flag":
 		return Color("#bfe9fa")
@@ -169,6 +177,48 @@ static func _color_of(block: SiteBlocks.Block) -> Color:
 	if "plank" in piece or "wood" in piece or piece in ["b_leg", "b_deck"]:
 		return Color("#c08a50")
 	return Color("#5aa6d8") if piece == "b_tank" else Color("#c9ccd3")
+
+
+## It breaks: glass rings, wood cracks, and everything that comes down in one go is counted.
+func _on_loosened(block: SiteBlocks.Block) -> void:
+	blocks_view.crumbs(block.at, 3, _color_of(block), 4.0)
+	var glass := "window" in block.piece or "balcony" in block.piece or block.piece.begins_with("b_ice") or block.piece.begins_with("c_") and block.number % 3 == 0
+	if glass:
+		blocks_view.crumbs(block.at, 4, Color("#c8f0ff"), 6.0)
+	if _break_calm <= 0.0:
+		_break_calm = 0.13
+		if glass:
+			Sounds.play(self, "site_glass", -11.0, randf_range(0.9, 1.25))
+		elif "plank" in block.piece or "wood" in block.piece or block.piece in ["b_leg", "b_deck"]:
+			Sounds.play(self, "site_wood", -7.0, randf_range(0.85, 1.2))
+	_combo += 1
+	_combo_wait = 1.3
+	hud.show_combo(_combo)
+	if _combo % 5 == 0:
+		Sounds.play(self, "floe_combo", -8.0, minf(0.8 + _combo * 0.016, 2.0))
+		Buzz.go(12)
+
+
+## The last block of a house is off: the ground trembles.
+func _slam(at: Vector3) -> void:
+	Sounds.play(self, "site_slam", -2.0, randf_range(0.95, 1.05))
+	Sounds.play(self, "crowd_yay", -10.0)
+	_shake = maxf(_shake, 1.0)
+	Buzz.go(120)
+	blocks_view.dust(at, 10, 2.4, Color("#efe3d3"), 4.0)
+	blocks_view.wave(at, 11.0)
+	game.blocks.tremble(at, 9.0)
+	hud.text(tr("SITE_BOOM"), get_viewport().get_visible_rect().size * Vector2(0.5, 0.56), Color("#ff8a3c"), 130)
+	view.cheer(true)
+
+
+## Nothing has fallen for a moment: the count is paid out.
+func _pay_combo() -> void:
+	if _combo >= 10:
+		_on_coins(Vector3(game.machine.at.x, 3.0, game.machine.at.y), mini(_combo / 10, 12))
+		Sounds.play(self, "floe_combo_big", -10.0)
+	_combo = 0
+	hud.show_combo(0)
 
 
 ## Stars, a flash, smoke: a firework that knocks houses down.
@@ -307,6 +357,7 @@ func _on_lot_pressed(i: int) -> void:
 	game.machine.stick = Vector2.ZERO
 	game.machine.held = false
 	hud.set_building(true)
+	blocks_view.prepare(game.lots[i].new)
 	crane = SiteCrane.new()
 	add_child(crane)
 	crane.build(game.lots[i].new, Vector3(game.lots[i].at.x, 0, game.lots[i].at.y))
@@ -411,6 +462,11 @@ func _process(delta: float) -> void:
 	delta = minf(delta, 0.05)
 	_landed_calm -= delta
 	_coin_calm -= delta
+	_break_calm -= delta
+	if _combo > 0:
+		_combo_wait -= delta
+		if _combo_wait <= 0.0:
+			_pay_combo()
 	_slow -= delta
 	var m := game.machine
 	if state == "work" and not still:
@@ -494,10 +550,10 @@ func _see(part: float) -> void:
 		goal = Vector3(m.at.x + ahead.x, 1.6, m.at.y + ahead.y - 2.4)
 		for lot in game.lots:
 			if lot.at.y > m.at.y - 1.0 and lot.at.y < m.at.y + 11.0 and absf(lot.at.x - m.at.x) < 6.0:
-				if lot.state == "built" or lot.house and not lot.house.done:
+				if lot.house and not lot.house.done:
 					pitch = 1.12
-			elif lot.state == "old" and absf(lot.at.x - m.at.x) < 9.0 and m.at.y - lot.at.y < 14.0:  # a tall house: up to its roof
-				var tall := clampf(SitePlans.size_of(lot.old).y * SitePlans.CELL - 3.0, 0.0, 9.0)
+			elif lot.house and not lot.house.done and absf(lot.at.x - m.at.x) < 9.0 and m.at.y - lot.at.y < 14.0:  # a tall house: up to its roof
+				var tall := clampf(lot.house.size.y * SitePlans.CELL - 3.0, 0.0, 9.0)
 				goal.y += tall * 0.42
 				far += tall * 0.55
 				pitch = 0.5
@@ -506,6 +562,8 @@ func _see(part: float) -> void:
 	_look = _look.lerp(goal, part)
 	_pitch = lerpf(_pitch, pitch, part * 0.6)
 	_far = lerpf(_far, far, part * 0.6)
+	if _slow > 0.0:  # a house comes down: nearer
+		_far = lerpf(_far, far * 0.84, part * 1.2)
 	_shake = maxf(0.0, _shake - get_process_delta_time() * 1.8)
 	var jolt := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * _shake * 0.4
 	camera.look_at_from_position(_look + Vector3(0, sin(_pitch), cos(_pitch)) * _far + jolt, _look + jolt * 0.5, Vector3.UP)
