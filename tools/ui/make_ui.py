@@ -1073,6 +1073,17 @@ def site():
             put(name, picture, tall)
         elif not os.path.exists(os.path.join(OUT, "site_%s.png" % name)):
             save("site_" + name, empty_ring)
+    brick = cv2.imread(os.path.join(ROOT, "build/site/b_brick.png"), cv2.IMREAD_UNCHANGED)
+    if brick is not None:  # the vacuum cleaner shoots with bricks
+        out = cv2.imread(os.path.join(OUT, "site_vacuum.png"), cv2.IMREAD_UNCHANGED).astype(float)
+        for x, y, wide in [(0.58, 0.40, 0.24), (0.74, 0.30, 0.20), (0.75, 0.52, 0.18)]:
+            k = wide * out.shape[1] / brick.shape[1]
+            small = cv2.resize(brick, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
+            top, left = round(y * out.shape[0] - small.shape[0] / 2), round(x * out.shape[1] - small.shape[1] / 2)
+            part = out[top:top + small.shape[0], left:left + small.shape[1]]
+            a = small[..., 3:] / 255
+            part[..., :3] = part[..., :3] * (1 - a) + small[..., :3] * a
+        save("site_spit", out.astype(np.uint8))
     yy, xx = np.mgrid[0:128, 0:128] - 63.5  # a twinkle over hidden things
     shine = np.clip(sum(np.exp(-(np.abs(u) / 3.2)) * np.clip(1 - np.abs(v) / 62, 0, 1) for u, v in ((xx, yy), (yy, xx))) + np.exp(-np.hypot(xx, yy) ** 2 / 180), 0, 1)
     save("site_glint", np.dstack([np.full((128, 128), 150 + 105 * shine), np.full((128, 128), 225 + 30 * shine), np.full((128, 128), 255), shine * 255]).astype(np.uint8))

@@ -48,6 +48,8 @@ class Block:
 	var rolled := false
 	## Trembles after a knock (seconds left).
 	var shiver := 0.0
+	## Shot out of the vacuum cleaner: it hits harder until it lands.
+	var thrown := false
 
 
 class Ruin:
@@ -220,6 +222,18 @@ func let_go(block: Block, move: Vector3) -> void:
 		block.move = move
 
 
+## One that was gone flies again.
+func throw(block: Block, move: Vector3) -> void:
+	if not block in all:
+		all.append(block)
+	block.state = FALL
+	block.calm = 0.0
+	block.age = 0.0
+	block.move = move
+	block.spin = Vector3(randf_range(-4, 4), randf_range(-4, 4), randf_range(-4, 4))
+	block.thrown = true
+
+
 ## The ground a block lies on; in water it swims, three quarters of it below.
 func _floor(here: Vector2) -> float:
 	var high := ground.height(here)
@@ -332,6 +346,7 @@ func _tumble(block: Block, delta: float) -> void:
 	var floor_ := _floor(here) + half
 	if block.at.y < floor_:
 		touching = true
+		block.thrown = false
 		block.at.y = floor_
 		if block.move.y < -3.0:
 			landed.emit(block, -block.move.y)
@@ -377,7 +392,8 @@ func _tumble(block: Block, delta: float) -> void:
 							_wake(other)
 							other.move += away * speed * 0.35
 						elif speed < -6.5:
-							hit(other, 1, away * speed * 0.3)
+							hit(other, 3 if block.thrown else 1, away * speed * (0.3 if not block.thrown else 0.5))
+							block.thrown = false
 						landed.emit(block, -speed)
 	if block.at.y < floor_:
 		block.at.y = floor_

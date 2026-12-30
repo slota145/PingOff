@@ -37,7 +37,7 @@ func _go() -> void:
 							key.append(p.name)
 					seen[str(key)] = why + g.name
 	var worst := 0.0
-	for kind: String in ["excavator", "dozer", "truck", "roller", "crane", "mixer", "drill", "jaws", "tank", "magnet", "firetruck"]:
+	for kind: String in ["excavator", "dozer", "truck", "roller", "crane", "mixer", "drill", "jaws", "tank", "magnet", "firetruck", "robot", "vacuum", "snowball", "monster"]:
 		site.change_machine(kind)
 		var m: Object = site.game.machine
 		m.at = site.game.lots[2].at + Vector2(0, 9)

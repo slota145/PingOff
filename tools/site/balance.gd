@@ -10,7 +10,7 @@ func _go() -> void:
 	var rules: GDScript = load("res://scripts/world/site/site_game.gd")
 	var plans: GDScript = load("res://scripts/world/site/site_plans.gd")
 	var some := OS.get_cmdline_user_args()
-	for kind: String in ["excavator", "dozer", "crane", "jaws", "drill", "tank", "truck"]:
+	for kind: String in ["excavator", "dozer", "crane", "jaws", "drill", "tank", "truck", "robot", "vacuum", "monster"]:
 		if not some.is_empty() and not kind in some:
 			continue
 		var line := kind.rpad(12)
@@ -27,10 +27,10 @@ func _go() -> void:
 			var used := 0.0
 			var side := 0.0
 			while lot.state == "old" and used < 90.0:
-				m.held = kind not in ["dozer", "truck"]
+				m.held = kind not in ["dozer", "truck", "robot", "vacuum", "monster"]
 				var goal: Vector2 = lot.at + Vector2(sin(used * 0.4) * 2.0, 0)
 				var off: Vector2 = goal - m.at
-				if kind in ["dozer", "truck"]:
+				if kind in ["dozer", "truck", "robot", "vacuum", "monster"]:
 					m.stick = off.normalized() if fmod(used, 3.2) < 2.2 else Vector2(0.15, 1)
 				else:
 					m.stick = off.normalized() * 0.6 if m.find(6.4 if kind != "tank" else 18.0, 0.8, 9.0, false) == null else Vector2.ZERO

@@ -525,6 +525,10 @@ SITE_CAR_JAWS,Dinoszczęki,Dino jaws
 SITE_CAR_TANK,Czołg,Tank
 SITE_CAR_MAGNET,Magnes,Magnet
 SITE_CAR_FIRETRUCK,Straż,Fire engine
+SITE_CAR_ROBOT,Robot,Robot
+SITE_CAR_VACUUM,Odkurzacz,Vacuum
+SITE_CAR_SNOWBALL,Śnieżna kula,Snowball
+SITE_CAR_MONSTER,Monster,Monster
 FLOE_CLOSET,Szafa,Wardrobe
 CLOSET_GLIDER,Lotnie,Gliders
 CLOSET_GUN,Wyrzutnie,Launchers

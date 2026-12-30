@@ -128,6 +128,18 @@ func pour(at: Vector2, much: float) -> float:
 	return pool.volume - before
 
 
+## Takes so much (m3) away again.
+func drain(at: Vector2, much: float) -> void:
+	var pool := pool_at(at)
+	if pool == null:
+		return
+	pool.volume -= much
+	if pool.volume < 0.05:
+		_remove(pool)
+	else:
+		_level(pool)
+
+
 ## Finds all points of the hole. False = there is none any more.
 func _shape(pool: Pool, start: int) -> bool:
 	for i in pool.cells:

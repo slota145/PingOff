@@ -153,6 +153,12 @@ func dust(at: Vector3, many: int, size := 1.3, color := Color("#efe3d3"), spread
 		_clouds.append({"at": at + off * spread, "move": off * 1.6 + Vector3(0, 0.7, 0), "size": size * randf_range(0.7, 1.3), "age": -randf() * 0.12, "time": randf_range(0.7, 1.3), "color": color})
 
 
+## A wisp that is pulled from one place to another.
+func whiff(from: Vector3, to: Vector3, color: Color) -> void:
+	if _clouds.size() < CLOUDS - 12:
+		_clouds.append({"at": from, "move": (to - from) * 3.0, "size": 0.32, "age": 0.0, "time": 0.45, "color": color})
+
+
 ## A wave of dust that runs over the ground.
 func wave(at: Vector3, speed: float, many := 22) -> void:
 	for i in many:

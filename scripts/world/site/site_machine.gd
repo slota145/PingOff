@@ -19,6 +19,17 @@ signal empty
 signal grabbed(at: Vector3, many: int)
 signal dropped(at: Vector3, many: int)
 signal sprayed(at: Vector3)
+## The robot strikes (or something breaks loose without a bang) / both fists on the ground.
+signal punched(at: Vector3, hit: bool)
+signal pounded(at: Vector3)
+## The vacuum cleaner has eaten something (so many are in) / shoots one out.
+signal swallowed(at: Vector3, many: int)
+signal spit(at: Vector3, way: Vector3)
+## A snowball bursts / two become a snowman. The monster truck jumps / turns a somersault.
+signal snowed(at: Vector3, big: float)
+signal piled(at: Vector3)
+signal jumped
+signal flipped
 ## It has left a ramp (or a trampoline has thrown it up: over = false) / it is down again after so many metres; soft = 0 ground, 1 cushion, 2 the middle of the cushion.
 signal took_off(over: bool)
 signal touched_down(metres: float, how: float, soft: int)
@@ -36,9 +47,13 @@ const KINDS: Dictionary[String, Dictionary] = {
 	"tank": {"speed": 8.4, "turn": 2.6, "long": 4.8, "wide": 3.0, "ram": 1, "reach": 20.0, "rest": Vector2.ZERO},
 	"magnet": {"speed": 8.6, "turn": 2.4, "long": 5.2, "wide": 2.75, "ram": 0, "reach": 6.3, "rest": Vector2(6.3, 4.2), "pivot": -1.06},
 	"firetruck": {"speed": 10.0, "turn": 2.4, "long": 5.3, "wide": 2.75, "ram": 0, "reach": 18.0, "rest": Vector2.ZERO, "pivot": -0.8},
+	"robot": {"speed": 8.4, "turn": 3.4, "long": 2.8, "wide": 3.0, "ram": 1, "reach": 2.6, "rest": Vector2.ZERO},
+	"vacuum": {"speed": 9.0, "turn": 2.6, "long": 4.6, "wide": 2.7, "ram": 0, "reach": 4.0, "rest": Vector2.ZERO},
+	"snowball": {"speed": 9.0, "turn": 2.7, "long": 3.8, "wide": 2.7, "ram": 1, "reach": 3.0, "rest": Vector2.ZERO},
+	"monster": {"speed": 14.0, "turn": 2.9, "long": 5.4, "wide": 3.1, "ram": 2, "reach": 0.0, "rest": Vector2.ZERO},
 }
 ## Machines whose upper half turns on its own.
-const TURNS: Array[String] = ["excavator", "crane", "jaws", "drill", "tank", "magnet", "firetruck"]
+const TURNS: Array[String] = ["excavator", "crane", "jaws", "drill", "tank", "magnet", "firetruck", "robot"]
 ## So long (s) after the last look round the upper half turns forwards again, once the machine drives.
 const FORGET := 2.5
 const BALL := 0.95
@@ -78,6 +93,19 @@ var jet_at := Vector3.ZERO
 var _soak := 0.0
 var _wear := 0.0
 var _pressed := false
+## The crazy ones (site_crazy.gd). Robot: how many blows in a row; pause = until something may begin anew.
+var blows := 0
+var pause := 0.0
+## What the vacuum cleaner has swallowed (blocks, or kinds of things for the town), and whether the button would shoot it out now.
+var bag: Array = []
+var spits := false
+var spat := 0.0
+## The snowball before the machine: radius, how it has turned; and those on their own way.
+var snow := SiteCrazy.SMALL
+var roll := Basis.IDENTITY
+var balls: Array[SiteCrazy.Ball] = []
+## Somersault, 0 = none, 1 = round.
+var flip := 0.0
 ## In the air: how fast it goes up, and where it took off (INF = it was only thrown up).
 var air := false
 var up := 0.0
@@ -138,6 +166,12 @@ func _init(ground_: SiteGround, blocks_: SiteBlocks) -> void:
 
 func change(to: String) -> void:
 	let_go()
+	SiteCrazy.empty(self)
+	blows = 0
+	pause = 0.0
+	spits = false
+	snow = SiteCrazy.SMALL
+	flip = 0.0
 	jet = 0.0
 	mark_toy = null
 	kind = to
@@ -222,7 +256,18 @@ func step(delta: float) -> void:
 	working = false
 	if stick.length() > 0.12 and not held:
 		_wait_go = false
-	call("_" + kind, delta)
+	match kind:
+		"robot":
+			SiteCrazy.robot(self, delta)
+		"vacuum":
+			SiteCrazy.vacuum(self, delta)
+		"snowball":
+			SiteCrazy.snowball(self, delta)
+		"monster":
+			SiteCrazy.monster(self, delta)
+		_:
+			call("_" + kind, delta)
+	SiteCrazy.roll_balls(self, delta)
 	if act != "":
 		_wait_go = false
 	_once = false
@@ -348,6 +393,8 @@ func _sail(delta: float) -> void:
 		toys.press_cushion(at)
 		speed *= 0.35
 	touched_down.emit(metres, how, soft)
+	if kind == "monster" and soft == 0:
+		SiteCrazy.stomp(self, how)
 	if toys and toys.trampoline_at(at) == null and how > 0.45 and soft == 0:
 		blocks.tremble(Vector3(at.x, high, at.y), 4.5)
 
@@ -398,25 +445,31 @@ func _meet(_delta: float) -> void:
 	var fast := Vector3(way(yaw).x, 0, way(yaw).y) * speed
 	for far: float in [1.5, 0.0, -1.5]:
 		var spot := front(far * float(spec.long) / 5.0)
+		if kind == "monster" and absf(speed) > 1.0 and not air:  # over everything
+			for block in blocks.inside(Vector3(spot.x, high + 0.8, spot.y), 1.1, false):
+				if not block.rolled:
+					SiteCrazy.squash(self, block)
+					high += 0.22
+			continue
 		blocks.shove(Vector3(spot.x, high + 0.8, spot.y), 1.35, fast)
 	if kind == "dozer":
 		for side: float in [-1.1, 1.1]:
 			var spot := front(3.3) + way(yaw).orthogonal() * side
 			blocks.shove(Vector3(spot.x, high + 0.7, spot.y), 1.0, fast * 1.1)
-	var nose := front(float(spec.long) * 0.5 + 0.1)
+	var nose := front(float(spec.long) * 0.5 + 0.1 if kind != "snowball" or act == "kick" else 2.0 + snow * 1.8)
 	var met := blocks.inside(Vector3(nose.x, high + 0.9, nose.y), float(spec.wide) * 0.36, true, false)
 	if met.is_empty():
 		return
 	var hard := speed
 	var power: int = spec.ram
 	if air:  # it flies into a house!
-		power = 2
+		power = maxi(2, power)
 		hard += 2.5
 	if _ram_wait <= 0.0 and hard > (1.2 if power > 0 else 3.4):
 		_ram_wait = 0.5 if power == 2 else 0.8
 		var strong := 1
 		for block in met:
-			blocks.hit(block, strong + int(power == 2 and hard > 4.8), fast * 0.75 + Vector3(0, 1.5, 0))
+			blocks.hit(block, strong + int(power == 2 and hard > 4.8) + 2 * int(kind == "monster" and hard > 7.0), fast * 0.75 + Vector3(0, 1.5, 0))
 		smashed.emit(Vector3(nose.x, high + 1.0, nose.y), clampf(hard / 6.0, 0.3, 1.0))
 		if power == 2:  # it costs a run-up every time
 			speed *= 0.3
@@ -464,11 +517,14 @@ func _dig_far() -> float:
 
 ## What the button would do now (the mark on the screen shows it, and it is true).
 func _aim() -> void:
+	if kind in ["vacuum", "snowball"]:
+		SiteCrazy.aim(self)
+		return
 	if not turns():
 		mark = Vector3.INF
 		mark_block = null
 		return
-	if act in ["dig", "smash", "tip", "bite", "snap", "drill", "grab", "drop"]:
+	if act in ["dig", "smash", "tip", "bite", "snap", "drill", "grab", "drop", "punch", "slam"]:
 		return
 	mark_toy = null
 	var spot := at + way(facing()) * 5.0
@@ -487,6 +543,11 @@ func _aim() -> void:
 			spot = at + way(facing()) * _dig_far()
 		"crane":
 			mark_block = find(7.6, 1.1, 12.0, false, true)
+		"robot":
+			mark_block = find(SiteCrazy.ARM, 0.9, SiteCrazy.TOP)
+			if mark_block == null:  # it would only punch the air
+				mark = Vector3.INF
+				return
 		"magnet":
 			_pick()
 			return

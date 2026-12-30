@@ -442,6 +442,39 @@ func touch(at: Vector3, radius: float, how: float) -> void:
 				topple(toy, away)
 
 
+## A blow with a direction: the robot's fist, a snowball. Returns how many things it has met. fire = it lights barrels, too.
+func struck(at: Vector3, radius: float, push: Vector2, fire := true) -> int:
+	var out := 0
+	for toy: Toy in all.duplicate():
+		var off: Vector2 = toy.at - Vector2(at.x, at.z)
+		if toy.held or toy.loose or toy.flies or off.length() > radius + float(KINDS[toy.kind].far) or at.y - radius > toy.high + minf(tall(toy.kind), 3.0):
+			continue
+		if is_decor(toy.kind):
+			toss(toy, push)
+		elif toy.kind == "domino":
+			if toy.lean != 0.0:
+				continue
+			topple(toy, push)
+		elif toy.kind in PUSH:
+			if toy.move.length() > push.length() * 0.7:
+				continue
+			toy.move = push * (1.25 if toy.kind == "ball" else 0.8)
+			if toy.kind == "ball":
+				knocked.emit(toy, 0.8)
+			elif toy.kind == "duck":
+				squeaked.emit(toy)
+			elif fire:
+				light(toy, 0.5)
+		elif toy.kind == "rocket" and fire:
+			light(toy, 0.3)
+		elif toy.kind == "button":
+			press(toy)
+		else:
+			continue
+		out += 1
+	return out
+
+
 ## Off it goes: a thing for the town that something has run into.
 func toss(toy: Toy, push: Vector2) -> void:
 	if toy.loose or toy.held:

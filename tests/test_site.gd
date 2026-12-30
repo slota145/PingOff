@@ -13,6 +13,7 @@ func run() -> void:
 	_town()
 	_water()
 	_magnet()
+	_crazy()
 	await _scene()
 
 
@@ -148,6 +149,135 @@ func _machines() -> void:
 				_drive(game_, 0.1)
 				used += 0.1
 			check(lot.state == "down", "%s brings a house down in %.0f s (at %s, load %.1f, high %.1f, standing %d)" % [kind, used, m.at - lot.at, m.load, m.high, lot.house.standing.size()])
+
+
+## Robot, vacuum cleaner, snowball, monster truck.
+func _crazy() -> void:
+	for kind: String in SiteCrazy.KINDS:  # each of them alone brings a house down
+		var game_ := SiteGame.new(1)
+		game_.open()
+		var m := game_.machine
+		var lot := game_.lots[1]
+		m.change(kind)
+		m.at = lot.at + Vector2(0, 8.0)
+		m.yaw = PI
+		var used := 0.0
+		while lot.state == "old" and used < 100.0:
+			match kind:
+				"robot", "vacuum":
+					m.held = true
+					var off := lot.at - m.at
+					m.stick = off.normalized() if fmod(used, 3.0) < 0.7 else Vector2.ZERO
+				"snowball":
+					if m.act == "" and fmod(used, 3.0) < 0.1:  # one ball every three seconds
+						m.at = lot.at + Vector2(randf_range(-2, 2), 11.0)
+						m.yaw = PI
+						m.snow = 1.3
+						m.press()
+				"monster":
+					m.held = fmod(used, 4.0) > 3.0
+					m.stick = Vector2(0, 1) if fmod(used, 4.0) < 1.4 else (lot.at - m.at).normalized()
+			_drive(game_, 0.1)
+			used += 0.1
+		check(lot.state == "down", "%s brings a house down in %.0f s (%d blocks stand)" % [kind, used, lot.house.standing.size()])
+	var game_ := SiteGame.new(0)
+	game_.open()
+	var m := game_.machine
+	var toys := game_.toys
+	# the robot: left, right, both; a ball flies from its fist
+	m.change("robot")
+	m.at = Vector2(0, 12)
+	m.yaw = 0.0
+	var told := {"punched": 0, "pounded": 0, "swallowed": 0, "spit": 0, "snowed": 0, "piled": 0, "jumped": 0, "flipped": 0, "squashed": 0}
+	for what: String in told:
+		var count := func(_a: Variant = null, _b: Variant = null) -> void: told[what] += 1
+		m.connect(what, count)
+	var ball := toys.add("ball", Vector2(0, 15.5), 0.0)
+	m.press()
+	_drive(game_, 0.6)
+	check(ball.move.length() > 5.0 and told.punched == 1 and told.pounded == 0, "one press, one blow: the ball flies (%.1f m/s)" % ball.move.length())
+	for i in 2:
+		m.press()
+		_drive(game_, 0.6)
+	_drive(game_, 0.6)
+	check(told.punched == 2 and told.pounded == 1 and m.act == "", "the third blow is the big one (%s)" % told)
+	toys.remove(ball)
+	# the vacuum cleaner: in and out again, nothing is lost
+	var lot := game_.lots[0]
+	game_.blocks.blast(Vector3(lot.at.x, 1.0, lot.at.y), 3.0, 4, 6.0)
+	_drive(game_, 4.0)
+	m.change("vacuum")
+	var bench := toys.add("bench", Vector2(12, 16), 0.0)
+	m.at = Vector2(12, 11)
+	m.yaw = 0.0
+	m.held = true
+	_drive(game_, 1.5)
+	check(m.bag == ["bench"] and not bench in toys.all, "it swallows a bench (%s)" % [m.bag])
+	m.held = false
+	_drive(game_, 1.0)
+	check(m.spits and m.act == "", "nothing else there: the button shoots now")
+	m.press()
+	_drive(game_, 0.5)
+	check(m.bag.is_empty() and told.spit == 1 and toys.all.any(func(one: SiteToys.Toy) -> bool: return one.kind == "bench" and one.loose), "and out it flies")
+	m.at = lot.at + Vector2(0, 7.5)
+	m.yaw = PI
+	told.swallowed = 0
+	told.spit = 0
+	m.held = true
+	var most := 0
+	for i in 60:
+		_drive(game_, 0.1)
+		most = maxi(most, m.bag.size())
+	m.held = false
+	check(told.swallowed >= SiteCrazy.ROOM and most <= SiteCrazy.ROOM and told.spit > 0, "held: swallows until it is full, then shoots (%d in, %d out)" % [told.swallowed, told.spit])
+	_drive(game_, 2.0)
+	var twice := {}
+	for block in game_.blocks.all:
+		twice[block.number] = true
+	check(twice.size() == game_.blocks.all.size(), "no block is there twice")
+	var some := SiteBlocks.Block.new()
+	some.number = 99999
+	some.house = lot.house
+	some.piece = "b_brick"
+	some.state = SiteBlocks.GONE
+	m.bag = [some]
+	m.change("snowball")
+	check(m.bag.is_empty() and some in game_.blocks.all and some.state == SiteBlocks.FALL, "another machine: the tank is emptied")
+	# the snowball grows, rolls away, two make a snowman; it melts in water
+	toys.clear(true)
+	m.at = Vector2(-20, 12)
+	m.yaw = PI / 2
+	m.stick = Vector2(1, 0)
+	_drive(game_, 2.5)
+	check(m.snow > 1.1 and m.snow <= SiteCrazy.BIG, "it grows on the way (%.2f m)" % m.snow)
+	m.stick = Vector2.ZERO
+	m.at = Vector2(-20, 12)
+	m.speed = 0.0
+	m.press()
+	_drive(game_, 0.5)
+	check(m.balls.size() == 1 and m.balls[0].move.length() > 6.0 and m.snow < 0.6, "off it rolls")
+	m.balls[0].move = Vector2.ZERO
+	m.balls[0].at = Vector2(-8, 12)
+	m.snow = 1.4
+	m.press()
+	_drive(game_, 2.5)
+	check(m.balls.is_empty() and told.piled == 1 and toys.all.any(func(one: SiteToys.Toy) -> bool: return one.kind == "snowman"), "two balls: a snowman")
+	# the monster truck: a jump, a somersault, flat blocks
+	m.change("monster")
+	toys.clear(true)
+	m.at = Vector2(-10, 12)
+	m.speed = 0.0
+	some.at = Vector3(-10, 1, 12)
+	some.state = SiteBlocks.REST
+	m.press()
+	var high := 0.0
+	for i in 60:
+		if i == 12:
+			m.press()
+		game_.step(1.0 / 30)
+		high = maxf(high, m.high)
+	check(told.jumped == 1 and told.flipped == 1 and not m.air and m.flip == 0.0 and high > 3.0, "it jumps, turns over and lands (%.1f m high)" % high)
+	check(some.rolled, "what was below is flat")
 
 
 func _toys() -> void:

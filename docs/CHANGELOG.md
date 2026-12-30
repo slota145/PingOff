@@ -1,5 +1,12 @@
 # Co nowego
 
+## 0.63.0 – Szalone maszyny!
+
+- **Robot**: lewa, prawa i... BUM obiema pięściami! 🤖
+- **Odkurzacz**: wciąga klocki, a potem strzela nimi jak z armaty! 🌪️
+- **Śnieżna kula**: jedź, a kula urośnie. Guzik ją wypuszcza! Z dwóch kul robi się bałwan. ⛄
+- **Monster**: skacze i miażdży klocki. Naciśnij guzik drugi raz w powietrzu, a zrobi salto! 🚚
+
 ## 0.62.0 – Magnes i woda!
 
 - **Magnes**: podnosi klocki, domino, kaczkę... wszystko! Zbuduj z klocków wieżę. 🧲

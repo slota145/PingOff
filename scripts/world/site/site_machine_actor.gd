@@ -2,6 +2,9 @@ class_name SiteMachineActor
 extends Node3D
 ## Shows a SiteMachine: moves the arms, wheels, tracks, the wrecking ball and its chain, and holds the driver.
 
+## The robot puts a foot down.
+signal stepped
+
 const LINK := 0.29
 const CHAIN := 0.34
 
@@ -27,6 +30,15 @@ var _spin := 0.0
 var _smoke: CPUParticles3D
 var _pose := Vector3.INF
 var _gun := 0.0
+## The robot walks (half a turn = one step), its arms (angle of the shoulder and the elbow, left and right).
+var _stride := 0.0
+var _arms := [Vector2(0.1, -0.35), Vector2(0.1, -0.35)]
+## The monster truck's body on its springs.
+var _spring := 0.0
+var _spring_move := 0.0
+## Snowballs: the one before the machine, and those on their way.
+var _snow: Node3D
+var _snows: Array[Node3D] = []
 
 
 func build(rules_: SiteMachine) -> void:
@@ -56,12 +68,13 @@ func build(rules_: SiteMachine) -> void:
 func change() -> void:
 	if driver and driver.get_parent():
 		driver.get_parent().remove_child(driver)
-	for old: Node in [_model, _links, _chain, _ball]:
+	for old: Node in [_model, _links, _chain, _ball, _snow]:
 		if is_instance_valid(old):
 			old.queue_free()
 	_links = null
 	_chain = null
 	_ball = null
+	_snow = null
 	_parts.clear()
 	_rests.clear()
 	kind = rules.kind
@@ -77,6 +90,10 @@ func change() -> void:
 		_links = SiteModel.many(SiteModel.mesh("link"), one * 2)
 		_links.multimesh.visible_instance_count = one * 2
 		_model.add_child(_links)
+	if kind == "snowball":
+		_snow = SiteModel.make("snowball_ball")
+		_snow.top_level = true
+		add_child(_snow)
 	if kind in ["crane", "magnet"]:
 		_ball = SiteModel.make("wreckball" if kind == "crane" else "magnet_shoe")
 		_ball.top_level = true
@@ -105,6 +122,7 @@ func _seat() -> void:
 
 func kick(how: float) -> void:
 	_kick = maxf(_kick, how)
+	_spring_move -= 4.5 * how
 
 
 func frame(delta: float) -> void:
@@ -126,6 +144,10 @@ func frame(delta: float) -> void:
 	var hum := sin(_time * 47.0) * 0.006 * (1.5 if rules.working else 1.0) + sin(_time * 40.0) * 0.05 * _kick
 	position = Vector3(rules.at.x, rules.high + hum, rules.at.y)
 	basis = Basis(Vector3.UP, rules.yaw) * Basis(Vector3.RIGHT, -atan(_tilt.x) - 0.05 * _kick - _lean.x) * Basis(Vector3.BACK, -atan(_tilt.y) + _lean.y)
+	if rules.flip > 0.0:  # a somersault round its own middle
+		var before := basis
+		basis = before * Basis(Vector3.RIGHT, -TAU * smoothstep(0.0, 1.0, rules.flip))
+		position += (before.y - basis.y) * 2.0
 	_roll()
 	var cab: Node3D = _parts.get("Turret", _parts.get("Cab"))
 	if cab and kind in ["excavator", "jaws", "drill", "crane", "tank", "magnet", "firetruck"]:
@@ -157,6 +179,26 @@ func frame(delta: float) -> void:
 			_turn("SwayFlag", Vector3.UP, 0.25 * sin(_time * 5.0))
 		"crane":
 			_hoist()
+		"robot":
+			_walk(delta)
+		"vacuum":
+			var blows := 0.0 if not rules.working else 0.05
+			_turn("Hose", Vector3.UP, rules.cab)
+			if _parts.has("Hose"):  # it swallows: the hose swells
+				_parts["Hose"].scale = Vector3.ONE * (1.0 + blows * sin(_time * 30.0) + 0.25 * _kick)
+			_show("Load", rules.load)
+		"snowball":
+			_turn("Arms", Vector3.RIGHT, -0.5 * sin(clampf(rules.time / 0.45, 0.0, 1.0) * PI) if rules.act == "kick" else -0.12 * (rules.snow - 1.0))
+			var here := SiteCrazy.before(rules)
+			_snow.global_transform = Transform3D(rules.roll * Basis.from_scale(Vector3.ONE * rules.snow / 0.965), Vector3(here.x, rules.ground.height(here) + rules.snow * 0.96, here.y))
+			_snow.visible = rules.act != "kick"
+		"monster":
+			var step := minf(delta, 0.034)
+			_spring_move += (((0.22 if rules.air else 0.0) - _spring) * 170.0 - _spring_move * 8.0) * step
+			_spring = clampf(_spring + _spring_move * step, -0.42, 0.4)
+			_shift("Body", Vector3(0, _spring + 0.02 * sin(_time * 23.0) * clampf(absf(rules.speed) / 8.0, 0.0, 1.0), 0))
+			if _parts.has("Body"):
+				_parts["Body"].basis = _rests["Body"].basis * Basis(Vector3.RIGHT, -_lean.x * 1.6) * Basis(Vector3.BACK, _lean.y * 1.6)
 		"magnet":
 			_hoist_magnet()
 		"firetruck":
@@ -170,6 +212,72 @@ func frame(delta: float) -> void:
 		_smoke.global_position = _parts["Exhaust"].global_position
 	_smoke.speed_scale = 1.7 if rules.working or rules.speed > 2.0 else 0.8
 	_balls()
+	_snowballs()
+
+
+## The robot: legs swing, arms swing against them or strike.
+func _walk(delta: float) -> void:
+	var fast := clampf((absf(rules.speed) + absf(rules.veer) * 1.3) / 7.0, 0.0, 1.0) if not rules.air else 0.0
+	var before := int(_stride / PI)
+	_stride += delta * lerpf(5.0, 9.5, fast) * float(fast > 0.06)
+	if int(_stride / PI) != before:
+		stepped.emit()
+	var swing := sin(_stride) * 0.75 * fast
+	var down := 0.16 * absf(sin(_stride)) * fast
+	for side in 2:
+		var one := swing * (1.0 if side == 0 else -1.0)
+		var lifted := maxf(0.0, cos(_stride) * (1.0 if side == 0 else -1.0)) * fast
+		if rules.air:
+			one = -0.5 if side == 0 else 0.4
+			lifted = 0.6
+		_turn("Leg" + "LR"[side], Vector3.RIGHT, -one - lifted * 0.35)
+		_turn("Shin" + "LR"[side], Vector3.RIGHT, lifted * 0.9)
+	var lean := 0.10 * fast
+	var goals := [Vector2(0.12 - swing * 0.7, -0.35 - 0.3 * fast), Vector2(0.12 + swing * 0.7, -0.35 - 0.3 * fast)]
+	var quick := 12.0
+	var t := rules.time
+	if rules.act == "punch":
+		var side := rules.blows % 2
+		quick = 34.0
+		if t < 0.11:
+			goals[side] = Vector2(0.95, -2.0)
+		elif t < 0.30:
+			var far := Vector2(rules._goal.x, rules._goal.z).distance_to(rules.at)
+			goals[side] = Vector2(-PI / 2.0 - atan2(rules._goal.y - rules.high - 3.36, maxf(far - 0.4, 1.6)), 0.0)
+			lean = 0.22
+		else:
+			quick = 14.0
+	elif rules.act == "slam":
+		quick = 16.0
+		if t < 0.44:
+			goals = [Vector2(-2.9, -0.35), Vector2(-2.9, -0.35)]
+			lean = -0.22 * smoothstep(0.0, 0.4, t)
+		elif t < 0.8:
+			quick = 34.0
+			goals = [Vector2(-0.85, 0.0), Vector2(-0.85, 0.0)]
+			lean = 0.5
+			down -= 0.35
+	for side in 2:
+		_arms[side] = (_arms[side] as Vector2).lerp(goals[side], 1.0 - exp(-quick * delta))
+		_turn("Arm" + "LR"[side], Vector3.RIGHT, _arms[side].x)
+		_turn("Fist" + "LR"[side], Vector3.RIGHT, _arms[side].y)
+	if _parts.has("Body"):
+		_spring = lerpf(_spring, lean, 1.0 - exp(-18.0 * delta))
+		_shift("Body", Vector3(0, down, 0))
+		_parts["Body"].basis = _rests["Body"].basis * Basis(Vector3.UP, rules.cab) * Basis(Vector3.RIGHT, _spring) * Basis(Vector3.BACK, 0.05 * sin(_stride) * fast)
+
+
+func _snowballs() -> void:
+	while _snows.size() < rules.balls.size():
+		var one := SiteModel.make("snowball_ball")
+		one.top_level = true
+		add_child(one)
+		_snows.append(one)
+	for i in _snows.size():
+		_snows[i].visible = i < rules.balls.size()
+		if i < rules.balls.size():
+			var ball := rules.balls[i]
+			_snows[i].global_transform = Transform3D(ball.spin * Basis.from_scale(Vector3.ONE * ball.r / 0.965), ball.place())
 
 
 func _turn(what: String, axis: Vector3, angle: float) -> void:

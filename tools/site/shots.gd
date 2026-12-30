@@ -132,6 +132,18 @@ func _go() -> void:
 				await _wait(45)
 				if bits.size() > 3:
 					await _hold(int(bits[3]), Vector2.ZERO)
+			"act":  # act:<x>:<y>:<frames before>:<frames held>: drives, then the button is held while it drives on
+				for i in int(bits[3]) + int(bits[4]):
+					RenderingServer.render_loop_enabled = i >= int(bits[3]) + int(bits[4]) - 3
+					site.hud.pad.stick = Vector2(float(bits[1]), float(bits[2]))
+					site.hud.pad.held = i >= int(bits[3])
+					if site.still:
+						m.stick = site.hud.pad.stick
+						m.held = site.hud.pad.held
+					if i == int(bits[3]):
+						m.press()
+					await process_frame
+				RenderingServer.render_loop_enabled = true
 			"drive":  # drive:<x>:<y>:<frames>: the stick
 				for i in int(bits[3]):
 					RenderingServer.render_loop_enabled = i >= int(bits[3]) - 2
@@ -221,10 +233,8 @@ func _go() -> void:
 
 ## Only the last frames are drawn: a computer without a graphics card is slow at that.
 func _wait(frames: int) -> void:
-	RenderingServer.render_loop_enabled = false
-	for i in frames:
-		if i >= frames - 2:
-			RenderingServer.render_loop_enabled = true
+	for i in frames:  # only the last ones are drawn (a picture without a graphics card takes long)
+		RenderingServer.render_loop_enabled = i >= frames - 3
 		await process_frame
 	RenderingServer.render_loop_enabled = true
 
