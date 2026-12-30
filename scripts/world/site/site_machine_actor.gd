@@ -26,6 +26,7 @@ var _time := 0.0
 var _spin := 0.0
 var _smoke: CPUParticles3D
 var _pose := Vector3.INF
+var _gun := 0.0
 
 
 func build(rules_: SiteMachine) -> void:
@@ -76,8 +77,8 @@ func change() -> void:
 		_links = SiteModel.many(SiteModel.mesh("link"), one * 2)
 		_links.multimesh.visible_instance_count = one * 2
 		_model.add_child(_links)
-	if kind == "crane":
-		_ball = SiteModel.make("wreckball")
+	if kind in ["crane", "magnet"]:
+		_ball = SiteModel.make("wreckball" if kind == "crane" else "magnet_shoe")
 		_ball.top_level = true
 		add_child(_ball)
 		_chain = SiteModel.many(SiteModel.mesh("chain"), 30)
@@ -127,7 +128,7 @@ func frame(delta: float) -> void:
 	basis = Basis(Vector3.UP, rules.yaw) * Basis(Vector3.RIGHT, -atan(_tilt.x) - 0.05 * _kick - _lean.x) * Basis(Vector3.BACK, -atan(_tilt.y) + _lean.y)
 	_roll()
 	var cab: Node3D = _parts.get("Turret", _parts.get("Cab"))
-	if cab and kind in ["excavator", "jaws", "drill", "crane", "tank"]:
+	if cab and kind in ["excavator", "jaws", "drill", "crane", "tank", "magnet", "firetruck"]:
 		cab.rotation.y = rules.cab
 	match kind:
 		"excavator":
@@ -156,6 +157,14 @@ func frame(delta: float) -> void:
 			_turn("SwayFlag", Vector3.UP, 0.25 * sin(_time * 5.0))
 		"crane":
 			_hoist()
+		"magnet":
+			_hoist_magnet()
+		"firetruck":
+			var ahead := rules.jet_way(0.04) - rules.jet_way(0.0)
+			var goal_ := atan2(ahead.y, Vector2(ahead.x, ahead.z).length()) if rules.jet > 0.0 or rules.looks() else 0.12
+			_gun = lerpf(_gun, clampf(goal_, -0.18, 1.0), 1.0 - exp(-10.0 * delta))
+			_turn("Gun", Vector3.RIGHT, -_gun)
+			_shift("Gun", Vector3(0, 0, -0.03 + 0.02 * sin(_time * 60.0)) if rules.jet > 0.0 else Vector3.ZERO)
 	_rams()
 	if _parts.has("Exhaust"):
 		_smoke.global_position = _parts["Exhaust"].global_position
@@ -295,6 +304,29 @@ func _hoist() -> void:
 	for i in many:
 		var turned := _ball.global_basis * Basis(Vector3.UP, PI / 2.0 * (i % 2))
 		_chain.multimesh.set_instance_transform(i, Transform3D(turned, from + up * (i + 0.5) * long / many))
+
+
+## The magnet: its boom gets longer only along itself; the horseshoe turns with the cab.
+func _hoist_magnet() -> void:
+	var top := rules.hang()
+	if _parts.has("Boom"):
+		var rest := _rests["Tip"].origin
+		var turn := Vector2(rules.reach - SiteMachine.FOOT.x, rules.boom_high() - SiteMachine.FOOT.y).angle() - atan2(rest.y, rest.z)
+		var d := rest.normalized()
+		var more := SiteMachine.LONG / rest.length() - 1.0
+		var long := Basis(Vector3.RIGHT + d * d.x * more, Vector3.UP + d * d.y * more, Vector3.BACK + d * d.z * more)
+		_parts["Boom"].basis = _rests["Boom"].basis * Basis(Vector3.RIGHT, -turn) * long
+		top = _parts["Tip"].global_position if is_inside_tree() else top
+	var down := top - rules.ball
+	var up := down.normalized() if down.length() > 0.01 else Vector3.UP
+	var aside := up.cross(Vector3(sin(rules.yaw + rules.cab), 0, cos(rules.yaw + rules.cab))).normalized()
+	_ball.global_position = rules.ball
+	_ball.global_basis = Basis(aside, up, aside.cross(up)).orthonormalized()
+	var many := clampi(int(down.length() / CHAIN) + 1, 1, 30)
+	_chain.global_transform = Transform3D.IDENTITY
+	_chain.multimesh.visible_instance_count = many
+	for i in many:
+		_chain.multimesh.set_instance_transform(i, Transform3D(_ball.global_basis * Basis(Vector3.UP, PI / 2.0 * (i % 2)), rules.ball + up * (i + 0.5) * down.length() / many))
 
 
 ## Fireworks in flight.

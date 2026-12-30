@@ -336,7 +336,74 @@ def f_domino():
     made("Domino", [c.part()])
 
 
-THINGS = {f.__name__: f for f in (f_barrel, f_rocket, f_box, f_button, f_ramp, f_jump, f_trampoline, f_cushion, f_ball, f_domino)}
+def f_pump():
+    """The blue hand pump, 2.6 m high, its hose lies round it and ends in a golden nozzle at (0, -1.9, 0.3) (forwards). Handle goes up and down."""
+    c = Clay(day)
+    c.lathe([(0.78, 0.0), (0.78, 0.12), (0.62, 0.20), (0.40, 0.24), (0.36, 1.30), (0.44, 1.36), (0.44, 1.52), (0.40, 1.56), (0.40, 1.95), (0.50, 2.0), (0.50, 2.14), (0.20, 2.24), (0.0, 2.26)],
+            [BLUE_DARK, BLUE_LIGHT, BLUE, BLUE, BLUE_LIGHT, BLUE_LIGHT, BLUE, BLUE, BLUE_LIGHT, BLUE_LIGHT, BLUE, BLUE], 16, caps=False, kind="shine")
+    for k in range(6):
+        a = TAU * k / 6
+        c.ball((0.66 * math.cos(a), 0.66 * math.sin(a), 0.17), (0.06, 0.06, 0.05), GOLD, 6, 3, "shine")
+    c.tube([(0.3, 0, 1.72), (0.72, 0, 1.76), (0.98, 0, 1.62), (1.02, 0, 1.30)], 0.20, BLUE, 10, steps=2, kind="shine")
+    c.at((1.02, 0, 0))
+    c.lathe([(0.27, 1.16), (0.27, 1.34)], BLUE_LIGHT, 12, kind="shine")
+    c.at()
+    pts = [(1.02, 0, 1.2), (1.05, 0, 0.62), (1.22, 0.10, 0.22), (1.42, 0.62, 0.17), (1.10, 1.22, 0.17), (0.30, 1.46, 0.17), (-0.62, 1.30, 0.17), (-1.22, 0.66, 0.17), (-1.30, -0.20, 0.17), (-0.95, -0.95, 0.17), (-0.35, -1.30, 0.20), (0, -1.45, 0.26), (0, -1.62, 0.30)]
+    c.tube(pts, 0.155, [GOLD, GOLD, GOLD, GOLD, GOLD_LIGHT, GOLD, BLUE_LIGHT, BLUE, BLUE_LIGHT, BLUE, BLUE_LIGHT, BLUE, BLUE], 9, steps=3)
+    c.tube([(0, -1.58, 0.30), (0, -1.72, 0.32)], 0.23, GOLD, 10, kind="shine")
+    c.tube([(0, -1.70, 0.32), (0, -2.0, 0.36)], 0.17, GOLD_LIGHT, 10, kind="shine")
+    c.stick((0, 0, 2.2), (0, 0, 2.62), 0.06, "#c9d2da", 8, kind="shine")
+    c.box((-0.30, 0, 2.22), (0.16, 0.30, 0.55), BLUE_DARK, 0.03)
+    body = made("Pump", [c.part()])
+    h = Clay(day)
+    h.tube([(0.10, 0, 2.62), (-0.10, 0, 2.70), (-0.42, 0, 2.62), (-0.95, 0, 2.12), (-1.30, 0, 1.52), (-1.52, 0, 1.36)], [0.12, 0.13, 0.13, 0.11, 0.11, 0.13], BLUE, 9, steps=2, kind="shine")
+    h.ball((-1.54, 0, 1.35), 0.17, BLUE_LIGHT, 9, 6, "shine")
+    h.ball((0.08, 0, 2.62), 0.16, BLUE_LIGHT, 9, 6, "shine")
+    made("Handle", [h.part()], (-0.30, 0, 2.45), body)
+
+
+def f_fire():
+    """A campfire, radius 1.0 m; its flames are nodes of their own (Flame0..2) and go out."""
+    c = Clay(day)
+    for k in range(10):
+        a = TAU * k / 10
+        r = 0.20 + 0.03 * (k % 3)
+        c.ball((0.92 * math.cos(a), 0.92 * math.sin(a), 0.10), (r + 0.04, r, r), ["#a9b0b8", "#8f98a2", "#bfc5cb"][k % 3], 8, 5)
+    c.lathe([(0.85, 0.05), (0.0, 0.09)], "#4a4048", 14, caps=False)
+    for k in range(5):
+        a = TAU * k / 5 + 0.3
+        x, y = math.cos(a), math.sin(a)
+        c.tube([(0.72 * x, 0.72 * y, 0.12), (0.05 * x, 0.05 * y, 0.85)], 0.12, WOOD_DARK if k % 2 else WOOD, 7)
+        c.ball((0.72 * x, 0.72 * y, 0.12), (0.115, 0.115, 0.115), WOOD_LIGHT, 7, 4)
+    body = made("Logs", [c.part()])
+    for i, (x, y, size, turn) in enumerate(((0, 0, 1.0, 0.0), (0.30, -0.22, 0.66, 1.1), (-0.32, -0.12, 0.58, 2.3))):
+        f = Clay()
+        f.at((x, y, 0), (0, 0, turn), size)
+        for wide, color, high in ((1.0, "#ff7a2a", 1.0), (0.70, "#ffb52e", 0.80), (0.42, "#ffee9a", 0.56)):
+            f.lathe([(0.02, 0.12), (0.34 * wide, 0.30), (0.42 * wide, 0.62), (0.30 * wide, 0.62 + 0.55 * high), (0.12 * wide, 0.62 + 1.05 * high), (0.0, 0.62 + 1.50 * high)], color, 9, caps=False, kind="glow") if wide == 1.0 else \
+                f.ball((0, -0.30 + 0.05 * wide, 0.55 + 0.15 * high), (0.30 * wide, 0.16, 0.52 * high), color, 8, 6, "glow")
+        f.at()
+        made("Flame%d" % i, [f.part()], (x, y, 0.1), body)
+
+
+def f_duck():
+    """The giant rubber duck, 2.5 m high, its water line at z = 0.55; its beak to -Y."""
+    c = Clay(lambda p, n, col: mix(mix(col, "#c77a10", 0.34 * smooth(0.0, -1.0, n.z)), "#ffffff", 0.18 * smooth(0.5, 1.0, n.z * 0.85 - n.y * 0.3)))
+    yellow = "#ffd23f"
+    c.ball((0, 0.12, 0.72), (1.02, 1.22, 0.74), yellow, 20, 12, "shine")
+    c.tube([(0, 0.95, 0.95), (0, 1.32, 1.22), (0, 1.55, 1.58)], [0.46, 0.30, 0.05], yellow, 10, steps=2, kind="shine")
+    c.ball((0, -0.42, 1.74), (0.70, 0.70, 0.68), yellow, 18, 12, "shine")
+    for s in (-1, 1):
+        c.ball((s * 0.98, 0.20, 0.86), (0.20, 0.62, 0.38), "#ffc21f", 12, 7, "shine")
+        c.ball((s * 0.34, -0.98, 1.92), (0.13, 0.08, 0.17), "#ffffff", 9, 6, "shine")
+        c.ball((s * 0.335, -1.045, 1.90), (0.075, 0.04, 0.11), "#1b2436", 8, 5, "shine")
+    c.ball((0, -1.16, 1.66), (0.34, 0.30, 0.10), "#f58a2e", 12, 6, "shine")
+    c.ball((0, -1.10, 1.56), (0.27, 0.24, 0.08), "#e0701c", 12, 6, "shine")
+    c.tube([(0, -0.40, 2.38), (0.02, -0.34, 2.56), (0.10, -0.42, 2.66)], [0.10, 0.07, 0.02], yellow, 7, steps=2, kind="shine")
+    made("Duck", [c.part()])
+
+
+THINGS = {f.__name__: f for f in (f_barrel, f_rocket, f_box, f_button, f_ramp, f_jump, f_trampoline, f_cushion, f_ball, f_domino, f_pump, f_fire, f_duck)}
 
 if __name__ == "__main__":
     build(THINGS)

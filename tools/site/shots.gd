@@ -139,6 +139,23 @@ func _go() -> void:
 					if site.still:
 						m.stick = site.hud.pad.stick
 					await process_frame
+			"hole":  # hole:<x>,<z>:<how wide>:<water m3>: a round hole with water
+				var some := bits[1].split(",")
+				var middle := Vector2(float(some[0]), float(some[1]))
+				for i in 60:
+					site.game.ground.dig(middle + Vector2.from_angle(i * 2.4) * float(bits[2]) * sqrt(i / 60.0), 1.5, 0.45)
+				await _wait(30)
+				site.game.water.pour(middle, float(bits[3]))
+				await _wait(int(bits[4]) if bits.size() > 4 else 60)
+			"grab":  # grab:<frames>: the button once
+				m.press()
+				await _wait(int(bits[1]))
+			"face":  # face:<x>:<z>:<yaw degrees>
+				m.at = Vector2(float(bits[1]), float(bits[2]))
+				m.yaw = deg_to_rad(float(bits[3]))
+				m.look = NAN
+				m.cab = 0.0
+				await _wait(50)
 			"toy":  # toy:<kind>:x,z,yaw (stands there at once)
 				var some := bits[2].split(",")
 				site.game.toys.add(bits[1], Vector2(float(some[0]), float(some[1])), float(some[2]))

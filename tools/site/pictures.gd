@@ -2,10 +2,10 @@ extends SceneTree
 ## Pictures of the machines and bones of the building site: assets/ui/site_car_<machine>.png, site_<bone>.png, and raw ones for the round buttons (build/site/<id>.png).
 ## bash: xvfb-run godot --path . --audio-driver Dummy -s res://tools/site/pictures.gd [-- excavator skull chest ...], then python3 tools/ui/make_ui.py site
 
-const CARS: Array[String] = ["excavator", "dozer", "truck", "crane", "roller", "jaws", "mixer", "drill", "tank"]
+const CARS: Array[String] = ["excavator", "dozer", "truck", "crane", "roller", "jaws", "mixer", "drill", "tank", "magnet", "firetruck"]
 const BONES: Array[String] = ["skull", "ribs", "tail", "leg"]
 const RAW: Array[String] = ["chest", "t_pool", "mixer"]
-const TOYS: Array[String] = ["f_barrel", "f_rocket", "f_box", "f_button", "f_ramp", "f_jump", "f_trampoline", "f_cushion", "f_ball", "f_domino", "d_tree", "pine", "d_flowers", "d_fence", "d_lamp", "d_bench", "d_snowman", "d_flag", "d_fountain", "d_letters", "d_gate", "d_bridge"]
+const TOYS: Array[String] = ["f_barrel", "f_rocket", "f_box", "f_button", "f_ramp", "f_jump", "f_trampoline", "f_cushion", "f_ball", "f_domino", "f_pump", "f_fire", "f_duck", "d_tree", "pine", "d_flowers", "d_fence", "d_lamp", "d_bench", "d_snowman", "d_flag", "d_fountain", "d_letters", "d_gate", "d_bridge"]
 const HOUSES: Array[String] = ["t_pizza", "t_cupcake", "t_icecream", "t_toys", "t_fire", "t_castle", "t_lighthouse", "t_windmill", "t_rocket", "t_wheel", "t_aquarium", "t_treehouse", "t_stars", "t_museum", "t_flats", "t_play", "t_pool", "t_fountain"]
 
 
@@ -49,6 +49,8 @@ func _go() -> void:
 			game.machine.yaw = 0.0
 			game.ground.high.fill(0.0)
 			game.machine.high = 0.0
+			if id == "magnet":
+				game.machine.ball = game.machine.hang() - Vector3(0, 3.6, 0)
 			if id == "crane":
 				game.machine.ball = Vector3(0, 2.6, game.machine.reach)
 			thing = actors.new()

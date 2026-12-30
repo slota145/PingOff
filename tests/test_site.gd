@@ -11,6 +11,8 @@ func run() -> void:
 	_file()
 	_toys()
 	_town()
+	_water()
+	_magnet()
 	await _scene()
 
 
@@ -358,7 +360,7 @@ func _scene() -> void:
 		m.held = true
 		await wait_frames(12)
 		m.at = Vector2(0, 5)
-	check(m.kind == "tank", "all machines on the screen")
+	check(m.kind == SiteMachine.KINDS.keys()[-1], "all machines on the screen")
 	site.change_driver("king")
 	site.hud.open_list()
 	await wait_frames(4)
@@ -412,6 +414,7 @@ func _scene() -> void:
 		site.view.open_house(i)
 		site.game.blocks.remove_house(lot.house)
 		lot.house = site.game.blocks.raise(was, i, lot.at)
+		lot.state = "built"
 		site.view.show_new(i)
 		check(lot.house.whole and site.view.news.has(i), "a new house in one piece")
 		var one: Object = lot.house.standing.values()[0]
@@ -463,6 +466,180 @@ func _scene() -> void:
 
 ## The camera and the upper half turn, and every tool works exactly where its mark is.
 ## The bag: choose, put with the button, put with a finger, light with a finger, tidy up, back to the tool.
+func _hole(game_: SiteGame, at: Vector2, wide := 2.5) -> void:
+	for i in 40:
+		game_.ground.dig(at + Vector2.from_angle(i * 2.4) * wide * sqrt(i / 40.0), 1.5, 0.45)
+	_drive(game_, 1.5)
+
+
+func _water() -> void:
+	var game_ := SiteGame.new(0)
+	game_.open()
+	var w := game_.water
+	var here := Vector2(-3, 6)
+	check(w.pour(Vector2(12, 14), 5.0) == 0.0 and w.pools.is_empty(), "no water stays on flat snow")
+	_hole(game_, here)
+	check(w.thirsty(here) and w.pour(here, 3.0) == 3.0 and w.pools.size() == 1, "a hole takes water")
+	_drive(game_, 1.0)
+	var pool := w.pools[0]
+	var low := pool.goal
+	check(w.depth(pool.at) > 0.3 and absf(pool.level - pool.goal) < 0.05, "it stands %.1f m deep" % w.depth(pool.at))
+	w.pour(here, 4.0)
+	check(pool.goal > low, "more water stands higher")
+	var duck := game_.toys.add("duck", pool.at, 0.0)
+	_drive(game_, 2.0)
+	check(duck.high > game_.ground.height(duck.at) + 0.1 and absf(duck.high - pool.level + SiteToys.SWIMS.duck) < 0.1, "the duck swims")
+	var stays: float = w.pour(here, 900.0)
+	check(stays < 900.0 and pool.full() and pool.goal <= SiteWater.BRIM + 0.001, "never over the brim (%.1f m3)" % pool.room)
+	var twin := SiteGame.new(0)
+	game_.save_site()
+	twin.open(SiteGame.load_site(0))
+	check(twin.water.pools.size() == 1 and absf(twin.water.pools[0].volume - pool.volume) < pool.volume * 0.1, "the water is still there next time")
+	var room := pool.room
+	game_.ground.heap(pool.at, 5.0, SiteGround.Look.EARTH, 1.8)
+	_drive(game_, 1.5)
+	check(w.pools.size() == 1 and w.pools[0].room < room - 2.0 and w.pools[0].volume <= w.pools[0].room, "earth takes the place of the water")
+	_hole(game_, here + Vector2(8, 0), 1.6)
+	w.pour(here + Vector2(8, 0), 1.5)
+	check(w.pools.size() == 2, "two holes, two pools")
+	for i in 14:
+		game_.ground.dig(here + Vector2(i * 0.6, 0), 1.5, 0.9)
+	_drive(game_, 1.5)
+	check(w.pools.size() == 1, "a ditch makes one of them")
+	for i in 60:
+		game_.ground.heap(here + Vector2(randf_range(-4, 11), randf_range(-3, 3)), 4.0, SiteGround.Look.EARTH, 2.0)
+	_drive(game_, 2.0)
+	check(w.pools.is_empty() or w.pools.all(func(one: SiteWater.Pool) -> bool: return one.volume <= one.room + 0.01), "filled up again")
+	# the pump
+	game_ = SiteGame.new(0)
+	game_.open()
+	_hole(game_, here)
+	var pump := game_.toys.add("pump", here + Vector2(5.2, 0), 0.0)
+	_drive(game_, 3.0)
+	check(pump.flows and game_.water.pools.size() == 1 and absf(angle_difference(pump.yaw, -PI / 2.0)) < 0.7, "a pump turns to the hole and fills it")
+	_drive(game_, 35.0)
+	check(not pump.flows and game_.water.pools[0].full(), "it stops at the brim")
+	var m := game_.machine
+	m.change("excavator")
+	m.at = here
+	_drive(game_, 2.0)
+	check(m.high > game_.water.pools[0].level - 1.3, "a machine does not go under")
+	# the fire engine
+	game_ = SiteGame.new(0)
+	game_.open()
+	m = game_.machine
+	m.change("firetruck")
+	m.at = Vector2(0, 14)
+	m.yaw = PI
+	var fire := game_.toys.add("fire", Vector2(1.5, 6), 0.0)
+	var put_out: Array[String] = []
+	game_.toys.doused.connect(func(toy: SiteToys.Toy) -> void: put_out.append(toy.kind))
+	_drive(game_, 0.3)
+	check(m.mark_toy == fire, "it aims at the fire by itself")
+	m.held = true
+	_drive(game_, 2.0)
+	check(put_out == ["fire"] and fire.down > 0.75, "the fire is out")
+	m.held = false
+	_drive(game_, SiteToys.COLD + 1.5)
+	check(fire.down == 0.0 and m.jet == 0.0, "after a while it burns again")
+	game_.toys.remove(fire)
+	var barrel := game_.toys.add("barrel", Vector2(0, 5), 0.0)
+	game_.toys.light(barrel, 3.0)
+	m.press()
+	_drive(game_, 1.6)
+	check(barrel in game_.toys.all and barrel.fuse == INF, "a fuse can be put out, too")
+	game_.toys.remove(barrel)
+	var tree := game_.toys.add("tree", m.at + SiteMachine.way(m.facing()) * 10.0, 0.0)
+	m.held = true
+	_drive(game_, 3.5)
+	m.held = false
+	check(tree.grown == 1.0 and not tree.loose, "a tree grows when it gets water")
+	game_.save_site()
+	twin = SiteGame.new(0)
+	twin.open(SiteGame.load_site(0))
+	check(twin.toys.all.size() == 1 and twin.toys.all[0].grown == 1.0, "and stays big")
+	game_.toys.remove(tree)
+	_hole(game_, Vector2(0, 4))
+	m.at = Vector2(0, 14)
+	m.yaw = PI
+	m.held = true
+	_drive(game_, 3.0)
+	m.held = false
+	check(game_.water.pools.size() == 1 and game_.water.pools[0].volume > 1.5, "the jet fills a hole")
+	m.at = game_.lots[1].at + Vector2(0, 11.0)
+	m.yaw = PI
+	m.look = PI
+	m.rise = 0.6
+	m.held = true
+	_drive(game_, 9.0)
+	m.held = false
+	check(game_.lots[1].house.part_down() > 0.0, "even a wall gives way at last (%.2f)" % game_.lots[1].house.part_down())
+
+
+func _magnet() -> void:
+	var game_ := SiteGame.new(0)
+	game_.open()
+	var m := game_.machine
+	m.change("magnet")
+	m.at = Vector2(0, 12)
+	m.yaw = PI
+	var reach := m.pivot() + SiteMachine.way(PI) * 6.0
+	var toy := game_.toys.add("domino", reach, 0.0)
+	_drive(game_, 1.0)
+	check(m.mark_toy == toy, "it aims at the domino")
+	m.press()
+	m.held = true
+	_drive(game_, 4.5)
+	m.held = false
+	check(m.grip_toy == toy and toy.held and toy.high > 0.4 and m.act == "", "it hangs on the magnet (%.1f m)" % toy.high)
+	game_.step(1.0 / 30.0)
+	m.at += Vector2(6, 0)
+	_drive(game_, 1.5)
+	m.press()
+	_drive(game_, 3.0)
+	check(m.grip_toy == null and not toy.held and toy.at.x > 4.0 and toy.high < 0.1, "and stands somewhere else")
+	game_.toys.clear()
+	# one block after another off a house, and a tower of them
+	var lot := game_.lots[1]
+	var many := lot.house.standing.size()
+	var spot := lot.at + Vector2(0, 14.0)
+	for turn in 3:
+		m.at = lot.at + Vector2(0, 8.6)
+		m.yaw = PI
+		m.look = NAN
+		_drive(game_, 0.8)
+		m.press()
+		_drive(game_, 2.6)
+		check(m.grip.size() >= 1 and m.grip[0].state == SiteBlocks.HELD, "block %d hangs there" % turn)
+		while m.grip.size() > 1:
+			game_.blocks.let_go(m.grip.pop_back(), Vector3.ZERO)
+		m.at = spot + Vector2(0, 6.0 + 1.06)
+		m.at.y = spot.y - 6.0 * -1.0 - 1.06
+		_drive(game_, 1.2)
+		m.press()
+		_drive(game_, 3.0)
+	check(lot.house.standing.size() < many, "the house has fewer")
+	var tall := game_.blocks.top(m.pivot() + SiteMachine.way(PI) * 6.3)
+	check(tall > 2.8, "a tower of blocks (%.1f m)" % tall)
+	m.at = lot.at + Vector2(0, 8.6)
+	_drive(game_, 0.8)
+	m.press()
+	_drive(game_, 2.6)
+	var held := m.grip.duplicate()
+	m.change("dozer")
+	check(not held.is_empty() and m.grip.is_empty() and held.all(func(one: SiteBlocks.Block) -> bool: return one.state == SiteBlocks.FALL), "another machine: all falls down")
+	m.change("magnet")
+	m.at = Vector2(0, 14)
+	game_.toys.clear()
+	var barrel := game_.toys.add("barrel", m.pivot() + SiteMachine.way(PI) * 6.0, 0.0)
+	_drive(game_, 0.5)
+	m.press()
+	_drive(game_, 2.5)
+	game_.toys.light(barrel, 0.4)
+	_drive(game_, 1.0)
+	check(not barrel in game_.toys.all and m.grip_toy == null, "a barrel may go off on the magnet")
+
+
 func _town() -> void:
 	var game_ := SiteGame.new(1)
 	game_.open()

@@ -631,12 +631,14 @@ Reszta to propozycje, tak jak są w grze od 0.25.0:
 **Ustalone z autorem:** piaskownica z maszynami. Wsiada się do nich, burzy budynki i kopie doły. Wśród maszyn do odblokowania jest czołg, który burzy wybuchowo.
 Postawione domy też można burzyć (0.58.0), a burzenie ma dawać jak najwięcej frajdy.
 Kamera się obraca, a z nią góra maszyn, które naprawdę ją obracają. Czołg ma celownik, koparka znacznik miejsca kopania, a jazda ma cieszyć (0.59.0).
-Beczki z fajerwerkami, rampy i skoki są w grze od 0.60.0. Budowanie gdzie się chce i 18 domów do wyboru: od 0.61.0. Dojdą jeszcze: woda, magnes, szalone maszyny i noc.
+Beczki z fajerwerkami, rampy i skoki są w grze od 0.60.0. Budowanie gdzie się chce i 18 domów do wyboru: od 0.61.0. Magnes i woda: od 0.62.0. Dojdą jeszcze: szalone maszyny i noc.
 Reszta to propozycje, tak jak są w grze od 0.57.0:
 
 - Sterowanie: przeciągnięcie po prawej stronie (także z wciśniętego przycisku) obraca kamerę i górę maszyny, w górę i w dół zmienia odległość albo wysokość celu. Znacznik zawsze pokazuje prawdę.
   Kto się nie rozgląda, gra jak dotąd: maszyna pracuje przed sobą. Po 2,5 s jazdy bez rozglądania góra wraca do przodu, a kamera zostaje.
 - Worek z zabawkami (0.60.0): beczka, rakieta, skrzynia fajerwerków, złoty guzik, rampa, skocznia, trampolina, poducha, kula do kręgli, domino. Wszystko za darmo i zapisuje się razem z placem.
+- Magnes i woda (0.62.0): magnes (350 monet) chwyta do sześciu klocków albo jedną zabawkę i odkłada tam, gdzie jest znacznik. Straż (450) leje wodę: gasi, popycha, podlewa (drzewa, kwiaty i bałwan rosną, zostają duże).
+  Każdy dołek to jeden basen z jednym poziomem wody, najwyżej do brzegu; ziemia wsypana do wody zajmuje jej miejsce, rów łączy dwa baseny. Klocki, beczki i kaczka pływają, maszyny nie toną. Woda zapisuje się z placem.
 - Własne miasteczko (0.61.0): worek ma trzy strony: zabawki, domy i drobiazgi. Dom można postawić w dowolnym wolnym miejscu (do sześciu własnych naraz oprócz czterech placów), a po stuknięciu w obrazek nad pustym placem
   gracz sam wybiera, co tam stanie. Skarb, na którym stanąłby dom, sam chowa się gdzie indziej. Własny dom też można zburzyć, a potem postawić inny albo posprzątać miejsce. Drobiazgi po uderzeniu odlatują i znikają: nic nie zawadza maszynom.
   Po wyborze wielki guzik stawia rzecz przed maszyną, stuknięcie w plac stawia ją pod palcem, a jazda z wciśniętym guzikiem zostawia rząd za maszyną. Mały krzyżyk wraca do pracy.

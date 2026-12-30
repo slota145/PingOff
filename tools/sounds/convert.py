@@ -14,15 +14,15 @@ LOOPS |= {"sea_waves": 1.5, "kart_engine": 0.6, "kart_drift": 0.5, "crowd": 1.5,
 QUIET |= {"sea_waves": 0.05, "sea_gull": 0.10, "sea_sail": 0.12, "kart_engine": 0.07, "kart_drift": 0.08, "crowd": 0.07, "floe_dryer": 0.10, "floe_crank": 0.12, "battle_wind": 0.05, "snow_roll": 0.10, "snow_step": 0.10, "bush_rustle": 0.12, "flock_feet": 0.07, "sledge_motor": 0.07}
 LOOPS |= {"floe_slide_run": 0.6}
 QUIET |= {"floe_slide_run": 0.09, "floe_hop": 0.12, "floe_full": 0.12, "floe_coins": 0.12, "floe_ding": 0.12, "floe_combo": 0.14, "floe_combo_big": 0.15}
-LOOPS |= {"site_turn": 0.5, "site_engine": 0.6, "site_drill": 0.5, "site_pour": 0.5}
-QUIET |= {"site_turn": 0.07, "site_lock": 0.12, "site_reload": 0.13, "site_rev": 0.10, "site_engine": 0.06, "site_drill": 0.10, "site_pour": 0.09, "site_arm": 0.07, "site_block": 0.15, "site_glass": 0.10, "site_wood": 0.16, "site_scoop": 0.16, "site_tip": 0.14}
+LOOPS |= {"site_turn": 0.5, "site_engine": 0.6, "site_drill": 0.5, "site_pour": 0.5, "site_spray": 0.6}
+QUIET |= {"site_turn": 0.07, "site_lock": 0.12, "site_reload": 0.13, "site_rev": 0.10, "site_engine": 0.06, "site_drill": 0.10, "site_spray": 0.10, "site_hiss": 0.13, "site_duck": 0.15, "site_pour": 0.09, "site_arm": 0.07, "site_block": 0.15, "site_glass": 0.10, "site_wood": 0.16, "site_scoop": 0.16, "site_tip": 0.14}
 # Blows have to come at once: [seconds of the clip that stay (from, to), how much of the same played so many times faster on top (small speakers have no bass)]
 BLOWS = {"floe_kick": [0.10, 0.40, 1.3, 5], "floe_splat": [0.055, 0.45, 0.0, 2], "floe_splat_big": [0.095, 0.55, 1.2, 4], "floe_land": [0.09, 0.45, 1.0, 3],
          "floe_hop": [0.10, 0.45, 0.0, 2], "floe_slide_go": [0.36, 1.0, 0.6, 2], "floe_cube": [0.80, 1.58, 0.0, 2],
          "site_crash": [0.0, 1.3, 0.8, 3], "site_block": [0.0, 0.5, 0.6, 3], "site_boom": [0.0, 2.3, 0.7, 4],
          "site_lock": [0.0, 0.2, 0.0, 2], "site_reload": [0.08, 0.65, 0.4, 2], "site_rev": [0.1, 0.8, 0.0, 2],
          "site_fuse": [0.0, 0.9, 0.0, 2], "site_land": [0.0, 1.2, 0.8, 3], "site_domino": [0.0, 0.45, 0.6, 3],
-         "site_glass": [0.095, 1.2, 0.0, 2], "site_wood": [0.095, 0.65, 0.5, 2], "site_slam": [0.0, 2.2, 0.7, 4],
+         "site_glass": [0.095, 1.2, 0.0, 2], "site_wood": [0.095, 0.65, 0.5, 2], "site_magnet": [0.42, 0.9, 0.5, 3], "site_slam": [0.0, 2.2, 0.7, 4],
          "floe_bump": [0.145, 0.95, 0.8, 2], "floe_ice_kick": [0.19, 1.15, 0.7, 2]}
 
 

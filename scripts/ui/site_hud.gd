@@ -206,13 +206,13 @@ func show_machine(kind: String, driver: String) -> void:
 	picture.offset_top = 6
 	picture.offset_bottom = -12
 	_garage.add_child(picture)
-	button("site_" + kind)
+	putting("")
 
 
 ## The button puts things from the bag now ("" = it works as the machine again).
 func putting(kind: String) -> void:
 	_stop.visible = kind != ""
-	button("site_" + _kind if kind == "" else "site_place" if kind.begins_with("t_") else "site_put_" + kind)
+	button("site_" + str({"firetruck": "drop"}.get(_kind, _kind)) if kind == "" else "site_place" if kind.begins_with("t_") else "site_put_" + kind)
 
 
 func button(art: String) -> void:

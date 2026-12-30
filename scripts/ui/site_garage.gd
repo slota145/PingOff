@@ -46,7 +46,7 @@ func _ready() -> void:
 	grid.name = "Grid"
 	grid.columns = 5
 	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 12)
+	grid.add_theme_constant_override("v_separation", 9)
 	row.add_child(grid)
 	for kind: String in Catalog.SITE_MACHINES:
 		grid.add_child(_card(kind))
@@ -56,25 +56,25 @@ func _card(kind: String) -> Button:
 	var own := Save.has_machine(kind)
 	var card := Button.new()
 	card.name = kind
-	card.custom_minimum_size = Vector2(176, 206)
+	card.custom_minimum_size = Vector2(164, 150)
 	card.focus_mode = Control.FOCUS_NONE
 	Ice.card(card, Color("#ffe48a") if kind == now else Ice.PAPER if own else Color("#d8e6f2"), Ice.GREEN if kind == now else Color.TRANSPARENT, kind == now)
-	var picture := Hud.picture_of(load(Hud.ART % ("site_car_" + kind)), 130)
+	var picture := Hud.picture_of(load(Hud.ART % ("site_car_" + kind)), 104)
 	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	picture.offset_left = 6
 	picture.offset_right = -6
 	picture.offset_top = 4
-	picture.offset_bottom = -48
+	picture.offset_bottom = -40
 	card.add_child(picture)
 	if own:
 		var title := Ice.label("SITE_CAR_" + kind.to_upper(), 23)
 		title.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-		title.offset_top = -48
-		title.offset_bottom = -12
+		title.offset_top = -40
+		title.offset_bottom = -8
 		card.add_child(title)
 	else:
 		picture.modulate = Color(0.82, 0.88, 1.0)
-		Ice.hang(Ice.price(Catalog.SITE_MACHINES[kind], Save.coins >= Catalog.SITE_MACHINES[kind], 30), card, 8.0)
+		Ice.hang(Ice.price(Catalog.SITE_MACHINES[kind], Save.coins >= Catalog.SITE_MACHINES[kind], 25), card, 6.0)
 	card.pressed.connect(func() -> void:
 		if not Save.has_machine(kind) and not Save.buy_machine(kind):
 			Ice.shake(card)

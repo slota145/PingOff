@@ -15,6 +15,7 @@ var blocks_view: SiteBlocksView
 var ground_view: SiteGroundView
 var actor: SiteMachineActor
 var toys_view: SiteToysView
+var water_view: SiteWaterView
 ## What the button puts instead of working ("" = the machine works).
 var putting := ""
 var _put_at := Vector2.INF
@@ -34,6 +35,10 @@ var _tick := 0.0
 var _was_block: SiteBlocks.Block
 var _was_cab := 0.0
 var _spray := 0.0
+var _drip := 0
+var _beside := 0.0
+var _wet := 0.0
+var _was_wet := false
 var _stood := true
 var _loading := false
 var _shake := 0.0
@@ -89,7 +94,7 @@ func _ready() -> void:
 	hud.pad.call_button = not Save.site.seen
 	_engine = Sounds.loop(self, "site_engine", -60.0)
 	_engine.play()
-	for what: String in ["site_drill", "site_pour", "site_turn"]:
+	for what: String in ["site_drill", "site_pour", "site_turn", "site_spray"]:
 		_work[what] = Sounds.loop(self, what, -60.0)
 	game = SiteGame.new(int(Save.site.number), int(Save.site.bones))
 	game.machine.change(Save.site.now)
@@ -107,6 +112,9 @@ func _ready() -> void:
 	toys_view = SiteToysView.new()
 	add_child(toys_view)
 	toys_view.build(game.toys, blocks_view)
+	water_view = SiteWaterView.new()
+	add_child(water_view)
+	water_view.build(game, blocks_view, ground_view.picture())
 	actor = SiteMachineActor.new()
 	add_child(actor)
 	actor.build(game.machine)
@@ -146,6 +154,9 @@ func _listen() -> void:
 		if _landed_calm > 0.0 or how < 3.5:
 			return
 		_landed_calm = 0.07
+		if game.water.depth(Vector2(block.at.x, block.at.z)) > 0.3:
+			water_view.splash(block.at, clampf(how / 12.0, 0.3, 1.0))
+			return
 		Sounds.play(self, "site_block", clampf(-17.0 + how * 0.7, -16.0, -7.0), randf_range(0.8, 1.2))
 		if how > 6.0:
 			blocks_view.dust(block.at - Vector3(0, 0.7, 0), 1, 1.0))
@@ -194,6 +205,24 @@ func _listen() -> void:
 		blocks_view.dust(from, 5, 0.9, Color("#fff2d2"), 0.5))
 	m.burst.connect(_on_burst)
 	_listen_toys()
+	m.grabbed.connect(func(at: Vector3, many: int) -> void:
+		if many == 0:
+			Sounds.play(self, "star_wait", -14.0)
+			return
+		Sounds.play(self, "site_magnet", -5.0, randf_range(0.95, 1.1))
+		_shake = maxf(_shake, 0.25)
+		actor.kick(0.5)
+		Buzz.go(45)
+		blocks_view.crumbs(at, 6, Color("#ffd23f"), 4.5)
+		Puff.burst(self, at, 14, 180.0, 5.0, Color("#8fe3ff"), 0.10, 0.5, Vector3.UP, 0.0))
+	m.dropped.connect(func(at: Vector3, _many: int) -> void:
+		Sounds.play(self, "site_lock", -4.0, 0.7)
+		Buzz.go(20)
+		Puff.burst(self, at, 8, 180.0, 3.0, Color("#8fe3ff"), 0.08, 0.4, Vector3.UP, 0.0))
+	m.sprayed.connect(func(at: Vector3) -> void:
+		_drip = (_drip + 1) % 3
+		if _drip == 0:
+			Puff.burst(self, at + Vector3(0, 0.2, 0), 7, 65.0, 5.0, Color("#d4f4ff"), 0.10, 0.6))
 	m.bumped.connect(func(_how: float) -> void:
 		Sounds.play(self, "glove_boing", -12.0, randf_range(0.8, 1.0))
 		view.boing(m.at))
@@ -220,6 +249,18 @@ func _listen_toys() -> void:
 		blocks_view.dust(at, 2, 0.7, Color("#fff4e2"), 0.4)
 		blocks_view.crumbs(at, 5, Color("#ffd23f"), 4.0, (top - at))
 		Puff.burst(self, top, 26, 180.0, 10.0, color, 0.17, 1.2, Vector3.UP, -5.0))
+	toys.doused.connect(func(toy: SiteToys.Toy) -> void:
+		var at := toy.place() + Vector3(0, 1.0, 0)
+		Sounds.play(self, "site_hiss", -5.0, randf_range(0.95, 1.1))
+		blocks_view.dust(at, 9, 1.3, Color("#f2f7fb"), 1.0)
+		Buzz.go(25)
+		view.cheer(toy.kind == "fire"))
+	toys.grew.connect(func(toy: SiteToys.Toy) -> void:
+		Sounds.play(self, "golden_ready", -13.0, 0.9 + toy.grown * 0.5)
+		Puff.burst(self, toy.place() + Vector3(0, 2.0 + toy.grown, 0), 9, 120.0, 4.0, Color("#8be36b") if toy.kind != "snowman" else Color.WHITE, 0.11, 0.7))
+	toys.squeaked.connect(func(toy: SiteToys.Toy) -> void:
+		Sounds.play(self, "site_duck", -6.0, randf_range(0.9, 1.2))
+		toys_view.squeeze(toy))
 	toys.pushed.connect(func(toy: SiteToys.Toy) -> void:
 		if toy.kind == "rocket":
 			Sounds.play(self, "rocket_start", -8.0, 1.15)
@@ -460,7 +501,7 @@ func change_machine(kind: String) -> void:
 	choose_toy("")
 	Puff.burst(self, actor.position + Vector3(0, 1.0, 0), 26, 80.0, 6.0, Color.WHITE, 0.14)
 	blocks_view.dust(actor.position + Vector3(0, 0.8, 0), 8, 1.6, Color("#f4f9ff"), 1.6)
-	Sounds.play(self, "kart_siren" if kind == "tank" else "truck_beep", -12.0)
+	Sounds.play(self, "kart_siren" if kind in ["tank", "firetruck"] else "truck_beep", -12.0)
 	Save.save_game()
 
 
@@ -515,23 +556,27 @@ func _show_aim(delta: float) -> void:
 			Buzz.go(8)
 		_was_block = m.mark_block
 	aim.middle = _screen(m.mark)
-	aim.color = Color("#ffb02e") if m.mark_block else Color.WHITE
-	if m.kind == "tank":
+	aim.color = Color("#ffb02e") if m.mark_block or m.mark_toy else Color.WHITE
+	if m.kind == "firetruck":
+		aim.what = SiteAim.CROSS
+		aim.color = Color("#58d0ff")
+		aim.ready_ = 1.0
+	elif m.kind == "tank":
 		aim.what = SiteAim.CROSS
 		aim.color = Color("#ff5a3c") if m.mark_block else Color.WHITE
 		aim.ready_ = clampf(m.time / 0.75, 0.0, 1.0) if m.act == "load" else 1.0
-	elif m.mark_block:
+	elif m.mark_block or m.mark_toy:
 		aim.what = SiteAim.BLOCK
 		aim.big = clampf(_screen(m.mark + camera.global_basis.x * 0.95).distance_to(aim.middle), 24.0, 110.0)
 	else:
 		var wide := 1.35 if m.kind != "crane" else 1.1
 		aim.what = SiteAim.RING
-		if m.kind == "excavator" and m.load > 0.0:
+		if m.kind == "excavator" and m.load > 0.0 or m.kind == "magnet" and m.full_hands():
 			aim.color = Color("#ffd23f")
 		var points := PackedVector2Array()
 		for i in 28:
 			var spot := Vector2(m.mark.x, m.mark.z) + Vector2.from_angle(i * TAU / 28.0) * wide
-			points.append(_screen(Vector3(spot.x, game.ground.height(spot) + 0.08, spot.y)))
+			points.append(_screen(Vector3(spot.x, maxf(game.water.top(spot), m.mark.y if m.kind == "magnet" else -9.0) + 0.08, spot.y)))
 		aim.ring = points
 
 
@@ -551,6 +596,24 @@ func _splash(delta: float) -> void:
 		_spray = 0.75
 		for side: float in [-1.0, 1.0]:
 			_snow(m, side, 1, 1.6 + absf(m.speed) * 0.2)
+
+
+## A machine in the water: a big splash when it goes in, then small ones while it drives.
+func _wade(delta: float) -> void:
+	var m := game.machine
+	var deep := game.water.depth(m.at) if not m.air else 0.0
+	var at := Vector3(m.at.x, game.water.top(m.at) + 0.1, m.at.y)
+	if deep > 0.35 and not _was_wet:
+		water_view.splash(at, clampf(0.4 + absf(m.speed) / 12.0, 0.4, 1.0))
+		Buzz.go(25)
+	_was_wet = deep > 0.35 or _was_wet and deep > 0.15
+	if deep > 0.15:
+		_wet -= delta * absf(m.speed)
+		if _wet < 0.0:
+			_wet = 1.3
+			for side: float in [-1.0, 1.0]:
+				var spot := m.front(1.2) + SiteMachine.way(m.yaw).orthogonal() * side * 1.3
+				Puff.burst(self, Vector3(spot.x, at.y, spot.y), 5, 50.0, 3.4, Color("#c9f3ff"), 0.10, 0.5)
 
 
 func _snow(m: SiteMachine, side: float, many: int, fast: float) -> void:
@@ -587,14 +650,18 @@ func _on_tapped(at: Vector2) -> void:
 			Sounds.play(self, "star_wait", -14.0)
 		return
 	var toy := game.toys.nearest(flat, 0.8)
-	if toy and (toy.kind in SiteToys.FIRE or toy.kind == "button"):  # a finger lights them, too
+	if toy and toy.kind == "duck":
+		game.toys.squeaked.emit(toy)
+		if m.kind != "magnet":
+			return
+	if toy and m.kind not in ["magnet", "firetruck"] and (toy.kind in SiteToys.FIRE or toy.kind == "button"):  # a finger lights them, too
 		if toy.kind == "button":
 			game.toys.press(toy)
 		else:
 			game.toys.light(toy, 0.6)
 		return
-	var reach := 24.0 if m.kind == "tank" else 8.0
-	if m.kind in ["excavator", "crane", "jaws", "drill", "tank"] and Vector2(goal.x, goal.z).distance_to(m.at) < reach:
+	var reach := 24.0 if m.kind in ["tank", "firetruck"] else 8.0
+	if m.kind in SiteMachine.TURNS and Vector2(goal.x, goal.z).distance_to(m.at) < reach:
 		m.wish = goal
 		m.press()
 
@@ -794,6 +861,8 @@ func _process(delta: float) -> void:
 	blocks_view.frame(delta * slow)
 	_putting(delta)
 	toys_view.frame(delta * slow)
+	water_view.frame(delta * slow)
+	_wade(delta)
 	actor.frame(delta)
 	view.frame(delta)
 	_sounds(delta)
@@ -849,13 +918,13 @@ func _sounds(delta: float) -> void:
 		Sounds.play(self, "site_reload", -11.0, randf_range(0.96, 1.06))
 	_loading = loading
 	for what in _work:
-		var on := m.working and (what == "site_drill" and m.kind == "drill" or what == "site_pour" and m.kind == "mixer")
+		var on := m.working and (what == "site_drill" and m.kind == "drill" or what == "site_pour" and m.kind == "mixer") or what == "site_spray" and m.jet > 0.3
 		if what == "site_turn":
 			on = m.turns() and state == "work" and spun > 0.5 and m.act in ["", "load"]
 		var player := _work[what]
 		if on and not player.playing:
 			player.play()
-		player.volume_db = lerpf(player.volume_db, (-6.0 if what != "site_turn" else -15.0) if on else -60.0, quick * (1.0 if on else 0.6))
+		player.volume_db = lerpf(player.volume_db, (-6.0 if what != "site_turn" else -15.0) if on else -60.0, quick * (1.0 if on else 0.6 if what != "site_spray" else 0.25))
 		if not on and player.volume_db < -50.0:
 			player.stop()
 	if m.act != _act:
@@ -870,14 +939,14 @@ func _see(part: float) -> void:
 	var goal: Vector3
 	_shown_turn = lerp_angle(_shown_turn, _turn if state == "work" else 0.0, minf(1.0, part * 3.5))
 	var f := _ahead()
-	var pitch := (0.56 if not m.turns() or m.kind == "tank" else 0.68) + (0.35 - _rise) * 0.42  # the place of the bucket has to be seen over the cab
-	var far := 18.5 if m.kind != "tank" else 20.0
+	var pitch := (0.56 if not m.turns() or m.kind in ["tank", "firetruck"] else 0.68) + (0.35 - _rise) * 0.42  # the place of the bucket has to be seen over the cab
+	var far := 18.5 if not m.kind in ["tank", "firetruck", "magnet"] else 20.0
 	if state == "build" and crane:
 		goal = crane.position + Vector3(0, crane.top() * 0.5 + 1.2, 0)
 		pitch = 0.30
 		far = 17.0 + crane.top() * 0.9
 	else:
-		var ahead := m.at + SiteMachine.way(m.facing()) * 2.6 + f * (2.4 if m.kind != "tank" or not m.looks() else 4.5)
+		var ahead := m.at + SiteMachine.way(m.facing()) * 2.6 + f * (2.4 if not m.kind in ["tank", "firetruck"] or not m.looks() else 4.5)
 		goal = Vector3(ahead.x, 1.6 + maxf(0.0, m.high) * 0.7, ahead.y)
 		far += absf(m.speed) * 0.13
 		for lot in game.lots:
@@ -903,7 +972,10 @@ func _see(part: float) -> void:
 		_far = lerpf(_far, far * 0.84, part * 1.2)
 	_shake = maxf(0.0, _shake - get_process_delta_time() * 1.8)
 	var jolt := Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * _shake * _shake * 0.4
-	camera.look_at_from_position(_look + Vector3(-f.x * cos(_pitch), sin(_pitch), -f.y * cos(_pitch)) * _far + jolt, _look + jolt * 0.5, Vector3.UP)
+	# the boom of the magnet would hide what hangs on it, the cannon its water: seen a little from the side
+	_beside = lerpf(_beside, float({"magnet": 5.2, "firetruck": 4.0}.get(m.kind, 0.0)) if state == "work" else 0.0, part * 0.6)
+	var aside := Vector3(-f.y, 0, f.x) * _beside
+	camera.look_at_from_position(_look + aside + Vector3(-f.x * cos(_pitch), sin(_pitch), -f.y * cos(_pitch)) * _far + jolt, _look + jolt * 0.5, Vector3.UP)
 
 
 # --- leaving ---

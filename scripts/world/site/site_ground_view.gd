@@ -46,6 +46,11 @@ func _add(mesh: Mesh, at: Vector3) -> void:
 	add_child(part)
 
 
+## The heights as a picture: the water looks into it, too.
+func picture() -> Texture2D:
+	return _high_picture
+
+
 func frame() -> void:
 	if not ground.changed:
 		return

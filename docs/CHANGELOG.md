@@ -1,5 +1,12 @@
 # Co nowego
 
+## 0.62.0 – Magnes i woda!
+
+- **Magnes**: podnosi klocki, domino, kaczkę... wszystko! Zbuduj z klocków wieżę. 🧲
+- **Straż pożarna**: gaś ogniska i lonty, podlewaj drzewa (urosną!) i lej wodę do dołków. Zobacz tęczę! 🚒🌈
+- Wykop duży dołek i postaw **pompę**, a zrobi się basen. Pingwiny same do niego wskoczą! 💦
+- W worku czekają: pompa, ognisko i **wielka gumowa kaczka**. Pływa i kwacze! 🦆
+
 ## 0.61.0 – Moje miasteczko!
 
 - W worku na budowie są teraz **domy**! Wybierz, stań maszyną tam, gdzie chcesz, i dźwig zbuduje go właśnie tam. 🏗️

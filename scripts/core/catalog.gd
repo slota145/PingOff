@@ -544,7 +544,7 @@ const KART_LEVEL: Array[float] = [0.10, 0.04, 0.0, -0.03, -0.05, -0.07, -0.09, -
 const SHIPS: Dictionary[String, int] = {"boat": 0, "sloop": 200, "galleon": 500, "royal": 1200}
 
 ## The building site (site.gd): every machine and its price, 0 = there from the start.
-const SITE_MACHINES: Dictionary[String, int] = {"excavator": 0, "dozer": 0, "truck": 0, "roller": 120, "crane": 200, "mixer": 250, "drill": 300, "jaws": 400, "tank": 600}
+const SITE_MACHINES: Dictionary[String, int] = {"excavator": 0, "dozer": 0, "truck": 0, "roller": 120, "crane": 200, "mixer": 250, "drill": 300, "magnet": 350, "jaws": 400, "firetruck": 450, "tank": 600}
 ## Coins for a site with all orders done, and for a whole dinosaur in the museum.
 const SITE_COINS := 80
 const SITE_DINO := 150

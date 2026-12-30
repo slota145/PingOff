@@ -14,6 +14,10 @@ signal pushed(toy: Toy)
 signal knocked(toy: Toy, how: float)
 ## A tree, a bench... has been hit and flies away.
 signal tossed(toy: Toy)
+## Water has put out a fuse or a fire / makes a plant grow / the duck has been squeezed.
+signal doused(toy: Toy)
+signal grew(toy: Toy)
+signal squeaked(toy: Toy)
 
 ## far = half its size for bumping and for free places, most = so many at once (then the oldest goes), gap = between two while the button is held.
 ## A ramp has long, wide, high; top = how high a machine stands on it.
@@ -28,6 +32,9 @@ const KINDS: Dictionary[String, Dictionary] = {
 	"cushion": {"far": 3.0, "most": 4, "gap": 7.0},
 	"ball": {"far": 1.3, "most": 5, "gap": 3.4},
 	"domino": {"far": 0.8, "most": 60, "gap": 1.9},
+	"pump": {"far": 1.2, "most": 5, "gap": 4.5},
+	"fire": {"far": 1.0, "most": 10, "gap": 3.6},
+	"duck": {"far": 1.15, "most": 6, "gap": 3.6},
 	"tree": {"far": 0.8, "most": 20, "gap": 3.4, "decor": "d_tree"},
 	"pine": {"far": 0.8, "most": 20, "gap": 3.2, "decor": "pine"},
 	"flowers": {"far": 1.1, "most": 20, "gap": 2.6, "decor": "d_flowers"},
@@ -42,7 +49,18 @@ const KINDS: Dictionary[String, Dictionary] = {
 	"bridge": {"far": 1.7, "most": 5, "gap": 4.8, "decor": "d_bridge"},
 }
 const FIRE: Array[String] = ["barrel", "rocket", "box"]
-const PUSH: Array[String] = ["barrel", "box", "ball"]
+const PUSH: Array[String] = ["barrel", "box", "ball", "duck"]
+## What swims, and how deep it lies in the water. What grows when it is watered. What the magnet leaves alone.
+const SWIMS: Dictionary[String, float] = {"barrel": 0.55, "box": 0.45, "ball": 0.95, "duck": 0.5}
+const GROWS: Array[String] = ["tree", "pine", "flowers", "snowman"]
+const HEAVY: Array[String] = ["ramp", "jump", "trampoline", "cushion", "fire", "bridge"]
+## A pump finds a hole so far away, and gives so much (m3/s).
+const HOSE := 6.0
+const PUMPS := 2.2
+const COLD := 14.0
+## How tall they are when they hang on the magnet.
+const TALLS: Dictionary[String, float] = {"barrel": 1.9, "box": 1.7, "button": 0.8, "domino": 3.0, "pump": 2.7, "duck": 2.4, "tree": 4.5, "pine": 5.0, "flowers": 1.2, "fence": 1.3, "lamp": 4.0,
+	"bench": 1.4, "snowman": 3.0, "flag": 4.1, "fountain": 2.5, "letters": 2.5, "gate": 4.1}
 const RADIUS := 1.3
 const TALL := 3.0
 
@@ -73,6 +91,13 @@ class Toy:
 	var loose := false
 	var throw := Vector3.ZERO
 	var tumble := Vector3.ZERO
+	## The magnet has it (its place is air).
+	var held := false
+	## How much it has grown, 0..1. pump: where its water goes (INF = no hole), whether some comes just now.
+	var grown := 0.0
+	var goal := Vector2.INF
+	var flows := false
+	var wet := false
 
 	func place() -> Vector3:
 		return Vector3(at.x, high, at.y)
@@ -82,6 +107,8 @@ var all: Array[Toy] = []
 var ground: SiteGround
 var blocks: SiteBlocks
 var machine: SiteMachine
+## SiteGame sets it.
+var water: SiteWater
 var _next := 0
 
 
@@ -251,6 +278,117 @@ func cushion_at(at: Vector2) -> int:
 	return 0
 
 
+# --- water ---
+
+func liftable(toy: Toy) -> bool:
+	return not toy.kind in HEAVY and not toy.loose and not toy.flies and not toy.held
+
+
+func lift(toy: Toy) -> void:
+	toy.held = true
+	toy.air = toy.place()
+	toy.move = Vector2.ZERO
+	toy.lean = 0.0
+	toy.fall = 0.0
+	toy.spin = Basis.IDENTITY
+	if toy.kind == "duck":
+		squeaked.emit(toy)
+
+
+static func tall(kind: String) -> float:
+	return RADIUS * 2.0 if kind == "ball" else float(TALLS.get(kind, 2.0))
+
+
+## The nearest fire (or burning fuse) in front of somebody.
+func burning(from: Vector2, face: float, far: float) -> Toy:
+	var best: Toy = null
+	var least := far
+	for toy in all:
+		if (toy.kind == "fire" and toy.down <= 0.0 or toy.fuse < INF) and not toy.flies:
+			var off := toy.at - from
+			if off.length() < least and absf(angle_difference(face, atan2(off.x, off.y))) < 1.1:
+				least = off.length()
+				best = toy
+	return best
+
+
+## A jet of water comes down here (ten times a second).
+func soak(at: Vector3, push: Vector2) -> void:
+	for toy: Toy in all.duplicate():
+		var off: Vector2 = toy.at - Vector2(at.x, at.z)
+		if toy.held or toy.loose or toy.flies or off.length() > 1.3 + float(KINDS[toy.kind].far) or at.y > toy.high + 3.6:
+			continue
+		if toy.fuse < INF:
+			toy.fuse = INF
+			if toy.kind == "box":
+				toy.stars = 9
+			doused.emit(toy)
+		if toy.kind == "fire":
+			if toy.down <= 0.0:
+				doused.emit(toy)
+			toy.down = 1.0
+		elif toy.kind in GROWS:
+			if toy.grown < 1.0:
+				var before := toy.grown
+				toy.grown = minf(1.0, toy.grown + 0.05)
+				if int(before * 4.0) != int(toy.grown * 4.0):
+					grew.emit(toy)
+			toy.wet = true
+		elif toy.kind in PUSH:
+			toy.move = (toy.move + push * (1.1 if toy.kind == "ball" else 0.9)).limit_length(8.0)
+			if toy.kind == "duck" and toy.calm <= 0.0:
+				toy.calm = 0.9
+				squeaked.emit(toy)
+		elif toy.kind == "domino":
+			topple(toy, push)
+
+
+## A pump looks for a hole near it, turns to it and fills it to the brim.
+func _pump(toy: Toy, delta: float) -> void:
+	toy.calm -= delta
+	if toy.calm > 0.0 or water == null:
+		return
+	toy.calm = 0.1
+	toy.fall += 0.1
+	if toy.fall > 0.7 or toy.goal != Vector2.INF and ground.height(toy.goal) > SiteWater.LEAST:
+		toy.fall = 0.0
+		toy.goal = Vector2.INF
+		for far: float in [2.6, 3.4, 4.2, 5.1, HOSE]:
+			var low := SiteWater.LEAST
+			for k in 16:
+				var spot := toy.at + way_of(toy.yaw + k * TAU / 16.0) * far
+				if ground.height(spot) < low and water.thirsty(spot):
+					low = ground.height(spot)
+					toy.goal = spot
+			if toy.goal != Vector2.INF:
+				break
+	toy.flows = false
+	if toy.goal == Vector2.INF:
+		return
+	var off := toy.goal - toy.at
+	toy.yaw = rotate_toward(toy.yaw, atan2(off.x, off.y), 0.3)
+	if absf(angle_difference(toy.yaw, atan2(off.x, off.y))) < 0.1:
+		toy.flows = water.pour(toy.goal, PUMPS * 0.1) > 0.0
+
+
+static func way_of(angle: float) -> Vector2:
+	return SiteMachine.way(angle)
+
+
+## A camp fire: it burns again after a while, and lights what is pushed into it.
+func _camp(toy: Toy, delta: float) -> void:
+	toy.down = maxf(0.0, toy.down - delta / COLD)
+	if water and water.depth(toy.at) > 0.2:
+		if toy.down <= 0.0:
+			doused.emit(toy)
+		toy.down = 1.0
+	if toy.down > 0.0:
+		return
+	for other in all:
+		if other.kind in FIRE and other.fuse == INF and not other.held and other.age > 1.0 and other.at.distance_to(toy.at) < 1.1 + float(KINDS[other.kind].far):
+			light(other, 0.8)
+
+
 # --- fire ---
 
 func light(toy: Toy, wait: float) -> void:
@@ -283,7 +421,7 @@ func touch(at: Vector3, radius: float, how: float) -> void:
 	for toy: Toy in all.duplicate():
 		var off: Vector2 = toy.at - Vector2(at.x, at.z)
 		var far := float(KINDS[toy.kind].far)
-		if off.length() > radius + far or at.y > toy.high + 3.4:
+		if off.length() > radius + far or at.y > toy.high + 3.4 or toy.held:
 			continue
 		var away := off.normalized() if off.length() > 0.1 else Vector2(0, -1)
 		if is_decor(toy.kind):
@@ -297,13 +435,16 @@ func touch(at: Vector3, radius: float, how: float) -> void:
 			"ball":
 				toy.move += away * (4.0 + 9.0 * how)
 				knocked.emit(toy, how)
+			"duck":
+				toy.move += away * (3.0 + 6.0 * how)
+				squeaked.emit(toy)
 			"domino":
 				topple(toy, away)
 
 
 ## Off it goes: a thing for the town that something has run into.
 func toss(toy: Toy, push: Vector2) -> void:
-	if toy.loose:
+	if toy.loose or toy.held:
 		return
 	toy.loose = true
 	toy.age = 0.0
@@ -354,6 +495,9 @@ func blow(at: Vector3, radius: float) -> void:
 			"ball":
 				toy.move += away * 13.0 * (1.0 - far / (radius + 2.0))
 				knocked.emit(toy, 1.0)
+			"duck":
+				toy.move += away * 8.0
+				squeaked.emit(toy)
 			"domino":
 				topple(toy, away)
 
@@ -374,7 +518,7 @@ func _boom(toy: Toy) -> void:
 # --- dominoes ---
 
 func topple(toy: Toy, away: Vector2) -> void:
-	if toy.kind != "domino" or toy.lean != 0.0 or toy.fall != 0.0:
+	if toy.kind != "domino" or toy.held or toy.lean != 0.0 or toy.fall != 0.0:
 		return
 	toy.fall = (1.0 if away.dot(SiteMachine.way(toy.yaw)) >= 0.0 else -1.0) * 1.1
 	toy.hit = false
@@ -463,11 +607,36 @@ func step(delta: float) -> void:
 		if toy.loose:
 			_toss(toy, delta)
 			continue
+		if toy.held:
+			if toy.fuse < INF:
+				toy.fuse -= delta
+				if toy.fuse <= 0.0:
+					_go_off(toy)
+			continue
 		if not toy.flies:
-			toy.high = lerpf(toy.high, ground.height(toy.at) if not toy.kind in ["ramp", "jump"] else maxf(ground.height(toy.at), 0.0), 1.0 - exp(-10.0 * delta))
+			var under := ground.height(toy.at) if not toy.kind in ["ramp", "jump"] else maxf(ground.height(toy.at), 0.0)
+			if SWIMS.has(toy.kind) and water:
+				var pool := water.pool_at(toy.at)
+				if pool:
+					under = maxf(under, pool.level - SWIMS[toy.kind])
+			toy.high = lerpf(toy.high, under, 1.0 - exp(-10.0 * delta))
 		match toy.kind:
 			"barrel", "box":
 				_roll(toy, delta, 3.0)
+			"duck":
+				toy.calm -= delta
+				var swims := water != null and water.depth(toy.at) > SWIMS.duck
+				if swims and toy.move.length() < 0.6:  # it paddles about
+					toy.yaw += sin(toy.age * 0.5 + toy.number) * 0.6 * delta
+					toy.move = toy.move.lerp(SiteMachine.way(toy.yaw) * 0.55, 1.0 - exp(-2.0 * delta))
+					if water.depth(toy.at + SiteMachine.way(toy.yaw) * 1.6) < 0.4:
+						toy.yaw += 1.6 * delta
+						toy.move *= exp(-6.0 * delta)
+				_roll(toy, delta, 3.0 if not swims else 0.9)
+			"pump":
+				_pump(toy, delta)
+			"fire":
+				_camp(toy, delta)
 			"ball":
 				_ball(toy, delta)
 			"domino":
@@ -534,7 +703,7 @@ func _machine_meets(_delta: float) -> void:
 				press(toy)
 			continue
 		var decor := is_decor(toy.kind)
-		if toy.loose:
+		if toy.loose or toy.held:
 			continue
 		if not decor and not toy.kind in PUSH and toy.kind != "domino" and toy.kind != "rocket" or m.high > toy.high + 1.6:
 			continue
@@ -564,6 +733,9 @@ func _machine_meets(_delta: float) -> void:
 			if have < want:
 				if toy.kind == "ball" and want - have > 3.0:
 					knocked.emit(toy, clampf(want / 12.0, 0.2, 1.0))
+				elif toy.kind == "duck" and want - have > 1.0 and toy.calm <= 0.0:
+					toy.calm = 0.7
+					squeaked.emit(toy)
 				toy.move += away * (want - have)
 	if m.kind == "crane" and m.ball_move.length() > 2.5:
 		var way := Vector2(m.ball_move.x, m.ball_move.z)
@@ -676,12 +848,14 @@ func _ball(toy: Toy, delta: float) -> void:
 # --- the file ---
 
 func to_save() -> Array:
-	return all.filter(func(one: Toy) -> bool: return one.fuse == INF and not one.loose).map(func(one: Toy) -> Array: return [one.kind, one.at, one.yaw])
+	return all.filter(func(one: Toy) -> bool: return one.fuse == INF and not one.loose).map(func(one: Toy) -> Array: return [one.kind, one.at, one.yaw, one.grown])
 
 
 func put_back(saved: Variant) -> void:
 	if not saved is Array:
 		return
 	for one: Variant in saved:
-		if one is Array and one.size() == 3 and one[0] is String and KINDS.has(one[0]) and one[1] is Vector2 and one[2] is float and (one[1] as Vector2).abs().x < SiteGround.HALF.x and (one[1] as Vector2).abs().y < SiteGround.HALF.y:
-			add(one[0], one[1], one[2])
+		if one is Array and one.size() in [3, 4] and one[0] is String and KINDS.has(one[0]) and one[1] is Vector2 and one[2] is float and (one[1] as Vector2).abs().x < SiteGround.HALF.x and (one[1] as Vector2).abs().y < SiteGround.HALF.y:
+			var toy := add(one[0], one[1], one[2])
+			if one.size() == 4 and one[3] is float:
+				toy.grown = clampf(one[3], 0.0, 1.0)

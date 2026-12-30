@@ -14,7 +14,8 @@ signal fallen(house: Ruin)
 ## The first crack in a new house: from now on it is blocks.
 signal opened(house: Ruin)
 
-enum {STAND, FALL, REST, GONE}
+## HELD = the magnet has it.
+enum {STAND, FALL, REST, GONE, HELD}
 const HALF := 0.8
 const NEAR := 1.42
 const PULL := 17.0
@@ -74,6 +75,8 @@ class Ruin:
 var all: Array[Block] = []
 var houses: Array[Ruin] = []
 var ground: SiteGround
+## Blocks swim (SiteGame sets it).
+var water: SiteWater
 var _next := 0
 var _grid: Dictionary[int, Array] = {}
 var _look_at := 0
@@ -145,7 +148,7 @@ func loose() -> int:
 
 ## A knock: power counts against how hard it is; push = how it flies if it comes loose.
 func hit(block: Block, power: int, push: Vector3) -> bool:
-	if block.state == GONE:
+	if block.state == GONE or block.state == HELD:
 		return false
 	if block.state != STAND:
 		_wake(block)
@@ -195,6 +198,42 @@ func take(block: Block, why: String) -> void:
 	block.state = GONE
 	gone.emit(block, why)
 	wake_near(block.at, 2.4)
+
+
+## The magnet pulls it off its house or off the ground / lets go of it.
+func grab(block: Block) -> void:
+	if block.state == STAND:
+		_loosen(block, Vector3.ZERO)
+	if block.state == FALL or block.state == REST:
+		var at := block.at
+		block.state = HELD
+		block.move = Vector3.ZERO
+		block.spin = Vector3.ZERO
+		wake_near(at, 2.4)
+
+
+func let_go(block: Block, move: Vector3) -> void:
+	if block.state == HELD:
+		block.state = FALL
+		block.calm = 0.0
+		block.age = 0.0
+		block.move = move
+
+
+## The ground a block lies on; in water it swims, three quarters of it below.
+func _floor(here: Vector2) -> float:
+	var high := ground.height(here)
+	var pool := water.pool_at(here) if water else null
+	return maxf(high, pool.level - 1.1) if pool else high
+
+
+## How high the topmost thing is that lies or stands here.
+func top(here: Vector2, far := 0.95) -> float:
+	var out := _floor(here)
+	for block in all:
+		if (block.state == STAND or block.state == REST) and absf(block.at.x - here.x) < far and absf(block.at.z - here.y) < far:
+			out = maxf(out, block.at.y + HALF * (1.0 - 0.86 * block.flat))
+	return out
 
 
 func wake_near(at: Vector3, radius: float) -> void:
@@ -290,7 +329,7 @@ func _tumble(block: Block, delta: float) -> void:
 			block.at[k] = clampf(block.at[k], -wall, wall)
 			block.move[k] *= -0.4
 	var half := HALF * (1.0 - 0.86 * block.flat)
-	var floor_ := ground.height(here) + half
+	var floor_ := _floor(here) + half
 	if block.at.y < floor_:
 		touching = true
 		block.at.y = floor_
@@ -383,7 +422,7 @@ func _rest_check() -> void:
 		var block := all[_look_at]
 		if block.state != REST:
 			continue
-		var under := block.at.y - HALF * (1.0 - 0.86 * block.flat) - ground.height(Vector2(block.at.x, block.at.z))
+		var under := block.at.y - HALF * (1.0 - 0.86 * block.flat) - _floor(Vector2(block.at.x, block.at.z))
 		if under > 0.12:
 			var held := false
 			var key := _key(block.at)

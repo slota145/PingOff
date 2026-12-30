@@ -81,7 +81,7 @@ func frame(delta: float) -> void:
 		_all = sum
 		_sort()
 	for block in blocks.all:
-		if block.state == SiteBlocks.FALL or block.shiver > 0.0 or block.house == null:
+		if block.state == SiteBlocks.FALL or block.state == SiteBlocks.HELD or block.shiver > 0.0 or block.house == null:
 			_put(block)
 	_fly(delta)
 

@@ -149,7 +149,8 @@ Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, k
     Etapami: 1) próba bardzo lekkiego tłumu na telefon, 2) bieg, bramki, przeszkody i finał, 3) kolejne krainy
   - **Pingwinia budowa** (autor, gotowe w 0.57.0): piaskownica z dziewięcioma maszynami, burzenie, kopanie, stawianie domów i skarby. Opis: `docs/GDD.md`, prompty: `docs/PROMPTY.md`, część 44. W 0.58.0 (autor): nowe domy też można burzyć, a burzenie bardziej cieszy. W 0.59.0: obracana kamera i kabiny, celownik, znacznik kopania, przyjemniejsza jazda. W 0.60.0: worek z zabawkami (beczki, rampy, trampolina, kula, domino).
     W 0.61.0: własne miasteczko (18 domów do postawienia gdziekolwiek, 12 drobiazgów).
-    Dalej (autor bierze wszystko): magnes i woda, szalone maszyny, noc. Prompty: część 45.
+    W 0.62.0: magnes i woda (straż pożarna, baseny w dołkach, pompa, ognisko, gumowa kaczka).
+    Dalej (autor bierze wszystko): szalone maszyny, noc. Prompty: część 45.
   - **Pingwini survivors** (autor, następna nowa gra): *bałwanki chcą się przytulić, pingwin rzuca sam, co poziom wybór jednej z trzech mocy*
   - Potem **rekonstrukcje historyczne w stylu gry o zamku** (autor): *budowanie zamku i oblężenia w kolejnych epokach, gospodarka bardzo uproszczona*
   - **Samolot przez kółka** i **obrona wieżami** (autor). *Proponowana kolejność: po stadzie samolot, potem obrona jajek wynalazkami z fabryki.*

@@ -479,6 +479,9 @@ SITE_F_TRAMPOLINE,Trampolina,Trampoline
 SITE_F_CUSHION,Poducha,Cushion
 SITE_F_BALL,Kula,Ball
 SITE_F_DOMINO,Domino,Domino
+SITE_F_PUMP,Pompa,Pump
+SITE_F_FIRE,Ognisko,Campfire
+SITE_F_DUCK,Kaczka,Duck
 SITE_HOUSES,Domy,Houses
 SITE_DECOR,Drobiazgi,Little things
 SITE_F_TREE,Drzewo,Tree
@@ -520,6 +523,8 @@ SITE_CAR_MIXER,Betoniarka,Mixer
 SITE_CAR_DRILL,Wiertło,Drill
 SITE_CAR_JAWS,Dinoszczęki,Dino jaws
 SITE_CAR_TANK,Czołg,Tank
+SITE_CAR_MAGNET,Magnes,Magnet
+SITE_CAR_FIRETRUCK,Straż,Fire engine
 FLOE_CLOSET,Szafa,Wardrobe
 CLOSET_GLIDER,Lotnie,Gliders
 CLOSET_GUN,Wyrzutnie,Launchers

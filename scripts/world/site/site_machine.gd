@@ -15,6 +15,10 @@ signal burst(at: Vector3)
 signal squashed(block: SiteBlocks.Block)
 signal bumped(how: float)
 signal empty
+## The magnet has caught so many things / lets them go; the water jet hits a place.
+signal grabbed(at: Vector3, many: int)
+signal dropped(at: Vector3, many: int)
+signal sprayed(at: Vector3)
 ## It has left a ramp (or a trampoline has thrown it up: over = false) / it is down again after so many metres; soft = 0 ground, 1 cushion, 2 the middle of the cushion.
 signal took_off(over: bool)
 signal touched_down(metres: float, how: float, soft: int)
@@ -30,15 +34,27 @@ const KINDS: Dictionary[String, Dictionary] = {
 	"mixer": {"speed": 9.4, "turn": 2.4, "long": 5.8, "wide": 2.7, "ram": 0, "reach": -3.8, "rest": Vector2.ZERO},
 	"drill": {"speed": 7.0, "turn": 2.6, "long": 4.6, "wide": 2.7, "ram": 0, "reach": 4.6, "rest": Vector2(4.4, 2.8)},
 	"tank": {"speed": 8.4, "turn": 2.6, "long": 4.8, "wide": 3.0, "ram": 1, "reach": 20.0, "rest": Vector2.ZERO},
+	"magnet": {"speed": 8.6, "turn": 2.4, "long": 5.2, "wide": 2.75, "ram": 0, "reach": 6.3, "rest": Vector2(6.3, 4.2), "pivot": -1.06},
+	"firetruck": {"speed": 10.0, "turn": 2.4, "long": 5.3, "wide": 2.75, "ram": 0, "reach": 18.0, "rest": Vector2.ZERO, "pivot": -0.8},
 }
 ## Machines whose upper half turns on its own.
-const TURNS: Array[String] = ["excavator", "crane", "jaws", "drill", "tank"]
+const TURNS: Array[String] = ["excavator", "crane", "jaws", "drill", "tank", "magnet", "firetruck"]
 ## So long (s) after the last look round the upper half turns forwards again, once the machine drives.
 const FORGET := 2.5
 const BALL := 0.95
 ## Length of the crane's boom (SiteMachineActor makes the model as long).
 const BOOM := 5.66
 const SAND := 7.0
+## The magnet: its boom, where the foot of it is (z from the pivot, y), how far it reaches, how many blocks, where they stick (seen from the top of the horseshoe).
+const LONG := 9.2
+const FOOT := Vector2(-0.24, 2.56)
+const NEAREST := 3.7
+const FARTHEST := 7.8
+const SHOE := 1.5
+const BUNCH: Array[Vector3] = [Vector3(0, -2.3, 0), Vector3(1.42, -1.9, 0.2), Vector3(-1.42, -1.9, -0.2), Vector3(0.1, -1.95, 1.45), Vector3(-0.1, -1.95, -1.45), Vector3(0, -3.75, 0)]
+## The water cannon: how high and how far out its mouth is, how much water comes (m3/s).
+const MOUTH := Vector2(1.87, 3.36)
+const WATER := 1.5
 ## It falls so fast in the air (m/s2), and a ramp makes it so much faster.
 const PULL := 13.0
 const BOARD := 1.25
@@ -51,6 +67,17 @@ var blocks: SiteBlocks
 var walls: Array[Rect2] = []
 ## Ramps, barrels and so on (SiteToys sets it).
 var toys: SiteToys
+var water: SiteWater
+## What hangs on the magnet.
+var grip: Array[SiteBlocks.Block] = []
+var grip_toy: SiteToys.Toy
+var mark_toy: SiteToys.Toy
+## The jet: how much of its way the water has gone (0 = off), where it comes down.
+var jet := 0.0
+var jet_at := Vector3.ZERO
+var _soak := 0.0
+var _wear := 0.0
+var _pressed := false
 ## In the air: how fast it goes up, and where it took off (INF = it was only thrown up).
 var air := false
 var up := 0.0
@@ -110,6 +137,9 @@ func _init(ground_: SiteGround, blocks_: SiteBlocks) -> void:
 
 
 func change(to: String) -> void:
+	let_go()
+	jet = 0.0
+	mark_toy = null
 	kind = to
 	spec = KINDS[to]
 	act = ""
@@ -151,6 +181,11 @@ func front(far: float) -> Vector2:
 	return at + way(yaw) * far
 
 
+## The upper half turns round this place.
+func pivot() -> Vector2:
+	return front(float(spec.get("pivot", 0.0)))
+
+
 ## The tool in the world.
 func tip() -> Vector3:
 	var flat := at + way(yaw + cab) * reach
@@ -159,12 +194,14 @@ func tip() -> Vector3:
 
 ## Where the chain of the crane hangs.
 func hang() -> Vector3:
-	var flat := at + way(yaw + cab) * reach
+	var flat := pivot() + way(yaw + cab) * reach
 	return Vector3(flat.x, high + boom_high(), flat.y)
 
 
 ## The crane's boom goes down when it reaches far.
 func boom_high() -> float:
+	if kind == "magnet":
+		return FOOT.y + sqrt(maxf(1.0, LONG * LONG - (reach - FOOT.x) * (reach - FOOT.x)))
 	return 1.74 + sqrt(maxf(1.0, BOOM * BOOM - (reach - 1.02) * (reach - 1.02)))
 
 
@@ -214,6 +251,8 @@ func _drive(delta: float) -> void:
 		veer = move_toward(veer, 0.0, delta * 20.0)
 	var ahead := ground.height(front(1.6)) - ground.height(front(-1.6))
 	var slow := clampf(1.0 - ahead * 0.35, 0.4, 1.15) if steep == 0.0 else BOARD
+	if water and not water.pools.is_empty():
+		slow *= 1.0 - 0.4 * clampf(water.depth(at), 0.0, 1.0)
 	speed = move_toward(speed, want * float(spec.speed) * slow * busy, delta * (15.0 if want < 0.1 else 12.0))
 	var from := at
 	at += way(yaw) * speed * delta
@@ -234,7 +273,9 @@ func _under() -> float:
 			out += toys.top(front(far) + side) + toys.top(front(far) - side)
 		else:
 			out += ground.height(front(far) + side) + ground.height(front(far) - side)
-	return out * 0.25
+	out *= 0.25
+	var pool := water.pool_at(at) if water else null
+	return maxf(out, pool.level - 1.15) if pool else out  # in deep water it swims
 
 
 ## On a ramp it stands on the board; whoever goes over its upper end flies.
@@ -427,8 +468,9 @@ func _aim() -> void:
 		mark = Vector3.INF
 		mark_block = null
 		return
-	if act in ["dig", "smash", "tip", "bite", "snap", "drill"]:
+	if act in ["dig", "smash", "tip", "bite", "snap", "drill", "grab", "drop"]:
 		return
+	mark_toy = null
 	var spot := at + way(facing()) * 5.0
 	mark_block = null
 	match kind:
@@ -445,6 +487,17 @@ func _aim() -> void:
 			spot = at + way(facing()) * _dig_far()
 		"crane":
 			mark_block = find(7.6, 1.1, 12.0, false, true)
+		"magnet":
+			_pick()
+			return
+		"firetruck":
+			if looks():
+				_gaze()
+				return
+			mark_toy = toys.burning(at, facing(), 17.0) if toys else null
+			spot = at + way(facing()) * 10.0
+			mark = mark_toy.place() + Vector3(0, 0.5, 0) if mark_toy else Vector3(spot.x, ground.height(spot), spot.y)
+			return
 		"tank":
 			if looks():
 				_gaze()
@@ -513,7 +566,7 @@ func find(far: float, wide: float, top: float, lying := true, prefer_high := fal
 		wide = minf(wide, 0.5)
 	var wanted := lerpf(0.8, top, smoothstep(0.35, 1.0, rise))
 	for block in blocks.all:
-		if block.state == SiteBlocks.GONE or block.rolled or block.state != SiteBlocks.STAND and not lying:
+		if block.state in [SiteBlocks.GONE, SiteBlocks.HELD] or block.rolled or block.state != SiteBlocks.STAND and not lying:
 			continue
 		var off := Vector2(block.at.x, block.at.z) - at
 		var away := off.length()
@@ -938,3 +991,227 @@ func explode(there: Vector3) -> void:
 		ground.dig(flat, 2.3, 0.75)
 		blocks.wake_near(there, 4.0)
 	burst.emit(there)
+
+
+# --- the magnet ---
+
+## The best thing for the magnet: a loose block, one of a house, or something from the bag. With its hands full: the place where it lets go.
+func _pick() -> void:
+	mark_block = null
+	var from := pivot()
+	var face := facing()
+	var want := lerpf(4.4, FARTHEST - 0.2, rise) if looks() else 6.3
+	if not grip.is_empty() or grip_toy:
+		var there := from + way(face) * want
+		var edge := SiteGround.HALF - Vector2.ONE * 1.6
+		there = there.clamp(-edge, edge)
+		mark = Vector3(there.x, blocks.top(there), there.y)
+		return
+	var least := INF
+	var wide := 0.45 if looks() else 0.95
+	for block in blocks.all:
+		if block.state in [SiteBlocks.GONE, SiteBlocks.HELD] or block.rolled or block.at.y - high > 7.0:
+			continue
+		var score := _score(Vector2(block.at.x, block.at.z), from, face, want, wide) + (1.4 if block.state == SiteBlocks.STAND else 0.0) - block.at.y * 0.3
+		if wish != Vector3.INF:
+			score = block.at.distance_to(wish)
+		if score < least:
+			least = score
+			mark_block = block
+	if toys:
+		for toy in toys.all:
+			if not toys.liftable(toy):
+				continue
+			var score := _score(toy.at, from, face, want, wide)
+			if wish != Vector3.INF:
+				score = toy.place().distance_to(wish)
+			if score < least:
+				least = score
+				mark_block = null
+				mark_toy = toy
+	if mark_block:
+		mark = mark_block.at
+	elif mark_toy:
+		mark = mark_toy.place() + Vector3(0, minf(SiteToys.tall(mark_toy.kind), 2.0) * 0.5, 0)
+	else:
+		var there := from + way(face) * want
+		mark = Vector3(there.x, ground.height(there), there.y)
+
+
+func _score(spot: Vector2, from: Vector2, face: float, want: float, wide: float) -> float:
+	var off := spot - from
+	var away := off.length()
+	var side := absf(angle_difference(face, atan2(off.x, off.y)))
+	if away < NEAREST - 0.4 or away > FARTHEST + 0.5 or side > wide and wish == Vector3.INF:
+		return INF
+	return absf(away - want) * (1.2 if looks() else 0.5) + side * (5.0 if looks() else 2.6)
+
+
+func full_hands() -> bool:
+	return not grip.is_empty() or grip_toy != null
+
+
+## All that hangs on the magnet falls down.
+func let_go() -> void:
+	var many := grip.size() + int(grip_toy != null)
+	for block in grip:
+		blocks.let_go(block, Vector3(ball_move.x, -1.0, ball_move.z) * 0.5)
+	grip.clear()
+	if grip_toy:
+		grip_toy.held = false
+		grip_toy = null
+	if many > 0:
+		dropped.emit(ball - Vector3(0, SHOE, 0), many)
+
+
+func _magnet(delta: float) -> void:
+	time += delta
+	grip = grip.filter(func(one: SiteBlocks.Block) -> bool: return one.state == SiteBlocks.HELD)
+	if grip_toy and (not toys or not grip_toy in toys.all):
+		grip_toy = null
+	working = act != ""
+	_pressed = _pressed and held
+	var below := 0.0
+	for i in grip.size():
+		below = maxf(below, -BUNCH[i].y - SHOE + SiteBlocks.HALF)
+	if grip_toy:
+		below = maxf(below, SiteToys.tall(grip_toy.kind))
+	var under := blocks.top(Vector2(ball.x, ball.z)) - high
+	var quick := 1.0 - exp(-5.0 * delta)
+	var goal := 0.0
+	match act:
+		"":
+			_turn_cab(delta)
+			reach = lerpf(reach, lerpf(4.4, FARTHEST - 0.2, rise) if looks() else 6.3, quick)
+			goal = maxf(4.0, under + SHOE + below + 0.7)
+			if _once or held and not _pressed:  # one press, one go: whoever keeps the button down does not drop it at once
+				_pressed = held
+				_target = mark_block
+				_goal = mark
+				wish = Vector3.INF
+				_start("drop" if full_hands() else "grab")
+		"grab", "drop":
+			var there := Vector2(_goal.x, _goal.z)
+			var off := there - pivot()
+			var turn := angle_difference(yaw, atan2(off.x, off.y))
+			_swing = 0.0
+			cab = wrapf(lerp_angle(cab, turn, 1.0 - exp(-8.0 * delta)), -PI, PI)
+			reach = lerpf(reach, clampf(off.length(), NEAREST, FARTHEST), 1.0 - exp(-8.0 * delta))
+			var low := _goal.y - high + SHOE + 0.8 if act == "grab" else blocks.top(there) - high + SHOE + below + 0.12
+			var near := Vector2(ball.x, ball.z).distance_to(there) < 0.6
+			goal = low if near or time > 0.8 else maxf(low + 1.4, minf(lift, 6.5))
+			if not _done and (near and absf(ball.y - high - low) < 0.4 or time > 1.7):
+				_done = true
+				time = 0.0
+				if act == "drop":
+					let_go()
+				else:
+					_snap()
+			if _done:
+				goal = low
+				if time > 0.22:
+					_start("")
+	lift = lerpf(lift, clampf(goal, 1.2, boom_high() - 0.7), 1.0 - exp(-(7.0 if act != "" else 4.0) * delta))
+	# it hangs on its chain and swings a little
+	var top := hang()
+	ball_move += (Vector3(top.x - ball.x, 0, top.z - ball.z) * 60.0 - Vector3(ball_move.x, 0, ball_move.z) * 8.0) * delta
+	ball_move.y = 0.0
+	ball_move = ball_move.limit_length(16.0)
+	ball += ball_move * delta
+	ball.y = maxf(high + lift, ground.height(Vector2(ball.x, ball.z)) + SHOE + 0.05)
+	var off := Vector2(ball.x - top.x, ball.z - top.z)
+	if off.length() > 2.2:
+		off = off.limit_length(2.2)
+		ball = Vector3(top.x + off.x, ball.y, top.z + off.y)
+	var turned := Basis(Vector3.UP, yaw + cab)
+	for i in grip.size():
+		var block := grip[i]
+		block.at = block.at.lerp(ball + turned * BUNCH[i], 1.0 - exp(-14.0 * delta))
+		block.turn = block.turn.slerp(Quaternion(turned), 1.0 - exp(-6.0 * delta))
+	if grip_toy:
+		grip_toy.air = grip_toy.air.lerp(ball - Vector3(0, SHOE + SiteToys.tall(grip_toy.kind), 0), 1.0 - exp(-14.0 * delta))
+		grip_toy.at = Vector2(grip_toy.air.x, grip_toy.air.z)
+		grip_toy.high = grip_toy.air.y
+
+
+## Current on: what is below the horseshoe jumps up to it.
+func _snap() -> void:
+	var here := ball - Vector3(0, SHOE, 0)
+	if mark_toy and toys and toys.liftable(mark_toy) and _target == null:
+		if mark_toy.at.distance_to(Vector2(here.x, here.z)) < 2.6:
+			grip_toy = mark_toy
+			toys.lift(grip_toy)
+	else:
+		if _target and _target.state != SiteBlocks.GONE and _target.at.distance_to(here) < 3.2:
+			blocks.grab(_target)
+			grip.append(_target)
+		var near := blocks.inside(here - Vector3(0, 0.6, 0), 1.7, false)
+		near.sort_custom(func(a: SiteBlocks.Block, b: SiteBlocks.Block) -> bool: return a.at.distance_squared_to(here) < b.at.distance_squared_to(here))
+		for block in near:
+			if grip.size() < BUNCH.size() and not block.rolled:
+				blocks.grab(block)
+				grip.append(block)
+	grabbed.emit(here, grip.size() + int(grip_toy != null))
+
+
+# --- the fire engine ---
+
+func mouth() -> Vector3:
+	var flat := pivot() + way(yaw + cab) * MOUTH.x
+	return Vector3(flat.x, high + MOUTH.y, flat.y)
+
+
+## A place on the way of the water, t = 0 at the mouth, 1 where it comes down.
+func jet_way(t: float) -> Vector3:
+	var from := mouth()
+	return from.lerp(jet_at, t) + Vector3(0, sin(t * PI) * (0.35 + from.distance_to(jet_at) * 0.075), 0)
+
+
+func _firetruck(delta: float) -> void:
+	time += delta
+	if act == "" and _goes():
+		_goal = wish
+		wish = Vector3.INF
+		_start("spray")
+	elif act == "spray" and held:
+		_goal = Vector3.INF
+	var to := _goal if act == "spray" and _goal != Vector3.INF else mark
+	var off := Vector2(to.x, to.z) - pivot()
+	var turn := angle_difference(yaw, atan2(off.x, off.y))
+	cab = wrapf(lerp_angle(rotate_toward(cab, turn, delta * 1.5), turn, 1.0 - exp(-9.0 * delta)), -PI, PI)
+	if act != "spray":
+		jet = move_toward(jet, 0.0, delta * 5.0)
+		if jet <= 0.0:
+			jet_at = to
+		_wear = 0.0
+		return
+	if not held and time > 1.1:
+		_start("")
+		return
+	working = true
+	jet_at = to if jet <= 0.0 else jet_at.lerp(to, 1.0 - exp(-9.0 * delta))
+	if absf(angle_difference(cab, turn)) > 0.25 and jet <= 0.0:  # the cannon comes round first
+		time = minf(time, 0.1)
+		return
+	jet = move_toward(jet, 1.0, delta * 3.2)
+	if jet < 1.0:
+		return
+	_soak -= delta
+	if _soak > 0.0:
+		return
+	_soak = 0.1
+	var flat := Vector2(jet_at.x, jet_at.z)
+	var push := (flat - at).normalized()
+	if water:
+		water.pour(flat, WATER * 0.1)
+	for block in blocks.inside(jet_at, 0.7, false):
+		blocks.hit(block, 1, Vector3(push.x, 0.45, push.y) * 2.6)
+	var wall := blocks.inside(jet_at, 0.35, true, false)
+	_wear = _wear + 0.1 if not wall.is_empty() else 0.0
+	if _wear > 0.65:  # even a house gives way after a while
+		_wear = 0.0
+		wall.sort_custom(func(a: SiteBlocks.Block, b: SiteBlocks.Block) -> bool: return a.at.distance_squared_to(jet_at) < b.at.distance_squared_to(jet_at))
+		blocks.hit(wall[0], 1, Vector3(push.x, 0.5, push.y) * 6.0)
+	if toys:
+		toys.soak(jet_at, push)
+	sprayed.emit(jet_at)

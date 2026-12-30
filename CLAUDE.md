@@ -206,6 +206,7 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   domy gdziekolwiek: `SiteGame.add_lot()`, `has_room()`, `forget_lot()` (place od numeru 4; stan `gone` = wolne, numerów nie usuwaj), lista domów `SitePlans.TOWN`, modele `site_town_2.py`, `site_town_3.py`; drobiazgi to też `KINDS` z polem `decor` (`site_decor.py`, `toss()`), zrzut `house:<dom>:x,z bag:<strona>[:plac]`,
   zabawki z worka (beczki, rampy, domino...): zasady `site_toys.gd` (`KINDS`; `slope()` = ten sam łuk co w modelu), obraz `site_toys_view.gd`, okno `scripts/ui/site_bag.gd`, modele `f_<id>` w `tools/blender/site_fun.py`, skoki: `_rise()`, `_sail()` w `site_machine.gd`,
   zrzuty `toy:<rodzaj>:x,z,kąt put:<rodzaj> light:<nr>:<klatki> push:<nr>:x,z:<klatki> bag`,
+  woda w dołkach: `site_water.gd` (`Pool`: jeden dołek = jeden poziom; `pour()`, `depth()`, `top()`; zmiany ziemi przychodzą przez `SiteGround.moved`), obraz `site_water_view.gd` i `assets/shaders/site_water.gdshader`, magnes i straż na końcu `site_machine.gd` (blok w magnesie ma stan `HELD`, zabawka `held`), zrzuty `hole:x,z:<promień>:<m3> grab:<klatki> face:x:z:<stopnie>`,
   ile trwa burzenie: `tools/site/balance.gd -- [maszyna ...]`, test `tests/test_site.gd`.
 - Zimny start: silnik potrafi stanąć na zawsze, gdy nowy rodzaj materiału pojawia się zaraz po wczytaniu modeli. `ShaderWarm.run()` (`scripts/core/shader_warm.gd`)
   szykuje shadery przed modelami; nowy rodzaj materiału w piłce dopisz w `KINDS` (`tools/football/keys.gd` je wypisze).

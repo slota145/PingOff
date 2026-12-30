@@ -76,8 +76,8 @@ func ghost(kind: String, at: Vector2, yaw: float, good: bool) -> void:
 
 
 func _place(toy: SiteToys.Toy, one: Node3D) -> void:
-	if toy.loose:
-		one.position = toy.air
+	if toy.loose or toy.held:
+		one.position = toy.air + (Vector3(0, SiteToys.RADIUS, 0) if toy.kind == "ball" else Vector3.ZERO)
 		one.basis = toy.spin * Basis(Vector3.UP, toy.yaw)
 		return
 	one.position = toy.place()
@@ -106,11 +106,35 @@ func frame(delta: float) -> void:
 		if not _models.has(toy.number):
 			continue
 		var one := _models[toy.number]
-		if one.scale.is_equal_approx(Vector3.ONE) or toy.loose or toy.kind in ["ball", "domino"]:
+		if one.scale.is_equal_approx(Vector3.ONE) or toy.loose or toy.held or toy.kind in ["ball", "domino", "duck", "pump"]:
 			_place(toy, one)
 		else:
 			one.position = toy.place() + (Vector3(0, SiteToys.RADIUS, 0) if toy.kind == "ball" else Vector3.ZERO)
+		if toy.kind in SiteToys.GROWS and toy.age > 0.6 and not toy.loose:
+			toy.down = 1.0 if toy.wet else maxf(0.0, toy.down - delta * 2.0)
+			toy.wet = false
+			var wobble := 0.07 * sin(_time * 16.0) * toy.down
+			one.scale = (1.0 + 0.7 * toy.grown) * Vector3(1.0 - wobble, 1.0 + wobble, 1.0 - wobble)
+			if toy.held:
+				one.position = toy.air
 		match toy.kind:
+			"fire":
+				var burns := 1.0 if toy.down <= 0.0 else clampf(1.0 - toy.down * 12.0, 0.0, 1.0)
+				for k in 3:
+					var flame := one.find_child("Flame%d" % k, true, false) as Node3D
+					if flame:
+						flame.visible = burns > 0.0
+						flame.scale = Vector3(1.0 + 0.10 * sin(_time * 9.0 + k * 2.0), 1.0 + 0.20 * sin(_time * 12.0 + k * 1.7), 1.0) * maxf(burns, 0.05)
+						flame.rotation.y = 0.5 * sin(_time * 3.0 + k)
+				if sparks and randf() < 0.25:
+					crumbs.dust(toy.place() + Vector3(0, 1.9 if burns > 0.0 else 0.7, 0), 1, 0.55, Color("#d5dbe2") if burns <= 0.0 else Color("#fff0d8"), 0.2)
+			"pump":
+				var handle := one.find_child("Handle", true, false) as Node3D
+				if handle:
+					handle.rotation.z = 0.32 * sin(_time * 7.0) - 0.1 if toy.flows else lerpf(handle.rotation.z, 0.0, 0.1)
+			"duck":
+				one.rotation.z = 0.09 * sin(_time * 1.9 + toy.number)
+				one.rotation.x = 0.06 * sin(_time * 1.5 + toy.number)
 			"jump":
 				for k in 2:
 					var flag := one.find_child("SwayFlag%d" % k, true, false) as Node3D
@@ -143,4 +167,13 @@ func frame(delta: float) -> void:
 		if toy.fuse < INF and not toy.flies:
 			one.scale = Vector3.ONE * (1.0 + 0.08 * absf(sin(_time * 24.0)))
 			if sparks:
-				crumbs.crumbs(toy.place() + Vector3(0, 1.9 if toy.kind == "barrel" else 1.5, 0), 1, Color("#ffd23f"), 3.0)
+				crumbs.crumbs(toy.place() + Vector3(0, 1.9 if toy.kind == "barrel" else 1.5, 0) if not toy.held else toy.air + Vector3(0, 1.0, 0), 1, Color("#ffd23f"), 3.0)
+
+
+func squeeze(toy: SiteToys.Toy) -> void:
+	if not _models.has(toy.number):
+		return
+	var one := _models[toy.number]
+	var tween := one.create_tween()
+	tween.tween_property(one, "scale", Vector3(1.22, 0.72, 1.22), 0.08)
+	tween.tween_property(one, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)

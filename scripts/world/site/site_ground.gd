@@ -20,6 +20,8 @@ var look := PackedByteArray()
 var firm := PackedByteArray()
 ## Something has changed since the last picture.
 var changed := true
+## All that has moved since the water last looked (SiteWater).
+var moved := Rect2i()
 ## Parts that may still slide.
 var _loose: Array[Rect2i] = []
 
@@ -74,8 +76,13 @@ func _tint(i: int, what: Look, much: float) -> void:
 		look[i * 4 + k] = int(lerpf(look[i * 4 + k], goal, much))
 
 
-func _touch(area: Rect2i) -> void:
+func _move(area: Rect2i) -> void:
 	changed = true
+	moved = moved.merge(area) if moved.has_area() else area
+
+
+func _touch(area: Rect2i) -> void:
+	_move(area)
 	_loose.append(area.grow(2).intersection(Rect2i(1, 1, NX - 2, NZ - 2)))
 
 
@@ -173,7 +180,7 @@ func roll(at: Vector2, way: Vector2, wide: float, road: bool) -> bool:
 			_tint(i, Look.ROAD, 0.4)
 			touched = true
 	if touched:
-		changed = true
+		_move(area)
 	return touched
 
 
@@ -199,7 +206,7 @@ func pour(at: Vector2, much: float) -> float:
 					_tint(i, Look.STONE, 0.7)
 				elif high[i] < 0.12 and place(x, z).distance_to(at) < 1.5:
 					_tint(i, Look.STONE, 0.12)
-	changed = true
+	_move(area)
 	return used
 
 
@@ -223,7 +230,7 @@ func settle() -> void:
 
 
 func _slide(area: Rect2i) -> void:
-	var moved := false
+	var slid := false
 	for z in range(area.position.y, area.end.y):
 		for x in range(area.position.x, area.end.x):
 			var i := z * NX + x
@@ -241,9 +248,9 @@ func _slide(area: Rect2i) -> void:
 						look[to + k] = maxi(look[to + k], look[from + k]) if k == Look.EARTH else (look[to + k] * 3 + look[from + k]) / 4
 					if high[i] < -0.15:
 						look[from] = 255
-					moved = true
-	if moved:
-		changed = true
+					slid = true
+	if slid:
+		_move(area)
 		_loose.append(area.grow(1).intersection(Rect2i(1, 1, NX - 2, NZ - 2)))
 
 
@@ -272,7 +279,7 @@ func basin(at: Vector2, radius: float, deep: float) -> void:
 				high[i] = 0.0
 			else:
 				high[i] = clampf(high[i], -0.2, 0.3)
-	changed = true
+	_move(area)
 
 
 ## How much is missing below the ground inside a circle.

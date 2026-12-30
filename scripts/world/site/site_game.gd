@@ -58,6 +58,7 @@ var ground := SiteGround.new()
 var blocks: SiteBlocks
 var machine: SiteMachine
 var toys: SiteToys
+var water: SiteWater
 var lots: Array[Lot] = []
 var finds: Array[Find] = []
 var pool := false
@@ -74,6 +75,10 @@ func _init(number_ := 0, bones := 0) -> void:
 	machine = SiteMachine.new(ground, blocks)
 	machine.at = START
 	toys = SiteToys.new(ground, blocks, machine)
+	water = SiteWater.new(ground)
+	machine.water = water
+	blocks.water = water
+	toys.water = water
 	blocks.falling.connect(func(house: SiteBlocks.Ruin) -> void: house_falling.emit(house))
 	blocks.fallen.connect(_on_fallen)
 	machine.bitten.connect(func(block: SiteBlocks.Block) -> void: _crumb(block.at))
@@ -144,6 +149,7 @@ func open(saved := {}) -> void:
 func step(delta: float) -> void:
 	machine.step(delta)
 	toys.step(delta)
+	water.step(delta)
 	blocks.step(delta)
 	ground.settle()
 	for lot in lots:
@@ -315,6 +321,7 @@ func _fill_pool() -> void:
 func _close_pool() -> void:
 	ground.make_firm(Rect2(POOL - Vector2.ONE * 5.4, Vector2.ONE * 10.8), true, false)
 	ground.basin(POOL, POOL_WIDE + 0.5, 1.9)
+	water.close(POOL, POOL_WIDE + 1.0)
 	machine.walls.append(Rect2(POOL - Vector2.ONE * (POOL_WIDE - 0.5), Vector2.ONE * (POOL_WIDE * 2.0 - 1.0)))
 	if Rect2(POOL - Vector2.ONE * 5.0, Vector2.ONE * 10.0).has_point(machine.at):
 		machine.at = POOL + Vector2(7.5, 0)
@@ -356,7 +363,7 @@ func to_save() -> Dictionary:
 	for lot in lots:
 		out.append({"state": lot.state, "old": lot.old, "new": lot.new, "broke": lot.broke, "made": lot.made, "at": lot.at, "cells": lot.house.standing.keys() if lot.state in ["old", "built"] and lot.house else [], "coat": lot.house.coat if lot.house else 0})
 	return {"number": number, "ground": ground.to_bytes(), "lots": out, "pool": pool, "finds": finds.map(func(one: Find) -> bool: return one.done), "spots": finds.map(func(one: Find) -> Vector2: return one.at), "again": _again, "finished": finished,
-		"at": machine.at, "toys": toys.to_save()}
+		"at": machine.at, "toys": toys.to_save(), "water": water.to_save()}
 
 
 func save_site() -> void:
@@ -418,3 +425,4 @@ func _put_back(saved: Dictionary) -> void:
 	if saved.get("at") is Vector2:
 		machine.at = saved.at
 	toys.put_back(saved.get("toys"))
+	water.put_back(saved.get("water"))
