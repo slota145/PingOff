@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.70.0 – Dinozaury i wulkan!
+
+- Na zjeździe jest nowa kraina: **dolina dinozaurów**! Wjedziesz tam zaraz po górach. 🦕
+- Uwaga, **wulkan wybucha**! Ziemia się trzęsie, a z nieba lecą **monety**! 🌋🪙
+- Przejedź przez **żebra wielkiego dinozaura** i pomachaj długoszyjom! 🦴
+- Na torze stoją jajka. Gdy w jajko stukniesz, **mały dinozaur** wyskoczy i pobiegnie do domu! 🥚
+- Zjazd i wyścig na brzuszkach już się **nie zawieszają** przy starcie. 🔧
+
 ## 0.69.0 – Warsztat i jazda w wannie!
 
 - Przy zjeździe jest **warsztat**! 🔧 Kup tam coś do jazdy: kaczuszkę, tacę, **wannę z pianą**, deskę, arbuza, bobslej albo złote sanie! 🛁

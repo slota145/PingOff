@@ -26,6 +26,8 @@ const FILES: Array[String] = [
 	"res://assets/shaders/floe_paint.gdshader",
 	"res://assets/shaders/floe_snow.gdshader",
 	"res://assets/shaders/slide_carpet.gdshader",
+	"res://assets/shaders/slide.gdshader",
+	"res://assets/shaders/lava.gdshader",
 ]
 ## c = colours of points, s = these are sRGB, u = unshaded, e = emission, r = rim, a = alpha, d = alpha with depth, n = no shadows on it,
 ## t = texture, g = glowing texture added, f = without fog, + = light added, b = turned to the camera, 1 and 2 = culling. Models come from the file without c and get it later.

@@ -247,8 +247,10 @@ Trzy małe gwiazdki przy przycisku pokazują, ile jeszcze brakuje; liczenie prze
    Propozycje do sprawdzenia z młodym: 3 serduszka (bałwan zabiera jedno i 3 monety, za każdą bramą leży nowe), co 324 m lodowa brama z nowym
    poziomem i porą dnia, od 3. poziomu bałwany jeżdżące na boki, prędkość od 10 do 21 m/s, turbo rozbija bałwany, zapisany rekord w metrach.
    Monet jest około 150 na minutę dobrej jazdy. Gwiazdki: 1 za jazdę, 2 za pierwszą bramę, 3 za drugą.
-   **Klimaty (0.17.0, pomysł autora):** za każdą bramą inna kraina: góry, noc z zorzą, jaskinia, piraci, słodycze, a potem od początku i trochę
+   **Klimaty (0.17.0, pomysł autora):** za każdą bramą inna kraina: góry, dolina dinozaurów (0.70.0), noc z zorzą, jaskinia, piraci, słodycze, a potem od początku i trochę
    później o porze dnia. Propozycja: każdy zjazd zaczyna się w następnej krainie, żeby nawet krótkie zjazdy pokazały wszystkie.
+   **Dolina dinozaurów (0.70.0):** zieleń, ciepłe morze, żywe dinozaury przy torze, tunel z żeber. Zamiast bałwanków stoją jajka z maluchem, który po
+   stuknięciu odbiega cały i zadowolony. Dwa razy na krainę wybucha wulkan i na tor spada 11 monet. Trasą wyścigu na razie nie jest.
    **Tor bobslejowy (0.67.0, pomysł autora):** tor jest szerszy (7,4 m zamiast 5,2), a na zakrętach lód jest wklęsły i po zewnętrznej stronie wspina się o ok. 2 m. Gdy gracz nie rusza palcem,
    zakręt sam niesie pingwina w górę bandy. Im wyżej, tym szybciej, a na górze leżą rzędy monet; bałwanek stoi na dole, gdzie nic nie ma do zebrania. Kamera lekko się przechyla,
    a zakręty zapowiadają tablice ze strzałkami. Wyścig ma dalej płaski lód. Dalszy plan zjazdu: `docs/ROADMAP.md`.

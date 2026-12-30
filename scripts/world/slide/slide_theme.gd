@@ -7,7 +7,7 @@ extends RefCounted
 ## The colours are read by other threads: set them in _init() and never later.
 
 ## The order on the endless slide; after the last one the first comes again.
-const ORDER: Array[String] = ["mountain", "aurora", "cave", "pirate", "candy"]
+const ORDER: Array[String] = ["mountain", "dino", "aurora", "cave", "pirate", "candy"]
 ## Powers whose models are in slide_powers.glb (slide_powers.gd).
 const NEW_POWERS: Array[String] = ["heli", "balloons", "whale", "roller", "friends", "goldfish", "ufo"]
 const MODELS := "res://assets/models/slide/%s.glb"
@@ -93,15 +93,19 @@ static func _meshes(file: String) -> Dictionary[String, Mesh]:
 
 ## Begins loading in the background; a track calls it long before anything is needed.
 func prepare() -> void:
-	if ResourceLoader.exists(MODELS % id):
+	if not _loaded and ResourceLoader.exists(MODELS % id):
 		ResourceLoader.load_threaded_request(MODELS % id)
+
+
+func loading() -> bool:
+	return ResourceLoader.load_threaded_get_status(MODELS % id) == ResourceLoader.THREAD_LOAD_IN_PROGRESS
 
 
 func models() -> Dictionary[String, Mesh]:
 	if not _loaded:
 		_loaded = true
 		# never wait in load() for a file that another thread is loading: that thread may be waiting for this one to draw, for ever
-		while ResourceLoader.load_threaded_get_status(MODELS % id) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		while loading():
 			RenderingServer.force_sync()
 			OS.delay_msec(1)
 		if ResourceLoader.exists(MODELS % id):

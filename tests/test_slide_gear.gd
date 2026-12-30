@@ -135,15 +135,22 @@ func _melon() -> void:
 	var ride: Node = await _begin("melon")
 	ride.start()
 	var item := {}
-	for i in 400:
+	for i in 900:
 		ride._safe = 1.0
 		await process_frame
+		for one: Dictionary in ride.track.items:  # steer at the next snowman
+			if one.kind == "snowman" and float(one.s) > ride.s + 5.0:
+				ride.goal = float(one.u)
+				break
 		for one: Dictionary in ride.track.items:
 			if one.has("aimed"):
 				item = one
 		if not item.is_empty():
 			break
-	await wait_frames(14)
+	for i in 40:  # it flies as long as the way is
+		if item.has("met"):
+			break
+		await process_frame
 	check(item.has("met"), "a seed knocks a snowman over")
 
 

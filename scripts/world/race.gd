@@ -47,6 +47,7 @@ var _wind: AudioStreamPlayer
 
 
 func _ready() -> void:
+	ShaderWarm.run()
 	Game.quality_changed.connect(_on_quality_changed)
 	_on_quality_changed()
 	Game.music.play("race_song" if Music.SONGS.has("race_song") else "slide_song")

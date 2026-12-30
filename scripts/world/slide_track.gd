@@ -53,6 +53,8 @@ var bob := true
 ## The climates, one after another; the first one again after the last. Set them before build().
 var themes: Array[SlideTheme] = []
 var random := RandomNumberGenerator.new()
+## So many climates are loaded or being loaded.
+var _fetched := 1
 var _phase := Vector3.ZERO
 var _ramps: Array[Dictionary] = []
 var _look: ShaderMaterial
@@ -104,8 +106,6 @@ func build(track_seed: int) -> void:
 	if themes.is_empty():
 		for id in SlideTheme.ORDER:
 			themes.append(SlideTheme.make(id))
-	for theme in themes:
-		theme.prepare()
 	theme_at(0.0).enter(self, _planted, true)
 	# coins from the first moment, so that it is clear what to do
 	for i in 5:
@@ -123,8 +123,18 @@ func _exit_tree() -> void:
 	_growing.clear()
 
 
+## Loads the climates in the background, one after another in the order of the way: all at once they kept every worker thread busy, and a phone
+## that had to make a new shader at that moment stood still for ever (see ShaderWarm).
+func _fetch() -> void:
+	if _fetched >= themes.size() or _fetched > 0 and themes[_fetched - 1].loading():
+		return
+	themes[_fetched].prepare()
+	_fetched += 1
+
+
 ## Makes the track ahead of the penguin and throws away what it has passed.
 func follow(s: float) -> void:
+	_fetch()
 	while _planned < s + AHEAD:
 		_section_plan(_planned)
 		_planned += SECTION
@@ -300,7 +310,7 @@ func slope(s: float) -> float:
 
 # --- what is on the way ---
 
-func _add(kind: String, s: float, u: float, h := 0.0, worth := 1, skate := 0.0) -> void:
+func _add(kind: String, s: float, u: float, h := 0.0, worth := 1, skate := 0.0) -> Dictionary:
 	if kind == "coin" and worth == 1 and rich > 0.0 and random.randf() * 100.0 < rich:
 		worth = 5
 	var item := {"kind": kind, "s": s, "u": u, "h": h, "worth": worth}
@@ -313,6 +323,7 @@ func _add(kind: String, s: float, u: float, h := 0.0, worth := 1, skate := 0.0) 
 		at -= 1
 	items.insert(at, item)
 	_put(item)
+	return item
 
 
 ## One stretch of the way, SECTION metres long.

@@ -68,6 +68,9 @@ var _climb := 0.0
 var _flying := false
 ## In the air from a ramp, not from anything else.
 var _ramped := false
+## The last burst of the volcano: which piece of the way and which of its two; the shaking it left.
+var _burst := Vector2(-1, -1)
+var _quake := 0.0
 var _boost := 0.0
 ## Seconds left of each power, and how many it had.
 var powers: Dictionary[String, float] = {}
@@ -115,6 +118,7 @@ var _shadow: MeshInstance3D
 
 
 func _ready() -> void:
+	ShaderWarm.run()
 	Game.quality_changed.connect(_on_quality_changed)
 	_on_quality_changed()
 	for what: String in Catalog.POWERS:
@@ -288,6 +292,8 @@ func _process(delta: float) -> void:
 	track.follow(s)
 	_move_runner(delta)
 	_watch_friends(delta)
+	if state == "run":
+		_watch_volcano(delta)
 	_animate()
 	var slow := 1.0 - exp(-3.5 * delta)
 	_air = lerpf(_air, float(kit.flying()), slow)
@@ -298,6 +304,9 @@ func _process(delta: float) -> void:
 	_look = _look.lerp(view[1], quick)
 	_sway = lerpf(_sway, track.lean(s + 4.0) * 0.17 if state == "run" and deep == null else 0.0, 1.0 - exp(-3.0 * delta))
 	camera.look_at(_look)
+	if _quake > 0.0:  # the volcano
+		_quake = maxf(0.0, _quake - delta * 0.7)
+		camera.rotation += Vector3(sin(_time * 50.0), cos(_time * 50.0 * 1.3), 0) * 0.012 * _quake
 	camera.rotate_object_local(Vector3.BACK, _sway)
 	camera.fov = lerpf(camera.fov, 76.0 if (_boost > 0.0 or powers.turbo > 0.0) and deep == null else 58.0 + (speed - 10.0) * 0.7 if state == "run" else 58.0, 1.0 - exp(-5.0 * delta))
 	_sea.position = Vector3(0, _sea.position.y, camera.position.z - 60.0)
@@ -702,6 +711,7 @@ func _crash(item: Dictionary) -> void:
 	Puff.burst(self, node.position + Vector3(0, 1.0, 0), 14, 60.0, 5.0, Color("#d5e8f8"), 0.26, 1.0)
 	node.hide()
 	Sounds.play(self, "snow_boom", -2.0)
+	_hatch(node)
 	if gear.id != "ring" or _bounces <= 0:
 		_hud.shout("SLIDE_BOOM", Color("#ff8a5c"), true)
 	if _boost > 0.0 or powers.turbo > 0.0 or kit.smashes():  # turbo goes right through, and the snowman had coins in the belly
@@ -744,6 +754,70 @@ func _crash(item: Dictionary) -> void:
 		_finish()
 
 
+## In the valley of the dinosaurs a baby sat in the egg: it hops away, glad to be out.
+func _hatch(egg: Node3D) -> void:
+	var theme := track.theme_at(s)
+	if not theme.has("Hatchling"):
+		return
+	var baby := MeshInstance3D.new()
+	baby.mesh = theme.mesh("Hatchling")
+	add_child(baby)
+	var from := egg.position
+	var side := -1.0 if track.shore(s, -1.0) > 0.0 and randf() < 0.5 else 1.0
+	var to := from + egg.global_basis.orthonormalized() * Vector3(side * 6.5, 0.0, -9.0)
+	baby.rotation.y = atan2(to.x - from.x, to.z - from.z)
+	Sounds.play(self, "chick_march", -8.0, 1.25)
+	var away := baby.create_tween()
+	away.tween_method(func(t: float) -> void:
+		var step := absf(sin(t * PI * 5.0))
+		baby.position = from.lerp(to, t) + Vector3(0, 1.0 * step + 0.4, 0)
+		baby.scale = Vector3(1.1, 0.95 + 0.25 * step, 1.1) * clampf((1.0 - t) * 6.0, 0.05, 1.0), 0.0, 1.0, 1.7)
+	away.tween_callback(baby.queue_free)
+
+
+# --- the volcano ---
+
+
+## Twice in the valley of the dinosaurs the volcano bursts: the ground shakes and coins fall from the sky onto the way.
+func _watch_volcano(delta: float) -> void:
+	var here := track.theme_at(s)
+	if here.id != "dino":
+		return
+	here.burst += delta
+	var gone := s - (track.border(s) - SlideTrack.LEVEL)
+	for i in 2:
+		var mark := Vector2(level, i)
+		if gone > here.BURSTS[i] and gone < here.BURSTS[i] + 30.0 and mark != _burst and deep == null and not _diving:
+			_burst = mark
+			_erupt(here)
+
+
+func _erupt(theme: SlideTheme) -> void:
+	theme.burst = 0.0
+	_quake = 1.0
+	Sounds.play(self, "volcano", -2.0)
+	Sounds.play(self, "rumble", -8.0)
+	Buzz.go(120)
+	_hud.shout("SLIDE_VOLCANO", Color("#ffb14d"))
+	var there := track.items.duplicate()
+	var bend := randf() * TAU
+	for k in 11:
+		var at := s + 17.0 + k * 2.1
+		var side := sin(bend + k * 0.55) * 2.0
+		for item in there:  # never a coin in an egg
+			if item.kind in ["snowman", "ramp", "hole"] and absf(float(item.s) - at) < 3.0 and absf(float(item.u) - side) < 1.6:
+				side = float(item.u) - 2.2 if float(item.u) > 0.0 else float(item.u) + 2.2
+		var node: Node3D = track._add("coin", at, side, 0.0, 5 if k == 10 else 1).node
+		var low := node.position
+		var high := low + Vector3(randf_range(-3.0, 3.0), 16.0, -10.0)
+		node.position = high
+		var fall := node.create_tween()
+		fall.tween_interval(0.06 * k)
+		fall.tween_property(node, "position", low, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		fall.tween_callback(func() -> void:
+			Puff.burst(self, low, 6, 70.0, 2.6, Color("#ffb14d"), 0.07, 0.5))
+
+
 ## The melon spits a seed at the next snowman in front of it.
 func _shoot(delta: float) -> void:
 	_seed -= delta
@@ -775,6 +849,7 @@ func _shoot(delta: float) -> void:
 			item["met"] = true
 			var node: Node3D = item.node
 			node.hide()
+			_hatch(node)
 			Puff.burst(self, node.position + Vector3(0, 0.6, 0), 40, 75.0, 5.0, track.theme_at(item.s).crumbs, 0.13, 0.9)
 			Sounds.play(self, "floe_splat", -5.0)
 			for k in 2:

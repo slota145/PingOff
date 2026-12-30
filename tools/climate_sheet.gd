@@ -1,7 +1,7 @@
 extends SceneTree
 ## A climate of the slide in eight pictures: on the way to its gate, in the gate, five places inside, and leaving it.
 ## xvfb-run -a -s "-screen 0 960x540x24" godot --path . --fixed-fps 30 -s res://tools/climate_sheet.gd -- <folder> <climate> [first]
-## "first": the ride begins here (the hill at the start). "turns": eight turns, high on the bank and low. Prints how many triangles and draw calls the pictures had.
+## "at:100,120,...": eight places of your own. "first": the ride begins here (the hill at the start). "turns": eight turns, high on the bank and low. Prints how many triangles and draw calls the pictures had.
 
 
 func _initialize() -> void:
@@ -38,6 +38,9 @@ func _run() -> void:
 				places.append(s)
 				s += 26.0
 			s += 2.0
+	for arg in args:
+		if arg.begins_with("at:"):  # these metres of the way
+			places = Array(arg.trim_prefix("at:").split(",")).map(func(text: String) -> float: return float(text))
 	for i in places.size():
 		RenderingServer.render_loop_enabled = false  # needs --fixed-fps
 		if i > 0 or not first:

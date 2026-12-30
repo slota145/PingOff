@@ -85,8 +85,11 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
 - Zjazd: `scenes/slide.tscn`, `scripts/world/slide.gd` (jazda), `slide_track.gd` (trasa bez końca, rośnie w `follow(s)`: s = metry w dół, u = w bok, poziomy w `KINDS`), `scripts/ui/slide_hud.gd`,
   rekwizyty `tools/blender/slide.py`. Zakręty jak w bobslejach: `lean(s)` (1 = lód wspina się po prawej), `_bowl()`, `tilt()`, `leaning()`, przekrój `_bob_section()`; tylko zjazd (`bob`), wyścig ma płaski lód.
   Kolor obrzeży: `trim` w klimacie, tablice ze strzałkami `slide_bob.py`, zdjęcia zakrętów: `tools/climate_sheet.gd -- <folder> <klimat> turns`.
+- Krainy zjazdu wczytują się w tle po kolei (`_fetch()` w `slide_track.gd`), nigdy wszystkie naraz, a `slide.gd` i `race.gd` zaczynają od `ShaderWarm.run()`: inaczej pierwszy start po instalacji potrafił stanąć na zawsze.
 - Klimaty zjazdu i tras wyścigu: `scripts/world/slide/slide_theme.gd` (kolejność `ORDER`, wspólne części i haki) i `slide/<klimat>.gd`, światło i niebo `slide_climate.gd`,
   modele `tools/blender/slide_<klimat>.py`, obrazki trasy: `tools/climate_sheet.gd`. Każdy zjazd zaczyna się w następnym klimacie.
+  Dolina dinozaurów: `slide/dino.gd` i `slide_dino.py` (zwierzaki i rośliny z `kart_beasts.py`), wybuchy wulkanu `BURSTS` i `_erupt()` w `slide.gd`, maluch z jajka `_hatch()`,
+  wybrane metry trasy: `tools/climate_sheet.gd -- <folder> dino first at:120,150,178,181,184,187,190,330`, test `tests/test_slide_dino.gd`.
 - Wyścig na brzuszkach: `scenes/race.tscn`, `scripts/world/race.gd` (obraz), `scripts/world/race/` (zasady bez grafiki: `race_round.gd`, `race_brain.gd`, trasa z metą
   `race_track.gd`; wygląd zawodnika `race_actor.gd`), `scripts/ui/race_*.gd`, ceny tras i monety `Catalog.RACE_*`, `Save.race` (poziom rywali sam się dopasowuje).
   Modele `tools/blender/race.py`, wyrównanie sił: `tools/race_balance.gd`. Zrzuty: `race`, `race_<klimat>`.
