@@ -1344,3 +1344,65 @@ Dołącz `docs/references/floe_boss_things.jpg` i obrazek 42a.
 ```text
 3D model reference sheet of funny things for a yeti boss fight in a cute penguin snowball game for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 separate objects, all about the same size, clearly separated, nothing overlapping, all seen from the same front three-quarter view, the same style as in the attached pictures. Row 1: a giant snowball with a big handprint on it; a tiny cheeky fluffy white yeti kid with a blue face and a wool hat; another tiny yeti kid sliding on his belly; a round wave ring of snow and ice pieces rolling outwards. Row 2: a big blue icicle with a snowy tip; a huge soft fluffy blue slipper; a steaming mug of hot cocoa with marshmallows and a red heart; a big open wooden chest full of golden coins with a simple fish symbol and a striped scarf hanging over the edge. Friendly and silly, nothing scary. Glossy soft 3D toy style, simple big smooth shapes, bright cheerful colors, very different silhouettes, easy to model. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
 ```
+
+## 43. Śnieżna bitwa: droga sezonu
+
+Decyzja autora: robimy drogę sezonu i poziomy pingwinów, a gwiazdki mistrzostwa odpuszczamy. Reszta to propozycje: każdy sezon ma swoją krainę i własny obrazek drogi,
+a przystanki, liczby i pingwina na drodze stawia gra. Dlatego droga na obrazkach ma być **pusta**.
+Najpierw 43a, reszta ma pasować do niego. Gdy skończy się limit, najważniejsze są 43a, 43e i 43f.
+
+### 43a. Droga sezonu zimowego
+
+Dołącz `docs/references/battle_arena.jpg`.
+
+```text
+Background picture of a season road map for a cute penguin snowball mobile game for small children, wide landscape 16:9, seen from high above at a slight angle, glossy soft 3D toy style like in the attached picture. A snowy land with one single wide smooth light road that starts in the lower left corner and winds in big gentle S curves through the whole picture to the upper right corner. The road is one unbroken line, the same width everywhere, never crosses itself, never splits, and is completely empty: nothing stands or lies on it. The whole road is visible, nothing in front covers it. At the end of the road, in the upper right, a big round empty snowy platform with festive arches, flags and lanterns, a place for a great treasure. Beside the road, not on it: a small snow castle, igloos, snowy pine trees with little lights, a frozen pond, snowball piles, colorful bunting. Calm and easy to read, wide quiet areas of snow, few big shapes, not crowded. Bright cheerful colors, sunny winter morning. No characters, no treasure, no signs, no user interface. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 43b. Droga sezonu pirackiego
+
+Dołącz obrazek 43a i `docs/references/battle_map_pirates.jpg`.
+
+```text
+The next background picture of the same season road map as in the first attached picture, exactly the same camera angle, the same glossy soft 3D toy style and the same size of things, wide landscape 16:9, but now a sunny tropical pirate island like in the second attached picture. One single wide smooth road of light sand starts in the lower left corner and winds in big gentle S curves to the upper right corner. The road is one unbroken line, the same width everywhere, never crosses itself, never splits, and is completely empty: nothing stands or lies on it, nothing in front covers it. At the end, in the upper right, a big round empty wooden platform decorated with sails, ropes and colorful flags, a place for a great treasure. Beside the road, not on it: palm trees, a turquoise lagoon, a small friendly wooden ship, barrels, big shells, a rope bridge in the background. Calm and easy to read, few big shapes, not crowded, nothing scary, no skulls, no weapons. No characters, no treasure, no signs, no user interface. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 43c. Droga sezonu podwodnego
+
+Dołącz obrazek 43a i `docs/references/battle_map_sea.jpg`.
+
+```text
+The next background picture of the same season road map as in the first attached picture, exactly the same camera angle, the same glossy soft 3D toy style and the same size of things, wide landscape 16:9, but now the bright bottom of a warm sea like in the second attached picture. One single wide smooth road of pale sand with small shells along its edges starts in the lower left corner and winds in big gentle S curves to the upper right corner. The road is one unbroken line, the same width everywhere, never crosses itself, never splits, and is completely empty: nothing stands or lies on it, nothing in front covers it. At the end, in the upper right, a big round empty platform inside a giant open pearl shell with soft golden light, a place for a great treasure. Beside the road, not on it: big colorful corals, waving seaweed, round stones, glowing jellyfish, rising bubbles, a small sunken stone arch. Light turquoise water, sun rays from above, bright and cheerful, never dark. Calm and easy to read, few big shapes, not crowded. No characters, no treasure, no signs, no user interface. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 43d. Droga sezonu zamkowego
+
+Dołącz obrazek 43a i `docs/references/battle_map_castle.jpg`.
+
+```text
+The next background picture of the same season road map as in the first attached picture, exactly the same camera angle, the same glossy soft 3D toy style and the same size of things, wide landscape 16:9, but now a cheerful medieval fairy tale town with green meadows like in the second attached picture. One single wide smooth road of light flat cobblestones starts in the lower left corner and winds in big gentle S curves to the upper right corner. The road is one unbroken line, the same width everywhere, never crosses itself, never splits, and is completely empty: nothing stands or lies on it, nothing in front covers it. At the end, in the upper right, in front of a friendly castle, a big round empty stone platform with a red carpet, banners and torches, a place for a great treasure. Beside the road, not on it: small half-timbered houses, colorful market tents, a windmill, a stream with a little stone bridge, round trees, hay bales. Warm late afternoon light, calm and easy to read, few big shapes, not crowded. No characters, no treasure, no signs, no user interface. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 43e. Skrzynia sezonu i znaczki drogi
+
+Dołącz obrazek 43a.
+
+```text
+Sheet of game icons for the season road of a cute penguin snowball mobile game for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 separate objects, all about the same size, clearly separated, nothing overlapping, all seen from the front and slightly from above, the same glossy soft 3D toy style as in the attached picture. Row 1: a round flat stone of blue ice with a snowy edge and an empty middle, a stop on the road that has not been reached yet; the same round stone in shining gold with an empty middle, a stop that has been reached; a big closed treasure chest of blue ice and gold with a snowflake on the lock and a wide ribbon; the same chest wide open with bright golden light, stars and golden coins with a simple fish symbol inside. Row 2, four round season medals of the same size and shape with a golden rim and a ribbon: with a snowflake; with a ship's wheel; with a pearl shell; with a castle tower. Simple big smooth shapes, very clear silhouettes, bright cheerful colors, easy to recognize when small. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 43f. Dwanaście nowych śnieżek
+
+Dołącz obrazek 43a.
+
+```text
+3D model reference sheet of funny throwing balls for a cute penguin snowball game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 separate balls, all exactly the same size, clearly separated, nothing overlapping, all seen from the same front view, the same glossy soft 3D toy style as in the attached picture. Every ball is round and has its own pattern and colors, so that each one is recognized at once even when very small. Row 1, winter: a ball of knitted wool in red and white with a pompom; a clear ice ball with a snowflake inside; a gingerbread ball with white icing; a glass Christmas bauble in shining green with golden stripes. Row 2, pirates and sea: a coconut with a tiny paper umbrella; a round yellow pufferfish with big funny eyes; a big shining pink pearl with small bubbles; a striped beach ball. Row 3, castle and magic: a round purple dragon egg with scales; a round wheel of yellow cheese with holes; a jam doughnut ball with colorful sprinkles; a small blue planet with a golden ring. Simple big smooth shapes, bright cheerful colors, easy to model. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 43g. Ramki na obrazek pingwina
+
+Dołącz obrazek 43a.
+
+```text
+Sheet of decorative picture frames for penguin portraits in a cute mobile game for small children, landscape 4:3, a clean grid of exactly 4 columns and 2 rows, 8 separate square frames with rounded corners, all exactly the same outer size and the same inner size, clearly separated, nothing overlapping, seen straight from the front, the same glossy soft 3D toy style as in the attached picture. The inside of every frame is a completely empty plain light grey square, the decoration stays on the frame and never reaches into the middle. Row 1: blue ice with small icicles and snow on top; brown rope and wood with a small golden anchor at the bottom; pink and orange coral with pearls and a small shell; grey castle stone with two tiny red flags. Row 2: striped candy cane with a bow; colorful leaves and flowers; night blue with golden stars and a moon; shining gold with a small crown at the top and a simple fish symbol at the bottom. Medium thick frames, simple big smooth shapes, bright cheerful colors, easy to recognize when small. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```

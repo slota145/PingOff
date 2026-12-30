@@ -175,6 +175,15 @@ Trzech na trzech na małych arenach: każda drużyna ma przy bazie sejf. Runda t
 - Monety: 80 za uśpienie, 25–40 gdy zaśnie sam, do tego rybki i po monecie za trafienie. Yeti ma własny poziom (`Save.battle.yeti`): po uśpieniu jest
   następnym razem silniejszy, po nieudanej walce łagodniejszy. Obrazki autora: `docs/references/battle_yeti*.jpg`.
 
+### Droga sezonu i poziomy pingwinów (plan zatwierdzony przez autora, jeszcze nie ma w grze)
+
+- **Droga sezonu (najpierw):** jedna droga dla wszystkich trybów zamiast drogi pucharów. Zdobyte puchary i nagrody zostają. Na końcu wielka skrzynia i nowy sezon
+  w innej krainie. Sezon kończy się, gdy gracz dojdzie do mety, nigdy z kalendarza, i nic nie przepada.
+- **Poziomy pingwinów (potem):** każda bitwa napełnia pasek pingwina, także przegrana. Poziomy nie mają końca i dają ozdoby (śnieżki, ramki, tańce, iskry).
+  Siła rośnie dalej tylko z ulepszeń za monety i ma szczyt.
+- Gwiazdki mistrzostwa (zadania dla każdego pingwina): **odrzucone przez autora**.
+- Propozycje: sezony zimowy, piracki, podwodny i zamkowy, potem od nowa; konkretne śnieżki i ramki według promptów z części 43.
+
 ### Co to robi? (gotowe od 0.51.0, pomysł autora)
 
 W wyborze pingwina trzy obrazki (rzut, supermoc, gadżet) mają mały znak zapytania. Stuknięcie otwiera pokaz: pingwin w kółko robi tę sztuczkę na
