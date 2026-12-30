@@ -300,7 +300,7 @@ class Clay:
     def part(self, name="clay"):
         """The ordinary Blender object: a part for made()."""
         seen, verts, faces, normals, colors = {}, [], [], [], []
-        kinds, taken = [], {}
+        kinds, taken, alphas = [], {}, []
         for p, n, c, kind in self.faces:
             ring = []
             for q in p:
@@ -322,7 +322,8 @@ class Clay:
             faces.append(ring)
             normals += [tuple(q) for q in n]
             colors += list(c)
-            kinds.append(kind)
+            kinds.append("soft" if kind == "lit" else kind)
+            alphas += [0.0 if kind == "lit" else 1.0] * len(ring)  # lit = glass that glows at night (assets/shaders/site_paint.gdshader)
         me = bpy.data.meshes.new(name)
         me.from_pydata(verts, [], faces)
         me.uv_layers.new(name="UVMap")
@@ -335,7 +336,7 @@ class Clay:
         me.polygons.foreach_set("material_index", [order.index(k) for k in kinds])
         me.polygons.foreach_set("use_smooth", [True] * len(faces))
         layer = me.color_attributes.new("Color", "BYTE_COLOR", "CORNER")
-        layer.data.foreach_set("color", [x for c in colors for x in (*c, 1.0)])
+        layer.data.foreach_set("color", [x for c, a in zip(colors, alphas) for x in (*c, a)])
         me.update()
         me.use_auto_smooth, me.auto_smooth_angle = True, math.pi
         me.normals_split_custom_set(normals)

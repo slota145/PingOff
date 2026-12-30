@@ -220,7 +220,7 @@ def t_aquarium():
             q = disc(x, z, r, 12)
             pane(c, q, -half - 0.012, "#4c9ccb", "#aee2f6")
             for s, e in ((-0.14, 0.05), (0.02, 0.025)):
-                c.face([(x + s - 0.12, -half - 0.018, z - 0.24), (x + s - 0.12 + e, -half - 0.018, z - 0.24), (x + s + 0.16 + e, -half - 0.018, z + 0.26), (x + s + 0.16, -half - 0.018, z + 0.26)], "#c3ecfa", out=(0, -1, 0))
+                c.face([(x + s - 0.12, -half - 0.018, z - 0.24), (x + s - 0.12 + e, -half - 0.018, z - 0.24), (x + s + 0.16 + e, -half - 0.018, z + 0.26), (x + s + 0.16, -half - 0.018, z + 0.26)], "#c3ecfa", out=(0, -1, 0), kind="lit")
             ring_frame(c, q, -half, 0.13, 0.11, "#98abc2", "#cfdbe8")
         for x0, x1 in ((-long / 2 + 0.2, -0.45), (0.45, long / 2 - 0.2)) if turn != BACK else ():
             bunting(c, (x0, -half - 0.10, h - 0.12), (x1, -half - 0.10, h - 0.12), 0.26, PARTY[:3], 5, 0.22)
@@ -870,11 +870,11 @@ def t_treehouse():
             c.box((0.42, -half - 0.04, 0.68), (0.11, 0.10, 1.12), "#b17240", 0.02, "#d59a60")
             c.box((0, -half - 0.06, 1.30), (1.16, 0.15, 0.15), "#b17240", 0.03, "#d59a60")
             q = disc(0, 1.86, 0.20, 12)
-            c.face([(x, -half - 0.01, zz) for x, zz in q], "#4a2c1c", out=(0, -1, 0))
+            c.face([(x, -half - 0.01, zz) for x, zz in q], "#4a2c1c", out=(0, -1, 0), kind="lit")
             ring_frame(c, q, -half, 0.09, 0.08, "#a86b3e", "#d59a60")
         else:
             q = rect(-0.34, 0.62, 0.34, 1.24)
-            c.face([(x, -half - 0.01, zz) for x, zz in q], ["#5b3826", "#5b3826", "#7b5236", "#7b5236"], out=(0, -1, 0))
+            c.face([(x, -half - 0.01, zz) for x, zz in q], ["#5b3826", "#5b3826", "#7b5236", "#7b5236"], out=(0, -1, 0), kind="lit")
             for x, zz, a, b in ((0, 1.28, 0.86, 0.10), (0, 0.57, 0.92, 0.12), (-0.38, 0.92, 0.09, 0.66), (0.38, 0.92, 0.09, 0.66)):
                 c.box((x, -half - 0.04, zz), (a, 0.10, b), "#bd7e49", 0.02 if turn == RIGHT else 0.0, "#d59a60", skip=("+y",))
     c.at((hx, hy, z))

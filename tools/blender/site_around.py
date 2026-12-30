@@ -110,7 +110,7 @@ def house(wall, light, door, w, d, tall, peak, round_top, chimney):
         for i in (0, 1):
             for k in (0, 1):  # warm light in four panes
                 x0, z0 = x - ww / 2 + i * ww / 2 + 0.03, z - hh / 2 + k * hh / 2 + 0.03
-                c.face([(x0, -half - 0.065, z0), (x0 + ww / 2 - 0.06, -half - 0.065, z0), (x0 + ww / 2 - 0.06, -half - 0.065, z0 + hh / 2 - 0.06), (x0, -half - 0.065, z0 + hh / 2 - 0.06)], ["#ffd36b", "#ffc552", "#fff0b0", "#ffe48c"], out=(0, -1, 0))
+                c.face([(x0, -half - 0.065, z0), (x0 + ww / 2 - 0.06, -half - 0.065, z0), (x0 + ww / 2 - 0.06, -half - 0.065, z0 + hh / 2 - 0.06), (x0, -half - 0.065, z0 + hh / 2 - 0.06)], ["#ffd36b", "#ffc552", "#fff0b0", "#ffe48c"], out=(0, -1, 0), kind="lit")
         c.box((x, -half - 0.10, z - hh / 2 - 0.12), (ww + 0.35, 0.22, 0.12), SNOW, 0.0, skip=("+y",))
         c.at()
     for s in (-1, 1):
@@ -125,7 +125,7 @@ def house(wall, light, door, w, d, tall, peak, round_top, chimney):
     window(math.pi, hd, 0.0, 1.6)
     ring, out = disc(0, tall + peak * 0.36, 0.36, 10), disc(0, tall + peak * 0.36, 0.48, 10)
     c.plate(out, (), y - 0.02, "#8a5a38")
-    c.face([(x, y - 0.03, z) for x, z in ring], ["#ffe48c"] * 5 + ["#ffc552"] * 5, out=(0, -1, 0))
+    c.face([(x, y - 0.03, z) for x, z in ring], ["#ffe48c"] * 5 + ["#ffc552"] * 5, out=(0, -1, 0), kind="lit")
     c.box((0, y - 0.04, tall + peak * 0.36), (0.06, 0.05, 0.72), "#8a5a38", 0.0, skip=("+y", "-z", "+z"))
     c.box((0, y - 0.04, tall + peak * 0.36), (0.72, 0.05, 0.06), "#8a5a38", 0.0, skip=("+y", "-x", "+x"))
     # bushes under the snow

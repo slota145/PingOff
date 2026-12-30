@@ -21,6 +21,7 @@ const FILES: Array[String] = [
 	"res://assets/shaders/flock.gdshader",
 	"res://assets/shaders/site_ground.gdshader",
 	"res://assets/shaders/site_water.gdshader",
+	"res://assets/shaders/site_paint.gdshader",
 	"res://assets/shaders/floe_glow.gdshader",
 	"res://assets/shaders/floe_paint.gdshader",
 	"res://assets/shaders/floe_snow.gdshader",

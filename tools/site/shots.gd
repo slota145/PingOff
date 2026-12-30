@@ -221,6 +221,11 @@ func _go() -> void:
 				site.camera.position = Vector3(float(n[0]), float(n[1]), float(n[2]))
 				site.camera.look_at(Vector3(float(n[3]), float(n[4]), float(n[5])))
 				await _wait(4)
+			"night":  # night:<0..1> = that dark at once
+				site.night.on = float(bits[1]) > 0.5
+				site.night.dark = float(bits[1])
+				site.hud.show_night(site.night.on)
+				await _wait(10)
 			"wait":
 				await _wait(int(bits[1]))
 				continue

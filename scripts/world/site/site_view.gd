@@ -10,6 +10,8 @@ static var _tall: Dictionary = {}
 
 var game: SiteGame
 var sun: DirectionalLight3D
+var env: Environment
+var sky: ProceduralSkyMaterial
 var people: Array[Penguin] = []
 var news: Dictionary[int, Node3D] = {}
 var _pool_marks: Node3D
@@ -55,14 +57,14 @@ func _light() -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 46.0
 	add_child(sun)
-	var sky := ProceduralSkyMaterial.new()
+	sky = ProceduralSkyMaterial.new()
 	sky.use_debanding = false
 	sky.sun_angle_max = 0.0
 	sky.sky_top_color = Color("#63b7ee")
 	sky.sky_horizon_color = Color("#d9effb")
 	sky.ground_bottom_color = Color("#d9effb")
 	sky.ground_horizon_color = Color("#d9effb")
-	var env := Environment.new()
+	env = Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
 	env.sky.sky_material = sky

@@ -4,6 +4,7 @@ extends RefCounted
 
 static var _files: Dictionary[String, PackedScene] = {}
 static var _numbers: Dictionary[String, Dictionary] = {}
+static var _paint: ShaderMaterial
 
 
 static func has(id: String) -> bool:
@@ -16,17 +17,30 @@ static func make(id: String) -> Node3D:
 	if not _files.has(id):
 		_files[id] = load("res://assets/models/site/%s.glb" % id)
 	var out: Node3D = _files[id].instantiate()
+	var glass := id.begins_with("t_") or id.begins_with("c_") or id.begins_with("house_")
 	for part: MeshInstance3D in out.find_children("*", "MeshInstance3D"):
-		if _dress(part.mesh):
+		if _dress(part.mesh, glass):
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return out
 
 
-static func _dress(mesh: Mesh) -> bool:
+## What houses are painted with: their windows are lit at night (SiteNight sets how dark it is).
+static func paint() -> ShaderMaterial:
+	if _paint == null:
+		_paint = ShaderMaterial.new()
+		_paint.shader = load("res://assets/shaders/site_paint.gdshader")
+	return _paint
+
+
+static func _dress(mesh: Mesh, glass: bool) -> bool:
 	var glows := false
 	for i in mesh.get_surface_count():
 		var look := mesh.surface_get_material(i) as StandardMaterial3D
+		if look == null:  # painted already
+			continue
 		look.vertex_color_use_as_albedo = true
+		if glass and look.resource_name == "paint":
+			mesh.surface_set_material(i, paint())
 		if look.resource_name == "paint_glow":
 			look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			glows = mesh.get_surface_count() == 1

@@ -478,6 +478,7 @@ func _scene() -> void:
 	_touch(site, site.hud.pad.button_at(), false, 1)
 	await wait_frames(45)
 	check(not m.held and m.stick == Vector2.ZERO and save.site.seen, "and the thumbs are gone")
+	await _nights(site)
 	site.hud.open_garage()
 	await wait_frames(3)
 	(site.hud._window.find_child("tank", true, false) as Button).pressed.emit()
@@ -591,11 +592,58 @@ func _scene() -> void:
 	check(current_scene.game.ground.height(Vector2(2, 2)) < -0.8, "the hole is still there")
 	current_scene.go_back()
 	await wait_frames(4)
-	check(save._known_site({"machines": ["tank", "x", 3], "now": "crane", "bones": -4}) == {"number": 0, "down": 0, "bones": 0, "earned": 0, "machines": ["tank"], "now": "excavator", "seen": false, "looked": false, "leap": 0.0}, "a broken save is mended")
+	check(save._known_site({"machines": ["tank", "x", 3], "now": "crane", "bones": -4}) == {"number": 0, "down": 0, "bones": 0, "earned": 0, "machines": ["tank"], "now": "excavator", "seen": false, "looked": false, "night": false, "leap": 0.0}, "a broken save is mended")
 
 
 ## The camera and the upper half turn, and every tool works exactly where its mark is.
 ## The bag: choose, put with the button, put with a finger, light with a finger, tidy up, back to the tool.
+## The moon button: lamps and windows shine, a fire and a lamp from the bag too, and the morning puts everything out.
+func _nights(site: Node) -> void:
+	var save := root.get_node("Save")
+	var night: Object = site.night
+	var models: Object = load("res://scripts/world/site/site_model.gd")
+	check(not night.on and night._stars.visible == false and night._beam.visible == false, "it is day")
+	var day: float = site.view.sun.light_energy
+	site.hud._night.pressed.emit()
+	check(save.site.night, "the night is kept")
+	await wait_frames(100)
+	check(night.dark == 1.0 and night._stars.visible and night._beam.visible and site.view.sun.light_energy < day * 0.5, "night has come")
+	check(night._halos.multimesh.visible_instance_count == night.STREET.size(), "all street lamps shine")
+	check(models.paint().get_shader_parameter("night") == 1.0, "the windows are lit")
+	site.game.toys.add("lamp", Vector2(6, 12), 0.0)
+	site.game.toys.add("fire", Vector2(-6, 14), 0.0)
+	await wait_frames(20)
+	check(night._halos.multimesh.visible_instance_count == night.STREET.size() + 2 and night._lights.size() <= 7, "a lamp and a fire shine, too")
+	var fire: Object = site.game.toys.all.back()
+	fire.down = 1.0
+	await wait_frames(12)
+	check(night._halos.multimesh.visible_instance_count == night.STREET.size() + 1, "a fire that is out does not")
+	night.flash(Vector3(0, 5, 0), Color.RED)
+	check(night._flash.visible, "fireworks light the snow")
+	site.game.toys.clear()
+	site.game.toys.clear(true)
+	site.hud._night.pressed.emit()
+	await wait_frames(100)
+	check(not save.site.night and night.dark == 0.0 and not night._stars.visible and not night._halos.visible and not night._flash.visible and site.view.sun.light_energy == day, "and the morning")
+	save.site.machines.append("mixer")
+	site.change_machine("mixer")
+	await wait_frames(2)
+	var drum: Node3D = site.actor._parts["SpinDrum"]
+	var long := drum.basis.y
+	var side := drum.basis.x
+	await wait_frames(20)
+	check(drum.basis.y.is_equal_approx(long) and not drum.basis.x.is_equal_approx(side), "the drum of the mixer turns round its own long axis")
+	site.change_machine("excavator")
+	save.site.machines.erase("mixer")
+	for id: String in ["t_flats", "c_flats", "house_0", "t_rocket", "c_rocket"]:
+		var glass := false
+		for mesh: Mesh in models.meshes(id).values():
+			for k in mesh.get_surface_count():
+				for color: Color in mesh.surface_get_arrays(k)[Mesh.ARRAY_COLOR]:
+					glass = glass or color.a < 0.5
+		check(glass, "%s has windows" % id)
+
+
 func _hole(game_: SiteGame, at: Vector2, wide := 2.5) -> void:
 	for i in 40:
 		game_.ground.dig(at + Vector2.from_angle(i * 2.4) * wide * sqrt(i / 40.0), 1.5, 0.45)

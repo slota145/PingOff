@@ -16,6 +16,7 @@ var _crumbs: Array[Dictionary] = []
 var _crumb_many: Array[MultiMeshInstance3D] = []
 var _clouds: Array[Dictionary] = []
 var _cloud_many: MultiMeshInstance3D
+var _cloud_look: StandardMaterial3D
 var _time := 0.0
 
 
@@ -52,10 +53,16 @@ func build(blocks_: SiteBlocks) -> void:
 	look.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	look.billboard_keep_scale = true
 	quad.material = look
+	_cloud_look = look
 	_cloud_many = SiteModel.many(quad, CLOUDS, true)
 	_cloud_many.custom_aabb = AABB(Vector3(-40, -5, -34), Vector3(80, 40, 68))
 	_cloud_many.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_cloud_many)
+
+
+## White dust would shine at night.
+func dim(dark: float) -> void:
+	_cloud_look.albedo_color = Color.WHITE.lerp(Color("#8f9bd0"), dark)
 
 
 ## The blocks of a new house are got ready before anybody knocks at it.

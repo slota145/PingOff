@@ -1,5 +1,14 @@
 # Co nowego
 
+## 0.64.0 – Noc na budowie!
+
+- Naciśnij **księżyc**, a zajdzie słońce i wyjdą gwiazdy! 🌙
+- W domkach zapalają się **okna**, a na ulicy latarnie.
+- Maszyny mają **reflektory**. Kop i burz po ciemku!
+- **Fajerwerki** w nocy są najpiękniejsze. Spróbuj! 🎆
+- Naciśnij **słoneczko** i znowu jest dzień. ☀️
+- **Betoniarka** kręci bębnem jak trzeba. Koniec fikołków!
+
 ## 0.63.0 – Szalone maszyny!
 
 - **Robot**: lewa, prawa i... BUM obiema pięściami! 🤖

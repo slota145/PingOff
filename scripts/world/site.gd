@@ -11,6 +11,7 @@ static var favourite := "kaniek"
 var state := "work"
 var game: SiteGame
 var view: SiteView
+var night: SiteNight
 var blocks_view: SiteBlocksView
 var ground_view: SiteGroundView
 var actor: SiteMachineActor
@@ -83,6 +84,12 @@ func _ready() -> void:
 			_put(true)
 		else:
 			game.machine.press())
+	hud.night_pressed.connect(func() -> void:
+		Save.site.night = not Save.site.night
+		night.turn(Save.site.night)
+		hud.show_night(Save.site.night)
+		Sounds.play(self, "site_night" if Save.site.night else "site_day", -6.0)
+		view.cheer())
 	hud.toy_chosen.connect(choose_toy)
 	hud.stop_pressed.connect(func() -> void:
 		Sounds.play(self, "click", -8.0)
@@ -126,6 +133,10 @@ func _ready() -> void:
 	view = SiteView.new()
 	add_child(view)
 	view.build(game)
+	night = SiteNight.new()
+	add_child(night)
+	night.build(view, game.toys, game.machine, blocks_view, Save.site.night)
+	hud.show_night(Save.site.night)
 	hud.show_machine(game.machine.kind, favourite)
 	_refresh_orders()
 	_see(1.0)
@@ -325,6 +336,7 @@ func _listen_toys() -> void:
 		Sounds.play(self, "party_popper", -10.0, randf_range(1.1, 1.5))
 		blocks_view.dust(at, 2, 0.7, Color("#fff4e2"), 0.4)
 		blocks_view.crumbs(at, 5, Color("#ffd23f"), 4.0, (top - at))
+		night.flash(top, color, 28.0)
 		Puff.burst(self, top, 26, 180.0, 10.0, color, 0.17, 1.2, Vector3.UP, -5.0))
 	toys.doused.connect(func(toy: SiteToys.Toy) -> void:
 		var at := toy.place() + Vector3(0, 1.0, 0)
@@ -544,6 +556,7 @@ func _on_burst(at: Vector3) -> void:
 		_boom_calm = 0.09
 		Sounds.play(self, "site_boom", -3.0, randf_range(0.88, 1.15))
 	_shake = maxf(_shake, 0.9)
+	night.flash(at + Vector3(0, 2.5, 0), Color("#ffe0a0"), 26.0)
 	Buzz.go(80)
 	blocks_view.dust(at, 9, 2.0, Color("#fff0c8"), 1.8)
 	blocks_view.crumbs(at, 18, Color("#e6d2ba"), 7.5)
@@ -942,6 +955,8 @@ func _process(delta: float) -> void:
 	_wade(delta)
 	actor.frame(delta)
 	view.frame(delta)
+	night.frame(delta)
+	actor.dim(night.dark)
 	_sounds(delta)
 	if not still:
 		_see(1.0 - exp(-4.5 * delta))

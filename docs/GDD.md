@@ -631,12 +631,14 @@ Reszta to propozycje, tak jak są w grze od 0.25.0:
 **Ustalone z autorem:** piaskownica z maszynami. Wsiada się do nich, burzy budynki i kopie doły. Wśród maszyn do odblokowania jest czołg, który burzy wybuchowo.
 Postawione domy też można burzyć (0.58.0), a burzenie ma dawać jak najwięcej frajdy.
 Kamera się obraca, a z nią góra maszyn, które naprawdę ją obracają. Czołg ma celownik, koparka znacznik miejsca kopania, a jazda ma cieszyć (0.59.0).
-Beczki z fajerwerkami, rampy i skoki są w grze od 0.60.0. Budowanie gdzie się chce i 18 domów do wyboru: od 0.61.0. Magnes i woda: od 0.62.0. Szalone maszyny: od 0.63.0. Dojdzie jeszcze noc.
+Beczki z fajerwerkami, rampy i skoki są w grze od 0.60.0. Budowanie gdzie się chce i 18 domów do wyboru: od 0.61.0. Magnes i woda: od 0.62.0. Szalone maszyny: od 0.63.0. Noc: od 0.64.0.
 Reszta to propozycje, tak jak są w grze od 0.57.0:
 
 - Sterowanie: przeciągnięcie po prawej stronie (także z wciśniętego przycisku) obraca kamerę i górę maszyny, w górę i w dół zmienia odległość albo wysokość celu. Znacznik zawsze pokazuje prawdę.
   Kto się nie rozgląda, gra jak dotąd: maszyna pracuje przed sobą. Po 2,5 s jazdy bez rozglądania góra wraca do przodu, a kamera zostaje.
 - Worek z zabawkami (0.60.0): beczka, rakieta, skrzynia fajerwerków, złoty guzik, rampa, skocznia, trampolina, poducha, kula do kręgli, domino. Wszystko za darmo i zapisuje się razem z placem.
+- Noc (0.64.0): przycisk z księżycem pod domkiem (nocą jest na nim słoneczko), darmowy, gra pamięta wybór. Zachód trwa niecałe 3 sekundy, okna zapalają się domek po domku.
+  Świecą latarnie za płotem, latarnie i ogniska z worka, basen i reflektory maszyny, a wybuchy i fajerwerki oświetlają śnieg. Noc jest jasna i niebieska, żeby wszystko było widać. Noc niczego nie zmienia w zasadach.
 - Szalone maszyny (0.63.0). Śnieżna kula (500 monet): kula rośnie w czasie jazdy, guzik ją wypuszcza, im większa, tym mocniej burzy; dwie kule dają bałwana, a w wodzie kula się topi.
   Odkurzacz (550): trzymany wciąga klocki (także z domu), drobiazgi i wodę z dołków. Gdy zmieści 12 rzeczy albo nie ma już co wciągać, strzela nimi do przodu (obrazek na guziku mówi, co zrobi).
   Monster (700): najszybszy, miażdży klocki kołami, guzik to skok, drugi raz w powietrzu salto. Robot (800): dwa ciosy pięścią i trzeci obiema w ziemię, góra obraca się z kamerą.

@@ -45,7 +45,7 @@ def pane(c, outline, y, low=GLASS, high=GLASS_LIGHT):
     """Glass: painted, light at the top left."""
     z0, z1 = min(z for _, z in outline), max(z for _, z in outline)
     x0, x1 = min(x for x, _ in outline), max(x for x, _ in outline)
-    c.face([(x, y, z) for x, z in outline], [mix(low, high, 0.75 * (z - z0) / (z1 - z0) + 0.35 * (x1 - x) / (x1 - x0) - 0.2) for x, z in outline], out=(0, -1, 0))
+    c.face([(x, y, z) for x, z in outline], [mix(low, high, 0.75 * (z - z0) / (z1 - z0) + 0.35 * (x1 - x) / (x1 - x0) - 0.2) for x, z in outline], out=(0, -1, 0), kind="lit")
 
 
 def ring_frame(c, outline, y, thick, out, color, edge, n0=0):
@@ -297,7 +297,7 @@ def t_icecream():
             q = [(x + a, b) for a, b in rect(-wide / 2, 0.80, wide / 2, 2.10, 0.18)]
             pane(c, q, -half_ - 0.012)
             for s in (-0.25, 0.1):  # shine
-                c.face([(x + s * wide - 0.10, -half_ - 0.016, 0.9), (x + s * wide + 0.08, -half_ - 0.016, 0.9), (x + s * wide + 0.50, -half_ - 0.016, 1.95), (x + s * wide + 0.32, -half_ - 0.016, 1.95)], GLASS_LIGHT, out=(0, -1, 0))
+                c.face([(x + s * wide - 0.10, -half_ - 0.016, 0.9), (x + s * wide + 0.08, -half_ - 0.016, 0.9), (x + s * wide + 0.50, -half_ - 0.016, 1.95), (x + s * wide + 0.32, -half_ - 0.016, 1.95)], GLASS_LIGHT, out=(0, -1, 0), kind="lit")
             ring_frame(c, q, -half_, 0.10, 0.09, CREAM, CREAM_LIGHT)
     c.at().box((0, 0, h - 0.08), (w - 0.1, d - 0.1, 0.16), dark, 0.0)
     parts.add(c, 0.0)

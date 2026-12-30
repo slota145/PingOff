@@ -16,6 +16,7 @@ signal tidy_pressed(decor: bool)
 signal house_chosen(id: String, i: int)
 signal lot_forgotten(i: int)
 signal stop_pressed
+signal night_pressed
 
 const ORDER_ART: Dictionary[String, String] = {"knock": "site_house", "build": "site_hook", "pool": "site_pool", "find": "site_find"}
 
@@ -27,6 +28,7 @@ var _area: Control
 var _garage: Button
 var _bag: TextureButton
 var _stop: TextureButton
+var _night: TextureButton
 ## Something to tidy up?
 var has_toys := false
 var has_decor := false
@@ -137,6 +139,12 @@ func _ready() -> void:
 	home.position = Vector2(-104, 0)
 	home.pressed.connect(back_pressed.emit)
 	_area.add_child(home)
+	_night = Hud.button_of("site_night", 92)
+	_night.name = "Night"
+	_night.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_night.position = Vector2(-98, 122)
+	_night.pressed.connect(night_pressed.emit)
+	_area.add_child(_night)
 	_garage = Button.new()
 	_garage.name = "Garage"
 	_garage.position = Vector2(0, 124)
@@ -392,3 +400,8 @@ func close_window() -> bool:
 		return false
 	_window.go_back()
 	return true
+
+
+## The button shows what comes when it is pressed.
+func show_night(night: bool) -> void:
+	_night.texture_normal = load(Hud.ART % ("site_day" if night else "site_night"))

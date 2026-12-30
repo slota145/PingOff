@@ -50,7 +50,7 @@ def read(path):
                 p, n, c = [numbers(part["attributes"][k]) for k in ("POSITION", "NORMAL", "COLOR_0")]
                 kind = KINDS[doc["materials"][part["material"]]["name"]]
                 for t in numbers(part["indices"]).reshape(-1, 3):
-                    out.append((np.hstack([p[t] + at, n[t], c[t][:, :3]]), kind))
+                    out.append((np.hstack([p[t] + at, n[t], c[t][:, :3]]), "lit" if kind == "soft" and c.shape[1] > 3 and c[t][:, 3].max() < 0.5 else kind))
         for k in node.get("children", []):
             walk(k, at)
     for i in doc["scenes"][0]["nodes"]:
@@ -188,7 +188,7 @@ def broken(name):
             return Vector((q[0], -q[2], q[1]))
         whole, color = 0.0, np.zeros(3)
         for piece, kind in cells[c]:
-            clay.faces.append(([turned(q[:3]) for q in piece], [turned(q[3:6]).normalized() for q in piece], [np.clip(q[6:9], 0, 1) for q in piece], kind if kind == "shine" else "soft"))
+            clay.faces.append(([turned(q[:3]) for q in piece], [turned(q[3:6]).normalized() for q in piece], [np.clip(q[6:9], 0, 1) for q in piece], kind if kind in ("shine", "lit") else "soft"))
             a = area(piece)
             whole += a
             color += a * piece[:, 6:9].mean(axis=0)

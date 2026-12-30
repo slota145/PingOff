@@ -106,6 +106,11 @@ func change() -> void:
 	frame(0.0)
 
 
+## The smoke does not shine at night.
+func dim(dark: float) -> void:
+	((_smoke.mesh as SphereMesh).material as StandardMaterial3D).albedo_color = Color("#e9edf2").lerp(Color("#7a86bd"), dark)
+
+
 func seat(who: Penguin) -> void:
 	if is_instance_valid(driver):
 		driver.queue_free()
@@ -297,10 +302,10 @@ func _show(what: String, much: float) -> void:
 		_parts[what].scale = Vector3(lerpf(0.7, 1.0, minf(much, 1.0)), maxf(much, 0.05), lerpf(0.7, 1.0, minf(much, 1.0)))
 
 
-## Which way the thing turns: machines.json says it when it is not its own z.
+## Which way the thing turns: machines.json says it when it is not its own y.
 func _axis(what: String) -> Vector3:
 	var some: Variant = _numbers.get("axis_" + what)
-	return Vector3(some[0], some[1], some[2]).normalized() if some is Array else Vector3.BACK if what == "SpinDrum" else Vector3.UP
+	return Vector3(some[0], some[1], some[2]).normalized() if some is Array else Vector3.UP
 
 
 ## Two long parts and a tool: the tip of the tool goes where the rules say. toward = angle of the tool in the plane of the arm (0 ahead, -PI/2 down).

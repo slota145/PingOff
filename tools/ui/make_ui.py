@@ -1093,6 +1093,19 @@ def site():
     cv2.polylines(arrow, [points], True, (30, 110, 20, 255), 34, cv2.LINE_AA)
     cv2.fillPoly(arrow, [points], (92, 211, 79, 255), cv2.LINE_AA)
     put("next", arrow, 120)
+    sun = np.zeros((600, 600, 4), np.uint8)  # the other side of the moon button
+    for k in range(12):
+        a, b = 2 * np.pi * k / 12, 0.13
+        points = np.array([(300 + r_ * np.cos(a + d), 300 + r_ * np.sin(a + d)) for r_, d in ((190, -b), (285 if k % 2 == 0 else 255, 0), (190, b))]).astype(int)
+        cv2.polylines(sun, [points], True, (20, 125, 225, 255), 22, cv2.LINE_AA)
+        cv2.fillPoly(sun, [points], (70, 205, 255, 255), cv2.LINE_AA)
+    cv2.circle(sun, (300, 300), 168, (20, 125, 225, 255), -1, cv2.LINE_AA)
+    cv2.circle(sun, (300, 300), 154, (75, 215, 255, 255), -1, cv2.LINE_AA)
+    cv2.ellipse(sun, (262, 240), (70, 44), -35, 0, 360, (165, 240, 255, 255), -1, cv2.LINE_AA)
+    for x in (245, 355):  # it smiles like the moon
+        cv2.ellipse(sun, (x, 292), (17, 24), 0, 0, 360, (30, 70, 120, 255), -1, cv2.LINE_AA)
+    cv2.ellipse(sun, (300, 322), (46, 40), 0, 20, 160, (30, 70, 120, 255), 13, cv2.LINE_AA)
+    put("day", sun, 150)
     cards = [cv2.imread(os.path.join(OUT, "game_%s.jpg" % name)) for name in ("slide", "battle", "fishing")]
     frame = np.median(cards, axis=0)
     h, w = frame.shape[:2]

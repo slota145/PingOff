@@ -187,7 +187,7 @@ def arch_window(c, x, z0, wide, tall, y, frame, edge, glass=None, cross=True, si
     """bulge = how far a round wall comes out in the middle of the window."""
     q = arch(x - wide / 2, z0, x + wide / 2, z0 + tall, n)
     if glass:
-        c.face([(a, y - 0.012 - bulge, b) for a, b in q], glass, out=(0, -1, 0))
+        c.face([(a, y - 0.012 - bulge, b) for a, b in q], glass, out=(0, -1, 0), kind="lit")
     else:
         pane(c, q, y - 0.012 - bulge)
     ring_frame(c, q, y, thick, out, frame, edge)
@@ -921,7 +921,7 @@ def t_rocket():
     on(c, 0.0, hull(4.65), 4.68, 0, mid)       # the porthole
     c.at((rx, ry - hull(4.65) + 0.10, 4.68), (math.pi / 2, 0, 0))
     c.lathe([(0.74, -0.15), (0.74, 0.14), (0.68, 0.19), (0.54, 0.19), (0.49, 0.13)], [GOLD_DARK, GOLD_LIGHT, GOLD, GOLD_DARK], 22, caps=False, sharp=30)
-    c.lathe([(0.50, 0.12), (0.40, 0.19), (0.22, 0.24), (0.0, 0.26)], ["#4a86b4", "#5d9cc9", "#79b4db"], 20, caps=False, sharp=60, kind="shine")
+    c.lathe([(0.50, 0.12), (0.40, 0.19), (0.22, 0.24), (0.0, 0.26)], ["#4a86b4", "#5d9cc9", "#79b4db"], 20, caps=False, sharp=60, kind="lit")
     for k in range(8):
         a = TAU * k / 8 + 0.2
         c.ball((0.61 * math.cos(a), 0.61 * math.sin(a), 0.19), 0.045, GOLD_LIGHT, 6, 4)
@@ -934,7 +934,7 @@ def t_rocket():
     for turn in (math.pi, -math.pi / 2):
         c.at((rx + (hull(4.65) - 0.10) * math.sin(turn), ry - (hull(4.65) - 0.10) * math.cos(turn), 4.68), (math.pi / 2, 0, turn))
         c.lathe([(0.52, -0.12), (0.52, 0.14), (0.46, 0.18), (0.36, 0.17), (0.33, 0.11)], [GOLD_DARK, GOLD_LIGHT, GOLD, GOLD_DARK], 16, caps=False)
-        c.lathe([(0.34, 0.11), (0.2, 0.18), (0.0, 0.21)], ["#4a86b4", "#79b4db"], 14, caps=False, kind="shine", sharp=60)
+        c.lathe([(0.34, 0.11), (0.2, 0.18), (0.0, 0.21)], ["#4a86b4", "#79b4db"], 14, caps=False, kind="lit", sharp=60)
     c.at()
     for a in (0.75, -0.85, 2.3):
         for z in (4.1, 4.65, 5.2):
@@ -1013,7 +1013,7 @@ def t_cupcake():
             q = arch(x - 0.52, 0.95, x + 0.52, 2.42, 6)
             pane(c, q, -half - 0.012)
             for t in (-0.22, 0.12):
-                c.face([(x + t - 0.10, -half - 0.018, 1.0), (x + t, -half - 0.018, 1.0), (x + t + 0.26, -half - 0.018, 1.75), (x + t + 0.16, -half - 0.018, 1.75)], GLASS_LIGHT, out=(0, -1, 0))
+                c.face([(x + t - 0.10, -half - 0.018, 1.0), (x + t, -half - 0.018, 1.0), (x + t + 0.26, -half - 0.018, 1.75), (x + t + 0.16, -half - 0.018, 1.75)], GLASS_LIGHT, out=(0, -1, 0), kind="lit")
             ring_frame(c, q, -half, 0.12, 0.11, "#f3d9a4", wall_l)
             c.box((x, -half - 0.035, 2.10), (0.06, 0.06, 0.64), pink, 0.0, skip=("+y", "+z", "-z"))
             c.box((x, -half - 0.04, 1.82), (1.04, 0.07, 0.07), pink, 0.0, skip=("+y", "+x", "-x"))
@@ -1025,7 +1025,7 @@ def t_cupcake():
     q = rect(-0.33, 0.92, 0.33, 1.70, 0.12)
     pane(c, q, -0.172)
     ring_frame(c, q, -0.16, 0.05, 0.04, "#e09a30", "#ffe0a0")
-    c.face([(-0.16, -0.178, 0.98), (-0.02, -0.178, 0.98), (0.20, -0.178, 1.60), (0.06, -0.178, 1.60)], GLASS_LIGHT, out=(0, -1, 0))
+    c.face([(-0.16, -0.178, 0.98), (-0.02, -0.178, 0.98), (0.20, -0.178, 1.60), (0.06, -0.178, 1.60)], GLASS_LIGHT, out=(0, -1, 0), kind="lit")
     c.box((0, -0.17, 0.48), (0.62, 0.04, 0.50), "#eba538", 0.015, "#ffd07a", skip=("+y",))
     c.ball((0.38, -0.21, 0.86), 0.065, YELLOW_LIGHT, 8, 5)
     c.at().box((0, yf - 0.36, 0.08), (1.50, 0.72, 0.16), "#c3bcb3", 0.04, "#ddd7cf", skip=("-z",))

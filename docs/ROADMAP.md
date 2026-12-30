@@ -151,7 +151,7 @@ Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, k
     W 0.61.0: własne miasteczko (18 domów do postawienia gdziekolwiek, 12 drobiazgów).
     W 0.62.0: magnes i woda (straż pożarna, baseny w dołkach, pompa, ognisko, gumowa kaczka).
     W 0.63.0: szalone maszyny (robot, odkurzacz, śnieżna kula, monster).
-    Dalej (autor bierze wszystko): noc. Prompty: część 45.
+    W 0.64.0: noc z latarniami, oknami i reflektorami. Prompty: część 45.
   - **Pingwini survivors** (autor, następna nowa gra): *bałwanki chcą się przytulić, pingwin rzuca sam, co poziom wybór jednej z trzech mocy*
   - Potem **rekonstrukcje historyczne w stylu gry o zamku** (autor): *budowanie zamku i oblężenia w kolejnych epokach, gospodarka bardzo uproszczona*
   - **Samolot przez kółka** i **obrona wieżami** (autor). *Proponowana kolejność: po stadzie samolot, potem obrona jajek wynalazkami z fabryki.*

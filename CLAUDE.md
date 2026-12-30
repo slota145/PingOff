@@ -208,6 +208,8 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   zrzuty `toy:<rodzaj>:x,z,kąt put:<rodzaj> light:<nr>:<klatki> push:<nr>:x,z:<klatki> bag`,
   woda w dołkach: `site_water.gd` (`Pool`: jeden dołek = jeden poziom; `pour()`, `depth()`, `top()`; zmiany ziemi przychodzą przez `SiteGround.moved`), obraz `site_water_view.gd` i `assets/shaders/site_water.gdshader`, magnes i straż na końcu `site_machine.gd` (blok w magnesie ma stan `HELD`, zabawka `held`), zrzuty `hole:x,z:<promień>:<m3> grab:<klatki> face:x:z:<stopnie>`,
   szalone maszyny (robot, odkurzacz, śnieżna kula, monster): zasady `site_crazy.gd` (liczby trzyma `site_machine.gd`), wciągnięty blok ma stan `GONE` i wraca przez `SiteBlocks.throw()`, zrzuty `act:<x>:<y>:<klatki jazdy>:<klatki z guzikiem>`,
+  noc: `site_night.gd` (`SKIES`: dzień, zachód, noc; `_find()`: co świeci, prawdziwe światło ma tylko kilka najbliższych lamp), szyby domów to w modelach rodzaj `lit` (`site_clay.py`: punkty bez alfy) i `assets/shaders/site_paint.gdshader`,
+  gwiazdy i księżyc `scripts/world/night_sky.gd` (wspólne z autkami), zrzut `night:<0-1>`,
   ile trwa burzenie: `tools/site/balance.gd -- [maszyna ...]`, test `tests/test_site.gd`.
 - Zimny start: silnik potrafi stanąć na zawsze, gdy nowy rodzaj materiału pojawia się zaraz po wczytaniu modeli. `ShaderWarm.run()` (`scripts/core/shader_warm.gd`)
   szykuje shadery przed modelami; nowy rodzaj materiału w piłce dopisz w `KINDS` (`tools/football/keys.gd` je wypisze).
