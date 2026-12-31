@@ -99,6 +99,29 @@ func _go() -> void:
 			await _shot(wish)
 			hud.call("close_cards")
 			play.set("waiting", 0)
+		elif wish.begins_with("chest:"):  # chest:<how many powers, 4 = the golden one>:<frame>,<frame> ...
+			_skip(scene, 40.0)
+			scene.set("robot", false)
+			var many := int(wish.get_slice(":", 1))
+			play.set("_poor", 0)
+			play.set("chests", 5)
+			while true:  # until there are so many in it
+				play.set("prize", {})
+				play.call("_draw_prize", many == 4, 9)
+				if many == 4 or (play.get("prize").cards as Array).size() == many:
+					break
+			var frame := 0
+			for at: String in wish.get_slice(":", 2).split(","):
+				await _frames(int(at) - frame)
+				frame = int(at) + 4
+				await _shot("chest_%d_%s" % [many, at])
+			play.call("prize_over")
+			hud.call("close_prize")
+		elif wish.begins_with("row:"):  # row:<second>:<how many>: one picture after another, to see how things move
+			_skip(scene, float(wish.get_slice(":", 1)) - 0.5)
+			await _frames(15)
+			for i in int(wish.get_slice(":", 2)):
+				await _shot("row_%02d" % i)
 		elif wish.begins_with("giant:"):
 			_skip(scene, 150.2)
 			for i in int(float(wish.substr(6)) * 30.0):

@@ -18,6 +18,7 @@ signal giant_came(foe: HugsFoe)
 signal giant_acts(foe: HugsFoe, what: String)
 signal giant_gone(foe: HugsFoe)
 signal crowd_comes(how: String)
+signal won(what: Dictionary)
 signal ended
 
 const PACE := 3.9
@@ -31,6 +32,8 @@ const EDGE := Vector2(14.0, 10.5)
 const FAR := 20.0
 const CROWD := 130
 const FLAKES := 130
+const MIGHTY := 5
+const SPLASH := 1.25
 
 var land := "meadow"
 var hard := 1.0
@@ -49,6 +52,9 @@ var level := 1
 var flakes := 0
 ## Choices the player has still to make; the round waits meanwhile.
 var waiting := 0
+## What came out of a chest: {cards, coins, gold}. The penguin has it already; the round waits until the show on the screen is over (prize_over()).
+var prize: Dictionary = {}
+var chests := 0
 var hugs := 0
 var coins := 0
 var powers: Dictionary[String, int] = {"own": 1}
@@ -88,6 +94,8 @@ var _next_chest := 38.0
 var _next_shield := 0.0
 var _number := 0
 var _coin_part := 0.0
+var _poor := 0
+var _throws := 0
 
 
 func _init(who: String, where: String, ground: HugsField, level_of_land := 0, ready_parts: Dictionary = {}, with_friend := "", seed_ := 1) -> void:
@@ -147,7 +155,7 @@ func super_of(id: String) -> bool:
 # --- every step ---
 
 func step(delta: float) -> void:
-	if over or waiting > 0:
+	if over or waiting > 0 or not prize.is_empty():
 		return
 	time += delta
 	step_number += 1
@@ -494,7 +502,7 @@ func _check_level() -> void:
 # --- choosing ---
 
 ## Three cards: {"id", "level" (what it will be), "super", "with", "boost"}.
-func cards(many := 3) -> Array[Dictionary]:
+func cards(many := 3, but: Dictionary = {}) -> Array[Dictionary]:
 	var bag: Array[Dictionary] = []
 	var gold: Array[Dictionary] = []
 	for id in powers:
@@ -514,6 +522,8 @@ func cards(many := 3) -> Array[Dictionary]:
 		for id in HugsBook.BOOSTS:
 			if not boosts.has(id):
 				bag.append({"id": id, "level": 1, "boost": true, "often": 1.8 if _partner(id) else 0.7})
+	bag = bag.filter(func(card: Dictionary) -> bool: return not but.has(card.id))
+	gold = gold.filter(func(card: Dictionary) -> bool: return not but.has(card.id))
 	var out: Array[Dictionary] = gold.slice(0, many)
 	while out.size() < many and not bag.is_empty():
 		var all := 0.0
@@ -541,6 +551,12 @@ func _partner(id: String) -> bool:
 
 func take(card: Dictionary) -> void:
 	waiting = maxi(0, waiting - 1)
+	_gain(card)
+	safe = maxf(safe, 0.8)
+	_check_level()
+
+
+func _gain(card: Dictionary) -> void:
 	if card.id == "dinner":
 		hearts = most_hearts
 	elif card.get("boost", false):
@@ -551,8 +567,46 @@ func take(card: Dictionary) -> void:
 	else:
 		powers[card.id] = card.level
 		_wait[card.id] = 0.25
-	safe = maxf(safe, 0.8)
-	_check_level()
+
+
+## How many powers are in a chest: one, two or three. The first chest of a round has at least two, and after two poor ones a better one comes.
+func _luck(gold: bool) -> int:
+	if gold:
+		return 3
+	var pick := random.randf()
+	var many := 3 if pick < 0.15 else 2 if pick < 0.45 else 1
+	if chests == 1 or _poor >= 2:
+		many = maxi(many, 2)
+	_poor = _poor + 1 if many == 1 else 0
+	return many
+
+
+## Powers out of a chest are drawn and given at once, so that nothing is lost; the show only tells about them.
+func _draw_prize(gold: bool, count: int) -> void:
+	chests += 1
+	var got: Array[Dictionary] = []
+	var ids := {}
+	for i in _luck(gold):
+		var card := cards(1, ids)[0]
+		if card.id == "dinner" and i > 0:
+			break
+		ids[card.id] = true
+		_gain(card)
+		got.append(card)
+	prize = {"cards": got, "coins": count, "gold": gold}
+	won.emit(prize)
+
+
+## The show is over: a gust of joy pushes the crowd away and the round goes on.
+func prize_over() -> void:
+	if prize.is_empty():
+		return
+	prize = {}
+	safe = maxf(safe, 1.2)
+	for foe in near(at, 5.0):
+		if foe.giant == "":
+			foe.push = (foe.at - at).normalized() * 11.0
+			foe.held = maxf(foe.held, 0.5)
 
 
 # --- powers ---
@@ -723,16 +777,21 @@ func _own(from: Vector2, style: String, who: String, weak: float) -> bool:
 	var more := HugsBook.count("own", level_of("own"))
 	var many := (3 if style == "fan" else 1) + more
 	var spread := 0.22 if style == "fan" else 0.16
+	var mighty := false
+	if weak >= 1.0:
+		_throws += 1
+		mighty = _throws % MIGHTY == 0
 	for i in many:
 		var one := way.rotated((i - (many - 1) / 2.0) * spread)
-		var shot := _shot("own", "own", from, one, 11.0, 0.95)
+		var shot := _shot("own", "own", from, one, 13.0, 0.82)
 		shot.who = who
 		shot.hurt *= weak * (0.72 if style == "fan" else 1.0)
+		shot.mighty = mighty and i == many / 2
 		match style:
 			"pierce":
 				shot.pierce = 3
-				shot.pace = 9.0
-				shot.last = 1.1
+				shot.pace = 11.0
+				shot.last = 0.95
 			"lob":
 				shot.kind = "lob"
 				shot.goal = foe.at + (Vector2.from_angle(TAU * i / many) * 0.9 if i > 0 else Vector2.ZERO)
@@ -765,7 +824,9 @@ func _go_shots(delta: float) -> void:
 					shot.met[null] = true
 					landed.emit(shot.kind if shot.power != "own" else "lob", shot.goal, shot.r)
 					for foe in near(shot.goal, shot.r):
-						hurt(foe, shot.hurt, shot.goal, 5.0)
+						hurt(foe, shot.hurt, shot.goal, 6.5)
+					if shot.mighty:
+						_burst(shot, shot.goal)
 					_knock(shot.goal, shot.r)
 			"cocoa":
 				shot.beat -= delta
@@ -805,6 +866,14 @@ func _go_shots(delta: float) -> void:
 			shot.gone = true
 
 
+## Every fifth throw is a mighty one: it bursts where it meets the first snowman.
+func _burst(shot: HugsShot, where: Vector2) -> void:
+	shot.mighty = false
+	landed.emit("mighty", where, SPLASH)
+	for foe in near(where, SPLASH):
+		hurt(foe, shot.hurt, where - shot.way * 0.4, 9.0)
+
+
 func _meet(shot: HugsShot) -> void:
 	_knock(shot.at, shot.r)
 	for foe in near(shot.at, shot.r):
@@ -813,7 +882,9 @@ func _meet(shot: HugsShot) -> void:
 		shot.met[foe] = true
 		if shot.frost:
 			foe.slow = 1.6
-		hurt(foe, shot.hurt, shot.at - shot.way, 10.0 if shot.kind == "roll" else 3.5)
+		hurt(foe, shot.hurt, shot.at - shot.way, 10.0 if shot.kind == "roll" else 6.0)
+		if shot.mighty:
+			_burst(shot, shot.at)
 		if shot.bounce > 0:
 			shot.bounce -= 1
 			var next := nearest(shot.at, 4.5, shot.met)
@@ -1029,12 +1100,11 @@ func _open(thing: Dictionary) -> void:
 			count = _pay(15)
 		"chest":
 			count = _pay(8)
-			waiting += 1
 		"chest_gold":
 			count = _pay(25 + 5 * giants)
 	found.emit(thing.kind, thing.at, count)
-	if thing.kind == "chest":
-		level_came.emit()
+	if thing.kind in ["chest", "chest_gold"]:
+		_draw_prize(thing.kind == "chest_gold", count)
 
 
 ## Coins for the box: with the boost and the workshop there are more.

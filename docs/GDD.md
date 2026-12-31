@@ -308,6 +308,12 @@ Ustalone z autorem: nowa gra o tłumie bałwanków według jego ośmiu obrazków
 - **Bałwanki:** 12 rodzajów, przychodzą po kolei. Garnek na głowie chroni, lodowy rozpada się na trzy maluchy, kartonowy udaje pudełko, narciarze jadą prosto.
 - **Olbrzymy:** Babcia, DJ, Tort, Ośmiornica, Miś i Kucharz. Trzy psoty (uścisk, rzut, hop), każda najpierw pokazuje czerwone kółko.
 - **Nic nie przepada:** gdy skończą się serduszka, wszyscy robią wielki przytulas, a monety są już w skarbonce. Przegrana ułatwia następną rundę, wygrana trochę utrudnia.
+- **Skrzynie (wersja 0.82.1, decyzja autora):** otwieranie ma dawać emocje: widowisko, w którym losuje się 1, 2 albo 3 moce naraz. Skrzynia spada, trzęsie się trzy razy (kolor światła
+  zdradza, ile będzie: niebieski, fioletowy, złoty), wybucha, a okienka z mocami kręcą się i stają po kolei; stuknięcie zatrzymuje następne. Moce są losowane i przyznane, zanim zacznie się
+  widowisko. Szanse (propozycja): 55/30/15%, pierwsza skrzynia w rundzie ma co najmniej dwie, trzy razy z rzędu pojedyncza się nie zdarzy, złota od olbrzyma ma zawsze trzy.
+- **Śnieżynki (0.82.1, uwaga autora):** były słabo widoczne, więc są większe, mają ciemną obwódkę i kolorowe światło pod spodem (na ciemnych krainach jasne).
+- **Rzucanie (0.82.1, uwaga autora):** ma dawać przyjemność. Pingwin obraca się do celu i zamachuje, śnieżka ma smugę, trafienie gwiazdkę i odrzut, bałwanek wylatuje w powietrze i robi puf,
+  dźwięki tulasów układają się w gamę, serie 25, 50, 100 i 200 są ogłaszane, a co piąty rzut jest mocny i wybucha (`HugsRound.MIGHTY`).
 - **Na co monety:** krainy (150–1000) i sześć stałych ulepszeń (`Catalog.HUGS_LANDS`, `HUGS_PARTS`).
 - **Przyjaciel:** dowolny własny pingwin biegnie obok i rzuca; włącza go przycisk z plusem.
 

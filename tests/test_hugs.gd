@@ -11,6 +11,7 @@ func run() -> void:
 	_powers()
 	_choices()
 	_goods()
+	_chests()
 	_giant()
 	_rounds()
 	_saved()
@@ -155,10 +156,53 @@ func _goods() -> void:
 			"hourglass": fine = play.frozen > 3.0
 			"coin": fine = play.coins == 1
 			"gift": fine = play.coins == 15
-			"chest": fine = play.coins == 8 and play.waiting == 1
-			"chest_gold": fine = play.coins >= 25
+			"chest": fine = play.coins == 8 and play.prize.cards.size() >= 2
+			"chest_gold": fine = play.coins >= 25 and play.prize.cards.size() == 3
 			_: fine = not play.goods.is_empty() or play.coins > 0 or play.hearts > 1 or play.frozen > 0.0 or play.lying.is_empty() or play.lying[0].pull > 0.0
 		check(fine, "%s works" % kind)
+
+
+func _chests() -> void:
+	var seen := {}
+	var fine := true
+	var poor := 0
+	var worst := 0
+	for round_ in 30:
+		var play := _empty("kaniek", "meadow")
+		play.random.seed = round_ + 1
+		for k in 9:
+			var before := play.powers.duplicate()
+			before.merge(play.boosts)
+			play._draw_prize(false, 8)
+			var got: Array = play.prize.cards
+			seen[got.size()] = seen.get(got.size(), 0) + 1
+			poor = poor + 1 if got.size() == 1 else 0
+			worst = maxi(worst, poor)
+			fine = fine and (k > 0 or got.size() >= 2)
+			var ids := {}
+			for card: Dictionary in got:
+				ids[card.id] = true
+				if card.id != "dinner":
+					fine = fine and (play.boosts if card.get("boost", false) else play.powers)[card.id] == int(card.level) and int(card.level) == int(before.get(card.id, 0)) + 1
+			fine = fine and ids.size() == got.size()
+			var time := play.time
+			play.step(0.03)
+			fine = fine and play.time == time
+			play.prize_over()
+			play.step(0.03)
+			fine = fine and play.time > time
+		fine = fine and play.powers.size() <= HugsBook.ROOM and play.boosts.size() <= HugsBook.ROOM
+	check(fine, "powers from a chest are the penguin's at once, the world waits for the show")
+	check(seen.size() == 3 and seen[1] > seen[3] and worst <= 2, "one, two or three of them, never poor three times in a row (%s)" % seen)
+	var play := _empty()
+	var count := [0]
+	play.landed.connect(func(what: String, _at: Vector2, _size: float) -> void:
+		if what == "mighty":
+			count[0] += 1)
+	for i in 14:
+		play.call_in("pot", Vector2.from_angle(i) * 5.0).pace = 0.1
+	_go(play, 8.0)
+	check(count[0] in [1, 2, 3], "every fifth throw is a mighty one (%d)" % count[0])
 
 
 func _giant() -> void:
@@ -181,6 +225,7 @@ func _giant() -> void:
 		check(id == HugsBook.GIANTS[land] and play.calm and play.giants == 1, "the giant of %s comes and goes home happy" % land)
 		check(play.goods.any(func(g: Dictionary) -> bool: return g.kind == "chest_gold"), "it leaves a golden chest")
 		play.waiting = 0
+		play.prize_over()
 		var coins := play.coins
 		play.lying.clear()
 		_go(play, 7.0)
@@ -188,6 +233,7 @@ func _giant() -> void:
 		check(acts.size() == 3, "it knows three pranks %s" % [acts.keys()])
 		play.go_on()
 		play.waiting = 0
+		play.prize_over()
 		play.time = play.next_giant
 		_go(play, 0.2)
 		check(play.giant and play.giant.giant != id, "the next giant is another one")
@@ -277,6 +323,28 @@ func _screen() -> void:
 		if int(play.get("waiting")) == 0:
 			break
 	check(int(play.get("waiting")) == 0 and not hud.call("choosing"), "a tap takes one of them, once")
+	# a chest: the show, a tap for every window, the button
+	for gold: bool in [false, true]:
+		play.set("safe", 1e6)
+		play.call("_draw_prize", gold, 8)
+		for i in 3:
+			await process_frame
+		check(hud.call("showing"), "the chest is on the screen")
+		var show_: Control = hud.get("_prize")
+		var tap := InputEventMouseButton.new()
+		tap.button_index = MOUSE_BUTTON_LEFT
+		tap.pressed = true
+		tap.position = Vector2(500, 300)
+		var stages := {}
+		for i in 900:
+			await process_frame
+			if not hud.call("showing"):
+				break
+			stages[show_.get("stage")] = true
+			if i % 12 == 0:
+				show_.call("_gui_input", tap)
+		check(stages.size() == 4 and not hud.call("showing") and (play.get("prize") as Dictionary).is_empty(), "it falls, shakes, whirls and is taken (%s)" % [stages.keys()])
+	play.set("safe", 0.0)
 	var bank: int = save.get("coins")
 	play.set("coins", int(play.get("coins")) + 12)
 	play.set("hearts", 1)

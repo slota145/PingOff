@@ -9,6 +9,7 @@ signal buddy_chosen(species: String)
 signal again_pressed
 signal on_pressed
 signal taken(card: Dictionary)
+signal prize_taken
 signal land_chosen(land: String)
 
 const STAR := preload("res://assets/icons/star.svg")
@@ -29,6 +30,7 @@ var _level := 1
 var _pop := 0.0
 var _count: HBoxContainer
 var _number: Label
+var _hugs := 0
 var _ring: PowerRing
 var _row: HBoxContainer
 var _giant: Control
@@ -38,6 +40,7 @@ var _stick: Control
 var _stick_from := Vector2.INF
 var _stick_to := Vector2.ZERO
 var _cards: Control
+var _prize: HugsPrize
 var _buddy: Button
 var _friend: TextureButton
 var _coins := 0
@@ -278,6 +281,10 @@ func set_running(play: HugsRound) -> void:
 
 
 func update(play: HugsRound) -> void:
+	if play.hugs != _hugs:
+		_hugs = play.hugs
+		_number.pivot_offset = _number.size / 2.0
+		_number.scale = Vector2.ONE * minf(1.5, _number.scale.x + 0.14)
 	_part = clampf(play.flakes / float(HugsBook.need(play.level)), 0.0, 1.0)
 	_level = play.level
 	_number.text = str(play.hugs)
@@ -398,6 +405,7 @@ func hint(on: bool) -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_pop = maxf(0.0, _pop - delta * 4.0)
+	_number.scale = _number.scale.lerp(Vector2.ONE, 1.0 - exp(-9.0 * delta))
 	_giant_white = maxf(0.0, _giant_white - delta * 6.0)
 	if _hint.visible:
 		_hint.position = _root.size * Vector2(0.30, 0.68) + Vector2(cos(_time * 2.4), sin(_time * 2.4)) * 70.0 - Vector2(40, 20)
@@ -526,6 +534,30 @@ func _on_card(one: Button, card: Dictionary) -> void:
 	pop.tween_callback(func() -> void:
 		close_cards()
 		taken.emit(card))
+
+
+## The chest: one, two or three powers at once.
+func show_prize(prize: Dictionary, species: String) -> void:
+	close_cards()
+	_way.hide()
+	show_stick(Vector2.INF, Vector2.ZERO)
+	_prize = HugsPrize.make(prize, species)
+	_prize.done.connect(func() -> void:
+		_prize = null
+		_way.show()
+		prize_taken.emit())
+	_root.add_child(_prize)
+
+
+func showing() -> bool:
+	return is_instance_valid(_prize)
+
+
+func close_prize() -> void:
+	if showing():
+		_prize.queue_free()
+		_way.show()
+	_prize = null
 
 
 func close_cards() -> void:

@@ -1196,7 +1196,7 @@ def slide():
 
 def hugs():
     """The hug game: twenty round medals (hug_icons.jpg), three cards of ice (hug_cards.jpg), the card of the game."""
-    art = reference("hug_icons")
+    art = cv2.resize(reference("hug_icons"), (2304, 1728), interpolation=cv2.INTER_CUBIC)  # the numbers below are for this size
     k, size, r = 2304 / 2000, 208, 186
     names = "orbit boomerang fish cloud fire hedgehog bubble ball drone accordion cocoa rocket speed heart magnet strong quick big coins hug".split()
     for i, name in enumerate(names):
@@ -1251,6 +1251,44 @@ def hugs():
         part = art[y + 6:y + 706, x + 8:x + 840]
         save_jpg = cv2.resize(part, (380, 320), interpolation=cv2.INTER_AREA)
         cv2.imwrite(os.path.join(OUT, "hugs_land_%s.jpg" % name), save_jpg, [cv2.IMWRITE_JPEG_QUALITY, 90])
+    hugs_chests()
+
+
+def hugs_chests():
+    """Two chests of the hug game, shut and open (hug_things.jpg). There is no open golden one in the picture: it is the wooden one in other colours."""
+    art = reference("hug_things")
+    k = art.shape[1] / 2048
+    pictures = {}
+    for name, box in (("chest", (104, 788, 440, 1118)), ("chest_open", (606, 784, 942, 1114)), ("gold", (1112, 804, 1448, 1118))):
+        x0, y0, x1, y1 = [round(v * k) for v in box]
+        part = art[y0:y1, x0:x1]
+        h, w = part.shape[:2]
+        flat = np.abs(part.astype(int) - np.median(np.concatenate([part[:6].reshape(-1, 3), part[-3:].reshape(-1, 3)]), axis=0)).sum(axis=2)
+        grey = part.max(axis=2).astype(int) - part.min(axis=2)
+        shadow = (grey < 26) & (part.min(axis=2) > 150)  # the soft shadow on the paper
+        mask = ((flat > 105) & ~shadow).astype(np.uint8)
+        mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+        shapes, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+        mask[:] = 0
+        cv2.drawContours(mask, [max(shapes, key=cv2.contourArea)], -1, 1, -1)
+        mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
+        mask = np.clip((cv2.GaussianBlur(mask.astype(np.float32), (0, 0), 1.6) - 0.55) * 4, 0, 1)
+        pictures[name] = np.dstack([part, (mask * 255).astype(np.uint8)])
+    hsv = cv2.cvtColor(pictures["chest_open"][:, :, :3], cv2.COLOR_BGR2HSV).astype(int)
+    hue, sat, val = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    h, w = hue.shape
+    heap = np.zeros((h, w), np.uint8)  # the coins and their glow stay as they are
+    cv2.fillPoly(heap, [(np.array([(0.13, 0.52), (0.2, 0.42), (0.31, 0.37), (0.45, 0.35), (0.6, 0.38), (0.71, 0.45), (0.76, 0.54), (0.6, 0.57), (0.5, 0.63), (0.4, 0.61), (0.3, 0.59)]) * (w, h)).astype(np.int32)], 1)
+    wood = (sat > 70) & (heap == 0)
+    steel = (sat <= 70) & (val < 215) & (heap == 0)
+    hsv[..., 0] = np.where(wood, 113, np.where(steel, 22, hue))
+    hsv[..., 1] = np.where(wood, np.clip(sat * 1.05, 0, 215), np.where(steel, 190, sat))
+    hsv[..., 2] = np.where(wood, np.clip(val * 0.95, 0, 255), np.where(steel, np.clip(val * 1.45, 0, 255), val))
+    soft = cv2.GaussianBlur(heap.astype(np.float32), (0, 0), 5)[..., None]
+    blue = cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2BGR) * (1 - soft) + pictures["chest_open"][:, :, :3] * soft
+    pictures["gold_open"] = np.dstack([blue.astype(np.uint8), pictures["chest_open"][:, :, 3]])
+    for name, picture in pictures.items():
+        save("hugs_box_" + name, cv2.resize(picture, (336, round(336 * picture.shape[0] / picture.shape[1])), interpolation=cv2.INTER_AREA))
 
 
 if __name__ == "__main__":

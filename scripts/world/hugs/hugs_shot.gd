@@ -20,6 +20,7 @@ var frost := false
 var met: Dictionary[HugsFoe, bool] = {}
 var high := 0.6
 var grand := false
+var mighty := false
 var who := ""
 var gone := false
 var beat := 0.0

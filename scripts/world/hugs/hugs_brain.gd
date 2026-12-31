@@ -14,6 +14,7 @@ func _init(how := 0.6, seed_ := 1) -> void:
 
 
 func lead(play: HugsRound, delta: float) -> void:
+	play.prize_over()
 	while play.waiting > 0:
 		var cards := play.cards()
 		var pick := cards[random.randi() % cards.size()]

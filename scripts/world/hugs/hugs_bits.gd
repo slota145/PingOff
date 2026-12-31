@@ -2,7 +2,7 @@ class_name HugsBits
 extends RefCounted
 ## Bits of snow, sparks and sugar that fly about: all of them are drawn at once by HugsMany.
 
-const MOST := 400
+const MOST := 540
 
 var _at := PackedVector3Array()
 var _way := PackedVector3Array()

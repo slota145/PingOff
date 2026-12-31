@@ -219,6 +219,7 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   podgląd `tools/flock/sheet.gd` i `crowd_sheet.gd`, zrzuty biegu `tools/flock/shots.gd`, wyrównanie sił `tools/flock/balance.gd`, czas klatki `tools/flock/speed.gd`.
 - Ratunku, tulasy!: `scenes/hugs.tscn`, `scripts/world/hugs.gd` (palec, kamera, dźwięki), `scripts/world/hugs/` (zasady bez grafiki: `hugs_round.gd`, liczby bałwanków, mocy i śnieżynek `hugs_book.gd`, gdzie co stoi `hugs_field.gd`, komputer `hugs_brain.gd`;
   obraz: `hugs_view.gd`, tłum i wszystko, czego jest dużo, jako MultiMesh `hugs_many.gd`, śnieżek i iskier `hugs_bits.gd`, olbrzymy `hugs_giant.gd`, krainy `hugs_land.gd`), `scripts/ui/hugs_*.gd`, ceny `Catalog.HUGS_*`, `Save.hugs`, ikonki `tools/ui/make_ui.py hugs`.
+  Skrzynia: losowanie `_draw_prize()` i `prize` w `hugs_round.gd` (runda czeka do `prize_over()`), widowisko `scripts/ui/hugs_prize.gd`, zrzut `chest:<1-3, 4 = złota>:<klatki>`; ruch klatka po klatce: `row:<sekunda>:<ile>`.
   Nowy pingwin: jego sposób rzucania musi być w `HugsBook.THROWN`. Modele `tools/blender/hugs_{snowmen,giants,things,lands}.py` (bałwankami rusza `assets/shaders/hugs.gdshader`), podgląd `tools/hugs/sheet.gd` i `land_sheet.gd`,
   zrzuty `tools/hugs/shots.gd -- <folder> [land:<kraina>] [who:<gatunek>] [friend:<gatunek>] [all:<gwiazdki>] start 20 60 cards super giant:<s> won end lands parts`,
   wyrównanie sił i czas kroku `tools/hugs/balance.gd -- [zręczność 0-1] [kraina] [poziom] [ile] [ulepszenia 0-5]`, test `tests/test_hugs.gd`.

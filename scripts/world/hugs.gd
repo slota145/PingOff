@@ -5,6 +5,10 @@ extends Node3D
 const EYE := Vector3(0, 11.2, 7.6)
 const STICK := 74.0
 
+## Steps of a cheerful scale, and how many hugs in a row are called out.
+const TUNE: Array[int] = [0, 2, 4, 7, 9, 12, 14, 16]
+const ROWS: Array[int] = [25, 50, 100, 200]
+
 static var favourite := "kaniek"
 
 @onready var camera: Camera3D = %Camera
@@ -44,6 +48,7 @@ func _ready() -> void:
 	hud.land_chosen.connect(func(_land: String) -> void: Game.go(Game.HUGS))
 	hud.on_pressed.connect(go_on)
 	hud.taken.connect(_on_taken)
+	hud.prize_taken.connect(_on_prize)
 	if not favourite in Save.penguins:
 		favourite = Save.penguins[0] if not Save.penguins.is_empty() else "kaniek"
 	var where: String = Save.hugs.land
@@ -131,14 +136,21 @@ func _say(clip: String, loud: float, pitch := 1.0, pause := 0.06) -> void:
 func _listen() -> void:
 	play.popped.connect(func(foe: HugsFoe) -> void:
 		_series += 1
-		_series_time = 0.6
-		_say("hugs_pop", -13.0 if foe.r < 0.6 else -8.0, randf_range(0.95, 1.2) * (1.25 if foe.r < 0.35 else 0.75 if foe.r > 0.6 else 1.0), 0.055))
+		_series_time = 0.9
+		# one after another they play a scale, higher and higher
+		var note := TUNE[mini(_series / 2, TUNE.size() - 1)]
+		_say("hugs_pop", -10.0 if foe.r < 0.6 else -6.0, pow(2.0, note / 12.0) * (0.72 if foe.r > 0.6 else 0.92), 0.05)
+		if _series in ROWS:
+			var k := ROWS.find(_series)
+			hud.shout("%d!" % _series, [Color("#8fe3ff"), Color("#ffe14d"), Color("#ffab3d"), Color("#ff8ad8")][k], 0.24)
+			Sounds.play(self, "floe_combo" if k == 0 else "floe_combo_big", -6.0, 1.0 + 0.06 * k)
+			Buzz.go(25 + 15 * k))
 	play.struck.connect(func(foe: HugsFoe, _strong: bool) -> void:
 		if foe.giant != "":
 			hud.hit_giant()
-			_say("snow_hit", -13.0, randf_range(0.7, 0.8), 0.12)
+			_say("hugs_smack", -9.0, randf_range(0.72, 0.82), 0.1)
 		else:
-			_say("snow_hit", -19.0, randf_range(1.0, 1.3), 0.09))
+			_say("hugs_smack", -12.0, randf_range(0.95, 1.2), 0.06))
 	play.hugged.connect(func(_foe: HugsFoe) -> void:
 		Sounds.play(self, "hugs_hug", -5.0, randf_range(0.95, 1.1))
 		Buzz.go(60)
@@ -170,8 +182,13 @@ func _listen() -> void:
 func _on_thrown(shot: HugsShot) -> void:
 	match shot.power:
 		"own":
-			view.throw()
-			_say("throw", -19.0, randf_range(1.0, 1.2), 0.1)
+			view.throw(shot)
+			if shot.mighty:
+				_say("hugs_throw", -8.0, 0.72, 0.1)
+			elif shot.who == play.species:
+				_say("hugs_throw", -13.0, randf_range(0.95, 1.12), 0.1)
+			else:
+				_say("throw", -20.0, 1.25, 0.1)
 		"boomerang":
 			_say("disc", -15.0, 1.1, 0.2)
 		"hedgehog":
@@ -199,6 +216,10 @@ func _on_landed(what: String, _at: Vector2, size: float) -> void:
 		"rocket":
 			_say("kart_pop", -11.0, randf_range(0.8, 1.2), 0.07)
 			_shake = maxf(_shake, 0.12)
+		"mighty":
+			_say("hugs_crit", -7.0, randf_range(0.96, 1.05), 0.08)
+			_shake = maxf(_shake, 0.16)
+			Buzz.go(18)
 		"lob":
 			_say("floe_splat", -14.0, randf_range(0.9, 1.1), 0.1)
 		"bubble":
@@ -218,8 +239,7 @@ func _on_found(what: String, at: Vector2, count: int) -> void:
 		"coin":
 			_say("coin", -10.0, randf_range(1.0, 1.1), 0.05)
 		"chest", "chest_gold":
-			Sounds.play(self, "chest", -5.0)
-			Sounds.play(self, "floe_coins", -7.0)
+			pass  # the show has its own sounds
 		"gift":
 			Sounds.play(self, "gift_break", -5.0)
 			Sounds.play(self, "floe_coins", -7.0)
@@ -230,6 +250,8 @@ func _on_found(what: String, at: Vector2, count: int) -> void:
 			Sounds.play(self, "site_magnet", -7.0)
 		"hourglass":
 			Sounds.play(self, "ice_freeze", -5.0)
+	if what.begins_with("chest"):
+		return
 	if count > 0:
 		hud.set_coins(play.coins)
 	if count > 3 and is_inside_tree():
@@ -249,6 +271,17 @@ func _on_taken(card: Dictionary) -> void:
 	else:
 		Sounds.play(self, "power_up", -9.0, 1.0 + 0.04 * int(card.level))
 	view.bits.burst(HugsView._at(play.at, 0.6), 30, Color("#ffe14d") if card.get("super", false) else Color("#8fdcff"), 6.0, 0.2, 0.7)
+
+
+## The show of the chest is over.
+func _on_prize() -> void:
+	play.prize_over()
+	hud.show_powers(play)
+	hud.set_coins(play.coins)
+	hud.update(play)
+	view.joy()
+	Sounds.play(self, "hugs_end", -9.0, 1.25)
+	Buzz.go(40)
 
 
 func _on_giant_gone(foe: HugsFoe) -> void:
@@ -323,7 +356,10 @@ func _process(delta: float) -> void:
 				if hud.choosing():
 					hud.close_cards()
 					hud.show_powers(play)
-			if play.waiting > 0:
+				hud.close_prize()
+			if not play.prize.is_empty():
+				_show_prize()
+			elif play.waiting > 0:
 				if not hud.choosing():
 					play.stick = Vector2.ZERO
 					_finger = Vector2.INF
@@ -337,9 +373,12 @@ func _process(delta: float) -> void:
 				play.stick = Vector2.ZERO
 				if hud.choosing():
 					hud.close_cards()
+				play.prize_over()
 				while play.waiting > 0:
 					play.take(play.cards()[0])
-			if play.waiting > 0:
+			if not play.prize.is_empty():
+				_show_prize()
+			elif play.waiting > 0:
 				if not hud.choosing() and _after > 1.0:
 					play.stick = Vector2.ZERO
 					_finger = Vector2.INF
@@ -351,7 +390,7 @@ func _process(delta: float) -> void:
 				play.step(pace)
 			hud.update(play)
 			var chest := play.goods.any(func(thing: Dictionary) -> bool: return thing.kind == "chest_gold")
-			if _after > 3.0 and (not chest or _after > 14.0):
+			if _after > 3.0 and play.prize.is_empty() and (not chest or _after > 14.0):
 				_finish(true)
 		"hug":
 			_after += delta
@@ -360,9 +399,18 @@ func _process(delta: float) -> void:
 				_finish(false)
 		"over", "hug_over":
 			view.gather(delta)
-	view.frame(pace, state in ["run", "won"] and play.waiting == 0)
+	view.frame(pace, state in ["run", "won"] and play.waiting == 0 and play.prize.is_empty())
 	land.frame(play.at, delta)
 	_see(1.0 - exp(-7.0 * delta))
+
+
+func _show_prize() -> void:
+	if hud.showing():
+		return
+	play.stick = Vector2.ZERO
+	_finger = Vector2.INF
+	bank()
+	hud.show_prize(play.prize, play.species)
 
 
 func _finish(won: bool) -> void:
@@ -405,7 +453,7 @@ func _see(part: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not state in ["run", "won"] or play.waiting > 0 or robot:
+	if not state in ["run", "won"] or play.waiting > 0 or not play.prize.is_empty() or robot:
 		return
 	var press := event as InputEventMouseButton
 	if press and press.button_index == MOUSE_BUTTON_LEFT:

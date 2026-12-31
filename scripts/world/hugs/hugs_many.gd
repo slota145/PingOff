@@ -5,7 +5,10 @@ extends Node3D
 
 const FILE := "res://assets/models/hugs/%s.glb"
 const ROOM := 170
-const MANY := {"flake_blue": 160, "bit": 420, "heart_bit": 40, "spot": 220}
+const MANY := {"flake_blue": 160, "rim_flake_blue": 160, "glow": 220, "bit": 560, "pow": 60, "spot": 220}
+
+const RIMS := {"rim_flake_blue": Color("#0b2f86"), "rim_flake_green": Color("#075a2c"), "rim_flake_purple": Color("#3f0f86"), "rim_flake_gold": Color("#8a3b00")}
+const PAINTED: Array[String] = ["bit", "glow", "pow"]
 
 static var _shapes: Dictionary[String, Mesh] = {}
 static var _soft: ShaderMaterial
@@ -13,6 +16,30 @@ var _all: Dictionary[String, MultiMesh] = {}
 var _points: Dictionary[String, PackedFloat32Array] = {}
 var _counts: Dictionary[String, int] = {}
 var _wide: Dictionary[String, int] = {}
+
+
+## A comic star with eight points, lying flat towards +z.
+static func _star() -> Mesh:
+	var points := PackedVector3Array()
+	for i in 16:
+		for k: int in [-1, i, i + 1]:
+			points.append(Vector3.ZERO if k < 0 else Vector3(cos(k * TAU / 16.0), sin(k * TAU / 16.0), 0) * (1.0 if k % 4 == 0 else 0.72 if k % 2 == 0 else 0.36))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	var colors := PackedColorArray()
+	colors.resize(points.size())
+	colors.fill(Color.WHITE)
+	arrays[Mesh.ARRAY_COLOR] = colors
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var look := StandardMaterial3D.new()
+	look.vertex_color_use_as_albedo = true
+	look.vertex_color_is_srgb = true
+	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	look.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mesh.surface_set_material(0, look)
+	return mesh
 
 
 static func shape(id: String) -> Mesh:
@@ -34,6 +61,17 @@ static func shape(id: String) -> Mesh:
 			look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			ball.material = look
 			mesh = ball
+		"glow":  # a coloured light under a snowflake
+			mesh = SlideTrack._shadow_mesh(1.0)
+			var look := mesh.surface_get_material(0) as StandardMaterial3D
+			var fade := Gradient.new()
+			fade.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+			fade.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.62), Color(1, 1, 1, 0.0)])
+			(look.albedo_texture as GradientTexture2D).gradient = fade
+			look.vertex_color_use_as_albedo = true
+			look.vertex_color_is_srgb = true
+		"pow":  # the star of a hit
+			mesh = _star()
 		"bubble":
 			var ball := SphereMesh.new()
 			ball.radial_segments = 20
@@ -49,7 +87,17 @@ static func shape(id: String) -> Mesh:
 			ball.material = look
 			mesh = ball
 		_:
-			if id.begins_with("throw:"):
+			if id.begins_with("rim_"):  # a dark line round a snowflake: it is clear on any ground
+				mesh = shape(id.substr(4)).duplicate()
+				var look := StandardMaterial3D.new()
+				look.albedo_color = RIMS[id]
+				look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				look.cull_mode = BaseMaterial3D.CULL_FRONT
+				look.grow = true
+				look.grow_amount = 0.034
+				for i in mesh.get_surface_count():
+					mesh.surface_set_material(i, look)
+			elif id.begins_with("throw:"):
 				mesh = BattleMeshes.of(id.substr(6))
 			else:
 				var node: Node3D = (load(FILE % id) as PackedScene).instantiate()
@@ -73,11 +121,11 @@ func know(id: String) -> void:
 	many.transform_format = MultiMesh.TRANSFORM_3D
 	var man := id.begins_with("snowman_")
 	many.use_custom_data = man
-	many.use_colors = man or id == "bit"  # snowmen: all white, without colours they are black on phones with OpenGL
+	many.use_colors = man or id in PAINTED  # snowmen: all white, without colours they are black on phones with OpenGL
 	many.mesh = shape(id)
 	many.instance_count = MANY.get(id, ROOM if man else 90)
 	many.visible_instance_count = 0
-	_wide[id] = 20 if man else 16 if id == "bit" else 12
+	_wide[id] = 20 if man else 16 if id in PAINTED else 12
 	_all[id] = many
 	var points := PackedFloat32Array()
 	points.resize(many.instance_count * _wide[id])
@@ -89,7 +137,7 @@ func know(id: String) -> void:
 	node.multimesh = many
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.custom_aabb = AABB(Vector3(-40, -5, -40), Vector3(80, 40, 80))
-	if id == "spot":
+	if id in ["spot", "glow"]:
 		node.sorting_offset = -5.0
 	add_child(node)
 

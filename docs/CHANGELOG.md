@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.82.1 – Skrzynie z niespodzianką!
+
+- **Skrzynia** 🎁 trzęsie się, świeci i WYBUCHA, a moce kręcą się jak karuzela! Wypadnie **jedna, dwie albo aż TRZY** naraz! 🎉
+- Stuknij, żeby zatrzymać okienko!
+- **Śnieżynki** ❄️ są większe i świecą. Teraz widać każdą!
+- Rzuty mają **moc**! Bałwanki fikają w powietrzu, a co piąta śnieżka to **mocna śnieżka**! 💥
+- Tulasy jeden po drugim? 25! 50! 100!
+
 ## 0.82.0 – Ratunku, tulasy!
 
 - **Nowa gra!** Sto bałwanków biegnie, żeby się **przytulić**! ⛄🤗 Uciekaj jednym palcem, a pingwin rzuca **sam**.

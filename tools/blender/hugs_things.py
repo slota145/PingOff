@@ -108,7 +108,7 @@ def bow(h, at, size, color=RED, dark=RED_DARK, light=RED_LIGHT):
 
 # --- in crowds ---
 
-FLAKES = {"flake_blue": (0.45, "#4aaef0", "#c9efff"), "flake_green": (0.55, "#2fbf62", "#bdf7c6"), "flake_purple": (0.65, "#9450e6", "#e6c8ff"), "flake_gold": (0.80, "#f29a0c", "#ffe27a")}
+FLAKES = {"flake_blue": (0.66, "#0f7df2", "#7fd6ff"), "flake_green": (0.78, "#0fa845", "#a6f59a"), "flake_purple": (0.90, "#8a35ea", "#e0b0ff"), "flake_gold": (1.10, "#f28a00", "#ffe04a")}
 
 
 def flake(name):
@@ -129,7 +129,7 @@ def flake(name):
     for i in range(6):
         a = TAU * i / 6
         way, side = A((math.sin(a), math.cos(a))), A((math.cos(a), -math.sin(a)))
-        bar(way * 0.06, way * 0.5, 0.050)
+        bar(way * 0.06, way * 0.5, 0.066, 0.075)
         for far, long in ((0.20, 0.13), (0.335, 0.11)):
             for s in (-1, 1):
                 p = way * far
