@@ -236,6 +236,8 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   zrzuty `tools/slide_powers.gd -- <folder> [at:<klimat>] <moc>[:<klatki>,-<klatki po końcu>] shop`, test `tests/test_slide_powers.gd`.
 - Warsztat i sprzęt na zjeździe: `Catalog.SLIDE_GEAR`, `SLIDE_PARTS`, `Save.slide` (`buy_gear()`, `slide_part()`), wygląd, siedzenie i cechy `scripts/world/slide/slide_gear.gd` (`SEATS`), okno `scripts/ui/slide_workshop.gd`, modele `tools/blender/slide_gear.py`,
   obrazki `gear_<id>.png` i `slide_room.jpg` (`tools/ui/make_ui.py slide`), zrzuty `tools/slide_gear.gd -- <folder> [who:<gatunek>] [at:<klimat>] <sprzęt>[:<klatki>] choose:<sprzęt> end:<sprzęt> work:<sprzęt>[:try] parts`, test `tests/test_slide_gear.gd`.
+- Mocny start i prędkość na zjeździe: `count_down()`, `dashing()`, `mighty()`, `_dash_over()` w `slide.gd`, `SlideTrack.quick`, `pace()` (prawdziwa prędkość; `speed_at()` = bez ulepszeń) i `_thin_out()` (rzadsze bałwany), licznik `scripts/ui/speed_dial.gd`,
+  zrzuty `tools/slide_start.gd -- <folder> [parts:<start>,<prędkość>] [at:<klimat>] choose count:<klatki> dash:<metry> cruise:<metry> end parts`, test `tests/test_slide_start.gd`.
 - Muzyka: `scripts/core/music.gd` (`Game.music.play("menu_song")` w `_ready()` sceny; cichnie przy radiu i jajku; głośność w `SONGS`), pliki
   `assets/sounds/*_song.ogg` z PixelLaba (`create_music`, `make_music_loop`, część „loop” w mono).
 - Tajne hasło autora do testów (opcje, pięć stuknięć w numer wersji): `options.gd`, `Save.open_everything()`. Nie wspominaj o nim w „Co nowego”.

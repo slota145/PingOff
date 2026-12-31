@@ -123,7 +123,7 @@ func begin(what: String, seconds: float) -> void:
 	_node = Node3D.new()
 	add_child(_node)
 	var from := ride.s
-	var far := (SlideTrack.speed_at(from) + faster()) * seconds
+	var far := (ride.track.pace(from) + faster()) * seconds
 	match what:
 		"heli":
 			_part("HeliBody")
@@ -314,7 +314,7 @@ func _clouds(from: float, far: float) -> void:
 
 ## Coins along the way through the air after the whale has blown.
 func _arc() -> void:
-	var fast := SlideTrack.speed_at(ride.s) + 4.0
+	var fast := ride.track.pace(ride.s) + 4.0
 	for k in 9:
 		var t := 0.22 + k * 0.17
 		if ride.track.under_moment(ride.s + fast * t):

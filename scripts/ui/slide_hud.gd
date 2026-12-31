@@ -4,6 +4,8 @@ extends CanvasLayer
 
 signal back_pressed
 signal go_pressed
+## The great start (bought in the workshop).
+signal rocket_pressed
 ## Another penguin from the list.
 signal chosen(species: String)
 signal again_pressed
@@ -27,6 +29,11 @@ var _hint: TextureRect
 var _coins := 0
 var _powers: Dictionary[String, PowerRing] = {}
 var _shop: Shop
+var _rocket: Button
+var _dial: SpeedDial
+var _wind: KartWind
+var _dash: PowerRing
+var _dash_word: Label
 var _curtain: Control
 var _time := 0.0
 
@@ -36,6 +43,8 @@ func _ready() -> void:
 	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
+	_wind = KartWind.new()
+	_root.add_child(_wind)
 	var safe := SafeArea.new()
 	safe.set_anchors_preset(Control.PRESET_FULL_RECT)
 	safe.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -63,11 +72,24 @@ func _ready() -> void:
 	_choose.add_child(_name)
 	_pick = PenguinPicker.opener(_choose, Vector2(0, 30), Vector2(250, 40), open_list)
 	var go := _big_button("SLIDE_GO", "res://assets/icons/play.svg")
-	go.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	go.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	go.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	go.pressed.connect(go_pressed.emit)
-	_choose.add_child(go)
+	var starts := HBoxContainer.new()
+	starts.name = "Starts"
+	starts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	starts.add_theme_constant_override("separation", 22)
+	starts.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	starts.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	starts.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_choose.add_child(starts)
+	starts.add_child(go)
+	_rocket = _big_button("", "res://assets/icons/play.svg")
+	_rocket.name = "Rocket"
+	_rocket.icon = SlideWorkshop.rocket()
+	_rocket.add_theme_constant_override("icon_max_width", 76)
+	_rocket.pressed.connect(_on_rocket)
+	starts.add_child(_rocket)
+	show_rocket()
+	gear_changed.connect(show_rocket)
 
 	var shop := Hud.button_of("button_powers", 150)
 	shop.name = "Powers"
@@ -91,6 +113,22 @@ func _ready() -> void:
 		_powers[what].picture = load("res://assets/ui/shop_%s.png" % what)
 		_powers[what].hide()
 		rings.add_child(_powers[what])
+
+	_dash = PowerRing.new()
+	_dash.picture = SlideWorkshop.rocket()
+	_dash.hide()
+	rings.add_child(_dash)
+	_dash_word = Label.new()
+	Hud.outlined(_dash_word, 30)
+	_dash_word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_dash_word.size = Vector2(PowerRing.SIZE, 40)
+	_dash_word.position.y = PowerRing.SIZE - 22.0
+	_dash.add_child(_dash_word)
+	_dial = SpeedDial.new()
+	_dial.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_dial.position = Vector2(-SpeedDial.SIZE, -SpeedDial.SIZE)
+	_dial.hide()
+	_area.add_child(_dial)
 
 	_row = HBoxContainer.new()
 	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -140,12 +178,43 @@ func show_runner(species: String, others: bool) -> void:
 	_pick.visible = others
 
 
+## Not bought yet: grey, and it leads to the workshop, where it is.
+func show_rocket() -> void:
+	var far := Save.slide_part("start")
+	_rocket.text = "%d m" % int(far) if far > 0.0 else ""
+	_rocket.custom_minimum_size.x = 290 if far > 0.0 else 130
+	_rocket.modulate = Color.WHITE if far > 0.0 else Color(0.62, 0.72, 0.86, 0.85)
+
+
+func _on_rocket() -> void:
+	if Save.slide_part("start") > 0.0:
+		rocket_pressed.emit()
+		return
+	open_workshop()
+	(_window as SlideWorkshop).show_part("start")
+
+
+## metres a second
+func set_speed(speed: float, hot: bool) -> void:
+	_dial.speed = maxf(speed, 0.0) * 3.6 if _row.visible else 0.0
+	_dial.hot = hot
+	_wind.fast = 0.0 if not _row.visible else 1.0 if hot else clampf((speed - 24.0) / 22.0, 0.0, 0.7)
+
+
+## left: 0..1 of the great start.
+func show_dash(left: float, metres: int) -> void:
+	_dash.visible = left > 0.0
+	_dash.left = left
+	_dash_word.text = "%d m" % metres
+
+
 ## The plate counts the coins of this ride from now on.
 func set_running(hearts: int) -> void:
 	for i in _hearts.size():
 		_hearts[i].visible = i < hearts
 	_choose.hide()
 	_row.show()
+	_dial.show()
 	set_hearts(hearts)
 	set_metres(0)
 	_bar.amount = 0
@@ -294,6 +363,8 @@ func shout(text: String, color: Color, big := false) -> void:
 
 func show_card(coins: int, stars: int, metres: int, record: bool, from: Vector2) -> void:
 	_row.hide()
+	_dial.hide()
+	_dash.hide()
 	for what in _powers:
 		_powers[what].hide()
 	var paper := PanelContainer.new()
@@ -338,6 +409,13 @@ func show_card(coins: int, stars: int, metres: int, record: bool, from: Vector2)
 	line.add_child(gap)
 	line.add_child(Hud.picture_of(CoinBar.COIN, 64))
 	line.add_child(Ice.label("+%d" % coins, 60))
+	var fast := HBoxContainer.new()
+	fast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fast.alignment = BoxContainer.ALIGNMENT_CENTER
+	fast.add_theme_constant_override("separation", 10)
+	fast.add_child(Hud.picture_of(SlideWorkshop.rocket(), 46))
+	fast.add_child(Ice.label("%d km/h" % _dial.top, 38))
+	top.add_child(fast)
 	if record:
 		var sticker := Label.new()
 		sticker.text = "SLIDE_RECORD"

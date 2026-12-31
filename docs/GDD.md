@@ -275,7 +275,10 @@ Trzy małe gwiazdki przy przycisku pokazują, ile jeszcze brakuje; liczenie prze
    **Warsztat i sprzęt do jazdy (0.69.0):** przycisk z kluczami na starcie zjazdu. Stuknięcie w kartę = przymiarka na obrotnicy, kupione od razu jedzie. Sprzęt nigdy nie jest gorszy od brzuszka:
    kaczuszka odbija się od pierwszego bałwanka po każdej bramie, taca jest szybsza i kręci się w skoku, wanna łapie monety z daleka, deska wysoko skacze (+3 monety za skok), arbuz strzela pestkami w bałwanki,
    dywan długo szybuje, bobslej jest najszybszy, na chmurce moce działają o 40% dłużej, a w złotych saniach co trzecia moneta liczy się podwójnie. Gdy pingwina niesie moc albo jest pod lodem, sprzęt znika i potem wraca.
-   Ulepszenia: szybkość, serduszka (do 5), rakieta na start, złote monety (część monet jest warta 5), więcej mocy na trasie. Wyścig na brzuszkach z tego nie korzysta, żeby był równy.
+   Ulepszenia: prędkość, serduszka (do 5), mocny start, złote monety (część monet jest warta 5), więcej mocy na trasie. Wyścig na brzuszkach z tego nie korzysta, żeby był równy.
+   **Mocny start i większa prędkość (0.77.0, pomysł autora):** kto kupił mocny start, ma obok „Jazda!” przycisk z rakietą (można go pominąć; szary prowadzi do warsztatu). Po „3, 2, 1” pingwin leci 150, 300, 500, 750 albo
+   1000 m z prędkością ok. 150 km/h i nic nie może go zatrzymać: bałwany się rozlatują, monety same wpadają, moce z trasy zamieniają się w 5 monet, a wielkie momenty przejeżdża szybciej. Na końcu fala śniegu zmiata bałwany stojące tuż przed nim.
+   Ulepszona prędkość na początku trasy dodaje niewiele, a całość (do ok. 128 km/h zamiast 76) dopiero od 1500 m; bałwany stoją wtedy rzadziej, żeby zawsze był czas skręcić. Licznik prędkości jest w rogu, a największa prędkość na karcie na końcu.
 2. **Wyścig na brzuszkach (0.17.0, pomysł szefa):** cztery pingwiny (od 0.17.1, wcześniej sześć), jedna trasa z metą, około minuty jazdy. Ustalone z autorem: steruje się jak na
    zjeździe, prezenty dają moc na jeden duży przycisk (rakieta, śnieżka, bańka, magnes, śluz, wielka kula, zamieć, skrzydła), a na końcu jest
    podium. Propozycje: kto jest z tyłu, dostaje lepsze moce; na trasie dwa rozwidlenia; monety za miejsce 45/35/25/20 plus zebrane;

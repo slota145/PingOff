@@ -262,6 +262,36 @@ func _gear_card(id: String) -> Button:
 	return card
 
 
+## Only the rocket of the wide picture.
+static func rocket() -> Texture2D:
+	var part := AtlasTexture.new()
+	part.atlas = load(SIGNS.start)
+	part.region = Rect2(155, 45, 240, 260)
+	return part
+
+
+## Opens the page of the parts and shows where one is.
+func show_part(what: String) -> void:
+	page = "parts"
+	_fill()
+	var card: Control = _body.get_node(what)
+	var hop := card.create_tween()
+	for i in 2:
+		hop.tween_property(card, "scale", Vector2.ONE * 1.06, 0.16).set_trans(Tween.TRANS_SINE)
+		hop.tween_property(card, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_SINE)
+
+
+## What a part gives now, in a few signs.
+static func gives(what: String) -> String:
+	var much := Save.slide_part(what)
+	match what:
+		"start":
+			return "%d m" % int(much) if much > 0.0 else ""
+		"speed":
+			return "%d km/h" % roundi((SlideTrack.speed_at(9999.0) + much) * 3.6)
+	return ""
+
+
 func _part_card(what: String) -> Button:
 	var card := Button.new()
 	card.name = what
@@ -270,11 +300,8 @@ func _part_card(what: String) -> Button:
 	var price := Save.slide_part_price(what)
 	Ice.card(card, Ice.SKY if price == 0 else Ice.PAPER, Ice.GREEN if price == 0 else Color.TRANSPARENT, false, false, 0.4)
 	var sign_: Texture2D = load(SIGNS[what])
-	if what == "start":  # only the rocket of the wide picture
-		var part := AtlasTexture.new()
-		part.atlas = sign_
-		part.region = Rect2(155, 45, 240, 260)
-		sign_ = part
+	if what == "start":
+		sign_ = rocket()
 	var art := Hud.picture_of(sign_, 78)
 	art.position = Vector2(14, 12)
 	art.size = Vector2(78, 78)
@@ -295,6 +322,17 @@ func _part_card(what: String) -> Button:
 			light.modulate = Color(0.35, 0.50, 0.68, 0.35)
 		lights.add_child(light)
 	card.add_child(lights)
+	var now := Ice.label(gives(what), 24)
+	now.name = "Now"
+	now.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	now.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	now.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	now.offset_right = -24.0 if price > 0 else -76.0
+	now.offset_bottom = -13
+	if price == 0:  # five stars reach far: beside the name
+		now.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+		now.offset_top = 16
+	card.add_child(now)
 	if price > 0:
 		_tag(card, price, 26)
 	else:

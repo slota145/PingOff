@@ -62,7 +62,7 @@ func _begin(one: SlideMoment) -> void:
 
 
 func _go(delta: float) -> void:
-	ride.speed = move_toward(ride.speed, now.pace(q), now.grip * delta)
+	ride.speed = move_toward(ride.speed, now.pace(q) * (1.25 if ride.dashing() else 1.0), now.grip * delta)
 	q += ride.speed * delta
 	ride.s = maxf(ride.s, now.s_at(q)) if q < now.long else now.to + q - now.long
 	ride.height *= exp(-9.0 * delta)
@@ -75,7 +75,7 @@ func _go(delta: float) -> void:
 	while _passed < now.events.size() and q >= float(now.events[_passed][0]):
 		_happens(now.events[_passed][1])
 		_passed += 1
-	var far := Slide.PULL * 0.6 if ride.powers.magnet > 0.0 else 0.0
+	var far := Slide.PULL * 0.6 if ride.powers.magnet > 0.0 or ride.dashing() else 0.0
 	for prize in now.prizes:
 		if prize.has("met"):
 			continue

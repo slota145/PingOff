@@ -217,11 +217,11 @@ static var PLAN: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("r
 ## Things to slide on (scripts/world/slide/slide_gear.gd): prices.
 const SLIDE_GEAR: Dictionary[String, int] = {"belly": 0, "ring": 150, "tray": 250, "tub": 450, "surf": 700, "melon": 1000, "carpet": 1400, "bob": 1900, "cloud": 2500, "sledge": 3500}
 ## Things made better in the workshop of the belly slide: prices of the levels and what each level gives.
-## speed: metres a second more; heart: hearts more; start: seconds of the rocket at the start; coin: how many coins of a hundred are worth five; luck: how often powers lie on the way.
+## speed: metres a second more at the end of the scale (SlideTrack.pace); heart: hearts more; start: metres of the great start; coin: how many coins of a hundred are worth five; luck: how often powers lie on the way.
 const SLIDE_PARTS: Dictionary[String, Dictionary] = {
-	"speed": {"prices": [80, 160, 300, 500, 800], "gives": [0.8, 1.6, 2.4, 3.2, 4.0]},
+	"speed": {"prices": [80, 160, 300, 500, 800], "gives": [3.0, 6.0, 9.0, 12.0, 14.5]},
 	"heart": {"prices": [250, 900], "gives": [1.0, 2.0]},
-	"start": {"prices": [100, 200, 350, 600, 1000], "gives": [2.0, 3.0, 4.0, 5.5, 7.0]},
+	"start": {"prices": [100, 200, 350, 600, 1000], "gives": [150.0, 300.0, 500.0, 750.0, 1000.0]},
 	"coin": {"prices": [150, 300, 500, 850, 1400], "gives": [3.0, 6.0, 9.0, 12.0, 16.0]},
 	"luck": {"prices": [200, 450, 900], "gives": [1.0, 2.0, 3.0]},
 }

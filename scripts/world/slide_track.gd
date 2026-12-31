@@ -41,6 +41,10 @@ const KINDS: Array[Array] = [
 var luck := 0
 ## So many coins of a hundred are worth five.
 var rich := 0.0
+## Metres a second more, from the workshop: a little at once, all of it farther down (pace). The faster, the rarer the snowmen.
+var quick := 0.0
+var _busy := 0.0
+var _last_man := 0.0
 ## Powers that may wait on the way (Catalog.POWERS), set before build().
 var powers: Array[String] = []
 ## Things to meet, ordered by s: {kind, s, u, h, worth, node}. Kinds: coin, snowman, ramp, boost, heart, magnet, turbo, hole.
@@ -119,6 +123,11 @@ static func speed_at(s: float) -> float:
 	return minf(10.0 + maxf(0.0, s - 40.0) * 0.006, 21.0)
 
 
+## The same with what the workshop adds: the beginning stays calm.
+func pace(s: float) -> float:
+	return speed_at(s) + quick * lerpf(0.28, 1.0, smoothstep(0.0, 1500.0, s))
+
+
 func build(track_seed: int) -> void:
 	random.seed = track_seed
 	_phase = Vector3(random.randf(), random.randf(), random.randf()) * TAU
@@ -163,6 +172,8 @@ func follow(s: float) -> void:
 	_raise(s)
 	while _planned < s + AHEAD:
 		_section_plan(_planned)
+		if quick > 0.0:
+			_thin_out(_planned)
 		_planned += SECTION
 	while _planted < s + AHEAD:
 		var to := minf(_planted + SCENE, border(_planted))
@@ -441,6 +452,23 @@ func _section_plan(s: float) -> void:
 				_add("coin", s + 10.5 + k * 2.2, side * 0.8)
 
 
+## Who is faster needs the same time to get out of the way: fewer stretches have snowmen, and only one row of them each.
+func _thin_out(s: float) -> void:
+	var here := items.filter(func(item: Dictionary) -> bool: return item.kind == "snowman" and float(item.s) >= s)
+	if here.is_empty():
+		return
+	var share := speed_at(s) / pace(s)
+	_busy += share
+	var stay := _busy >= 1.0 and float(here[0].s) - _last_man > 0.9 * pace(s)
+	if stay:
+		_busy -= 1.0
+		_last_man = here[0].s
+	for item: Dictionary in here:
+		if not stay or share < 0.85 and float(item.s) > float(here[0].s) + 1.0:
+			items.erase(item)
+			(item.node as Node).queue_free()
+
+
 ## A turn: a row of coins climbs up the bank and comes down again; later a snowman stands at the bottom, where there is nothing to win.
 func _high(s: float, side: float, hard: int) -> void:
 	var great := random.randf() < 0.3
@@ -501,7 +529,7 @@ func _ramp(s: float, u: float, great: bool) -> void:
 	for k in 5:
 		var t := (0.16 + k * 0.18) * GRAVITY / fall
 		var top := great and k == 2
-		_add("coin", s + RAMP_LONG + speed_at(s) * t, u, RAMP_HIGH + LAUNCH * t - fall / 2.0 * t * t, 5 if top else 1)
+		_add("coin", s + RAMP_LONG + pace(s) * t, u, RAMP_HIGH + LAUNCH * t - fall / 2.0 * t * t, 5 if top else 1)
 
 
 ## Where a skating snowman is now.
@@ -521,7 +549,7 @@ func _put(item: Dictionary) -> void:
 		node.rotation.z = tilt(item.s, item.u)
 	elif item.kind in ["boost", "hole"]:
 		node.rotation.z = 0.09 * float(item.u)
-	node.visibility_range_end = 75.0
+	node.visibility_range_end = 75.0 * clampf(pace(item.s) / 21.0, 1.0, 1.4)
 	add_child(node)
 	item["node"] = node
 	if floats:

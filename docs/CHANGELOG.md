@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.77.0 – Rakietowy start na zjeździe!
+
+- **Mocny start!** Naciśnij **🚀** i… 3, 2, 1, **ODPALAMY**! Nic cię wtedy nie zatrzyma, a bałwanki fruwają na boki. ⛄💥
+- Im więcej gwiazdek w warsztacie, tym **dalej** leci rakieta: nawet **1000 metrów**! 🔧
+- **Większa prędkość!** Ulepszaj ją i pędź ponad **120 km/h**! 💨
+- Na ekranie jest **licznik prędkości**. Jak szybko pojedziesz? 😎
+- Kto woli spokojnie, naciska **Jazda!** 🐧
+
 ## 0.76.0 – Wielkie loty na zjeździe!
 
 - **Wielki lejek!** Jedziesz dookoła, coraz ciaśniej i ciaśniej… i **wpadasz do dziury**! 🌪️

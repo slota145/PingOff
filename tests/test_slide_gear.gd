@@ -70,12 +70,16 @@ func _workshop() -> void:
 func _parts() -> void:
 	var plain: Node = await _begin("belly")
 	plain.start()
-	check(plain.hearts == 3 and plain.powers.turbo == 0.0, "nothing extra without the workshop")
+	check(plain.hearts == 3 and not plain.dashing() and plain.track.quick == 0.0, "nothing extra without the workshop")
 	var ride: Node = await _begin("belly", {"heart": 2, "start": 3, "coin": 5, "luck": 3, "speed": 5})
-	ride.start()
+	ride.count_down()
+	for i in 200:
+		if ride.state == "run":
+			break
+		await process_frame
 	await wait_frames(3)
 	check(ride.hearts == 5 and ride._hud._hearts[4].visible, "five hearts")
-	check(ride.powers.turbo > 3.0, "the rocket burns at the start")
+	check(ride.dashing() and ride.track.quick > 10.0, "the great start and the higher top speed")
 	check(ride.track.luck == 3 and ride.track.rich == 16.0, "the track knows about the parts")
 	var seen := {1: 0, 5: 0}
 	for item: Dictionary in ride.track.items:

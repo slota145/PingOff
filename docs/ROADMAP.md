@@ -176,5 +176,6 @@ Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, k
   - [x] **0.74.0 Pokój zabawek**: klocki, pociąg, roboty i domino z monetami
   - [x] **0.75.0 Wielkie momenty, prędkość i kręcenie**: pętla, sprężyna, kryształowy tunel, wielka stroma górka
   - [x] **0.76.0 Wielkie loty**: lejek z dziurą i sterowanym spadaniem po monety (pomysł autora), skok nad przepaścią, wystrzał w niebo i jazda po chmurach (pomysł autora)
-  - [ ] **0.77.0** ucieczka przed kulą i rozwidlenia
+  - [x] **0.77.0 Mocny start i większa prędkość** (pomysł autora): przycisk 🚀 obok „Jazda!”, licznik prędkości
+  - [ ] **0.78.0** ucieczka przed kulą i rozwidlenia
 - [ ] Kolejne minigierki, zagrody, czapki, dorastanie piskląt
