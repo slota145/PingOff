@@ -860,6 +860,8 @@ func _watch_surprises(delta: float) -> void:
 					_erupt(here)
 				"ghosts":
 					_haunt(here)
+				"dominoes":
+					_dominoes(here)
 				_:
 					_rocket(here)
 
@@ -870,6 +872,58 @@ func _clear_way(there: Array, at: float, side: float) -> float:
 		if item.kind in ["snowman", "ramp", "hole"] and absf(float(item.s) - at) < 3.0 and absf(float(item.u) - side) < 1.6:
 			side = float(item.u) - 2.2 if float(item.u) > 0.0 else float(item.u) + 2.2
 	return side
+
+
+## Two rows of dominoes drop down beside the way, fall one after another as fast as the penguin rides, and each throws a coin on the ice.
+func _dominoes(theme: SlideTheme) -> void:
+	Sounds.play(self, "slide_dominoes", -2.0)
+	Buzz.go(80)
+	_hud.shout("SLIDE_DOMINO", Color("#ffe14d"))
+	var there := track.items.duplicate()
+	var count := 20
+	var gap := 1.55
+	var begin := s + speed * 0.75 + 6.0
+	var step := gap / maxf(speed * 1.12, 8.0)
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.use_colors = true
+	many.mesh = theme.mesh("Domino")
+	many.instance_count = count * 2
+	var stands: Array[Transform3D] = []
+	var bend := randf() * TAU
+	for k in count:
+		var at := begin + k * gap
+		for side: float in [-1.0, 1.0]:
+			stands.append(Transform3D(Basis(Vector3.UP, -track.heading(at)), track.beside(at, side * (track.half_at(at) + 0.75), 1.0, 0.0).origin))
+			many.set_instance_color(stands.size() - 1, [Color("#ff6f64"), Color("#ffd44f"), Color("#6fd86a"), Color("#66b0ff"), Color("#b684ff")][(k + int(side > 0.0) * 2) % 5].srgb_to_linear())
+			many.set_instance_transform(stands.size() - 1, Transform3D(Basis.from_scale(Vector3.ONE * 0.01), stands[-1].origin))
+		var place := at + 6.0
+		var node: Node3D = track._add("coin", place, _clear_way(there, place, 1.9 * sin(bend + place * 0.2)), 0.0, 5 if k == count - 1 else 1).node
+		var low := node.position
+		var from := stands[-1 - k % 2].origin + Vector3(0, 1.9, 0)
+		var size := node.scale
+		node.position = from
+		node.scale = size * 0.02
+		var fall := node.create_tween()
+		fall.tween_interval(0.80 + k * step)
+		fall.tween_method(func(t: float) -> void:
+			node.position = from.lerp(low, t) + Vector3(0, 2.0 * sin(PI * t), 0)
+			node.scale = size * minf(1.0, 0.1 + t * 3.0), 0.0, 1.0, 0.45)
+	many.custom_aabb = AABB(track.place(begin + count * gap * 0.5, 0.0) - Vector3.ONE * 60.0, Vector3.ONE * 120.0)
+	var rows := MultiMeshInstance3D.new()
+	rows.multimesh = many
+	add_child(rows)
+	var long := 0.75 + count * step + 1.2
+	var go := rows.create_tween()
+	go.tween_method(func(t: float) -> void:
+		for i in stands.size():
+			var k := i >> 1
+			var drop := clampf((t - k * 0.02) / 0.28, 0.0, 1.0)
+			var down := clampf((t - 0.75 - k * step) / 0.30, 0.0, 1.0)
+			var lean := 1.36 * down * down + (0.10 * sin(PI * clampf((t - 1.05 - k * step) / 0.16, 0.0, 1.0)) if down >= 1.0 else 0.0) * -1.0
+			var gone := clampf((long - t) / 0.3, 0.02, 1.0)
+			many.set_instance_transform(i, Transform3D(stands[i].basis * Basis(Vector3.RIGHT, -lean) * Basis.from_scale(Vector3.ONE * maxf(0.02, minf(drop * 3.0, 1.0)) * gone), stands[i].origin + Vector3(0, 5.0 * (1.0 - drop) * (1.0 - drop), 0))), 0.0, long, long)
+	go.tween_callback(rows.queue_free)
 
 
 ## A rocket (at the bottom of the sea a yellow submarine) comes from behind, flies on over the way in waves and pours coins on it.

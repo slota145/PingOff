@@ -7,7 +7,7 @@ extends RefCounted
 ## The colours are read by other threads: set them in _init() and never later.
 
 ## The order on the endless slide; after the last one the first comes again.
-const ORDER: Array[String] = ["mountain", "dino", "space", "pirate", "reef", "aurora", "cave", "candy", "ghosts"]
+const ORDER: Array[String] = ["mountain", "dino", "space", "pirate", "reef", "aurora", "toys", "cave", "candy", "ghosts"]
 ## Powers whose models are in slide_powers.glb (slide_powers.gd).
 const NEW_POWERS: Array[String] = ["heli", "balloons", "whale", "roller", "friends", "goldfish", "ufo"]
 const MODELS := "res://assets/models/slide/%s.glb"

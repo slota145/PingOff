@@ -1139,10 +1139,15 @@ func _bag(site: Node) -> void:
 	_touch(site, site.hud.pad.button_at(), false, 1)
 	await wait_frames(3)
 	check(site.putting == "barrel" and toys.all.size() == 1 and m.act == "", "the button puts a barrel and the bucket rests")
-	var there: Vector2 = site._screen(Vector3(4, 0, 12))
+	var goal := Vector2(4, 12)
+	for x in [4.0, 6.0, -4.0, -6.0, 5.0, -5.0]:  # where no rubble from before lies on the way of the finger
+		goal = Vector2(x, 12)
+		if toys.fits("barrel", goal) and not site.game.blocks.all.any(func(block: SiteBlocks.Block) -> bool: return block.state != SiteBlocks.GONE and Vector2(block.at.x, block.at.z).distance_to(goal) < 6.0):
+			break
+	var there: Vector2 = site._screen(Vector3(goal.x, site.game.ground.height(goal), goal.y))
 	site.hud.pad.tapped.emit(there)
 	await wait_frames(2)
-	check(toys.all.size() == 2 and toys.all[1].at.distance_to(Vector2(4, 12)) < 0.8, "a finger puts one where it points")
+	check(toys.all.size() == 2 and toys.all[1].at.distance_to(goal) < 0.8, "a finger puts one where it points (%s: %s)" % [goal, toys.all[-1].at])
 	site.go_back()
 	check(site.putting == "" and current_scene == site, "back = the tool again")
 	site.hud.pad.tapped.emit(site._screen(toys.all[1].place() + Vector3(0, 0.6, 0)))

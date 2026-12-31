@@ -344,7 +344,8 @@ func _move_finds() -> void:
 			continue
 		for turn in 300:
 			var at := Vector2(randf_range(-26, 26), randf_range(-10, 22))
-			if _is_free(at, 0) and finds.all(func(other: Find) -> bool: return other == one or other.at.distance_to(at) > 5.0) and ground.height(at) > -0.3:
+			var under := lots.any(func(lot: Lot) -> bool: return lot.state != "gone" and _area(lot.at).grow(1.8).has_point(at))
+			if not under and _is_free(at, 0) and finds.all(func(other: Find) -> bool: return other == one or other.at.distance_to(at) > 5.0) and ground.height(at) > -0.3:
 				one.at = at
 				break
 

@@ -173,6 +173,6 @@ Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, k
   - [x] **0.71.0 Kosmos**: lód bez morza, słabsza grawitacja, rakieta z monetami, ufoludki
   - [x] **0.72.0 Dno morza**: ściana wody, korale, łódź podwodna z monetami w bąbelkach, rozdymki jak baloniki
   - [x] **0.73.0 Zamek z duszkami**: noc z uśmiechniętym księżycem, latarnie, duszki rzucające monety, dynie
-  - [ ] następne klimaty, po jednym lub dwa: podwodna kraina, zamek z duszkami, pokój z zabawkami
+  - [x] **0.74.0 Pokój zabawek**: klocki, pociąg, roboty i domino z monetami
   - [ ] rozwidlenia i wielkie momenty: pętla, tunel, skok nad przepaścią, ucieczka przed kulą
 - [ ] Kolejne minigierki, zagrody, czapki, dorastanie piskląt

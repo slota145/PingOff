@@ -1,5 +1,12 @@
 # Co nowego
 
+## 0.74.0 – Pokój zabawek na zjeździe!
+
+- Zjeżdżasz przez **ogromny pokój**! Wokół klocki, kredki, misie i piłki, a za torem jeździ **pociąg**. 🧸🚂
+- **Domino!** Dwa rzędy przewracają się obok ciebie, a każda kostka rzuca **monetę**! 🪙
+- Na torze stoją blaszane **roboty**. Stuknij robota, a zakręci się i pomaszeruje do domu! 🤖
+- Przejedź pod drewnianą **tęczą** i popatrz, jak latają papierowe samoloty. 🌈✈️
+
 ## 0.73.0 – Wesoły zamek z duszkami!
 
 - Na końcu zjazdu czeka **zamek w środku nocy**! Księżyc się do ciebie śmieje. 🏰🌙
