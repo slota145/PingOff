@@ -1194,9 +1194,68 @@ def slide():
     cv2.imwrite(os.path.join(OUT, "slide_room.jpg"), room, [cv2.IMWRITE_JPEG_QUALITY, 88])
 
 
+def hugs():
+    """The hug game: twenty round medals (hug_icons.jpg), three cards of ice (hug_cards.jpg), the card of the game."""
+    art = reference("hug_icons")
+    k, size, r = 2304 / 2000, 208, 186
+    names = "orbit boomerang fish cloud fire hedgehog bubble ball drone accordion cocoa rocket speed heart magnet strong quick big coins hug".split()
+    for i, name in enumerate(names):
+        x, y = round((271 + i % 5 * 364.5) * k), round((248 + i // 5 * 338.7) * k)
+        part = art[y - r:y + r, x - r:x + r]
+        far = np.abs(part.astype(int) - np.array([236, 230, 226])).sum(axis=2)
+        mask = (far > 40).astype(np.uint8)
+        shapes, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+        mask[:] = 0
+        cv2.drawContours(mask, [cv2.convexHull(max(shapes, key=cv2.contourArea))], -1, 1, -1)
+        ys, xs = np.mgrid[0:2 * r, 0:2 * r]
+        mask *= (np.hypot(xs - r, (ys - r) * 1.0) < 178).astype(np.uint8)  # without the shadow under it
+        mask = cv2.erode(mask, np.ones((7, 7), np.uint8))
+        save("hugs_" + name, np.dstack([cv2.resize(part, (size, size), interpolation=cv2.INTER_AREA),
+                                        (cv2.resize(mask.astype(np.float32), (size, size), interpolation=cv2.INTER_AREA) * 255).astype(np.uint8)]))
+    art = reference("hug_cards")
+    k = 2576 / 2000
+    for name, x in (("blue", 258), ("violet", 775), ("gold", 1292)):
+        box = [round(v * k) for v in (x - 14, 222, x + 462, 930)]
+        part = art[box[1]:box[3], box[0]:box[2]]
+        h, w = part.shape[:2]
+        n = 2
+        big = cv2.resize(part, None, fx=n, fy=n, interpolation=cv2.INTER_CUBIC)
+        # surely the card: its body and the snow on it; surely not: outside of a frame round it. The line between is found by the picture itself.
+        sure = np.full((h, w), cv2.GC_BGD, np.uint8)
+        at = lambda x_, y_: (round((x_ + 14) * k), round((y_ - 222) * k))
+        cv2.fillPoly(sure, [np.array([at(-4, 262), at(20, 236), at(60, 228), at(400, 228), at(436, 240), at(454, 270), at(450, 345), at(444, 890), at(452, 918), at(-4, 918), at(6, 890), at(8, 340), at(-3, 335)])], cv2.GC_PR_BGD)
+        cv2.fillPoly(sure, [np.array([at(14, 270), at(40, 246), at(410, 246), at(436, 268), at(436, 325), at(430, 330), at(430, 895), at(20, 895), at(20, 335), at(12, 325)])], cv2.GC_FGD)
+        a, b = np.zeros((1, 65)), np.zeros((1, 65))
+        cv2.grabCut(part, sure, None, a, b, 4, cv2.GC_INIT_WITH_MASK)
+        mask = ((sure == 1) | (sure == 3)).astype(np.uint8)
+        mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((15, 15), np.uint8))
+        mask = cv2.GaussianBlur(mask.astype(np.float32), (0, 0), 2.2)
+        mask = np.clip((mask - 0.45) * 6, 0, 1)
+        out = np.dstack([part, (mask * 255).astype(np.uint8)])
+        save("hugs_card_" + name, cv2.resize(out, (340, round(340 * h / w)), interpolation=cv2.INTER_AREA))
+    cards = [cv2.imread(os.path.join(OUT, "game_%s.jpg" % name)) for name in ("slide", "battle", "fishing")]
+    frame = np.median(cards, axis=0)
+    h, w = frame.shape[:2]
+    ys, xs = np.mgrid[0:h, 0:w]
+    dx, dy = (np.maximum(np.abs(v - (n - 1) / 2) - (n / 2 - 62.5), 0) for v, n in ((xs, w), (ys, h)))
+    a = np.clip(60 - np.hypot(dx, dy) + 0.5, 0, 1)[..., None]
+    art = reference("hug_scene")
+    tall = 960
+    wide = tall * w // h
+    left = 1270 - wide // 2
+    picture = cv2.resize(art[380:380 + tall, left:left + wide], (w, h), interpolation=cv2.INTER_AREA)
+    cv2.imwrite(os.path.join(OUT, "game_hugs.jpg"), (frame * (1 - a) + picture * a).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 93])
+    art = reference("hug_lands")  # the six lands on their cards
+    for i, name in enumerate("meadow fair candy beach room moon".split()):
+        x, y = round((i % 3) * 669 * k), round((i // 3) * 567 * k)
+        part = art[y + 6:y + 706, x + 8:x + 840]
+        save_jpg = cv2.resize(part, (380, 320), interpolation=cv2.INTER_AREA)
+        cv2.imwrite(os.path.join(OUT, "hugs_land_%s.jpg" % name), save_jpg, [cv2.IMWRITE_JPEG_QUALITY, 90])
+
+
 if __name__ == "__main__":
-    if sys.argv[1:] in (["house"], ["ice"], ["battle"], ["medals"], ["gadgets"], ["race"], ["floe"], ["football"], ["kart"], ["sea"], ["factory"], ["flock"], ["site"], ["trail"], ["career"], ["looks"], ["balloons"], ["season"], ["battle_season"], ["slide"]):
-        {"house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "gadgets": gadgets, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "trail": trail, "flock": flock, "site": site, "career": career, "looks": looks, "balloons": balloons, "season": season, "battle_season": battle_season, "slide": slide}[sys.argv[1]]()
+    if sys.argv[1:] in (["hugs"], ["house"], ["ice"], ["battle"], ["medals"], ["gadgets"], ["race"], ["floe"], ["football"], ["kart"], ["sea"], ["factory"], ["flock"], ["site"], ["trail"], ["career"], ["looks"], ["balloons"], ["season"], ["battle_season"], ["slide"]):
+        {"hugs": hugs, "house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "gadgets": gadgets, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "trail": trail, "flock": flock, "site": site, "career": career, "looks": looks, "balloons": balloons, "season": season, "battle_season": battle_season, "slide": slide}[sys.argv[1]]()
         sys.exit()
     battle_pictures()
     medals()

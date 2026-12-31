@@ -63,6 +63,7 @@ var sea: Dictionary = _known_sea(null)
 var factory: Dictionary = _known_factory(null)
 ## The penguin crowd: {best: the biggest crowd at the finish, runs, seen}.
 var flock: Dictionary = _known_flock(null)
+var hugs: Dictionary = _known_hugs(null)
 var site: Dictionary = _known_site(null)
 ## Today: {day, tasks: [{kind, goal, done, taken}], bonus (taken), treasure (dug out)}.
 var daily: Dictionary = {}
@@ -400,7 +401,7 @@ func save_game() -> void:
 	if file == null:
 		push_warning("Cannot write the save")
 		return
-	file.store_string(JSON.stringify({"version": VERSION, "battle": battle, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "flock": flock, "site": site, "coins": coins, "love": love,
+	file.store_string(JSON.stringify({"version": VERSION, "battle": battle, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "flock": flock, "hugs": hugs, "site": site, "coins": coins, "love": love,
 		"penguins": penguins, "out": out, "again": again, "things": things, "away_things": away_things, "dress": dress, "plain": plain, "eggs": eggs, "dry": dry, "records": records, "bay": bay, "toys": toys, "powers": powers, "slide": slide, "finds": finds, "daily": daily, "ride": ride, "sorry": sorry, "seen": seen,
 		"house": {"rooms": rooms, "furniture": furniture, "patterns": patterns, "looks": looks, "now": room_now}}))
 	file.close()
@@ -494,6 +495,7 @@ func load_game() -> void:
 	sea = _known_sea(data.get("sea"))
 	factory = _known_factory(data.get("factory"))
 	flock = _known_flock(data.get("flock"))
+	hugs = _known_hugs(data.get("hugs"))
 	site = _known_site(data.get("site"))
 	coins_changed.emit(coins)
 
@@ -1016,6 +1018,63 @@ func new_season(map := 0) -> void:
 static func _known_flock(saved: Variant) -> Dictionary:
 	var data: Dictionary = saved if saved is Dictionary else {}
 	return {"best": clampi(int(_number(data.get("best"))), 0, 9999), "runs": maxi(0, int(_number(data.get("runs")))), "seen": data.get("seen") is bool and data.seen}
+
+
+# --- the hug game ---
+
+## best = most snowmen in one round, land = the chosen one, lands = bought ones, wins = giants beaten in each (every one makes it a little harder), fails = rounds
+## lost there since the last win (each makes it a little easier), parts = made better for ever, friend = does somebody run along, buddy = who.
+static func _known_hugs(saved: Variant) -> Dictionary:
+	var data: Dictionary = saved if saved is Dictionary else {}
+	var out_ := {"best": clampi(int(_number(data.get("best"))), 0, 99999), "land": "meadow", "lands": ["meadow"], "wins": {}, "fails": {}, "parts": {},
+		"friend": data.get("friend") is bool and data.friend, "buddy": data.buddy if data.get("buddy") is String and Catalog.RARITY.has(data.buddy) else "",
+		"seen": data.get("seen") is bool and data.seen}
+	if data.get("lands") is Array:
+		for one: Variant in data.lands:
+			if one is String and Catalog.HUGS_LANDS.has(one) and not one in out_.lands:
+				out_.lands.append(one)
+	if data.get("land") is String and data.land in out_.lands:
+		out_.land = data.land
+	for what: String in ["wins", "fails"]:
+		if data.get(what) is Dictionary:
+			for land: String in Catalog.HUGS_LANDS:
+				if data[what].has(land):
+					out_[what][land] = clampi(int(_number(data[what][land])), 0, 9999)
+	if data.get("parts") is Dictionary:
+		for what: String in Catalog.HUGS_PARTS:
+			out_.parts[what] = clampi(int(_number(data.parts.get(what))), 0, Catalog.HUGS_PARTS[what].size())
+	return out_
+
+
+## 0 = as good as it gets.
+func hugs_price(what: String) -> int:
+	var level: int = hugs.parts.get(what, 0)
+	return Catalog.HUGS_PARTS[what][level] if level < Catalog.HUGS_PARTS[what].size() else 0
+
+
+func buy_hugs_part(what: String) -> bool:
+	var price := hugs_price(what)
+	if price == 0 or coins < price:
+		return false
+	add_coins(-price)
+	hugs.parts[what] = int(hugs.parts.get(what, 0)) + 1
+	save_game()
+	return true
+
+
+func buy_hugs_land(land: String) -> bool:
+	if land in hugs.lands or coins < Catalog.HUGS_LANDS[land]:
+		return false
+	add_coins(-Catalog.HUGS_LANDS[land])
+	hugs.lands.append(land)
+	hugs.land = land
+	save_game()
+	return true
+
+
+## How hard this land is now: wins make it harder, lost rounds easier again.
+func hugs_level(land: String) -> int:
+	return maxi(-3, int(hugs.wins.get(land, 0)) - int(hugs.fails.get(land, 0)))
 
 
 # --- the building site ---
@@ -1714,6 +1773,8 @@ func game_score(id: String) -> int:
 		return int(factory.stars)
 	if id == "flock":
 		return int(flock.best)
+	if id == "hugs":
+		return int(hugs.best)
 	if id == "site":
 		return int(site.down)
 	return int(records.get(id, 0))

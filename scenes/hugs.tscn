@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/hugs.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/ui/hugs_hud.gd" id="2"]
+
+[node name="Hugs" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Camera" type="Camera3D" parent="."]
+unique_name_in_owner = true
+current = true
+fov = 50.0
+near = 0.2
+far = 420.0
+
+[node name="Hud" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2")

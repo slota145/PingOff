@@ -292,12 +292,24 @@ Trzy małe gwiazdki przy przycisku pokazują, ile jeszcze brakuje; liczenie prze
 4. **Wieża pingwinów:** układasz je jeden na drugim, aż wszystko runie.
 5. **Kręgle:** pingwin jest kulą. Kręgle też są pingwinami.
 
-6. **Ratunku, tulasy!** (nazwa robocza, pomysł autora na grę, następna nowa): tłum bałwanków biegnie, żeby się przytulić, a pingwin rzuca sam. Prompty: `docs/PROMPTY.md`, część 47.
-   *Propozycje:* gracz steruje jednym palcem; bałwanki zostawiają śnieżynki, a za nie wybiera się jedną z trzech mocy (same ikonki); moce rosną do pięciu gwiazdek i dwie mogą się połączyć w super moc;
-   każdy pingwin zaczyna ze swoim atakiem z bitwy; runda trwa ok. 5 minut z olbrzymem na końcu, a potem można grać dalej bez końca; gdy skończą się serduszka, wszyscy robią wielki przytulas i nic nie przepada;
-   za monety stałe ulepszenia i nowe krainy.
+6. **Ratunku, tulasy!** (gotowe od 0.82.0, pomysł autora): tłum bałwanków biegnie, żeby się przytulić, a pingwin rzuca sam. Opis niżej.
 
 Grasz własnymi pingwinami, więc wyklute z jajka cudo od razu się przydaje.
+
+### Ratunku, tulasy! (wersja 0.82.0)
+
+Ustalone z autorem: nowa gra o tłumie bałwanków według jego ośmiu obrazków (`docs/references/hug_*.jpg`). Reszta to propozycje do sprawdzenia przez gracza.
+
+- **Sterowanie:** jeden palec gdziekolwiek na ekranie (pojawia się gałka), rzuty same. Każdy pingwin zaczyna ze swoim atakiem z bitwy.
+- **Runda:** ok. 3 minuty (autor nie wybrał między 3 a 5, więc na razie krócej; `HugsBook.GIANT_AT`). Po 2,5 minuty przychodzi olbrzym krainy. Gdy pójdzie szczęśliwy do domu,
+  można grać **Dalej** bez końca, a co 75 sekund przychodzi następny olbrzym.
+- **Śnieżynki i karty:** po każdym poziomie jedna z trzech kart: 12 mocy i 7 dodatków, najwyżej po 5 naraz, każda do pięciu gwiazdek. Moc z pięcioma gwiazdkami i pasującym
+  dodatkiem dostaje złotą kartę **SUPER**.
+- **Bałwanki:** 12 rodzajów, przychodzą po kolei. Garnek na głowie chroni, lodowy rozpada się na trzy maluchy, kartonowy udaje pudełko, narciarze jadą prosto.
+- **Olbrzymy:** Babcia, DJ, Tort, Ośmiornica, Miś i Kucharz. Trzy psoty (uścisk, rzut, hop), każda najpierw pokazuje czerwone kółko.
+- **Nic nie przepada:** gdy skończą się serduszka, wszyscy robią wielki przytulas, a monety są już w skarbonce. Przegrana ułatwia następną rundę, wygrana trochę utrudnia.
+- **Na co monety:** krainy (150–1000) i sześć stałych ulepszeń (`Catalog.HUGS_LANDS`, `HUGS_PARTS`).
+- **Przyjaciel:** dowolny własny pingwin biegnie obok i rzuca; włącza go przycisk z plusem.
 
 ## Zagrody
 

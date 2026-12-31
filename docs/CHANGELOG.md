@@ -1,5 +1,15 @@
 # Co nowego
 
+## 0.82.0 – Ratunku, tulasy!
+
+- **Nowa gra!** Sto bałwanków biegnie, żeby się **przytulić**! ⛄🤗 Uciekaj jednym palcem, a pingwin rzuca **sam**.
+- Zbieraj **śnieżynki** ❄️ i wybieraj **moce**: bumerang, złotą rybkę, fajerwerki, jeżyka, bańki i wiele innych!
+- Pięć gwiazdek i pasujący dodatek? Moc robi się **SUPER**! ⭐
+- Na koniec przychodzi **olbrzym**: Babcia z ciasteczkami, Miś, a nawet Tort! 🎂
+- Sześć krain: polana, jarmark, cukierki, plaża, pokoik i **Księżyc**. 🌙
+- Serduszka się skończyły? Będzie **wielki przytulas**, a monety zostają!
+- Możesz zabrać **przyjaciela**! 🐧🐧
+
 ## 0.81.0 – TURBO!
 
 - Wjedź w pętlę, korkociąg albo lejek **bardzo szybko**. Zobaczysz napis **TURBO!** 🔥

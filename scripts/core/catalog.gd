@@ -467,6 +467,7 @@ const GAMES: Dictionary[String, Dictionary] = {
 	"factory": {"scene": "res://scenes/factory.tscn", "mark": "factory_order", "unit": "", "frozen": false},
 	"flock": {"scene": "res://scenes/flock.tscn", "mark": "flock_three", "unit": "", "frozen": false},
 	"site": {"scene": "res://scenes/site.tscn", "mark": "site_house", "unit": "", "frozen": false},
+	"hugs": {"scene": "res://scenes/hugs.tscn", "mark": "hugs_hug", "unit": "", "frozen": false},
 	"hockey": {"scene": "", "mark": "", "unit": "", "frozen": true},
 	"fishing": {"scene": "", "mark": "", "unit": "", "frozen": true},
 }
@@ -571,6 +572,11 @@ const SITE_DINO := 150
 ## Coins for a whole town that is flat; for the copy of one's own town so many for every house.
 const SITE_TOWN := 120
 const SITE_OWN := 10
+## The hug game (hugs.gd): prices of its lands, and of things made better for ever.
+const HUGS_LANDS: Dictionary[String, int] = {"meadow": 0, "fair": 150, "candy": 300, "beach": 500, "room": 750, "moon": 1000}
+const HUGS_PARTS: Dictionary[String, Array] = {"heart": [150, 400, 900], "strong": [80, 160, 300, 500, 800], "speed": [60, 120, 240, 400, 700], "quick": [100, 200, 350, 600, 1000],
+	"magnet": [60, 120, 240, 400, 700], "coins": [150, 300, 500, 850, 1400]}
+
 ## The penguin crowd (flock.gd): so many penguins reach each step of the tower at the end, and coins for that step.
 const FLOCK_STEPS: Array[int] = [1, 10, 25, 45, 70, 100]
 const FLOCK_COINS: Array[int] = [20, 30, 40, 55, 70, 90]
