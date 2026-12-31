@@ -309,9 +309,9 @@ func _count_on(delta: float) -> void:
 		start(true)
 
 
-## Is the great start still on?
+## Is the great start still on? Until _dash_over(), not only until the last metre: whoever stands just there must not hurt either.
 func dashing() -> bool:
-	return state == "run" and s < _dash_to
+	return state == "run" and _dash_to > 0.0
 
 
 ## Nothing can stop the penguin now.

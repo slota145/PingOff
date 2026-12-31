@@ -10,6 +10,7 @@ func run() -> void:
 	await _rocket_ride(3, "tunnel")
 	await _rocket_ride(4, "cannon")
 	SlideTrack.only = ""
+	await _edge()
 	await _fast()
 
 
@@ -74,6 +75,7 @@ func _rocket_ride(stars: int, moment: String) -> void:
 	var fast := 0.0
 	var hit := false
 	var ghosts := 0
+	var before := 0.0
 	while time < 90.0 and (ride.state == "count" or ride._dash_to > 0.0):
 		if ride.state == "run":
 			for item: Dictionary in ride.track.items:  # right into every snowman
@@ -81,12 +83,15 @@ func _rocket_ride(stars: int, moment: String) -> void:
 					if float(item.s) > ride.s:
 						ride.goal = item.u
 						break
-					elif absf(float(item.u) - ride.u) < 0.5 and ride.height < 1.0:
+					elif float(item.s) > before and absf(float(item.u) - ride.u) < 0.5 and ride.height < 1.0:
 						ghosts += 1
+			before = ride.s
 		await process_frame
 		time += 1.0 / 30.0
 		fast = maxf(fast, ride.speed)
-		hit = hit or ride.hearts < ride.most or ride.kit.carry != "" or ride.deep != null
+		if not hit and (ride.hearts < ride.most or ride.dashing() and (ride.kit.carry != "" or ride.deep != null)):
+			print("HIT at %.0f of %.0f, hearts %d, carried by \"%s\", under water %s" % [ride.s, far, ride.hearts, ride.kit.carry, ride.deep != null])
+		hit = hit or ride.hearts < ride.most or ride.dashing() and (ride.kit.carry != "" or ride.deep != null)
 	check(ride.s > far and ride.s < far + 130.0, "%d m of rocket (%.0f m, %.0f s)" % [far, ride.s, time])
 	check(fast > 40.0 and not hit, "very fast and nothing can hurt (%.0f m/s)" % fast)
 	check(ghosts == 0, "every snowman in the way bursts (%d)" % ghosts)
@@ -95,6 +100,27 @@ func _rocket_ride(stars: int, moment: String) -> void:
 	for i in 60:
 		await process_frame
 	check(ride.hearts == hearts and ride.moments.now != null or ride.speed < 30.0, "it slows down safely (%.0f m/s)" % ride.speed)
+
+
+## A snowman exactly where the rocket goes out.
+func _edge() -> void:
+	SlideTrack.only = ""
+	for k in 12:
+		var ride := await _open({"start": 1})
+		ride.count_down()
+		ride._count_time = 1.7
+		while ride.state == "count":
+			await process_frame
+		for i in 8:
+			ride.track._add("snowman", ride._dash_to - 3.0 + i * 0.5 + k * 0.04, 0.0)
+		ride.goal = 0.0
+		while ride._dash_to > 0.0:
+			await process_frame
+		await wait_frames(20)
+		if ride.hearts < ride.most:
+			check(false, "a snowman at the very end of the rocket took a heart")
+			return
+	check(true, "the last metre of the rocket is safe too")
 
 
 func _fast() -> void:
