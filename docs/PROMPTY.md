@@ -1631,3 +1631,71 @@ Dołącz obrazki 46i i 46j.
 ```text
 3D model reference sheet of ten big entrances to the places in the attached pictures and two signs, for a cute penguin ice slide game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 separate objects, clearly separated, nothing overlapping, all seen from the front and slightly from above, exactly the same glossy soft 3D toy style as in the attached pictures. Every entrance is a big open gate wide enough for a slide track, with a dark or glowing opening in the middle. Row 1: the round entrance of a giant igloo with lanterns; a cave mouth shaped like a friendly open dinosaur mouth with orange lava light inside; a round airlock of a space station with colorful lights; the open back of a wooden pirate ship with lanterns. Row 2: the open round hatch of a big yellow submarine; an ice palace gate with tall blue towers; a huge cardboard box with an open side and crayon stars; a wooden mine entrance with crystals and a lantern. Row 3: a chocolate factory gate with candy-striped chimneys; a castle gate with a raised wooden portcullis and two purple flames; a big round wooden sign with a calm smooth slide and a green arrow to the left; a big round wooden sign with a ramp, golden coins and an orange arrow to the right. Simple big smooth shapes, easy to model, bright cheerful colors. Plain flat light grey background. No characters. Original design, no real brands, no text, no letters, no numbers, no logos, no watermark.
 ```
+
+## 47. Ratunku, tulasy! (pingwin i tłum bałwanków)
+
+Nazwa robocza. Najważniejsze, gdyby skończył się limit: 47a (widok gry), 47b (bałwanki), 47d (moce) i 47g (ikonki). Potem 47c (olbrzymy), 47e (krainy), na końcu 47f i 47h.
+
+### 47a. Główny widok gry
+
+Dołącz `docs/references/battle_map_meadow.jpg` i `docs/references/penguin_kaniek.jpg`.
+
+```text
+Mobile game screenshot of a cute penguin game for small children, landscape 16:9, exactly the same glossy soft 3D toy style as in the attached pictures. View from high above and slightly from behind over a huge open snowy meadow. In the middle one small round black and white penguin with a red scarf. From all sides a huge happy crowd of about eighty small round snowmen waddles towards it with wide open arms, because they all want to hug it; they are funny, smiling and in love, never angry, never scary. Around the penguin its magic works by itself: big snowballs circle around it, a colorful rainbow boomerang flies through the crowd, and hit snowmen burst into fluffy snow puffs. On the snow lie many small shiny blue, green and golden crystals, a few golden coins with a fish symbol and one wooden treasure chest. A few snowy trees and rocks, calm light snow so that the penguin and the snowmen are easy to see. Bright, friendly, funny, clear shapes. No buttons, no user interface. Original design, no real brands, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 47b. Bałwanki, które chcą się przytulić
+
+Dołącz obrazek 47a.
+
+```text
+3D model reference sheet of twelve small snowmen that all want to hug a penguin, for a cute mobile game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 separate characters, clearly separated, nothing overlapping, all standing, seen from the front and slightly from above, arms wide open for a hug, exactly the same glossy soft 3D toy style as in the attached picture. Every one has a clearly different body shape and is easy to recognize when very small. Row 1: a simple small snowman made of two balls with a carrot nose; a tiny baby snowman made of one ball with a bobble hat; a tall thin snowman made of four balls with a top hat; a very fat wide snowman with a scarf. Row 2: a fast snowman on short skis; a snowman sitting in a bouncing spring; a snowman with a big bunch of flowers; a snowman hidden in a cardboard box with only the eyes and arms outside. Row 3: a snowman wearing a cooking pot as a helmet and holding a round wooden lid; a sleepy snowman in a nightcap with a pillow; a snowman with butterfly wings; a snowman made of blue ice cubes. Big happy eyes, pink cheeks, big smiles, never angry, never scary. Simple big smooth shapes, few details, easy to model. Plain flat light grey background. Original design, no real brands, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 47c. Olbrzymy
+
+Dołącz obrazek 47b.
+
+```text
+3D model reference sheet of six giant funny snow characters that want the biggest hug of all, for a cute mobile game for small children, landscape 16:9, a clean grid of exactly 3 columns and 2 rows, 6 separate characters, clearly separated, nothing overlapping, all seen from the front and slightly from above, arms wide open, exactly the same glossy soft 3D toy style as in the attached picture. Next to every giant stands one tiny snowman to show how big it is. Row 1: a giant snow grandma with glasses, a knitted shawl and a cookie tray; a giant snowman chef with a tall white hat and a huge ladle; a giant snow octopus with eight soft snow arms and a sailor hat. Row 2: a giant snowman disc jockey with big headphones and colorful lamps; a giant snow bear made of big snowballs with a red bow tie; a giant snow cake with a smiling face, frosting and candles. Every one has a completely different silhouette. Very happy and lovable, never angry, never scary. Simple big smooth shapes, easy to model. Plain flat light grey background. Original design, no real brands, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 47d. Moce, które działają same
+
+Dołącz obrazek 47a i `docs/references/battle_attacks_1.jpg`.
+
+```text
+3D model reference sheet of twelve magical things that protect a penguin from a crowd of hugging snowmen, for a cute mobile game for small children, landscape 4:3, a clean grid of exactly 4 columns and 3 rows, 12 separate pictures, clearly separated, nothing overlapping, exactly the same glossy soft 3D toy style as in the attached pictures. Row 1: three big white snowballs circling in a ring; a rainbow colored boomerang; a jumping golden fish with a water splash; a small friendly snow cloud with a yellow lightning bolt. Row 2: a warm glowing ring of orange heat on the snow; a small ice hedgehog shooting ice crystals to all sides; a big pink bubble with a surprised little snowman inside; a rolling giant snowball. Row 3: a cute small drone penguin with a propeller hat; an accordion with colorful sound waves; a hot cocoa mug pouring a brown puddle with marshmallows; a row of small colorful fireworks rockets. Bright strong colors, very different silhouettes, easy to recognize when small, simple big smooth shapes, easy to model. Plain flat light grey background. No weapons, nothing scary. Original design, no real brands, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 47e. Krainy
+
+Dołącz obrazek 47a.
+
+```text
+Concept sheet of six big open lands for a cute penguin mobile game for small children, landscape 16:9, a clean grid of exactly 3 columns and 2 rows, 6 panels clearly separated by thin white lines, exactly the same glossy soft 3D toy style and exactly the same high view from above and slightly from behind as in the attached picture, no characters. Every land is a wide open flat ground with a few big things around which one can walk. Row 1: a snowy meadow with fir trees, a frozen pond and a wooden fence; a winter fair at night with colorful lamps, small market stalls and a carousel; a candy land with pink icing ground, lollipop trees and a chocolate river with cookie bridges. Row 2: a warm beach with palm trees, sandcastles, deck chairs and shallow turquoise water; a child's room seen by someone tiny, a soft carpet with giant building blocks, crayons and a toy train; a moon with craters, a small rocket, crystals and planets in the dark sky. The ground is calm and in one quiet color so that small characters are easy to see. Very clear differences between the panels, bright and friendly. Original design, no real brands, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 47f. Rzeczy na śniegu
+
+Dołącz obrazek 47a.
+
+```text
+3D model reference sheet of sixteen things lying on the ground in a cute penguin mobile game for small children, landscape 4:3, a clean grid of exactly 4 columns and 4 rows, 16 separate objects, clearly separated, nothing overlapping, all seen from the front and slightly from above, exactly the same glossy soft 3D toy style as in the attached picture. Row 1, shiny crystals shaped like snowflakes, each bigger than the one before: a small blue one; a green one; a big purple one; a huge golden one with sparkles. Row 2: a big red horseshoe magnet; a red heart; a grilled fish on a small plate; an hourglass made of ice. Row 3: a closed wooden treasure chest with a red bow; the same chest open with golden light; a golden royal chest with jewels; a big wrapped present with holes and two eyes looking out. Row 4, things that can be smashed: a clay pot with a fish painted on it; a wooden barrel; a pile of snow with a carrot sticking out; a small street lamp with warm light. Bright cheerful colors, simple big smooth shapes, easy to model. Plain flat light grey background. Original design, no real brands, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 47g. Ikonki
+
+Dołącz `docs/references/slide_icons.jpg` i obrazek 47d.
+
+```text
+Sheet of round game buttons for a cute penguin mobile game for small children, landscape 4:3, a clean grid of exactly 5 columns and 4 rows, 20 separate round buttons, all exactly the same size, clearly separated, nothing overlapping, exactly the same glossy soft 3D toy style as in the attached pictures. Every button has a snowy blue ice rim, a light calm background and one big simple picture inside. Row 1: three snowballs in a ring; a rainbow boomerang; a jumping golden fish with a splash; a snow cloud with a lightning bolt; a glowing orange heat ring. Row 2: an ice hedgehog; a pink bubble with a small snowman inside; a rolling giant snowball; a small penguin with a propeller hat; an accordion with sound waves. Row 3: a mug of hot cocoa; a fireworks rocket; a running penguin with speed lines; a red heart with a green plus sign; a red magnet pulling crystals. Row 4: a strong penguin wing with a muscle; a clock with a green arrow around it; a snowball growing bigger with arrows to the outside; a golden coin with a fish symbol and a green arrow up; two snowmen hugging a penguin with a red heart above. Very clear silhouettes, bright cheerful colors, easy to recognize when small. Plain flat light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 47h. Wybór mocy (karty)
+
+Dołącz `docs/references/ui_windows.jpg` i obrazek 47g.
+
+```text
+Mobile game screen of a cute penguin game for small children, landscape 16:9, exactly the same glossy soft 3D toy style as in the attached pictures: the moment when the player chooses one of three presents. In the middle three big tall cards made of thick shiny ice with snow on top, standing side by side, all the same size, clearly separated, each with one big round empty light place for a picture in the upper half and an empty calm place below it. The left card has a blue glowing rim, the middle card a purple glowing rim, the right card a golden glowing rim with sparkles and rays of light. Under every card a row of five small empty star places. Behind the cards a softly blurred snowy meadow with many small happy snowmen waiting and waving. Calm, not cluttered, bright and friendly. Original design, no text, no letters, no numbers, no logos, no watermark.
+```

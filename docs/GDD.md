@@ -292,6 +292,11 @@ Trzy małe gwiazdki przy przycisku pokazują, ile jeszcze brakuje; liczenie prze
 4. **Wieża pingwinów:** układasz je jeden na drugim, aż wszystko runie.
 5. **Kręgle:** pingwin jest kulą. Kręgle też są pingwinami.
 
+6. **Ratunku, tulasy!** (nazwa robocza, pomysł autora na grę, następna nowa): tłum bałwanków biegnie, żeby się przytulić, a pingwin rzuca sam. Prompty: `docs/PROMPTY.md`, część 47.
+   *Propozycje:* gracz steruje jednym palcem; bałwanki zostawiają śnieżynki, a za nie wybiera się jedną z trzech mocy (same ikonki); moce rosną do pięciu gwiazdek i dwie mogą się połączyć w super moc;
+   każdy pingwin zaczyna ze swoim atakiem z bitwy; runda trwa ok. 5 minut z olbrzymem na końcu, a potem można grać dalej bez końca; gdy skończą się serduszka, wszyscy robią wielki przytulas i nic nie przepada;
+   za monety stałe ulepszenia i nowe krainy.
+
 Grasz własnymi pingwinami, więc wyklute z jajka cudo od razu się przydaje.
 
 ## Zagrody
