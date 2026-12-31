@@ -100,6 +100,9 @@ func height_at(at: float) -> float:
 	var here := SlideTrack.level(at)
 	var near := minf(absf(at - SlideTrack.gate(here)) if here > 0 else 999.0, absf(SlideTrack.gate(here + 1) - at))
 	var top: float = HIGH.get(carry, 3.0) - (0.8 if ride.track.theme_at(at).id == "cave" else 0.0)
+	var begin: float = ride.track.border(at) - SlideTrack.LEVEL
+	for row: Vector2 in ride.track.theme_at(at).arches:
+		near = minf(near, maxf(maxf(begin + row.x - at, at - begin - row.y), 0.0))
 	return lerpf(1.7, top, smoothstep(5.0, 22.0, near))
 
 

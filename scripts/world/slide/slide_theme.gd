@@ -7,7 +7,7 @@ extends RefCounted
 ## The colours are read by other threads: set them in _init() and never later.
 
 ## The order on the endless slide; after the last one the first comes again.
-const ORDER: Array[String] = ["mountain", "dino", "space", "pirate", "reef", "aurora", "cave", "candy"]
+const ORDER: Array[String] = ["mountain", "dino", "space", "pirate", "reef", "aurora", "cave", "candy", "ghosts"]
 ## Powers whose models are in slide_powers.glb (slide_powers.gd).
 const NEW_POWERS: Array[String] = ["heli", "balloons", "whale", "roller", "friends", "goldfish", "ufo"]
 const MODELS := "res://assets/models/slide/%s.glb"
@@ -37,6 +37,8 @@ var rim := Color.WHITE
 var wet := false
 ## Metres of the climate where something great happens (slide.gd: "surprises").
 var surprises: Array[float] = []
+## Arches over the way: from and to in metres of the climate. Who flies goes lower there.
+var arches: Array[Vector2] = []
 ## What it is: "volcano", "rocket", "submarine", "ghosts", "dominoes".
 var surprise := "rocket"
 ## How the one from the obstacle goes home (Hatchling): "hop", "fly", "puff", "ghost", "robot".
@@ -182,11 +184,6 @@ func breathe(_node: Node3D, _part: float, _time: float) -> void:
 ## answer only from s, u, the shape of the track and constants; it has to be black near the gates.
 func glow(_track: SlideTrack, _s: float, _u: float) -> Color:
 	return Color.BLACK
-
-
-## The row of dominoes falls (the room with the toys).
-func topple(_ride: Node3D) -> void:
-	pass
 
 
 # --- help ---

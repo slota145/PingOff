@@ -22,6 +22,7 @@ func _init() -> void:
 	dry = true
 	wet = true
 	weight = 0.74
+	arches = [Vector2(BOWS[0], BOWS[0] + 14.0), Vector2(BOWS[1], BOWS[1] + 14.0)]
 	surprises = [120.0, 262.0]
 	surprise = "submarine"
 	visitor = "puff"
@@ -78,7 +79,7 @@ func scenery(track: SlideTrack, from: float, to: float) -> void:
 		for place in every(track, from, to, 9999.0, begin):
 			for k in 3:
 				var s := place + k * 7.0
-				put(["BowA", "BowB", "BowC"][k], Transform3D(Basis(Vector3.UP, -track.heading(s)), track.place(s, 0.0)))
+				put(["BowA", "BowB", "BowC"][k], Transform3D(Basis(Vector3.UP, -track.heading(s)) * Basis.from_scale(HIGHER), track.place(s, 0.0)))
 	var s := maxf(from, 2.0)
 	var side := -1.0 if r.randf() < 0.5 else 1.0
 	while s < to - 3.0:

@@ -439,6 +439,8 @@ func _power(s: float) -> bool:
 	if able.is_empty():
 		return false
 	var what: String = able[random.randi_range(0, able.size() - 1)]
+	if "hole" in able and random.randf() < 0.6:  # few lands have water: a swim comes first there
+		what = "hole"
 	_next_powers.erase(what)
 	if what == "hole":
 		_dry_to = s + HOLES

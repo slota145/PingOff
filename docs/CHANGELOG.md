@@ -1,5 +1,12 @@
 # Co nowego
 
+## 0.73.0 – Wesoły zamek z duszkami!
+
+- Na końcu zjazdu czeka **zamek w środku nocy**! Księżyc się do ciebie śmieje. 🏰🌙
+- Uwaga, **wesołe duszki**! Wyskakują z obu stron i rzucają **monety**! 👻🪙
+- Na torze stoją świecące **dynie**. Stuknij dynię, a wyleci z niej roześmiany duszek! 🎃
+- Lecą też fioletowe **nietoperze**, a w kotle bulgocze zielona zupa. 🦇
+
 ## 0.72.0 – Zjazd na dnie morza!
 
 - Wjeżdżasz przez **ścianę wody** na samo **dno morza**! 🌊

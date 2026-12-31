@@ -273,6 +273,8 @@ func start() -> void:
 	_record = Save.records.get("slide", 0)
 	runner.quack()
 	Sounds.play(self, "jump", -8.0)
+	if track.theme_at(s).wet:
+		_murmur.play()
 	_climb = 4.0
 	_flying = true
 	_hud.hint(true)
@@ -858,8 +860,6 @@ func _watch_surprises(delta: float) -> void:
 					_erupt(here)
 				"ghosts":
 					_haunt(here)
-				"dominoes":
-					here.topple(self)
 				_:
 					_rocket(here)
 

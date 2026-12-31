@@ -37,6 +37,10 @@ func go(theme: SlideTheme, loop := 0) -> void:
 	_to = theme
 	_to_mood = theme.mood(loop)
 	_part = 0.0
+	for id: String in _around.keys():  # a land from before, when the penguin was faster than the light
+		if id != _from.id and id != _to.id:
+			_around[id].queue_free()
+			_around.erase(id)
 	_surround(theme)
 
 

@@ -22,6 +22,7 @@ func _init() -> void:
 	floats = true
 	dry = true
 	weight = 0.58
+	arches = [Vector2(HOOPS[0], HOOPS[0] + 13.0), Vector2(HOOPS[1], HOOPS[1] + 13.0)]
 	surprises = [118.0, 262.0]
 	visitor = "fly"
 	rough = 0.6

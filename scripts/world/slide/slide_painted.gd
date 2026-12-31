@@ -16,6 +16,8 @@ var _haze: StandardMaterial3D
 var _lot: Dictionary[String, Array] = {}
 ## Where a floor lies that takes the place of the sea.
 const FLOOR := -0.8
+## Arches over the way are stretched like this, so that the eye passes under them also from the air.
+const HIGHER := Vector3(1.0, 1.28, 1.0)
 var _floor: ShaderMaterial
 static var _bubble: ArrayMesh
 
@@ -190,6 +192,8 @@ func horizon(to: Node3D, thing: String, places: Array[Array]) -> void:
 		many.set_instance_transform(i, Transform3D(Basis(Vector3.UP, -a).scaled(Vector3.ONE * size), at))
 	var node := MultiMeshInstance3D.new()
 	node.multimesh = many
+	if thing == "FarMoon":  # its face must not melt away in the distance
+		node.lod_bias = 24.0
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	to.add_child(node)
 
