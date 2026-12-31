@@ -1,5 +1,5 @@
 extends "res://tests/test_base.gd"
-## The valley of the dinosaurs on the belly slide (scripts/world/slide/dino.gd): it comes in its turn, the volcano bursts twice and throws coins,
+## The valley of the dinosaurs on the belly slide (scripts/world/slide/dino.gd): it comes in its turn, the volcano bursts and throws coins,
 ## babies hop out of the eggs, and nothing there breaks the game.
 
 
@@ -34,8 +34,8 @@ func run() -> void:
 					if item.kind == "snowman" and not item.has("skate"):
 						if absf(float(item.s) - float(coin.s)) < 1.0 and absf(float(item.u) - float(coin.u)) < 0.7:
 							eggs += 1
-	check(bursts == 2, "the volcano bursts twice (%d)" % bursts)
-	check(fell > 12, "coins fall from the sky (%d)" % fell)
+	check(bursts == 1, "the volcano bursts once (%d)" % bursts)
+	check(fell > 8, "coins fall from the sky (%d)" % fell)
 	check(eggs == 0, "no coin falls on an egg")
 	check(ride.track.theme_at(ride.s).id == order[(order.find("dino") + 1) % order.size()], "the next climate comes")
 	await _baby()

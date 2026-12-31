@@ -10,6 +10,8 @@ var _boat := 0
 
 
 func _init() -> void:
+	pillar = "Barrels"
+	pillar_size = 1.8
 	trim = Color("#ff8a2a")
 	snow = Color("#fffaf0")
 	ground = Color("#fdf6ea")

@@ -49,6 +49,10 @@ func _carried(what: String) -> void:
 		if ride.s > next - 14.0:  # snowmen all over the way
 			ride.track._add("snowman", next, ride.goal)
 			next += 9.0
+		for item: Dictionary in ride.track.items:  # the clouds are now left, now right
+			if item.kind == "coin" and item.h > 1.0 and item.s > ride.s:
+				ride.goal = item.u
+				break
 		await process_frame
 		top = maxf(top, ride.height)
 	check(ride.hearts == hearts, what + ": snowmen do no harm")

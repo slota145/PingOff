@@ -95,6 +95,9 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   Dno morza: `slide/reef.gd` i `slide_reef.py`. Krainy bez morza pod lodem: `dry` (bez przerębli), podłoga `ground_floor()` w `slide_painted.gd` i `slide_floor.gdshader`; `wet` = bąbelki zamiast śniegu, ściana wody `slide_curtain.gdshader`.
   Niespodziankę wybiera `surprise`, a odejście stukniętego gościa `visitor` (`_goes_home()` w `slide.gd`). Wspólny test krain: `tests/slide_land.gd`.
   Zamek z duszkami: `slide/ghosts.gd` i `slide_ghosts.py`, latarnie w `glow()` (co `LAMPS` metrów). Łuki nad torem wpisz w `arches`: kto leci (śmigłowiec, balony), zniża się pod nimi.
+  Wielkie momenty (pętla, sprężyna, tunel, górka): jeden w każdej krainie, plan `SlideTrack.spots` i `GREAT` (metry krainy; zakręty tam zasypiają: `_awake()`), kształt i kamera `slide/slide_moment.gd` i `slide/moments/<id>.gd` (q = metry wzdłuż własnej drogi),
+  przejazd `slide/slide_moments.gd`, modele `tools/blender/slide_moments.py`, co pasuje do krainy i co trzyma pętlę: `moments`, `pillar` w klimacie. `SlideTrack.only` = tylko ten jeden (testy i zdjęcia),
+  zrzuty `tools/slide_moments.gd -- <folder> [ends] <moment>[:<klimat>[:<moc>]]` (jeden na raz), test `tests/test_slide_moments.gd -- <moment>`.
   Pokój zabawek: `slide/toys.gd` i `slide_toys.py` (ściany pokoju `FarRoom` jadą z kamerą), domino `_dominoes()` w `slide.gd`.
 - Wyścig na brzuszkach: `scenes/race.tscn`, `scripts/world/race.gd` (obraz), `scripts/world/race/` (zasady bez grafiki: `race_round.gd`, `race_brain.gd`, trasa z metą
   `race_track.gd`; wygląd zawodnika `race_actor.gd`), `scripts/ui/race_*.gd`, ceny tras i monety `Catalog.RACE_*`, `Save.race` (poziom rywali sam się dopasowuje).

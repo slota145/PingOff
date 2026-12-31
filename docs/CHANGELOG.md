@@ -1,5 +1,14 @@
 # Co nowego
 
+## 0.75.0 – Wielkie momenty na zjeździe!
+
+- W każdej krainie czeka teraz coś **wielkiego**, za każdym razem coś innego! 🎢
+- **Pętla!** Pingwin jedzie do góry nogami! 🙃🐧
+- **Sprężyna!** Dookoła, dookoła, dookoła, dookoła! 🌀
+- **Kryształowy tunel!** Jeździj po ścianach i zbieraj monety! 💎
+- **Wielka górka!** Rakiety pchają cię na szczyt, a potem… **W DÓŁ!** 🚀⛰️
+- Nic ci się tam nie stanie, a na końcu wszyscy biją brawo i dostajesz **10 monet**. 🪙
+
 ## 0.74.0 – Pokój zabawek na zjeździe!
 
 - Zjeżdżasz przez **ogromny pokój**! Wokół klocki, kredki, misie i piłki, a za torem jeździ **pociąg**. 🧸🚂

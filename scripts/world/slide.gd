@@ -77,6 +77,8 @@ var _boost := 0.0
 var powers: Dictionary[String, float] = {}
 ## The powers that carry the penguin or go along with it.
 var kit: SlidePowers
+## The loop, the steep hill and so on.
+var moments: SlideMoments
 ## What it slides on (Save.slide.gear).
 var gear: SlideGear
 ## Hearts at the start of this ride (the workshop gives more).
@@ -187,6 +189,9 @@ func _ready() -> void:
 	kit = SlidePowers.new()
 	kit.ride = self
 	add_child(kit)
+	moments = SlideMoments.new()
+	moments.ride = self
+	add_child(moments)
 	if not favourite in Save.penguins:
 		favourite = Save.penguins[0]
 	_dress(favourite)
@@ -308,13 +313,13 @@ func _process(delta: float) -> void:
 	var quick := 1.0 - exp(-(9.0 if state == "run" and s > 14.0 else 2.6) * delta)
 	camera.position = camera.position.lerp(view[0], quick)
 	_look = _look.lerp(view[1], quick)
-	_sway = lerpf(_sway, track.lean(s + 4.0) * 0.17 if state == "run" and deep == null else 0.0, 1.0 - exp(-3.0 * delta))
+	_sway = lerpf(_sway, moments.now.sway(moments.q, u) if moments.now else track.lean(s + 4.0) * 0.17 if state == "run" and deep == null else 0.0, 1.0 - exp(-3.0 * delta))
 	camera.look_at(_look)
 	if _quake > 0.0:  # the volcano
 		_quake = maxf(0.0, _quake - delta * 0.7)
 		camera.rotation += Vector3(sin(_time * 50.0), cos(_time * 50.0 * 1.3), 0) * 0.012 * _quake
 	camera.rotate_object_local(Vector3.BACK, _sway)
-	camera.fov = lerpf(camera.fov, 76.0 if (_boost > 0.0 or powers.turbo > 0.0) and deep == null else 58.0 + (speed - 10.0) * 0.7 if state == "run" else 58.0, 1.0 - exp(-5.0 * delta))
+	camera.fov = lerpf(camera.fov, minf(58.0 + (speed - 10.0) * 0.8, 78.0) if moments.now else 76.0 if (_boost > 0.0 or powers.turbo > 0.0) and deep == null else 58.0 + (speed - 10.0) * 0.7 if state == "run" else 58.0, 1.0 - exp(-5.0 * delta))
 	_sea.position = Vector3(0, _sea.position.y, camera.position.z - 60.0)
 	_wind.volume_db = lerpf(_wind.volume_db, -60.0 if speed < 1.0 else (-16.0 if _flying else -9.0), 1.0 - exp(-6.0 * delta))
 	_wind.pitch_scale = clampf(0.75 + speed / 40.0, 0.7, 1.4)
@@ -323,11 +328,19 @@ func _process(delta: float) -> void:
 # --- sliding ---
 
 func _slide(delta: float) -> void:
+	_steer(delta)
+	if moments.step(delta):
+		kit.step_aside(delta)
+		_attract(delta)
+		_count(delta)
+		return
 	_boost = maxf(0.0, _boost - delta)
 	_safe = maxf(0.0, _safe - delta)
 	for what in powers:
 		if powers[what] > 0.0 and not _diving:
 			powers[what] = maxf(0.0, powers[what] - delta)
+			if what == "hole" and track.under_moment(s):  # never up into the middle of a loop
+				powers[what] = maxf(powers[what], 0.1)
 			if powers[what] == 0.0:
 				_power_ends(what)
 		_hud.show_power(what, powers[what] / _full.get(what, 1.0))
@@ -335,17 +348,7 @@ func _slide(delta: float) -> void:
 	_ride_bank(delta)
 	wanted = maxf(6.0, wanted + HIGH * high + kit.faster() + Save.slide_part("speed") + (gear.faster() if kit.carry == "" else 0.0))
 	speed = move_toward(speed, wanted, (22.0 if _boost > 0.0 or kit.carry != "" else 9.0) * delta)
-	var arrows := Input.get_axis("ui_left", "ui_right")
-	if arrows != 0.0:
-		_touched = true
-		_idle = 0.0
-		goal = clampf(goal + arrows * 9.0 * delta, -_limit(), _limit())
-	var before := u
-	u = move_toward(u, lerpf(u, goal, 1.0 - exp(-16.0 * delta)), 14.0 * delta)
-	_swerve = lerpf(_swerve, (u - before) / maxf(delta, 0.001), 1.0 - exp(-10.0 * delta))
 	s += speed * delta
-	if _touched or s > 90.0:
-		_hud.hint(false)
 	if deep:
 		height = lerpf(height, 0.55 + 0.25 * sin(_time * 1.7), 1.0 - exp(-4.0 * delta))
 		deep.follow(s, _time)
@@ -358,6 +361,24 @@ func _slide(delta: float) -> void:
 		_shoot(delta)
 	kit.step(delta)
 	_attract(delta)
+	_count(delta)
+
+
+## The finger (or the arrows) says where to, and the penguin follows.
+func _steer(delta: float) -> void:
+	var arrows := Input.get_axis("ui_left", "ui_right")
+	if arrows != 0.0:
+		_touched = true
+		_idle = 0.0
+		goal = clampf(goal + arrows * 9.0 * delta, -_limit(), _limit())
+	var before := u
+	u = move_toward(u, lerpf(u, goal, 1.0 - exp(-16.0 * delta)), 14.0 * delta)
+	_swerve = lerpf(_swerve, (u - before) / maxf(delta, 0.001), 1.0 - exp(-10.0 * delta))
+	if _touched or s > 90.0:
+		_hud.hint(false)
+
+
+func _count(delta: float) -> void:
 	_combo_left -= delta
 	if _combo_left <= 0.0:
 		_combo = 0
@@ -1199,6 +1220,9 @@ func stars() -> int:
 # --- everything that moves ---
 
 func _move_runner(delta: float) -> void:
+	if moments and moments.now:
+		moments.pose(delta)
+		return
 	var sliding := state == "run" and not (s < 5.0 and _climb > 0.0) or state == "arrive" and speed > 2.0
 	runner.stance = "swim" if deep else "stand" if kit.carry != "" else gear.stance() if sliding or gear.has_gear() and state in ["choose", "run"] else "stand"
 	_rig.position = track.place(s, u, height + HEART)
@@ -1248,6 +1272,8 @@ func _move_runner(delta: float) -> void:
 
 
 func _camera_goal() -> Array[Vector3]:
+	if moments and moments.now:
+		return moments.now.view(moments.q, u, height)
 	if state == "choose":
 		return [track.place(s - 4.6, 0.7, 2.0), track.place(s, 0.0, 0.85)]
 	if state in ["arrive", "card"]:

@@ -41,8 +41,8 @@ func run() -> void:
 				rained += 1
 				for other: Dictionary in ride.track.items:
 					bad += int(other.kind == "snowman" and not other.has("skate") and absf(float(other.s) - float(item.s)) < 1.0 and absf(float(other.u) - float(item.u)) < 0.7)
-	check(rockets == 2, "two rockets (%d)" % rockets)
-	check(rained > 24, "they pour coins (%d)" % rained)
+	check(rockets == 1, "a rocket (%d)" % rockets)
+	check(rained > 12, "they pour coins (%d)" % rained)
 	check(bad == 0, "no coin falls on a visitor")
 	check(wet == 0, "there is no sea in space")
 	await wait_frames(100)

@@ -1,7 +1,7 @@
 extends SlidePainted
 ## The merry castle with ghosts (docs/references/slide_worlds.jpg, fourth from the left): a violet night under a moon that smiles, pumpkins with faces of
 ## light, crooked trees with lanterns, old arches of stone, bats and dancing ghosts. In the way sit pumpkins: after a bump a little ghost flies out of
-## one and laughs (Hatchling). Twice ghosts rise on both sides of the way and throw coins (slide.gd: _haunt()).
+## one and laughs (Hatchling). Ghosts rise on both sides of the way and throw coins (slide.gd: _haunt()).
 
 const SCENES: Array[String] = ["pumpkins", "tree", "big", "dance", "candles", "cauldron", "bats", "fence"]
 const BOWS: Array[float] = [60.0, 210.0]
@@ -14,6 +14,8 @@ var _bag: Array[String] = []
 
 
 func _init() -> void:
+	pillar = "PumpkinBig"
+	pillar_size = 1.2
 	trim = Color("#f0913c")
 	snow = Color("#c3b8f0")
 	ground = Color("#7a689e")
@@ -23,7 +25,7 @@ func _init() -> void:
 	closer = 3.0
 	dry = true
 	arches = [Vector2(BOWS[0], BOWS[0] + 16.0), Vector2(BOWS[1], BOWS[1] + 16.0)]
-	surprises = [112.0, 256.0]
+	surprises = [112.0]
 	surprise = "ghosts"
 	visitor = "ghost"
 	rough = 0.8

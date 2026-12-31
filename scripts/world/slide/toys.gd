@@ -1,7 +1,7 @@
 extends SlidePainted
 ## The room with the toys (docs/references/slide_worlds.jpg on the right): the ice runs over a wooden floor between blocks, crayons and a great teddy bear,
 ## a train goes round on its rails and beyond everything stand the walls with windows and shelves. In the way stand robots of tin: after a bump one
-## spins round and marches away (Hatchling). Twice two rows of dominoes fall along the way and throw coins on it (slide.gd: _dominoes()).
+## spins round and marches away (Hatchling). Two rows of dominoes fall along the way and throw coins on it (slide.gd: _dominoes()).
 
 const SCENES: Array[String] = ["blocks", "crayons", "ball", "top", "bricks", "rabbit", "drum", "house"]
 ## Metres of the climate where three arches of the wooden rainbow begin.
@@ -12,6 +12,8 @@ var _bag: Array[String] = []
 
 
 func _init() -> void:
+	pillar = "BlocksA"
+	pillar_size = 1.6
 	trim = Color("#ef5350")
 	snow = Color("#f6f9ff")
 	ground = Color("#e0ad70")
@@ -21,7 +23,7 @@ func _init() -> void:
 	closer = 3.0
 	dry = true
 	arches = [Vector2(BOWS[0], BOWS[0] + 15.0), Vector2(BOWS[1], BOWS[1] + 15.0)]
-	surprises = [116.0, 258.0]
+	surprises = [116.0]
 	surprise = "dominoes"
 	visitor = "robot"
 	rough = 0.55

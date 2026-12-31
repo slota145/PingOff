@@ -226,7 +226,7 @@ func _holes() -> void:
 		var closest := 9999.0
 		for i in range(1, holes.size()):
 			closest = minf(closest, holes[i] - holes[i - 1])
-		check(closest >= 479.0 and holes.size() >= 5, "%d holes in 6 km, at least %.0f m apart, %d other powers" % [holes.size(), closest, others])
+		check(closest >= 479.0 and holes.size() >= 4, "%d holes in 6 km, at least %.0f m apart, %d other powers" % [holes.size(), closest, others])
 		check(what.size() == 1 or others > 25, "magnets and turbo come as often as before")
 		track.no_holes(at + 500.0)
 		track.follow(at + 60.0)

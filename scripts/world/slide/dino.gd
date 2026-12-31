@@ -16,13 +16,15 @@ static var _lava: ArrayMesh
 
 
 func _init() -> void:
+	pillar = "Rocks"
+	pillar_size = 1.6
 	trim = Color("#ff8a2a")
 	snow = Color("#f4fbf0")
 	ground = Color("#8ccb55")
 	bed = Color("#b9e4f5")
 	wall = Color("#6cc0dc")
 	closer = 2.0
-	surprises = [128.0, 268.0]
+	surprises = [128.0]
 	surprise = "volcano"
 	rough = 0.75
 	moods = [

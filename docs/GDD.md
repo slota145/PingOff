@@ -256,9 +256,13 @@ Trzy małe gwiazdki przy przycisku pokazują, ile jeszcze brakuje; liczenie prze
    **Dno morza (0.72.0):** przed krainą i za nią stoi ściana wody z pluskiem. Zamiast morza jest piasek z tańczącym światłem, za pingwinem lecą bąbelki, a skok trwa trochę dłużej.
    Zamiast bałwanów siedzą rozdymki (stuknięta syczy i lata jak balonik), a dwa razy w krainie wyprzedza pingwina łódź podwodna i zrzuca monety w bąbelkach.
    **Zamek z duszkami (0.73.0):** ostatnia kraina, wesoła noc bez straszenia: uśmiechnięty księżyc, latarnie, które oświetlają śnieg, i dynie z buziami. Stuknięta dynia wypuszcza śmiejącego się duszka,
-   a dwa razy w krainie duszki wyskakują po obu stronach toru i rzucają monety na lód.
+   a raz w krainie duszki wyskakują po obu stronach toru i rzucają monety na lód.
    **Pokój zabawek (0.74.0):** pingwin jest mały jak figurka i jedzie po podłodze wielkiego pokoju między klockami, kredkami i misiami; za torem krąży pociąg. Stuknięty robot kręci się i maszeruje do domu,
-   a dwa razy w krainie obok toru przewracają się dwa rzędy domina, tak szybko jak jedzie pingwin, i każda kostka wyrzuca monetę.
+   a raz w krainie obok toru przewracają się dwa rzędy domina, tak szybko jak jedzie pingwin, i każda kostka wyrzuca monetę.
+   **Wielkie momenty (0.75.0, ustalone z autorem):** w ostatniej części każdej krainy jest jeden wielki moment, za każdym razem inny (dawniej druga niespodzianka krainy). Stromy zjazd i sprężynę wymyślił autor, sprężyna leży jak korkociąg.
+   Pętla: raz do góry nogami. Sprężyna: cztery razy dookoła, a kamera leci środkiem. Tunel: lód zamknięty prawie dookoła, po ścianach można jeździć, a obręcze z kryształami mijają się coraz szybciej.
+   Stroma górka: rakiety pchają na szczyt (32 m), chwila ciszy i najszybszy zjazd w grze. Nie ma tam bałwanków i nie da się wypaść, można tylko zbierać monety. To, co niesie pingwina, czeka obok, a czas mocy stoi, więc nic nie przepada;
+   pociąg z przyjaciół jedzie razem z nim. Kamera skręca łagodniej niż pingwin, żeby nikomu nie kręciło się w głowie. Na końcu brawa i 10 monet. Jaskinia ma tylko tunel i górkę, bo reszta by się nie zmieściła.
    **Tor bobslejowy (0.67.0, pomysł autora):** tor jest szerszy (7,4 m zamiast 5,2), a na zakrętach lód jest wklęsły i po zewnętrznej stronie wspina się o ok. 2 m. Gdy gracz nie rusza palcem,
    zakręt sam niesie pingwina w górę bandy. Im wyżej, tym szybciej, a na górze leżą rzędy monet; bałwanek stoi na dole, gdzie nic nie ma do zebrania. Kamera lekko się przechyla,
    a zakręty zapowiadają tablice ze strzałkami. Wyścig ma dalej płaski lód. Dalszy plan zjazdu: `docs/ROADMAP.md`.

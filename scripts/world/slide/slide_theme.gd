@@ -39,6 +39,10 @@ var wet := false
 var surprises: Array[float] = []
 ## Arches over the way: from and to in metres of the climate. Who flies goes lower there.
 var arches: Array[Vector2] = []
+## Great moments that fit here (moments/<id>.gd), and which of its models holds the ice of a loop ("" = a heap of snow).
+var moments: Array[String] = ["loop", "steep", "spring", "tunnel"]
+var pillar := ""
+var pillar_size := 1.0
 ## What it is: "volcano", "rocket", "submarine", "ghosts", "dominoes".
 var surprise := "rocket"
 ## How the one from the obstacle goes home (Hatchling): "hop", "fly", "puff", "ghost", "robot".
@@ -61,6 +65,7 @@ var _loaded := false
 
 static var _common: Dictionary[String, Mesh] = {}
 static var _power_models: Dictionary[String, Mesh] = {}
+static var _moment_models: Dictionary[String, Mesh] = {}
 
 
 static func make(which: String) -> SlideTheme:
@@ -97,6 +102,19 @@ static func power_model(what: String) -> Mesh:
 				look.emission_enabled = true
 				look.emission = Color("#f3a81a") * 0.35
 	return _power_models[what]
+
+
+## A part of a great moment.
+static func moment_model(what: String) -> Mesh:
+	if _moment_models.is_empty():
+		_moment_models = _meshes("res://assets/models/slide_moments.glb")
+		for name_ in _moment_models:
+			for i in _moment_models[name_].get_surface_count():
+				var look := _moment_models[name_].surface_get_material(i) as StandardMaterial3D
+				look.vertex_color_use_as_albedo = true
+				if look.resource_name == "paint_glow":
+					look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	return _moment_models[what]
 
 
 static func _meshes(file: String) -> Dictionary[String, Mesh]:

@@ -27,6 +27,7 @@ const RAMP_HALF := 1.3
 const LAUNCH := 4.2
 const GRAVITY := 9.0
 const PIECE := 24.0
+const STEEP := preload("res://scripts/world/slide/moments/steep.gd")
 ## What waits on the way, by level; the last list serves all the further levels.
 const KINDS: Array[Array] = [
 	["coins", "wave", "ramp", "boost", "snowman", "snowman"],
@@ -81,6 +82,21 @@ var _growing: Array[Dictionary] = []
 var _built: Array[Dictionary] = []
 
 
+## The great moments (SlideMoment), one in every climate: {kind, from, to, side, before = so many metres without bends until then}. Counted once
+## in build(), because other threads read them.
+const KINDS_GREAT: Array[String] = ["loop", "steep", "spring", "tunnel"]
+## Where each begins and ends, metres of its climate.
+const GREAT: Dictionary[String, Vector2] = {"loop": Vector2(245, 293), "spring": Vector2(245, 309), "tunnel": Vector2(237, 309), "steep": Vector2(191, 309)}
+## The bends die down before it and wake up after it.
+const CALM := Vector2(48, 40)
+const STILL := 3.0
+## Only this one: for tests and pictures.
+static var only := ""
+var spots: Array[Dictionary] = []
+## Those that are built now.
+var moments: Array[SlideMoment] = []
+
+
 ## Level at a place, from 0.
 static func level(s: float) -> int:
 	return maxi(0, int((s - START) / LEVEL))
@@ -111,6 +127,8 @@ func build(track_seed: int) -> void:
 	if themes.is_empty():
 		for id in SlideTheme.ORDER:
 			themes.append(SlideTheme.make(id))
+	if bob:
+		_choose_moments(track_seed)
 	theme_at(0.0).enter(self, _planted, true)
 	# coins from the first moment, so that it is clear what to do
 	for i in 5:
@@ -140,12 +158,16 @@ func _fetch() -> void:
 ## Makes the track ahead of the penguin and throws away what it has passed.
 func follow(s: float) -> void:
 	_fetch()
+	_raise(s)
 	while _planned < s + AHEAD:
 		_section_plan(_planned)
 		_planned += SECTION
 	while _planted < s + AHEAD:
 		var to := minf(_planted + SCENE, border(_planted))
 		theme_at(_planted).scenery(self, _planted, to)
+		var spot := spot_at(_planted)
+		if spot:
+			seats = seats.filter(func(seat_: Dictionary) -> bool: return seat_.s < spot.from - 2.0 or seat_.s > spot.to + 1.0)
 		if bob:
 			_signs(_planted, to)
 		_planted = to
@@ -227,14 +249,19 @@ func _tint(s: float, what: StringName) -> Color:
 
 func _bend(s: float) -> float:
 	if bob:
-		return (_swing(s) + 0.6 * sin(s / 10.5 + _phase.y)) * smoothstep(8.0, 45.0, s)
+		var way := _awake(s)
+		return (SWING * _swings(way) + 0.6 * sin(way / 10.5 + _phase.y)) * smoothstep(8.0, 45.0, s)
 	var calm := smoothstep(8.0, 45.0, s)
 	return (6.5 * sin(s / 24.0 + _phase.x) + 2.0 * sin(s / 10.5 + _phase.y)) * calm
 
 
 ## The big turns, some of them long and some short.
 func _swing(s: float) -> float:
-	return SWING * sin(s / 26.0 + 0.6 * sin(s / 71.0 + _phase.z) + _phase.x)
+	return SWING * _swings(_awake(s))
+
+
+func _swings(way: float) -> float:
+	return sin(way / 26.0 + 0.6 * sin(way / 71.0 + _phase.z) + _phase.x)
 
 
 ## How strong the turn is here: 0 = straight on, 1 = the ice climbs up on the right (a turn to the left), -1 = on the left.
@@ -282,7 +309,7 @@ func heading(s: float) -> float:
 
 func _rise(s: float) -> float:
 	var calm := smoothstep(35.0, 60.0, s)
-	return 6.0 * (1.0 - smoothstep(4.0, START, s)) + 0.45 * (1.0 + sin(s / 8.5 + _phase.z)) * calm
+	return 6.0 * (1.0 - smoothstep(4.0, START, s)) + 0.45 * (1.0 + sin(_awake(s) / 8.5 + _phase.z)) * calm + _hill(s)
 
 
 ## The place in the world; h is counted from the ice: away from it near the ground, straight up in the air.
@@ -340,6 +367,10 @@ func _section_plan(s: float) -> void:
 		for k in 4:
 			_add("coin", next - 3.0 + k * 2.4, 0.0)
 		_add("heart", next + 9.0, 1.3 if random.randf() < 0.5 else -1.3)
+		return
+	var spot := spot_at(s)
+	if spot and s + SECTION > spot.from - 3.0 and s < spot.to:
+		_wait -= 1  # a power comes all the sooner afterwards
 		return
 	var turn := lean(s + 12.0)
 	_wait -= 1
@@ -432,7 +463,11 @@ func no_holes(to: float) -> void:
 func _power(s: float) -> bool:
 	if _next_powers.is_empty():
 		_next_powers = powers.duplicate()
-	var able := _next_powers.filter(func(power: String) -> bool: return power != "hole" or s >= _dry_to and not theme_at(s).dry and not theme_at(s + 200.0).dry and absf(lean(s + 12.5)) < 0.4)
+	var water := "hole" in _next_powers and s >= _dry_to and not theme_at(s).dry and not theme_at(s + 200.0).dry
+	if water and absf(lean(s + 12.5)) >= 0.4:  # not in a turn: a bit farther on
+		_wait = 0
+		return false
+	var able := _next_powers.filter(func(power: String) -> bool: return power != "hole" or water)
 	if able.is_empty():  # only the hole is left, or it would lie in a turn
 		_next_powers.append_array(powers.filter(func(power: String) -> bool: return power != "hole"))
 		able = _next_powers.filter(func(power: String) -> bool: return power != "hole")
@@ -612,6 +647,7 @@ func _bob_section(s: float, snow: Color, ground: Color, bed: Color, wall: Color)
 	var trim := _tint(s, &"trim")
 	var turn := lean(s)
 	var floats := theme_at(s).floats
+	var low := _low(s)
 	var row: Array[Array] = []
 	for side: float in [-1.0, 1.0]:
 		var top := _bowl(half * side, turn)
@@ -625,6 +661,11 @@ func _bob_section(s: float, snow: Color, ground: Color, bed: Color, wall: Color)
 			[half + 0.44, top + 0.42 + edge * 0.5, snow, 0.0], [half + 0.75, top + 0.60 + edge, snow, 0.0], [half + 1.9, top * 0.94 + 0.62, snow, 0.0],
 			[half + 3.4, top * 0.62 + 0.75, ground, 0.0], [land, top * 0.22 + 1.05 + hill, ground, 0.0], [coast - 2.0, 0.75 + hill * 0.6, ground, 0.0],
 			[coast, 0.25, ground, 0.0], [coast + 0.25, 0.0, wall, 0.3], [coast + 0.6, -3.0, wall, 0.3]]
+		if low > 0.0:  # a great moment has ice of its own above
+			for k in 7:
+				columns[k] = [columns[k][0], float(columns[k][1]) - low, snow, 0.0]
+			for k in range(7, columns.size() - 3):
+				columns[k][1] = float(columns[k][1]) - low
 		if floats:  # the edge curls under the way
 			columns[-2] = [coast + 0.15, -0.35, wall, 0.6]
 			columns[-1] = [coast - 1.5, -2.2, wall, 0.6]
@@ -638,7 +679,7 @@ func _bob_section(s: float, snow: Color, ground: Color, bed: Color, wall: Color)
 				row.append([-float(column[0]), column[1], column[2], column[3]])
 			for i in range(-6, 7):
 				var u := i / 6.0 * half
-				row.append([u, _bowl(u, turn), bed, 1.0])
+				row.append([u, _bowl(u, turn) - low, snow if low > 0.0 else bed, 0.0 if low > 0.0 else 1.0])
 		else:
 			row.append_array(columns)
 	return row
@@ -647,7 +688,8 @@ func _bob_section(s: float, snow: Color, ground: Color, bed: Color, wall: Color)
 ## The land far from the track goes down to the sea.
 func _sinks(s: float, u: float) -> float:
 	var far := half_at(s) - HALF
-	return _rise(s) * smoothstep(9.0 + far, 15.0 + far, absf(u)) * 0.8
+	var hill := _hill(s)
+	return (_rise(s) - hill) * smoothstep(9.0 + far, 15.0 + far, absf(u)) * 0.8 + (hill * smoothstep(half + 2.2, shore(s, signf(u)) - 0.5, absf(u)) if hill > 0.0 else 0.0)
 
 
 ## Counts one piece of land (on another thread) and puts its arrays into the box.
@@ -698,6 +740,8 @@ func _lay(from: float, arrays: Array) -> void:
 
 ## Something built beside the track: thrown away when the penguin is past "to".
 func keep(node: Node3D, to: float) -> void:
+	if node.position != Vector3.ZERO and not node is MultiMeshInstance3D and _in_the_way(node.position):
+		node.hide()
 	add_child(node)
 	var at := _built.size()
 	while at > 0 and float(_built[at - 1].to) > to:
@@ -714,6 +758,131 @@ func grow(work: Callable, from: float, to: float, look: Material) -> MeshInstanc
 	_growing.append({"task": WorkerThreadPool.add_task(work.bind(box)), "from": from, "node": node, "box": box, "look": look})
 	keep(node, to)
 	return node
+
+
+# --- the great moments ---
+
+## Another one in every climate, each of them once before any comes again.
+func _choose_moments(track_seed: int) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = track_seed + 77
+	var bag: Array[String] = []
+	var before := 0.0
+	for n in 80:
+		var allowed := func(kind: String) -> bool: return kind in themes[n % themes.size()].moments
+		if bag.filter(allowed).is_empty():
+			bag.append_array(KINDS_GREAT)
+		var able := bag.filter(allowed)
+		var last: String = spots[-1].kind if n > 0 else ""
+		able.erase(last)
+		if able.is_empty():
+			bag.append_array(KINDS_GREAT)
+			able = bag.filter(func(kind: String) -> bool: return allowed.call(kind) and kind != last)
+		var kind: String = only if only != "" else able[dice.randi_range(0, able.size() - 1)]
+		bag.erase(kind)
+		var begin := START + n * LEVEL
+		spots.append({"kind": kind, "from": begin + GREAT[kind].x, "to": begin + GREAT[kind].y, "side": 1.0 if dice.randf() < 0.5 else -1.0, "before": before})
+		before += GREAT[kind].y - GREAT[kind].x + (CALM.x + CALM.y) / 2.0 + 2.0 * STILL
+
+
+## The great moment of this climate, or {}.
+func spot_at(s: float) -> Dictionary:
+	var n := level(s)
+	return spots[n] if n < spots.size() else {}
+
+
+## The metres that count for the bends: they stand still in a great moment, so the way is straight there.
+func _awake(s: float) -> float:
+	if spots.is_empty():
+		return s
+	var n := mini(level(s), spots.size() - 1)
+	return s - float(spots[n].before) - _asleep(spots[n], s) + (_asleep(spots[n - 1], INF) - _asleep(spots[n - 1], s) if n > 0 else 0.0)
+
+
+static func _asleep(spot: Dictionary, s: float) -> float:
+	var from := float(spot.from) - STILL
+	var to := float(spot.to) + STILL
+	var a := clampf((s - from) / CALM.x + 1.0, 0.0, 1.0)
+	var b := clampf((s - to) / CALM.y, 0.0, 1.0)
+	return CALM.x * (a * a * a - a * a * a * a / 2.0) + clampf(s - from, 0.0, to - from) + CALM.y * (b - b * b * b + b * b * b * b / 2.0)
+
+
+## Is there a great moment above who swims here?
+func under_moment(s: float) -> bool:
+	var spot := spot_at(s)
+	return not spot.is_empty() and s > spot.from - 8.0 and s < spot.to + 2.0
+
+
+## The steep hill of this place.
+func _hill(s: float) -> float:
+	var spot := spot_at(s)
+	return STEEP.high(s - float(spot.from), float(spot.to) - float(spot.from)) if spot and spot.kind == "steep" else 0.0
+
+
+## How far the usual ice sinks away under the ice of a great moment.
+func _low(s: float) -> float:
+	var spot := spot_at(s)
+	return 1.3 * smoothstep(0.0, 3.5, s - float(spot.from)) * smoothstep(0.0, 3.5, float(spot.to) - s) if spot and spot.kind != "steep" else 0.0
+
+
+## Would something of the climate stand in a great moment?
+func _in_the_way(at: Vector3) -> bool:
+	for one in moments:
+		if -at.z > one.from - 1.5 and -at.z < one.to + 1.0 and one.clear_of(-at.z, at.x - one.middle):
+			return true
+	return false
+
+
+## Builds the next one before anything is planted there, and takes the last one away.
+func _raise(s: float) -> void:
+	if spots.is_empty():
+		return
+	for place_: float in [s, s + AHEAD + 60.0]:
+		_raise_one(s, spot_at(place_))
+	while not moments.is_empty() and moments[0].to < s - BEHIND:
+		for prize in moments[0].prizes:
+			if is_instance_valid(prize.node):
+				(prize.node as Node).queue_free()
+		moments.pop_front()
+
+
+func _raise_one(s: float, spot: Dictionary) -> void:
+	if spot and spot.from < s + AHEAD + 60.0 and spot.to > s and not moments.any(func(one: SlideMoment) -> bool: return one.from == spot.from):
+		var one := SlideMoment.make(spot.kind, self, spot.from, spot.to, spot.side)
+		moments.append(one)
+		var theme := theme_at(one.from)
+		if not one.ground:
+			var many := ceili(one.long / 60.0)
+			for k in many:
+				grow(one.build.bind(one.long * k / many, one.long * (k + 1) / many), one.from, one.to + 4.0, _look)
+		var things := one.props()
+		for thing in things:
+			var all: Array[Transform3D] = []
+			all.assign(things[thing])
+			if thing == "Stump" and theme.pillar != "":  # every climate has its own thing to hold it
+				all.assign(all.map(func(at: Transform3D) -> Transform3D: return at * Transform3D(Basis.from_scale(Vector3.ONE * theme.pillar_size), Vector3.ZERO)))
+				plant(theme.mesh(theme.pillar), all, one.to + 4.0, true)
+			else:
+				plant(SlideTheme.moment_model(thing) if thing != "Boost" else theme.mesh(thing), all, one.to + 4.0, true)
+		for coin in one.coins():
+			_prize(one, coin[0], coin[1], coin[2], coin[3])
+
+
+func _prize(one: SlideMoment, q: float, u: float, h: float, worth: int) -> void:
+	var at := one.on(q, u, h + 0.55)
+	var node := MeshInstance3D.new()
+	node.mesh = theme_at(one.from).mesh("Coin")
+	var size := 2.1 if worth > 1 else 1.3
+	node.transform = Transform3D(at.basis.scaled_local(Vector3.ONE * size), at.origin)
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.visibility_range_end = 75.0
+	add_child(node)
+	var spot := MeshInstance3D.new()
+	spot.mesh = _spot
+	spot.position.y = (-0.51 - h) / size
+	spot.visibility_range_end = 40.0
+	node.add_child(spot)
+	one.prizes.append({"kind": "coin", "q": q, "s": one.s_at(q), "u": u, "h": h, "worth": worth, "node": node, "base": node.basis})
 
 
 # --- trees, fences, icebergs, audience ---
@@ -799,9 +968,11 @@ func seat(which: Dictionary) -> Vector3:
 
 
 ## Many copies of one thing, drawn at once.
-func plant(what: Mesh, all: Array[Transform3D], to: float) -> MultiMeshInstance3D:
+func plant(what: Mesh, all: Array[Transform3D], to: float, anywhere := false) -> MultiMeshInstance3D:
 	if all.is_empty():
 		return null
+	if not anywhere and not moments.is_empty():  # maybe nothing is left, but the caller still gets a node
+		all = all.filter(func(at: Transform3D) -> bool: return not _in_the_way(at.origin))
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
 	many.mesh = what

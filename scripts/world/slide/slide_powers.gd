@@ -279,6 +279,9 @@ func _wave(from: float, far: float) -> void:
 	var k := 0
 	while at < far - 6.0:
 		way = lerpf(way, 2.7 * sin(k * 0.36), 0.35)
+		if ride.track.under_moment(from + at):
+			at += 3.0
+			continue
 		ride.track._add("coin", from + at, way, height_at(from + at) + 0.35, 5 if k % 14 == 13 else 1)
 		at += 3.0
 		k += 1
@@ -289,6 +292,9 @@ func _clouds(from: float, far: float) -> void:
 	var at := 17.0
 	var side := 1.0 if ride.u < 0.0 else -1.0
 	while at < far - 6.0:
+		if ride.track.under_moment(from + at + 2.0):
+			at += 11.0
+			continue
 		var way := side * ride.track.random.randf_range(0.9, 2.3)
 		var up := height_at(from + at) + 0.35
 		for k in 5:
@@ -311,6 +317,8 @@ func _arc() -> void:
 	var fast := SlideTrack.speed_at(ride.s) + 4.0
 	for k in 9:
 		var t := 0.22 + k * 0.17
+		if ride.track.under_moment(ride.s + fast * t):
+			continue
 		var up := 1.4 + SPOUT * t - ride.track.gravity(ride.s) / 2.0 * t * t
 		ride.track._add("coin", ride.s + fast * t, ride.u, up, 5 if k == 4 else 1)
 
@@ -374,6 +382,10 @@ func _pull_train(delta: float) -> void:
 		friend.wings = 0.6 + 0.15 * sin(_time * 9.0 + i)
 		var to := ride.track.place(at.x, at.y, at.z)
 		var t := smoothstep(0.0, 1.0, _joined)
+		var there: Variant = ride.moments.behind(GAP * (i + 1), at.y, at.z)
+		if there is Transform3D:  # through the loop too
+			friend.transform = Transform3D((there as Transform3D).basis * Basis(Vector3.UP, PI), _from[i].lerp((there as Transform3D).origin, t))
+			continue
 		friend.position = _from[i].lerp(to, t) + Vector3(0, sin(t * PI) * 1.6, 0)
 		friend.basis = (ride.track.leaning(at.x, at.y) if at.z < 1.0 else Basis.IDENTITY) * Basis(Vector3.UP, PI - ride.track.heading(at.x))
 	for one in _echo.duplicate():
@@ -429,7 +441,8 @@ func _swim(delta: float) -> void:
 		return
 	while _laid < at:  # coins fall out of its fins
 		_laid += 2.6
-		ride.track._add("coin", _laid, _fish_way(_laid), ride.track.ramp_height(_laid, _fish_way(_laid)))
+		if not ride.track.under_moment(_laid):
+			ride.track._add("coin", _laid, _fish_way(_laid), ride.track.ramp_height(_laid, _fish_way(_laid)))
 	for item in ride.track.items.duplicate():
 		var ahead := float(item.s) - ride.s
 		if ahead > 13.0:
@@ -460,6 +473,30 @@ func step(delta: float) -> void:
 		_show(delta)
 		if carry == "ufo":
 			_suck_up()
+
+
+## In a great moment what carries the penguin and the golden fish wait; the train goes along.
+func wait(on: bool) -> void:
+	visible = not on
+	if on:
+		_water.emitting = false
+		_shine.emitting = false
+	else:
+		_laid = maxf(_laid, ride.s + 8.0)
+		_trace.clear()
+		if is_instance_valid(_fish):
+			_fish.position = ride.track.place(ride.s + 7.0, 0.0, 3.0)
+	if is_instance_valid(_hum):
+		_hum.stream_paused = on
+
+
+func step_aside(delta: float) -> void:
+	_time += delta
+	_trace.append(Vector3(ride.s, ride.u, ride.height))
+	if _trace.size() > 60:
+		_trace.pop_front()
+	if not train.is_empty():
+		_pull_train(delta)
 
 
 ## A snowman was smashed by the ball: it grows.

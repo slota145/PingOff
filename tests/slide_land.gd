@@ -2,7 +2,7 @@ extends "res://tests/test_base.gd"
 ## Help for the tests of one climate of the belly slide with its own surprise and its own visitor (test_slide_reef.gd, test_slide_ghosts.gd, test_slide_toys.gd).
 
 
-## Rides through the whole climate: the surprise comes twice, brings coins.
+## Rides through the whole climate: the surprise comes once (later there is a great moment), brings coins.
 func ride_through(id: String, least: int, dry: bool) -> void:
 	seed(5)
 	save.powers.clear()
@@ -30,10 +30,10 @@ func ride_through(id: String, least: int, dry: bool) -> void:
 				brought[key] = now[key]
 		before = now
 		await process_frame
-	check(brought.size() >= 20, "%s: it brings coins (%d)" % [id, brought.size()])
+	check(brought.size() >= 12, "%s: it brings coins (%d)" % [id, brought.size()])
 	for coin: Dictionary in brought.values():
 		check(is_finite(coin.s) and absf(coin.u) < 3.3, "a coin lies on the way")
-	check(came == 2, "%s: the surprise comes twice (%d)" % [id, came])
+	check(came == 1, "%s: the surprise comes (%d)" % [id, came])
 	check(ride.coins > least, "%s: coins on the way (%d)" % [id, ride.coins])
 	if dry:
 		check(holes == 0, "%s: no holes in the ice (%d)" % [id, holes])

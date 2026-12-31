@@ -13,6 +13,8 @@ var _bag: Array[String] = []
 
 
 func _init() -> void:
+	pillar = "StoneA"
+	pillar_size = 1.0
 	trim = Color("#3fe0ff")
 	snow = Color("#c3bef8")
 	ground = Color("#7568d8")
@@ -23,7 +25,7 @@ func _init() -> void:
 	dry = true
 	weight = 0.58
 	arches = [Vector2(HOOPS[0], HOOPS[0] + 13.0), Vector2(HOOPS[1], HOOPS[1] + 13.0)]
-	surprises = [118.0, 262.0]
+	surprises = [118.0]
 	visitor = "fly"
 	rough = 0.6
 	fog_begin = 60.0
