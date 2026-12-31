@@ -144,6 +144,14 @@ func rockets(q: float) -> bool:
 	return q < _rim - 12.0
 
 
+## The circles get small: not more than two of them in a second.
+func limit(q: float) -> float:
+	if q < _rim or q > _neck:
+		return super(q)
+	var far := (frame(q).origin - _center) * Vector3(1, 0, 1)
+	return clampf(far.length() * 13.0, 26.0, 62.0)
+
+
 func pace(q: float) -> float:
 	if q < _rim:
 		return 27.0

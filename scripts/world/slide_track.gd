@@ -120,12 +120,12 @@ func gravity(s: float) -> float:
 
 ## Usual speed at a place: faster and faster, up to a limit a child can still steer at.
 static func speed_at(s: float) -> float:
-	return minf(10.0 + maxf(0.0, s - 40.0) * 0.006, 21.0)
+	return minf(10.0 + maxf(0.0, s - 40.0) * 0.0075, 24.0)
 
 
 ## The same with what the workshop adds: the beginning stays calm.
 func pace(s: float) -> float:
-	return speed_at(s) + quick * lerpf(0.28, 1.0, smoothstep(0.0, 1500.0, s))
+	return speed_at(s) + quick * lerpf(0.35, 1.0, smoothstep(0.0, 1200.0, s))
 
 
 func build(track_seed: int) -> void:

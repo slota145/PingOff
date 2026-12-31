@@ -7,6 +7,14 @@ const GUN := 14.83
 const LEAN := deg_to_rad(60.0)
 const BARREL := 7.5
 const SKY := 37.0
+## The barrel in the model: where its middle line begins, how far it is to the edge of the muzzle.
+const FOOT := Vector3(0, 0.5, 1.15)
+const MOUTH := 9.15
+## Seconds: the head pops out and looks round, ducks, the fuse burns, bang.
+const LOOK := 0.35
+const DUCK := 1.15
+const FUSE := 1.38
+const BANG := 2.35
 const R := 10.0
 const RAINBOW: Array[Color] = [Color("#ff5250"), Color("#ff9a35"), Color("#ffdf3e"), Color("#5cd868"), Color("#43b0ff"), Color("#9d74ff")]
 
@@ -15,6 +23,13 @@ var _out := 0.0
 var _on := 0.0
 var _off := 0.0
 var _middle := Vector3.ZERO
+var _gun: MeshInstance3D
+var _cord: MeshInstance3D
+var _rubber: Array[ShaderMaterial] = []
+## Seconds since it swallowed the penguin and since the bang, and to the next spark.
+var _gulped := -1.0
+var _shot := -1.0
+var _spark := 0.0
 
 
 func shape() -> void:
@@ -74,6 +89,9 @@ func shape() -> void:
 	_on = _find(-from - 40.5)
 	_off = _find(-from - 42.5, _on + 45.0)
 	gaps = [Vector2(_in, _on)]
+	stop = _out - 0.8
+	wait = BANG
+	beats = [[0.02, "pop"], [LOOK + 0.35, "look"], [FUSE, "fuse"]]
 	events = [[_in, "load"], [_out - 0.6, "boom"], [_on - 2.0, "clouds"], [_off + 2.0, "rainbow"]]
 
 
@@ -89,21 +107,138 @@ func air(q: float) -> bool:
 
 
 func hidden(q: float) -> bool:
-	return q > _in + 0.8 and q < _out - 0.4
+	return q > _in + 0.8 and (q < stop or held > FUSE and q < _out - 0.2)
+
+
+func holds(q: float) -> bool:
+	return q > _in - 3.0 and q < _out - 0.4
 
 
 func pace(q: float) -> float:
 	if q < _in:
 		return 20.0
-	if q < _out - 0.6:
-		return 7.0
+	if q < stop:
+		return 17.0
 	if q < _on:
-		return lerpf(46.0, 19.0, smoothstep(0.0, 0.75, (q - _out) / (_on - _out)))
+		return lerpf(56.0, 19.0, smoothstep(0.0, 0.75, (q - _out) / (_on - _out)))
 	return lerpf(19.0, 31.0, smoothstep(_off, _off + 30.0, q))
 
 
 func spin(q: float) -> Vector3:
-	return Vector3(0, 0, side * 2.0 * TAU * smoothstep(0.05, 0.75, (q - _out) / (_on - _out)))
+	var t := (q - _out) / (_on - _out)  # first like a screw, and up there one slow somersault
+	return Vector3(TAU * smoothstep(0.58, 0.97, t), 0, side * 3.0 * TAU * (1.0 - pow(1.0 - clampf(t / 0.6, 0.0, 1.0), 1.7)))
+
+
+func stretch(q: float) -> float:
+	return 1.0 + 0.55 * smoothstep(_out - 0.9, _out + 1.5, q) * (1.0 - smoothstep(_out + 5.0, _out + 22.0, q))
+
+
+## The middle line of the barrel, metres from its beginning.
+func _barrel(far: float) -> Vector3:
+	return Vector3(_at[0].x, _at[0].y - 0.1, -(from + GUN)) + FOOT + _aim() * far
+
+
+static func _aim() -> Vector3:
+	return Vector3(0, sin(LEAN), -cos(LEAN))
+
+
+## Up comes the head, a look to both sides, and quickly down again.
+func posture(eye: Vector3) -> Transform3D:
+	var up := 1.0 - pow(1.0 - clampf(held / 0.26, 0.0, 1.0), 3.0)
+	up += 0.30 * sin(clampf(held / LOOK, 0.0, 1.0) * PI)
+	up *= 1.0 - smoothstep(DUCK, FUSE - 0.04, held)
+	up += 0.12 * sin(smoothstep(DUCK - 0.16, DUCK + 0.02, held) * PI)
+	var at := _barrel(MOUTH + lerpf(-2.0, 0.22, up))
+	var to := (eye - at).slide(_aim()).normalized()
+	var turned := 0.85 * sin(smoothstep(LOOK, DUCK - 0.12, held) * TAU)
+	var front := to.rotated(_aim(), turned)
+	return Transform3D(Basis(_aim().cross(front), _aim(), front) * Basis(Vector3.BACK, 0.16 * sin(turned * 2.2)), at)
+
+
+## Its own node of rubber: it swallows, blows itself up, trembles and spits.
+func furnish(theme: SlideTheme) -> void:
+	_gun = MeshInstance3D.new()
+	_gun.mesh = SlideTheme.moment_model(theme.gun)
+	_rubber.clear()
+	for i in _gun.mesh.get_surface_count():
+		var look := ShaderMaterial.new()
+		look.shader = load("res://assets/shaders/slide_gun.gdshader")
+		look.set_shader_parameter("barrel", _aim())
+		look.set_shader_parameter("foot", FOOT)
+		look.set_shader_parameter("glow", 1.0 if _gun.mesh.surface_get_material(i).resource_name == "paint_glow" else 0.0)
+		_gun.set_surface_override_material(i, look)
+		_rubber.append(look)
+	_gun.position = Vector3(_at[0].x, _at[0].y - 0.1, -(from + GUN))
+	track.keep(_gun, to + 4.0, true)
+	if theme.gun == "GunDino":
+		return  # a volcano needs no fuse
+	_cord = MeshInstance3D.new()
+	var stick := CylinderMesh.new()
+	stick.top_radius = 0.09
+	stick.bottom_radius = 0.09
+	stick.height = 1.0
+	stick.radial_segments = 8
+	var brown := StandardMaterial3D.new()
+	brown.albedo_color = Color("#f3e2b8")
+	stick.material = brown
+	_cord.mesh = stick
+	_gun.add_child(_cord)
+
+
+func live(delta: float, q: float, ride: Node3D) -> void:
+	if not is_instance_valid(_gun):
+		return
+	if q > _in and _gulped < 0.0:
+		_gulped = 0.0
+	if q > stop and _shot < 0.0:
+		_shot = 0.0
+	_gulped += delta if _gulped >= 0.0 else 0.0
+	_shot += delta if _shot >= 0.0 else 0.0
+	var longer := 1.0
+	var wider := 1.0
+	var at := 0.0
+	var swell := 0.0
+	var shake := 0.0
+	var power := clampf((held - DUCK) / (BANG - DUCK), 0.0, 1.0)
+	if _shot >= 0.0:  # bang: long and thin, and it swings until it is still again
+		var swing := exp(-4.2 * _shot) * cos(19.0 * _shot)
+		longer = 1.0 + 0.34 * swing
+		wider = 1.0 - 0.20 * swing
+		at = lerpf(1.0, MOUTH, minf(_shot / 0.10, 1.0))
+		swell = 0.45 * exp(-9.0 * _shot)
+	elif power > 0.0:  # it holds its breath
+		longer = 1.0 - 0.24 * smoothstep(0.0, 1.0, power)
+		wider = 1.0 + 0.13 * power
+		at = 1.6
+		swell = 0.42 * power * power + 0.05 * sin(held * 30.0) * power
+		shake = sin(held * 75.0) * power * power
+	elif _gulped >= 0.0:  # a lump goes up the barrel, and the muzzle opens when the head comes out
+		var t := _gulped / 0.45
+		at = lerpf(-1.0, MOUTH, minf(t, 1.0))
+		swell = 0.32 * (1.0 - smoothstep(1.0, 1.6, t))
+		longer = 1.0 + 0.10 * sin(minf(t, 1.0) * TAU) + 0.05 * sin(held * 9.0) * exp(-3.0 * held)
+	for look in _rubber:
+		look.set_shader_parameter("longer", longer)
+		look.set_shader_parameter("wider", wider)
+		look.set_shader_parameter("swell_at", at)
+		look.set_shader_parameter("swell", swell)
+		look.set_shader_parameter("shake", shake)
+	var burnt := clampf((held - FUSE) / (BANG - FUSE), 0.0, 1.0)
+	var out := Vector3(0, cos(LEAN), sin(LEAN))
+	var root := FOOT + _aim() * 1.7 + out * (2.05 + 0.35 * power)
+	var left := 1.5 * (1.0 - burnt)
+	var way := (out + _aim() * 0.5).normalized()
+	if is_instance_valid(_cord):
+		_cord.visible = _shot < 0.0 and left > 0.05
+		_cord.transform = Transform3D(Basis(Vector3.RIGHT, way, Vector3.RIGHT.cross(way)) * Basis.from_scale(Vector3(1, maxf(left, 0.05), 1)), root + way * left * 0.5)
+	if held > FUSE and _shot < 0.0:
+		_spark -= delta
+		if _spark <= 0.0:
+			_spark = 0.05
+			var tip := _gun.position + (root + way * left if is_instance_valid(_cord) else FOOT + _aim() * MOUTH)
+			Puff.burst(ride, tip, 7, 80.0, 4.5, Color("#ffe14d") if randf() < 0.6 else Color("#ff8a2e"), 0.09, 0.35)
+			if randf() < 0.4:
+				Puff.burst(ride, tip, 3, 40.0, 2.0, Color("#ffffff"), 0.2, 0.7, Vector3.UP, 1.0)
 
 
 func coins() -> Array[Array]:
@@ -139,10 +274,18 @@ func columns() -> int:
 
 func view(q: float, u: float, h: float) -> Array[Vector3]:
 	var both := super(q, u, h)
-	var aside := smoothstep(2.0, _in + 1.0, q) * (1.0 - smoothstep(_out + 1.0, _out + 20.0, q))
+	var aside := smoothstep(2.0, _in + 1.0, q) * (1.0 - smoothstep(_out + 3.0, _out + 24.0, q))
 	var gun := Vector3(_at[0].x, _at[0].y, -(from + GUN))
 	var stand := gun + Vector3(-side * 11.0, 4.6, 12.0)
 	var look := gun + Vector3(0, 6.2, -1.2)
+	if q >= _in and q <= stop:  # near when the head comes out, and back again to see the whole gun shake
+		var near := smoothstep(0.0, 1.0, (q - _in) / (stop - _in)) * (1.0 - smoothstep(DUCK, FUSE + 0.35, held))
+		var mouth := _barrel(MOUTH)
+		stand = stand.lerp(mouth + Vector3(-side * 4.7, 2.5, 2.9), near)
+		look = look.lerp(mouth - _aim() * 0.1, near)
+		stand += Vector3(side * 0.8, -0.4, -1.8) * smoothstep(FUSE + 0.2, BANG, held)
+	elif q > stop and q < _on:  # the eyes follow who flies
+		look = look.lerp(place(q, 0.0), smoothstep(_out + 1.0, _out + 12.0, q))
 	return [both[0].lerp(stand, aside), both[1].lerp(look, aside)]
 
 
@@ -151,8 +294,7 @@ func sway(q: float, _u: float) -> float:
 
 
 func props() -> Dictionary[String, Array]:
-	var all: Dictionary[String, Array] = {"Shot": [], "CloudA": [], "CloudB": [], "Rainbow": [], "Flag": []}
-	all["Shot"].append(Transform3D(Basis.IDENTITY, Vector3(_at[0].x, _at[0].y - 0.1, -(from + GUN))))
+	var all: Dictionary[String, Array] = {"CloudA": [], "CloudB": [], "Rainbow": [], "Flag": []}
 	for way: float in [-1.0, 1.0]:
 		for x: float in [2.0, 7.0]:
 			all["Flag"].append(Transform3D(Basis.IDENTITY, Vector3(_at[0].x + way * (ROAD + 1.7), _at[0].y - 0.7, -(from + x))))

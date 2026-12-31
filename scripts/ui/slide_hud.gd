@@ -198,7 +198,7 @@ func _on_rocket() -> void:
 func set_speed(speed: float, hot: bool) -> void:
 	_dial.speed = maxf(speed, 0.0) * 3.6 if _row.visible else 0.0
 	_dial.hot = hot
-	_wind.fast = 0.0 if not _row.visible else 1.0 if hot else clampf((speed - 24.0) / 22.0, 0.0, 0.7)
+	_wind.fast = 0.0 if not _row.visible else 1.0 if hot else clampf((speed - 20.0) / 28.0, 0.0, 0.85)
 
 
 ## left: 0..1 of the great start.

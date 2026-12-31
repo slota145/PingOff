@@ -148,8 +148,6 @@ func moment_thing(what: String) -> Array:
 			return [_painted(what, wall.lerp(Color.WHITE, 0.45)), 1.0]
 		"CloudA", "CloudB":
 			return [_painted(what, cloud), 1.0]
-		"Shot":
-			return [moment_model(gun), 1.0]
 		"Chasm":
 			return [_painted(chasm, chasm_color), 1.0] if chasm != "" else []
 		"Heap":
@@ -182,6 +180,11 @@ static func _meshes(file: String) -> Dictionary[String, Mesh]:
 ## Begins loading in the background; a track calls it long before anything is needed.
 ## forks = also the place behind its fork: only on the endless slide.
 func prepare(forks := false) -> void:
+	if DisplayServer.get_name() == "headless":  # tests: the renderer that draws nothing breaks when two threads make models at once
+		models()
+		if forks:
+			inside_models()
+		return
 	if not _loaded and ResourceLoader.exists(MODELS % id):
 		ResourceLoader.load_threaded_request(MODELS % id)
 	if forks and not _loaded_rooms and ResourceLoader.exists(INSIDE % id):

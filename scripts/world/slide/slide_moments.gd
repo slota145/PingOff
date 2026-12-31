@@ -18,6 +18,9 @@ var q := 0.0
 var _last: SlideMoment
 var _before: SlideMoment
 var _down := false
+## The speed the penguin came with (or usually has here): it never gets lost in a great moment.
+var carry := 0.0
+var _beat := 0
 var _time := 0.0
 var _view := 0.0
 ## How many of its events are over.
@@ -63,6 +66,9 @@ func _begin(one: SlideMoment) -> void:
 	q = ride.s - one.from
 	_down = false
 	_passed = 0
+	_beat = 0
+	carry = clampf(maxf(ride.speed, ride.track.pace(ride.s)), 10.0, 58.0)
+	ride._rush = 0.0
 	ride._flying = false
 	ride._climb = 0.0
 	ride._ramped = false
@@ -81,8 +87,15 @@ func _begin(one: SlideMoment) -> void:
 
 
 func _go(delta: float) -> void:
-	ride.speed = move_toward(ride.speed, (chase.pace(q) if _chased() else now.pace(q)) * (1.25 if ride.dashing() else 1.0), now.grip * delta)
-	q += ride.speed * delta
+	if now.stop > 0.0 and now.held < now.wait and q >= now.stop:
+		_hold(delta)
+	else:
+		var grip := maxf(now.grip, ride.speed * 0.9)
+		ride.speed = move_toward(ride.speed, _wanted(), grip * delta)
+		q += ride.speed * delta
+		if now.stop > 0.0 and now.held < now.wait:
+			q = minf(q, now.stop)
+	now.live(delta, q, ride)
 	if _chased():
 		q = chase.step(delta, q)
 	ride.u = now.guide(q, ride.u)
@@ -125,6 +138,37 @@ func _go(delta: float) -> void:
 		ride.climate.go_inside(SlideInside.mood(ride.track.theme_at(now.from).id), now.inside(q))
 	if q >= now.long:
 		_end()
+
+
+## Who comes fast stays fast, and goes out even a little faster; who comes slowly gets at least the speed of the moment.
+func _wanted() -> float:
+	if _chased():
+		return chase.pace(q)
+	var pace := now.pace(q)
+	if now.holds(q):
+		return pace
+	var quick := maxf(pace * clampf(carry / 21.0, 1.0, 1.45), carry * (1.0 + 0.08 * clampf(q / now.long, 0.0, 1.0)))
+	return minf(quick * (1.15 if ride.dashing() else 1.0), now.limit(q))
+
+
+## Waiting for the bang. The great start does not like to wait.
+func _hold(delta: float) -> void:
+	now.held += delta * (1.8 if ride.dashing() else 1.0)
+	q = now.stop
+	ride.speed = 0.0
+	while _beat < now.beats.size() and now.held >= float(now.beats[_beat][0]):
+		_happens(now.beats[_beat][1])
+		_beat += 1
+	if now.held >= now.wait:
+		q += 0.01
+		ride.speed = now.pace(now.stop + 1.0)
+
+
+## What the speedometer shows: while the cannon gets ready it goes up and up.
+func shown() -> float:
+	if now and now.stop > 0.0 and now.holds(q):
+		return lerpf(carry, 60.0, smoothstep(0.55, 1.0, now.held / now.wait))
+	return ride.speed
 
 
 ## From one piece of the way to the next, in the same place.
@@ -170,16 +214,33 @@ func _happens(what: String) -> void:
 		"top":
 			Sounds.play(ride, "cheer", -12.0)
 		"load":
-			Sounds.play(ride, "slide_climb", -9.0, 1.3)
+			Sounds.play(ride, "slide_swallow", -3.0)
+			Puff.burst(ride, here, 26, 70.0, 5.0, theme.crumbs, 0.15, 0.7)
+			Buzz.go(50)
+		"pop":
+			Sounds.play(ride, "slide_popup", -3.0)
+			Puff.burst(ride, now.posture(ride.camera.position).origin, 14, 80.0, 3.5, Color("#ffffff"), 0.12, 0.6)
+			ride.runner.quack()
+		"look":
+			ride.runner.quack()
+		"fuse":
+			Sounds.play(ride, "slide_fuse", -3.0)
+			Sounds.play(ride, "slide_popup", -9.0, 0.7)
+			Buzz.go(500, 0.3)
 		"boom":
 			Sounds.play(ride, "slide_cannon", -2.0)
 			ride._hud.shout("SLIDE_BOOM", Color("#ff8a4d"), true)
-			ride._quake = 0.6
+			Sounds.play(ride, "slide_whistle", -8.0)
+			ride._quake = 1.0
 			var mouth := now.place(q + 0.8, 0.0, 0.3)
 			var way := -now.frame(q).basis.z
 			for color: Color in [Color("#ff5f6d"), Color("#ffd23c"), Color("#5fd0ff"), Color("#8be36b")]:
 				Puff.burst(ride, mouth, 24, 32.0, 15.0, color, 0.11, 1.8, way)
 			Puff.burst(ride, mouth, 40, 60.0, 6.0, Color("#ffffff"), 0.34, 0.9, way, -1.0)
+			Puff.burst(ride, mouth, 26, 16.0, 26.0, Color("#ffe06a"), 0.15, 0.5, way, 0.0)
+			ride.rush.ring(mouth, way, Color("#ffffff"), 6.5, 0.9)
+			ride.rush.ring(mouth + way * 1.6, way, Color("#ffd23c"), 4.2, 0.7)
+			ride.rush.ring(mouth + way * 3.4, way, Color("#ff8a4d"), 2.8, 0.6)
 			ride.runner.quack()
 			Buzz.go(120)
 		"clouds":
@@ -227,6 +288,7 @@ func _quiet() -> void:
 
 func _end() -> void:
 	now = null
+	ride._rush = clampf(ride.speed - ride.track.pace(ride.s), 0.0, 9.0)
 	_quiet()
 	ride.climate.go_inside([], 0.0)
 	ride.kit.wait(false)
@@ -263,11 +325,17 @@ func pose(delta: float) -> void:
 	var tilt := 0.12 if now.kind == "steep" and _down else 0.0
 	var air := now.air(q)
 	runner.visible = not now.hidden(q)
+	if now.stop > 0.0 and q == now.stop and now.held > 0.0:
+		_wait_there(delta)
+		return
 	rig.transform = Transform3D(at.basis * Basis.from_euler(now.spin(q)) * Basis(Vector3.UP, PI - ride._swerve * 0.06) * Basis(Vector3.RIGHT, -tilt) * Basis(Vector3.BACK, clampf(ride._swerve * 0.055, -0.4, 0.4)), at.origin)
+	var long := now.stretch(q)
+	if long != 1.0:
+		rig.basis = rig.basis.scaled_local(Vector3(1.0 / sqrt(long), 1.0 / sqrt(long), long))
 	if _chased():
 		chase.pose(rig)
 	runner.stance = ride.gear.stance()
-	runner.wings = lerpf(runner.wings, 1.0 + 0.10 * sin(_time * 16.0) if air else 0.85 + 0.12 * sin(_time * 11.0), 1.0 - exp(-8.0 * delta))
+	runner.wings = lerpf(runner.wings, 1.0 + 0.10 * sin(_time * 16.0) if air else 0.10 + 0.05 * sin(_time * 30.0) if ride.rush.tier > 0 else 0.85 + 0.12 * sin(_time * 11.0), 1.0 - exp(-8.0 * delta))
 	if ride.gear.has_gear():
 		ride.gear.show()
 		ride.gear.step(delta, runner, -HEART, true, false, 0.0, ride._swerve)
@@ -284,7 +352,21 @@ func pose(delta: float) -> void:
 	ride._spray.position = after.origin
 	ride._spray.direction = (after.basis * Vector3(-ride._swerve * 0.25, 0.8, 1.0)).normalized()
 	ride._spray.speed_scale = 1.4
-	ride._flames.emitting = ride.powers.turbo > 0.0 or now.kind == "steep" and not _down or now.rockets(q)
+	ride._flames.emitting = ride.powers.turbo > 0.0 or now.kind == "steep" and not _down or now.rockets(q) or ride.rush.tier == 3
 	ride._flames.transform = Transform3D(at.basis, now.on(q - 0.7, ride.u, HEART).origin)
 	ride._bubbles.emitting = wet and runner.visible
 	ride._bubbles.position = after.origin
+
+
+## In the barrel of the cannon: the head comes out, looks round and goes down again.
+func _wait_there(delta: float) -> void:
+	var runner := ride.runner
+	ride._rig.transform = now.posture(ride.camera.position)
+	runner.stance = "stand"
+	runner.transform = Transform3D(Basis.IDENTITY, Vector3(0, -HEART, 0))
+	runner.wings = lerpf(runner.wings, 0.6 + 0.4 * sin(_time * 14.0), 1.0 - exp(-12.0 * delta))
+	ride.gear.hide()
+	ride._shadow.hide()
+	ride._spray.emitting = false
+	ride._flames.emitting = false
+	ride._bubbles.emitting = false

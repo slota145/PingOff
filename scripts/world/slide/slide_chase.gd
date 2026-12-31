@@ -82,10 +82,15 @@ func _process(delta: float) -> void:
 ## How fast the penguin goes.
 func pace(q: float) -> float:
 	if state == "wait" or state == "fall":
-		return lerpf(20.0, RUN, smoothstep(12.0, one.LAND, q))
+		return lerpf(maxf(20.0, ride.moments.carry), RUN * times(), smoothstep(12.0, one.LAND, q))
 	if state == "over":
-		return 21.0
-	return QUICK + 5.0 if _since < 0.0 else QUICK if _quick > 0.0 else SLOW if _slow > 0.0 else RUN
+		return maxf(21.0, ride.moments.carry * 1.05)
+	return times() * (QUICK + 5.0 if _since < 0.0 else QUICK if _quick > 0.0 else SLOW if _slow > 0.0 else RUN)
+
+
+## Everything here is so much faster for who comes fast, the ball too.
+func times() -> float:
+	return clampf(ride.moments.carry / 21.0, 1.0, 1.7)
 
 
 ## Once in every frame while the penguin is in the moment. Gives back where it is now.
@@ -157,14 +162,15 @@ func _chase(delta: float, q: float) -> float:
 				continue
 			_slow = DRIFT
 			_quick = 0.0
-			ride.speed = SLOW
+			ride.speed = SLOW * times()
 			Sounds.play(ride, "snow_step", -2.0, 0.8)
 			Puff.burst(ride, ride._rig.position, 40, 80.0, 5.0, ride.track.theme_at(one.from).crumbs, 0.16, 0.9)
 			ride.runner.quack()
 			Buzz.go(50)
 	# never out of the picture, and near the end or after a ride together it only looks dangerous
-	var closer := CLOSER if ride.speed < RUN + 1.0 else 0.0
-	var rolls := maxf(ride.speed, RUN) + closer if ride.speed < RUN + 1.0 else RUN + CLOSER
+	var run := RUN * times()
+	var closer := CLOSER * times()
+	var rolls := maxf(ride.speed, run) + closer if ride.speed < run + 1.0 else run + closer
 	at += rolls * delta
 	at = maxf(at, q - lerpf(FAR, LAST, smoothstep(one.late(), one.late() + 20.0, q)))
 	if caught or q > one.late():
@@ -204,9 +210,9 @@ func _fly() -> void:
 ## Round and round, and a coin for every bit of it.
 func _together(delta: float, q: float) -> float:
 	_since += delta
-	at += 14.0 * delta
+	at += 14.0 * times() * delta
 	u = lerpf(u, 0.0, 1.0 - exp(-2.0 * delta))
-	_roll(delta, 14.0)
+	_roll(delta, 14.0 * times())
 	_coin -= delta
 	if _coin <= 0.0:
 		_coin = 0.24
@@ -219,7 +225,7 @@ func _together(delta: float, q: float) -> float:
 		_since = -HOP
 		_quick = 0.0
 		_slow = 0.0
-		ride.speed = QUICK
+		ride.speed = QUICK * times()
 		ride.goal = clampf(ride.goal, -2.0, 2.0)
 		Sounds.play(ride, "jump", -4.0)
 		Sounds.play(ride, "slide_flop", -8.0, 1.3)
@@ -227,7 +233,7 @@ func _together(delta: float, q: float) -> float:
 		ride.runner.quack()
 		Puff.burst(ride, ride._rig.position, 34, 80.0, 5.0, Color("#ffffff"), 0.16, 0.9)
 		return at + NEAR + 0.4
-	return move_toward(q, at + NEAR * 0.5, (14.0 + 5.0) * delta)
+	return move_toward(q, at + NEAR * 0.5, (14.0 * times() + 5.0) * delta)
 
 
 func _roll(delta: float, fast: float) -> void:

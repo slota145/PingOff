@@ -334,6 +334,9 @@ func props() -> Dictionary[String, Array]:
 	for way: float in [-1.0, 1.0]:
 		var at := on(15.5, way * ROAD)
 		all["SignLeft" if way < 0.0 else "SignRight"].append(Transform3D(Basis(Vector3.UP, -way * 0.22).scaled(Vector3.ONE * 1.25), at.origin + Vector3(way * 2.1, -0.6, 0)))
+	for way: float in [-1.0, 1.0]:  # the first pair, for who comes fast
+		var early: Transform3D = track.beside(from - 42.0, way * (ROAD + 1.9))
+		all["SignLeft" if way < 0.0 else "SignRight"].append(Transform3D(Basis(Vector3.UP, -way * 0.22).scaled(Vector3.ONE * 1.25), early.origin - Vector3(0, 0.3, 0)))
 	all["Nose"].append(Transform3D(Basis.IDENTITY, Vector3(middle, _level(), -s1)))
 	all["Nose"].append(Transform3D(Basis(Vector3.UP, PI), Vector3(middle, _level(), -join.s0)))
 	for part: SlideMoment in parts():

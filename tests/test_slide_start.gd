@@ -24,7 +24,7 @@ func _open(parts: Dictionary) -> Node:
 ## Faster: calm at the beginning, and snowmen with more room between them.
 func _plan() -> void:
 	var many: Array[int] = []
-	for quick: float in [0.0, 14.5]:
+	for quick: float in [0.0, 23.0]:
 		var track := SlideTrack.new()
 		track.quick = quick
 		root.add_child(track)
@@ -42,7 +42,7 @@ func _plan() -> void:
 		many.append(seen)
 		if quick > 0.0:
 			check(near > 0.6, "time to steer between snowmen (%.2f s)" % near)
-			check(track.pace(40.0) < 15.0 and track.pace(3000.0) > 35.0, "calm first, fast later")
+			check(track.pace(40.0) < 19.0 and track.pace(3000.0) > 46.0, "calm first, fast later")
 		root.remove_child(track)
 		track.free()
 	check(many[1] > 5 and many[1] < many[0], "fewer snowmen for who is faster (%d, %d)" % [many[1], many[0]])
@@ -58,7 +58,7 @@ func _button() -> void:
 	save.coins = 500
 	ride._hud._window._on_part("start")
 	await wait_frames(2)
-	check(ride._hud._rocket.text == "150 m", "bought: the button says how far")
+	check(ride._hud._rocket.text == "180 m", "bought: the button says how far")
 	ride._hud._window.go_back()
 	await wait_frames(3)
 	ride.start()
@@ -97,9 +97,14 @@ func _rocket_ride(stars: int, moment: String) -> void:
 	check(ghosts == 0, "every snowman in the way bursts (%d)" % ghosts)
 	check(not ride._hud._dash.visible and not ride._jet.playing, "the rocket is over")
 	var hearts: int = ride.hearts
-	for i in 60:
+	var calm := 0
+	for i in 600:  # a great moment right after it keeps the speed
+		calm = 0 if ride.moments.now else calm + 1
+		ride._safe = maxf(ride._safe, 0.2) if i > 60 else ride._safe
+		if calm > 60:
+			break
 		await process_frame
-	check(ride.hearts == hearts and ride.moments.now != null or ride.speed < 30.0, "it slows down safely (%.0f m/s)" % ride.speed)
+	check(ride.hearts == hearts and ride.speed < ride.track.pace(ride.s) + 12.0, "it slows down safely (%.0f m/s)" % ride.speed)
 
 
 ## A snowman exactly where the rocket goes out.

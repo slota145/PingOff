@@ -4,7 +4,7 @@ extends Control
 
 const SIZE := 176.0
 ## The end of the scale, km/h.
-const MOST := 170.0
+const MOST := 240.0
 const FROM := 0.80 * PI
 const LONG := 1.40 * PI
 const COLORS: Array[Color] = [Color("#7be36b"), Color("#ffd93b"), Color("#ff9a2e"), Color("#ff5f4d")]

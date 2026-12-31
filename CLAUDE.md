@@ -243,6 +243,9 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   obrazki `gear_<id>.png` i `slide_room.jpg` (`tools/ui/make_ui.py slide`), zrzuty `tools/slide_gear.gd -- <folder> [who:<gatunek>] [at:<klimat>] <sprzęt>[:<klatki>] choose:<sprzęt> end:<sprzęt> work:<sprzęt>[:try] parts`, test `tests/test_slide_gear.gd`.
 - Mocny start i prędkość na zjeździe: `count_down()`, `dashing()`, `mighty()`, `_dash_over()` w `slide.gd`, `SlideTrack.quick`, `pace()` (prawdziwa prędkość; `speed_at()` = bez ulepszeń) i `_thin_out()` (rzadsze bałwany), licznik `scripts/ui/speed_dial.gd`,
   zrzuty `tools/slide_start.gd -- <folder> [parts:<start>,<prędkość>] [at:<klimat>] choose count:<klatki> dash:<metry> cruise:<metry> end parts`, test `tests/test_slide_start.gd`.
+- Pęd na zjeździe: co widać i słychać `scripts/world/slide/slide_rush.gd` (`WINDY`, `HOT`, `SONIC` = m/s: wiatr, iskry i ślad, kometa z hukiem; `assets/shaders/slide_comet.gdshader`). Wielki moment nie hamuje: `carry` i `_wanted()` w `slide_moments.gd`,
+  wyjątki `holds()` (lufa armaty) i `limit()` (ciasny lejek), nadwyżka po wyjeździe `_rush` w `slide.gd`, a `_stride` pilnuje, by szybki pingwin nie przeskakiwał rzeczy. Armata: `stop`, `wait`, `beats`, `posture()` w `moments/cannon.gd`, guma `slide_gun.gdshader`,
+  zrzuty `tools/slide_speed.gd -- <folder> cannon:<klimat>[:<klatki>] fast:<klimat>[:<m/s>]`, test `tests/test_slide_speed.gd -- tiers <moment>`.
 - Muzyka: `scripts/core/music.gd` (`Game.music.play("menu_song")` w `_ready()` sceny; cichnie przy radiu i jajku; głośność w `SONGS`), pliki
   `assets/sounds/*_song.ogg` z PixelLaba (`create_music`, `make_music_loop`, część „loop” w mono).
 - Tajne hasło autora do testów (opcje, pięć stuknięć w numer wersji): `options.gd`, `Save.open_everything()`. Nie wspominaj o nim w „Co nowego”.

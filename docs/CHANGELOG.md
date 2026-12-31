@@ -1,5 +1,12 @@
 # Co nowego
 
+## 0.80.0 – Szybki jak kometa
+
+- Zjazd na brzuszku jest dużo szybszy: ponad 200 na liczniku!
+- Pędzisz? W pętli, korkociągu i na górce już nie zwalniasz. Wyjeżdżasz jeszcze szybciej!
+- Najpierw świszcze wiatr, potem lecą iskry, a na końcu BUM! Pingwin zamienia się w ognistą kometę.
+- Armata ożyła: połyka pingwina, pingwin wygląda z lufy, lont skwierczy, armata puchnie… i ogień!
+
 ## 0.79.0 – W lewo czy w prawo?
 
 - Na zjeździe są **rozwidlenia**! Patrz na tablice i **wybieraj drogę**. ⬅️➡️

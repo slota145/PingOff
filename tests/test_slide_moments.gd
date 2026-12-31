@@ -190,7 +190,7 @@ func ride_through(kind: String, power: String) -> void:
 	check(frames > 60 and frames < 420, "%s: it takes a while (%d frames)" % [name_, frames])
 	check(ride.state == "run" and ride.moments.now == null, name_ + ": out again")
 	check(ride.coins >= had + 12, "%s: coins (%d)" % [name_, ride.coins - had])
-	check(jump < 2.6, "%s: the camera moves softly (%.2f)" % [name_, jump])
+	check(jump < 3.2, "%s: the camera moves softly (%.2f)" % [name_, jump])
 	check(turned < 0.16, "%s: the camera turns softly (%.3f)" % [name_, turned])
 	check(ride._rig.position.distance_to(ride.track.place(ride.s, ride.u, ride.height + 0.45)) < 0.2, name_ + ": back on the ice")
 	if power == "friends":

@@ -17,6 +17,8 @@ QUIET |= {"slide_heli": 0.08, "slide_jet_loop": 0.09, "slide_ball_loop": 0.11, "
 QUIET |= {"floe_slide_run": 0.09, "floe_hop": 0.12, "floe_full": 0.12, "floe_coins": 0.12, "floe_ding": 0.12, "floe_combo": 0.14, "floe_combo_big": 0.15}
 LOOPS |= {"slide_%s_loop" % k: 0.8 for k in ("lava", "station", "works", "hold", "palace", "sub")}
 QUIET |= {"slide_%s_loop" % k: 0.08 for k in ("lava", "station", "works", "hold", "palace", "sub")} | {"slide_inside": 0.15, "slide_fork": 0.13}
+LOOPS |= {"slide_rush_loop": 0.8}
+QUIET |= {"slide_rush_loop": 0.09, "slide_fuse": 0.13, "slide_popup": 0.13}
 LOOPS |= {"site_vacuum": 0.6, "site_turn": 0.5, "site_engine": 0.6, "site_drill": 0.5, "site_pour": 0.5, "site_spray": 0.6}
 QUIET |= {"site_vacuum": 0.10, "site_step": 0.12, "site_gulp": 0.15, "site_turn": 0.07, "site_lock": 0.12, "site_reload": 0.13, "site_rev": 0.10, "site_engine": 0.06, "site_drill": 0.10, "site_spray": 0.10, "site_hiss": 0.13, "site_duck": 0.15, "site_pour": 0.09, "site_arm": 0.07, "site_block": 0.15, "site_glass": 0.10, "site_wood": 0.16, "site_scoop": 0.16, "site_tip": 0.14}
 # Blows have to come at once: [seconds of the clip that stay (from, to), how much of the same played so many times faster on top (small speakers have no bass)]
@@ -27,6 +29,7 @@ BLOWS = {"floe_kick": [0.10, 0.40, 1.3, 5], "floe_splat": [0.055, 0.45, 0.0, 2],
          "site_fuse": [0.0, 0.9, 0.0, 2], "site_land": [0.0, 1.2, 0.8, 3], "site_domino": [0.0, 0.45, 0.6, 3],
          "site_glass": [0.095, 1.2, 0.0, 2], "site_wood": [0.095, 0.65, 0.5, 2], "site_punch": [0.12, 0.8, 0.5, 3], "site_snowburst": [0.085, 1.0, 0.6, 3], "site_step": [0.04, 0.5, 0.0, 2], "site_gulp": [0.0, 0.55, 0.0, 2], "site_spit": [0.03, 0.45, 0.4, 2],
          "site_spring": [0.0, 0.95, 0.0, 2], "site_magnet": [0.42, 0.9, 0.5, 3], "site_slam": [0.0, 2.2, 0.7, 4],
+         "slide_fuse": [0.32, 1.30, 0.0, 2], "slide_swallow": [0.19, 0.95, 0.4, 3], "slide_popup": [0.095, 0.5, 0.0, 2], "slide_sonic": [0.12, 1.9, 0.7, 4],
          "floe_bump": [0.145, 0.95, 0.8, 2], "floe_ice_kick": [0.19, 1.15, 0.7, 2]}
 
 

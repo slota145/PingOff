@@ -35,13 +35,14 @@ func shape() -> void:
 		ups.append(Vector3.UP)
 		halves.append(ROAD)
 	_line(points, ups, halves)
+	var quick := clampf(track.pace(from) / 21.0, 1.0, 1.7)  # more room between them for who is fast
 	var q := FIRST
 	var way := side
 	while q < long - REST - 6.0:
 		arrows.append(Vector2(q, way * 1.9))
 		drifts.append(Vector2(q + 1.5, -way * 1.7))
 		way = -way
-		q += GAP
+		q += GAP * quick
 
 
 ## The last metres where the penguin can still be caught.

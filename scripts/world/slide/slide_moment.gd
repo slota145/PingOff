@@ -29,6 +29,11 @@ var gaps: Array[Vector2] = []
 var grip := 22.0
 ## What happens on the way (slide_moments.gd: _happens()): [q, what].
 var events: Array[Array] = []
+## Here the penguin waits (in the barrel of the cannon) so many seconds; what happens meanwhile: [seconds, what].
+var stop := -1.0
+var wait := 0.0
+var held := 0.0
+var beats: Array[Array] = []
 var _at := PackedVector3Array()
 var _up := PackedVector3Array()
 var _half := PackedFloat32Array()
@@ -66,6 +71,31 @@ func across(_q: float, a: float, half: float) -> Vector2:
 ## Metres in a second at a place.
 func pace(_q: float) -> float:
 	return speed
+
+
+## Must it go exactly at pace() here? Everywhere else who comes fast stays fast.
+func holds(_q: float) -> bool:
+	return false
+
+
+## Never faster than this here: in a narrow round one would see nothing at all.
+func limit(_q: float) -> float:
+	return 62.0
+
+
+## Once in every frame while the penguin is on this way.
+func live(_delta: float, _q: float, _ride: Node3D) -> void:
+	pass
+
+
+## How the penguin stands while it waits (its heart), seen from the camera.
+func posture(_eye: Vector3) -> Transform3D:
+	return Transform3D.IDENTITY
+
+
+## How long it gets in the air: 1 = as always.
+func stretch(_q: float) -> float:
+	return 1.0
 
 
 ## Another colour of the ice here and there (a = -1..1 across it), and light that lies on it.

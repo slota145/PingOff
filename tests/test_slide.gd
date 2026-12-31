@@ -16,11 +16,11 @@ func run() -> void:
 	check(current_scene.get_node("%Hud")._bar.amount == -1, "the plate counts all coins again")
 	var lazy := await _ride("lazy", 0.0)
 	var best: int = maxi(careful.metres, lazy.metres)
-	for i in 3:  # one ride in four is lucky (it depends on where the powers lie), but not all of them
-		if lazy.metres >= 1200:
+	for i in 4:  # one ride in four is lucky (it depends on where the powers lie), but not all of them
+		if lazy.metres >= 2200:
 			lazy = await _ride("lazy", 0.0)
 			best = maxi(best, lazy.metres)
-	check(lazy.stars >= 1 and lazy.metres > 60 and lazy.metres < 1200, "without touching the screen: %d m, %d coins, %.0f s" % [lazy.metres, lazy.coins, lazy.time])
+	check(lazy.stars >= 1 and lazy.metres > 60 and lazy.metres < 2200, "without touching the screen: %d m, %d coins, %.0f s" % [lazy.metres, lazy.coins, lazy.time])
 	check(save.records.slide == best, "a shorter ride does not spoil the record")
 	save.save_game()
 	save.records.clear()
@@ -111,7 +111,7 @@ func _tracks() -> void:
 	check(ok, "six long tracks: everything lies on the ice, in order, and nothing piles up")
 	check(free, "there is always a way round the snowmen")
 	var track := load("res://scripts/world/slide_track.gd")
-	check(track.speed_at(0.0) < track.speed_at(500.0) and track.speed_at(500.0) < track.speed_at(1500.0) and track.speed_at(9000.0) <= 21.0, "faster and faster, up to a limit")
+	check(track.speed_at(0.0) < track.speed_at(500.0) and track.speed_at(500.0) < track.speed_at(1500.0) and track.speed_at(9000.0) <= 24.0, "faster and faster, up to a limit")
 
 
 ## Where a sensible player would go: to the coins, but round the snowmen.

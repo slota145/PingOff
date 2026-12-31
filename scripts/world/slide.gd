@@ -8,7 +8,7 @@ extends Node3D
 const TURBO := 6.5
 const HEARTS := 3
 ## The great start from the workshop: metres a second, whatever comes; the seconds of its countdown.
-const DASH := 41.0
+const DASH := 51.0
 const COUNT := 1.8
 ## The bought turbo is faster than the one lying on the ice, and smashes everything on a wide way.
 const ROCKET := 11.0
@@ -76,6 +76,8 @@ var _ramped := false
 var _surprised := Vector2(-1, -1)
 var _quake := 0.0
 var _boost := 0.0
+## Metres since the last frame: who is fast must not jump over the things on the way.
+var _stride := 0.0
 ## The great start goes on until this place.
 var _dash_from := 0.0
 var _dash_to := 0.0
@@ -91,6 +93,10 @@ var kit: SlidePowers
 var moments: SlideMoments
 ## What it slides on (Save.slide.gear).
 var gear: SlideGear
+## What one sees and hears of the speed.
+var rush: SlideRush
+## Speed on top from a great moment or an arrow: it goes away slowly.
+var _rush := 0.0
 ## Hearts at the start of this ride (the workshop gives more).
 var most := HEARTS
 ## The swim ring bounces once after every gate.
@@ -206,6 +212,9 @@ func _ready() -> void:
 	moments = SlideMoments.new()
 	moments.ride = self
 	add_child(moments)
+	rush = SlideRush.new()
+	rush.ride = self
+	add_child(rush)
 	if not favourite in Save.penguins:
 		favourite = Save.penguins[0]
 	_dress(favourite)
@@ -345,7 +354,7 @@ func _dash_over() -> void:
 	for k in 5:
 		Puff.burst(self, track.place(s + 3.0 + k * 3.0, (k - 2) * 1.3, 0.4), 16, 80.0, 5.0, Color("#ffffff"), 0.20, 0.9)
 	for item in track.items:
-		if item.kind == "snowman" and not item.has("met") and float(item.s) > s and float(item.s) < s + 70.0:
+		if item.kind == "snowman" and not item.has("met") and float(item.s) > s and float(item.s) < s + 110.0:
 			item["met"] = true
 			if is_instance_valid(item.node):
 				Puff.burst(self, (item.node as Node3D).position + Vector3(0, 0.8, 0), 24, 80.0, 5.0, track.theme_at(item.s).crumbs, 0.15, 1.0)
@@ -394,6 +403,7 @@ func _process(delta: float) -> void:
 			_brake(delta)
 	track.follow(s)
 	_move_runner(delta)
+	rush.step(delta)
 	_watch_friends(delta)
 	if state == "run":
 		_watch_surprises(delta)
@@ -402,20 +412,36 @@ func _process(delta: float) -> void:
 	_air = lerpf(_air, float(kit.flying()), slow)
 	_back = lerpf(_back, (2.4 if kit.carry in ["whale", "roller"] else 2.0 if kit.flying() else kit.train.size() * 0.95) if state == "run" and deep == null else 0.0, slow)
 	var view := _camera_goal()
-	var quick := 1.0 - exp(-(9.0 if state == "run" and s > 14.0 else 2.6) * delta)
+	var quick := 1.0 - exp(-(clampf(speed * 0.45, 9.0, 27.0) if state == "run" and s > 14.0 else 2.6) * delta)  # not left behind
 	camera.position = camera.position.lerp(view[0], quick)
 	_look = _look.lerp(view[1], quick)
 	_sway = lerpf(_sway, moments.now.sway(moments.q, u) if moments.now else track.lean(s + 4.0) * 0.17 if state == "run" and deep == null else 0.0, 1.0 - exp(-3.0 * delta))
 	camera.look_at(_look)
-	_hud.set_speed(speed if state != "card" else 0.0, dashing())
+	_hud.set_speed(moments.shown() if state != "card" else 0.0, dashing() or rush.tier == 3)
+	if rush.tier >= 2:  # only a little: nobody should feel sick
+		camera.rotation += Vector3(sin(_time * 61.0), cos(_time * 47.0), 0) * (0.0012 if rush.tier == 2 else 0.0022)
 	if _quake > 0.0:  # the volcano
 		_quake = maxf(0.0, _quake - delta * 0.7)
 		camera.rotation += Vector3(sin(_time * 50.0), cos(_time * 50.0 * 1.3), 0) * 0.012 * _quake
 	camera.rotate_object_local(Vector3.BACK, _sway)
-	camera.fov = lerpf(camera.fov, minf(58.0 + (speed - 10.0) * 0.8, 78.0) if moments.now else 86.0 if dashing() else 76.0 if (_boost > 0.0 or powers.turbo > 0.0) and deep == null else minf(58.0 + (speed - 10.0) * 0.7, 80.0) if state == "run" else 58.0, 1.0 - exp(-5.0 * delta))
+	camera.fov = lerpf(camera.fov, _lens(), 1.0 - exp(-5.0 * delta))
 	_sea.position = Vector3(0, _sea.position.y, camera.position.z - 60.0)
-	_wind.volume_db = lerpf(_wind.volume_db, -60.0 if speed < 1.0 else (-16.0 if _flying else -9.0), 1.0 - exp(-6.0 * delta))
+	_wind.volume_db = lerpf(_wind.volume_db, -60.0 if speed < 1.0 else (-16.0 if _flying else -9.0) + 3.0 * SlideRush.wild(speed), 1.0 - exp(-6.0 * delta))
 	_wind.pitch_scale = clampf(0.75 + speed / 40.0, 0.7, 1.4)
+
+
+## The faster, the wider: the edges of the picture fly past.
+func _lens() -> float:
+	if state != "run":
+		return 58.0
+	if deep:
+		return minf(58.0 + (speed - 10.0) * 0.7, 80.0)
+	var wide := 58.0 + (speed - 10.0) * 0.72
+	if moments.now:
+		return clampf(wide, 58.0, 84.0)
+	if _boost > 0.0 or powers.turbo > 0.0:
+		wide = maxf(wide + 4.0, 76.0)
+	return clampf(wide, 58.0, 91.0)
 
 
 # --- sliding ---
@@ -428,7 +454,10 @@ func _slide(delta: float) -> void:
 		_attract(delta)
 		_count(delta)
 		return
+	if _boost > 0.0 and _boost <= delta:
+		_rush = maxf(_rush, TURBO)
 	_boost = maxf(0.0, _boost - delta)
+	_rush = maxf(0.0, _rush - 2.4 * delta)
 	_safe = maxf(0.0, _safe - delta)
 	for what in powers:
 		if powers[what] > 0.0 and not _diving:
@@ -438,13 +467,14 @@ func _slide(delta: float) -> void:
 			if powers[what] == 0.0:
 				_power_ends(what)
 		_hud.show_power(what, powers[what] / _full.get(what, 1.0))
-	var wanted := track.pace(s) + (ROCKET if powers.turbo > 0.0 else TURBO if _boost > 0.0 else 0.0)
+	var wanted := track.pace(s) + (ROCKET if powers.turbo > 0.0 else maxf(TURBO, _rush) if _boost > 0.0 else _rush)
 	_ride_bank(delta)
 	wanted = maxf(6.0, wanted + HIGH * high + kit.faster() + (gear.faster() if kit.carry == "" else 0.0))
 	if dashing():
-		wanted = maxf(DASH, wanted)
-	speed = move_toward(speed, wanted, (45.0 if dashing() else 20.0 if speed > wanted + 2.0 else 22.0 if _boost > 0.0 or kit.carry != "" else 9.0) * delta)
-	s += speed * delta
+		wanted = maxf(DASH, wanted + 4.0)
+	speed = move_toward(speed, wanted, (45.0 if dashing() else 20.0 if speed > wanted + 2.0 else 22.0 if _boost > 0.0 or kit.carry != "" else 9.0 + 0.5 * maxf(0.0, wanted - speed)) * delta)
+	_stride = speed * delta
+	s += _stride
 	if deep:
 		height = lerpf(height, 0.55 + 0.25 * sin(_time * 1.7), 1.0 - exp(-4.0 * delta))
 		deep.follow(s, _time)
@@ -600,7 +630,7 @@ func _meet() -> void:
 	var dash := dashing()
 	for item in track.items:
 		var ahead: float = float(item.s) - s
-		if ahead > (2.2 if dash else 1.2):
+		if ahead > (2.2 if dash else 1.2):  # (the others may have been passed in this very frame: _stride)
 			break
 		if item.has("met"):
 			continue
@@ -616,28 +646,28 @@ func _meet() -> void:
 			continue
 		match item.kind:
 			"coin":  # generous: small fingers are not exact
-				if ahead > -1.0 and aside < kit.reach(true) + SlideGear.REACH.get(gear.id, 0.0) and absf(float(item.h) - height) < (2.2 if kit.smashes() else 1.3):
+				if ahead > -1.0 - _stride and aside < kit.reach(true) + SlideGear.REACH.get(gear.id, 0.0) and absf(float(item.h) - height) < (2.2 if kit.smashes() else 1.3):
 					item["met"] = true
 					_collect(item)
 			"magnet", "turbo", "friends", "goldfish":
-				if ahead > -1.0 and aside < 1.25 and height < 1.6:
+				if ahead > -1.0 - _stride and aside < 1.25 and height < 1.6:
 					item["met"] = true
 					_power(item)
 			"heli", "balloons", "whale", "roller", "ufo":  # one ride at a time
-				if ahead > -1.0 and aside < 1.25 and height < 1.6 and kit.carry == "":
+				if ahead > -1.0 - _stride and aside < 1.25 and height < 1.6 and kit.carry == "":
 					item["met"] = true
 					_power(item)
 			"hole":
-				if ahead < 0.5 and ahead > -0.9 and aside < 1.15 and height < 0.6 and kit.carry == "":
+				if ahead < 0.5 and ahead > -0.9 - _stride * 0.7 and aside < 1.15 and height < 0.6 and kit.carry == "":
 					item["met"] = true
 					_dive()
 					return
 			"heart":
-				if ahead > -1.0 and (dash or aside < 1.0 and height < 1.3):
+				if ahead > -1.0 - _stride and (dash or aside < 1.0 and height < 1.3):
 					item["met"] = true
 					_heal(item)
 			"boost":
-				if kit.carry == "" and ahead < 0.9 and ahead > -0.9 and aside < 1.35 and height < 0.4:
+				if kit.carry == "" and ahead < 0.9 and ahead > -0.9 - _stride * 0.7 and aside < 1.35 and height < 0.4:
 					item["met"] = true
 					_boost = maxf(1.5, 22.0 / speed)
 					runner.eyes = "happy"
@@ -646,7 +676,7 @@ func _meet() -> void:
 					_hud.shout("SLIDE_FAST", Color("#ffe14d"))
 			"snowman":
 				var strong := dash or kit.smashes() or powers.turbo > 0.0 and not kit.flying()
-				if ahead < (2.2 if dash else 1.3 if kit.smashes() else 0.7) and ahead > -0.7 and aside < maxf(kit.reach(false), 1.7 if strong and not kit.smashes() else 0.0) and height < (3.0 if strong else 1.0) and (_safe <= 0.0 or strong):
+				if ahead < (2.2 if dash else 1.3 if kit.smashes() else 0.7) and ahead > -0.7 - _stride * 0.6 and aside < maxf(kit.reach(false), 1.7 if strong and not kit.smashes() else 0.0) and height < (3.0 if strong else 1.0) and (_safe <= 0.0 or strong):
 					item["met"] = true
 					_crash(item)
 					if state != "run":
@@ -878,6 +908,7 @@ func _crash(item: Dictionary) -> void:
 		return
 	_safe = 1.6
 	speed = 3.2
+	_rush = 0.0
 	runner.quack()
 	runner.trick("wobble")
 	hearts -= 1
@@ -1362,13 +1393,13 @@ func _move_runner(delta: float) -> void:
 	if not on:
 		gear.hide()
 	if sliding and kit.carry == "":
-		runner.wings = lerpf(runner.wings, 0.95 if _flying else 0.55 + 0.12 * sin(_time * 9.0), 1.0 - exp(-8.0 * delta))
+		runner.wings = lerpf(runner.wings, 0.95 if _flying else 0.10 + 0.05 * sin(_time * 30.0) if rush.tier > 0 else 0.55 + 0.12 * sin(_time * 9.0), 1.0 - exp(-8.0 * delta))
 	var wet := track.theme_at(s).wet
 	_shadow.visible = state != "choose" and deep == null
 	_shadow.position = track.place(s, u, track.ramp_height(s, u) + 0.05)
 	_shadow.basis = track.leaning(s, u)
 	_spray.emitting = sliding and not kit.flying() and not _flying and speed > 2.0 and deep == null and not wet
-	_flames.emitting = powers.turbo > 0.0 and state == "run" or dashing()
+	_flames.emitting = powers.turbo > 0.0 and state == "run" or dashing() or rush.tier == 3
 	_flames.scale = Vector3.ONE * (1.15 if dashing() else 1.0)
 	_flames.position = track.place(s - 0.7, u, height + (0.22 if dashing() else HEART))
 	_bubbles.emitting = deep != null or wet and sliding
@@ -1386,7 +1417,8 @@ func _camera_goal() -> Array[Vector3]:
 	if state in ["arrive", "card"]:
 		return [track.place(s - 5.2, 0.0, 2.1), track.place(s, 0.0, 0.95)]
 	# farther back when there is more to see, and higher in the air
-	return [track.place(s - 5.0 - _back, u * 0.72, 2.95 + _back * 0.35 + height * lerpf(0.5, 0.78, _air)), track.place(s + 5.5, u * 0.55, 0.6 + height * lerpf(0.35, 0.80, _air))]
+	var wild := SlideRush.wild(speed) * (1.0 - _air)  # lower down everything flies past faster
+	return [track.place(s - 5.0 - _back, u * 0.72, 2.95 - 0.45 * wild + _back * 0.35 + height * lerpf(0.5, 0.78, _air)), track.place(s + 5.5, u * 0.55, 0.6 + height * lerpf(0.35, 0.80, _air))]
 
 
 ## The audience: penguins the player has passed run ahead to the next free places.
@@ -1407,7 +1439,7 @@ func _watch_friends(delta: float) -> void:
 		if state != "choose" and there - s < 24.0:
 			friend.eyes = "happy"
 			if not friend.busy:
-				friend.trick(["hop", "flap", "hop", "dance"].pick_random())
+				friend.trick("hop" if rush.tier == 3 else ["hop", "flap", "hop", "dance"].pick_random())
 			if there - s < 9.0 and _cheered <= 0.0 and state == "run":
 				_cheered = 7.0
 				Sounds.play(self, "cheer", -10.0, randf_range(0.95, 1.1))
