@@ -29,7 +29,7 @@ var _taken: Array[Dictionary] = []
 
 
 func _init() -> void:
-	moments = ["tunnel", "steep"]
+	moments = ["tunnel", "steep"]  # the ceiling is too low for the giant ball: its camera looks from high above
 	trim = Color("#ffb12e")
 	snow = Color("#eef3ff")
 	ground = Color("#dbe6fd")

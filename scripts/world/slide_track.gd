@@ -89,10 +89,10 @@ var _built: Array[Dictionary] = []
 
 ## The great moments (SlideMoment), one in every climate: {kind, from, to, side, before = so many metres without bends until then}. Counted once
 ## in build(), because other threads read them.
-const KINDS_GREAT: Array[String] = ["loop", "steep", "spring", "tunnel", "funnel", "abyss", "cannon"]
+const KINDS_GREAT: Array[String] = ["loop", "steep", "spring", "tunnel", "funnel", "abyss", "cannon", "chase"]
 ## Where each begins and ends, metres of its climate.
 const GREAT: Dictionary[String, Vector2] = {"loop": Vector2(245, 293), "spring": Vector2(245, 309), "tunnel": Vector2(237, 309), "steep": Vector2(191, 309),
-		"funnel": Vector2(207, 309), "abyss": Vector2(195, 309), "cannon": Vector2(197, 309)}
+		"funnel": Vector2(207, 309), "abyss": Vector2(195, 309), "cannon": Vector2(197, 309), "chase": Vector2(191, 309)}
 ## The bends die down before it and wake up after it.
 const CALM := Vector2(48, 40)
 const STILL := 3.0

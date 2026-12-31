@@ -98,6 +98,8 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   Wielkie momenty (pętla, sprężyna, tunel, górka, lejek, skok, wystrzał): jeden w każdej krainie, plan `SlideTrack.spots` i `GREAT` (metry krainy; zakręty tam zasypiają: `_awake()`), kształt i kamera `slide/slide_moment.gd` i `slide/moments/<id>.gd` (q = metry wzdłuż własnej drogi),
   przejazd `slide/slide_moments.gd`, modele `tools/blender/slide_moments.py`, co pasuje do krainy i co trzyma pętlę: `moments`, `pillar` w klimacie. `SlideTrack.only` = tylko ten jeden (testy i zdjęcia),
   zrzuty `tools/slide_moments.gd -- <folder> [ends] <moment>[:<klimat>[:<moc>]]` (jeden na raz), test `tests/test_slide_moments.gd -- <moment>`.
+  Wielka kula (`chase`): kształt, strzałki i zaspy `moments/chase.gd`, kula i zasady `scripts/world/slide/slide_chase.gd` (`SlideChase`: `state` wait, fall, roll, with, over), modele `tools/blender/slide_balls.py` (nowa kraina: `ball` w klimacie), wszystkie naraz `tools/ball_sheet.gd -- <plik.png>`,
+  ucieczka po strzałkach w zrzutach: `tools/slide_moments.gd -- <folder> away chase:<klimat>`.
   Loty (`funnel`, `abyss`, `cannon`): `gaps` = kawałki drogi bez lodu, `air()`, `hidden()`, `events` (co się dzieje po drodze: `_happens()` w `slide_moments.gd`), `others()` = inne bryły z lodu (sam lejek), a w klimacie `gun`, `chasm`, `cloud`, `pillow`, `heap`; w zrzutach `at:0.1,0.5` = inne miejsca.
   Pokój zabawek: `slide/toys.gd` i `slide_toys.py` (ściany pokoju `FarRoom` jadą z kamerą), domino `_dominoes()` w `slide.gd`.
 - Wyścig na brzuszkach: `scenes/race.tscn`, `scripts/world/race.gd` (obraz), `scripts/world/race/` (zasady bez grafiki: `race_round.gd`, `race_brain.gd`, trasa z metą

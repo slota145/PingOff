@@ -12,6 +12,7 @@ func _init() -> void:
 	pillar = "Cake"
 	pillar_size = 0.5
 	gun = "GunCandy"
+	ball = "BallCandy"
 	cloud = Color("#ffd3e6")
 	pillow = Color("#ffd7e8")
 	heap = "Cake"

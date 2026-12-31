@@ -15,6 +15,7 @@ func _init() -> void:
 	pillar = "BlocksA"
 	pillar_size = 1.6
 	gun = "GunToys"
+	ball = "BallToys"
 	chasm = "Rift"
 	chasm_color = Color("#a06cff")
 	pillow = Color("#ffe07a")

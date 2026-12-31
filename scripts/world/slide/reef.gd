@@ -15,6 +15,7 @@ func _init() -> void:
 	pillar = "CoralA"
 	pillar_size = 1.6
 	gun = "GunReef"
+	ball = "BallReef"
 	chasm = "Rift"
 	chasm_color = Color("#3fa9e8")
 	cloud = Color("#b8f2ff")

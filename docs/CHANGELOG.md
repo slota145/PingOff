@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.78.0 – Uciekaj przed kulą!
+
+- Kto tam siedzi na górce i się śmieje? To **wielka kula**! Hop na tor i **turla się za tobą**! ⛄😱
+- Jedź po **strzałkach**, a jej uciekniesz! Omijaj **zaspy**, bo zwalniają. 💨
+- Złapała cię? Nic nie szkodzi! **Kulacie się razem** i zbierasz monety. 🤸💰
+- Krainy mają **swoje kule**: jajo dinozaura, śmiejącą się dynię, księżyc, wielką piłkę… 🥚🎃🌕
+- Na końcu kula robi **BUM!** Zobacz, kto z niej wyskoczy! 🎉
+
 ## 0.77.0 – Rakietowy start na zjeździe!
 
 - **Mocny start!** Naciśnij **🚀** i… 3, 2, 1, **ODPALAMY**! Nic cię wtedy nie zatrzyma, a bałwanki fruwają na boki. ⛄💥

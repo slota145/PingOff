@@ -3,7 +3,7 @@ extends "res://tests/test_base.gd"
 ## the penguin goes in and comes out on the ice with more coins, also with every power and with friends behind it.
 ## -- <kind>: only that one.
 
-const KINDS: Array[String] = ["loop", "steep", "spring", "tunnel", "funnel", "abyss", "cannon"]
+const KINDS: Array[String] = ["loop", "steep", "spring", "tunnel", "funnel", "abyss", "cannon", "chase"]
 
 
 func run() -> void:
@@ -12,6 +12,10 @@ func run() -> void:
 	for kind: String in args if not args.is_empty() else KINDS:
 		shape(kind)
 		await ride_through(kind, "")
+		if kind == "chase":
+			for climate in SlideTheme.ORDER.size():
+				if "chase" in SlideTheme.make(SlideTheme.ORDER[climate]).moments:
+					await run_away(climate, climate % 2 == 0)
 	for power: String in ["whale", "heli", "friends", "goldfish", "magnet", "turbo"]:
 		await ride_through(KINDS[["whale", "heli", "friends", "goldfish", "magnet", "turbo"].find(power) % KINDS.size()] if args.is_empty() else args[0], power)
 	SlideTrack.only = ""
@@ -89,6 +93,57 @@ func shape(kind: String) -> void:
 		for prize in one.prizes:
 			check(prize.q > 0.0 and prize.q < one.long and absf(prize.u) < 3.3, "a coin on the way")
 		track.queue_free()
+
+
+## Over the arrows one gets away from the giant ball, through the drifts one is caught, and nothing is lost.
+func run_away(climate: int, well: bool) -> void:
+	seed(20 + climate)
+	SlideTrack.only = "chase"
+	load("res://scripts/world/slide.gd").first_climate = climate
+	change_scene_to_file(game.SLIDE)
+	await wait_frames(4)
+	var ride := current_scene
+	ride.start()
+	await wait_frames(20)
+	var spot: Dictionary = ride.track.spots[0]
+	ride.s = spot.from - 40.0
+	var name_: String = "the ball in %s" % SlideTheme.ORDER[climate]
+	var hearts: int = ride.hearts
+	var was := {}
+	var before := Vector3.INF
+	var jump := 0.0
+	var back := 0.0
+	var last := -1.0
+	var caught := false
+	var burst := 0
+	while ride.s < spot.to + 30.0 and ride.state == "run":
+		ride._safe = 1.0 if ride.s < spot.from else 0.0
+		await process_frame
+		var chase: Node3D = ride.moments.chase
+		if not ride.moments.now:
+			continue
+		check(is_instance_valid(chase), name_ + ": it is there")
+		was[chase.state] = true
+		caught = chase.caught
+		burst += 1 if chase.state == "over" and not chase.ball.visible else 0
+		if before != Vector3.INF:
+			jump = maxf(jump, before.distance_to(ride._rig.position))
+		before = ride._rig.position
+		back = maxf(back, last - ride.moments.q)
+		last = ride.moments.q
+		ride.goal = 0.0
+		for spot_: Vector2 in ride.moments.now.arrows if well else ride.moments.now.drifts:
+			if spot_.x > ride.moments.q - 1.0:
+				ride.goal = spot_.y
+				break
+	check(caught != well, "%s: caught %s" % [name_, caught])
+	check(was.has("fall") and was.has("roll") and was.has("over") and was.has("with") != well, "%s: %s" % [name_, was.keys()])
+	check(burst > 5, name_ + ": it bursts")
+	check(ride.hearts == hearts, name_ + ": no heart is lost")
+	check(jump < 2.4, "%s: the penguin never jumps from here to there (%.2f)" % [name_, jump])
+	check(back < 1.3, "%s: hardly back (%.2f)" % [name_, back])
+	check(not is_instance_valid(ride.moments.chase), name_ + ": gone afterwards")
+	check(ride.moments.now == null and ride.state == "run", name_ + ": on it goes")
 
 
 func ride_through(kind: String, power: String) -> void:

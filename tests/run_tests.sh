@@ -12,7 +12,8 @@ trap 'rm -rf "$out"' EXIT
 echo "Importing resources..."
 "$godot" --headless --path "$project" --import >"$out/import.txt" 2>&1 || true
 
-# all at once: every test has its own files in user://
+# many at once: every test has its own files in user://; all of them together would run out of memory
+many="${TESTS_AT_ONCE:-14}"
 pids=()
 names=()
 tests=()
@@ -25,6 +26,7 @@ for test in "$project"/tests/test_*.gd; do
     fi
 done
 for title in "${tests[@]}"; do
+    while (($(jobs -rp | wc -l) >= many)); do wait -n || true; done
     read -ra words <<<"$title"
     name="${words[0]}"
     args=()

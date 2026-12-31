@@ -19,6 +19,7 @@ func _init() -> void:
 	pillar = "Rocks"
 	pillar_size = 1.6
 	gun = "GunDino"
+	ball = "BallDino"
 	pillow = Color("#d8f0a8")
 	heap = "Bush"
 	trim = Color("#ff8a2a")

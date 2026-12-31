@@ -2,7 +2,7 @@ extends SceneTree
 ## The great moments of the belly slide in pictures, six of each on one sheet; prints triangles and draw calls.
 ## Under Vulkan one of them takes about a minute.
 ## xvfb-run -a -s "-screen 0 960x540x24" godot --path . --fixed-fps 30 -s res://tools/slide_moments.gd -- <folder> <kind>[:<climate>[:<power>]] ...
-## ends = also just before it and after it, at:0.1,0.5 = other places (0..1, at most six).
+## away = over the arrows, away from the giant ball (chase); ends = also just before it and after it, at:0.1,0.5 = other places (0..1, at most six).
 
 
 func _initialize() -> void:
@@ -18,7 +18,7 @@ func _run() -> void:
 	save.penguins.append_array(["blue", "rockhopper", "chick", "beanie", "adelie"])
 	var places: Array = []
 	for arg in args.slice(1):
-		if arg == "ends":
+		if arg in ["ends", "away"]:
 			continue
 		if arg.begins_with("at:"):
 			places = Array(arg.trim_prefix("at:").split(",")).map(func(part: String) -> float: return part.to_float())
@@ -46,6 +46,12 @@ func _run() -> void:
 			while true:
 				ride._safe = 1.0
 				ride.goal = 2.4 * sin(ride.s * 0.09)
+				if args.has("away") and ride.moments.now:
+					ride.goal = 0.0
+					for spot_: Vector2 in ride.moments.now.arrows:
+						if spot_.x > ride.moments.q - 1.0:
+							ride.goal = spot_.y
+							break
 				if i == 0 and what.size() > 2 and ride.s > spot.from - 25.0 and ride.powers[what[2]] <= 0.0:
 					ride._full[what[2]] = 5.0
 					ride.powers[what[2]] = 5.0

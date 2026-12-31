@@ -17,6 +17,7 @@ func _init() -> void:
 	pillar = "PumpkinBig"
 	pillar_size = 1.2
 	gun = "GunGhosts"
+	ball = "BallGhosts"
 	chasm = "Rift"
 	chasm_color = Color("#62c98c")
 	cloud = Color("#cfc4ff")

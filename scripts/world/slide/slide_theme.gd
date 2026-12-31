@@ -40,11 +40,13 @@ var surprises: Array[float] = []
 ## Arches over the way: from and to in metres of the climate. Who flies goes lower there.
 var arches: Array[Vector2] = []
 ## Great moments that fit here (moments/<id>.gd), and which of its models holds the ice of a loop ("" = a heap of snow).
-var moments: Array[String] = ["loop", "steep", "spring", "tunnel", "funnel", "abyss", "cannon"]
+var moments: Array[String] = ["loop", "steep", "spring", "tunnel", "funnel", "abyss", "cannon", "chase"]
 var pillar := ""
 var pillar_size := 1.0
 ## What shoots the penguin into the sky (slide_moments.glb), what is at the bottom of the abyss ("" = the sea) and its colour, the colour of the clouds.
 var gun := "Gun"
+## The giant ball that rolls after the penguin (slide_balls.glb).
+var ball := "Ball"
 var chasm := ""
 var chasm_color := Color.WHITE
 var cloud := Color.WHITE
@@ -117,6 +119,7 @@ static func power_model(what: String) -> Mesh:
 static func moment_model(what: String) -> Mesh:
 	if _moment_models.is_empty():
 		_moment_models = _meshes("res://assets/models/slide_moments.glb")
+		_moment_models.merge(_meshes("res://assets/models/slide_balls.glb"))
 		for name_ in _moment_models:
 			for i in _moment_models[name_].get_surface_count():
 				var look := _moment_models[name_].surface_get_material(i) as StandardMaterial3D
@@ -134,6 +137,10 @@ func moment_thing(what: String) -> Array:
 		"Boost":
 			return [mesh(what), 1.0]
 		"Tower":
+			return [_painted(what, wall.lerp(Color.WHITE, 0.45)), 1.0]
+		"Bump":
+			return [_painted(what, crumbs), 1.0]
+		"Ledge":
 			return [_painted(what, wall.lerp(Color.WHITE, 0.45)), 1.0]
 		"CloudA", "CloudB":
 			return [_painted(what, cloud), 1.0]

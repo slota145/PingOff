@@ -6,10 +6,10 @@ extends Node3D
 const BONUS := 10
 const HEART := Slide.HEART
 const NAMES: Dictionary[String, String] = {"loop": "SLIDE_LOOP", "steep": "SLIDE_STEEP", "spring": "SLIDE_SPRING", "tunnel": "SLIDE_TUNNEL",
-		"funnel": "SLIDE_STEEP", "abyss": "SLIDE_ABYSS", "cannon": "SLIDE_CANNON"}
+		"funnel": "SLIDE_STEEP", "abyss": "SLIDE_ABYSS", "cannon": "SLIDE_CANNON", "chase": "SLIDE_BALL_WAITS"}
 const LOUD: Dictionary[String, float] = {"loop": -5.0, "steep": -4.0, "spring": -6.0, "tunnel": -5.0}
 ## What one hears going in, when it is not called like the moment.
-const FIRST: Dictionary[String, String] = {"steep": "slide_climb", "funnel": "slide_climb", "abyss": "slide_climb", "cannon": ""}
+const FIRST: Dictionary[String, String] = {"steep": "slide_climb", "funnel": "slide_climb", "abyss": "slide_climb", "cannon": "", "chase": "boss_giggle"}
 
 var ride: Slide
 ## The one the penguin is in, or null.
@@ -21,11 +21,14 @@ var _time := 0.0
 var _view := 0.0
 ## How many of its events are over.
 var _passed := 0
+## The giant ball: from the time one can see it.
+var chase: SlideChase
 
 
 ## In a great moment, or just going into one?
 func step(delta: float) -> bool:
 	_time += delta
+	_look_for_the_ball()
 	if now == null:
 		if ride.deep or ride._diving or ride.state != "run":
 			return false
@@ -37,6 +40,18 @@ func step(delta: float) -> bool:
 			return false
 	_go(delta)
 	return true
+
+
+func _look_for_the_ball() -> void:
+	if is_instance_valid(chase):
+		if ride.s > chase.one.to + 20.0:
+			chase.queue_free()
+			chase = null
+		return
+	for one in ride.track.moments:
+		if one.kind == "chase" and ride.s > one.from - 120.0 and ride.s < one.from + 4.0:
+			chase = SlideChase.make(ride, one)
+			return
 
 
 func _begin(one: SlideMoment) -> void:
@@ -62,8 +77,10 @@ func _begin(one: SlideMoment) -> void:
 
 
 func _go(delta: float) -> void:
-	ride.speed = move_toward(ride.speed, now.pace(q) * (1.25 if ride.dashing() else 1.0), now.grip * delta)
+	ride.speed = move_toward(ride.speed, (chase.pace(q) if _chased() else now.pace(q)) * (1.25 if ride.dashing() else 1.0), now.grip * delta)
 	q += ride.speed * delta
+	if _chased():
+		q = chase.step(delta, q)
 	ride.s = maxf(ride.s, now.s_at(q)) if q < now.long else now.to + q - now.long
 	ride.height *= exp(-9.0 * delta)
 	if now.kind == "steep" and not _down and ride.s > now.from + 42.0:
@@ -93,6 +110,10 @@ func _go(delta: float) -> void:
 				ride._collect(prize)
 	if q >= now.long:
 		_end()
+
+
+func _chased() -> bool:
+	return now != null and now.kind == "chase" and is_instance_valid(chase)
 
 
 ## Something on the way: the shot, the hole, the soft landing...
@@ -173,6 +194,8 @@ func pose(delta: float) -> void:
 	var air := now.air(q)
 	runner.visible = not now.hidden(q)
 	rig.transform = Transform3D(at.basis * Basis.from_euler(now.spin(q)) * Basis(Vector3.UP, PI - ride._swerve * 0.06) * Basis(Vector3.RIGHT, -tilt) * Basis(Vector3.BACK, clampf(ride._swerve * 0.055, -0.4, 0.4)), at.origin)
+	if _chased():
+		chase.pose(rig)
 	runner.stance = ride.gear.stance()
 	runner.wings = lerpf(runner.wings, 1.0 + 0.10 * sin(_time * 16.0) if air else 0.85 + 0.12 * sin(_time * 11.0), 1.0 - exp(-8.0 * delta))
 	if ride.gear.has_gear():

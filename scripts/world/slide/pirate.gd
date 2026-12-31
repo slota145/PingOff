@@ -13,6 +13,7 @@ func _init() -> void:
 	pillar = "Barrels"
 	pillar_size = 1.8
 	gun = "GunPirate"
+	ball = "BallPirate"
 	pillow = Color("#f7e2ae")
 	heap = "Barrels"
 	heap_size = 1.3
