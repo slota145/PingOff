@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.79.0 – W lewo czy w prawo?
+
+- Na zjeździe są **rozwidlenia**! Patrz na tablice i **wybieraj drogę**. ⬅️➡️
+- **W lewo** spokojnie: monetki i **serduszko** ❤️.
+- **W prawo** wjeżdżasz do **tajemniczego miejsca**! Skocznie, fikołki i **mnóstwo monet**! 🤸💰
+- Każda kraina ma swoje: **jaskinia lawy** w paszczy dinozaura, **stacja kosmiczna**, piracki **skarb**, **łódź podwodna**… 🌋🚀🏴‍☠️
+- A do tego **fabryka czekolady**, wielkie **pudło** z misiami i **zamek** z rycerzami! 🍫🧸🏰
+
 ## 0.78.0 – Uciekaj przed kulą!
 
 - Kto tam siedzi na górce i się śmieje? To **wielka kula**! Hop na tor i **turla się za tobą**! ⛄😱

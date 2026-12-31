@@ -11,6 +11,7 @@ const ORDER: Array[String] = ["mountain", "dino", "space", "pirate", "reef", "au
 ## Powers whose models are in slide_powers.glb (slide_powers.gd).
 const NEW_POWERS: Array[String] = ["heli", "balloons", "whale", "roller", "friends", "goldfish", "ufo"]
 const MODELS := "res://assets/models/slide/%s.glb"
+const INSIDE := "res://assets/models/slide/inside_%s.glb"
 
 var id := ""
 
@@ -73,6 +74,8 @@ var crumbs := Color("#f4faff")
 
 var _models: Dictionary[String, Mesh] = {}
 var _loaded := false
+var _rooms: Dictionary[String, Mesh] = {}
+var _loaded_rooms := false
 
 static var _common: Dictionary[String, Mesh] = {}
 static var _power_models: Dictionary[String, Mesh] = {}
@@ -120,6 +123,7 @@ static func moment_model(what: String) -> Mesh:
 	if _moment_models.is_empty():
 		_moment_models = _meshes("res://assets/models/slide_moments.glb")
 		_moment_models.merge(_meshes("res://assets/models/slide_balls.glb"))
+		_moment_models.merge(_meshes("res://assets/models/slide_fork.glb"))
 		for name_ in _moment_models:
 			for i in _moment_models[name_].get_surface_count():
 				var look := _moment_models[name_].surface_get_material(i) as StandardMaterial3D
@@ -176,13 +180,36 @@ static func _meshes(file: String) -> Dictionary[String, Mesh]:
 
 
 ## Begins loading in the background; a track calls it long before anything is needed.
-func prepare() -> void:
+## forks = also the place behind its fork: only on the endless slide.
+func prepare(forks := false) -> void:
 	if not _loaded and ResourceLoader.exists(MODELS % id):
 		ResourceLoader.load_threaded_request(MODELS % id)
+	if forks and not _loaded_rooms and ResourceLoader.exists(INSIDE % id):
+		ResourceLoader.load_threaded_request(INSIDE % id)
 
 
 func loading() -> bool:
-	return ResourceLoader.load_threaded_get_status(MODELS % id) == ResourceLoader.THREAD_LOAD_IN_PROGRESS
+	return ResourceLoader.load_threaded_get_status(MODELS % id) == ResourceLoader.THREAD_LOAD_IN_PROGRESS or not _loaded_rooms and ResourceLoader.load_threaded_get_status(INSIDE % id) == ResourceLoader.THREAD_LOAD_IN_PROGRESS
+
+
+## The place behind the fork: Hall, HallB, Gate and what stands in it.
+func inside_models() -> Dictionary[String, Mesh]:
+	if not _loaded_rooms:
+		while loading():
+			RenderingServer.force_sync()
+			OS.delay_msec(1)
+		_loaded_rooms = true
+		_rooms = _meshes(INSIDE % id)
+		for name_ in _rooms:
+			for i in _rooms[name_].get_surface_count():
+				_painted_look(_rooms[name_].surface_get_material(i))
+	return _rooms
+
+
+static func _painted_look(look: StandardMaterial3D) -> void:
+	look.vertex_color_use_as_albedo = true
+	if look.resource_name == "paint_glow":
+		look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
 
 func models() -> Dictionary[String, Mesh]:

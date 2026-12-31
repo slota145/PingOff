@@ -301,7 +301,8 @@ class Clay:
         """The ordinary Blender object: a part for made()."""
         seen, verts, faces, normals, colors = {}, [], [], [], []
         kinds, taken, alphas = [], {}, []
-        for p, n, c, kind in self.faces:
+        still, spots = getattr(self, "still", None), []  # one number for every face, written where the game finds it (inside_kit.py)
+        for index, (p, n, c, kind) in enumerate(self.faces):
             ring = []
             for q in p:
                 key = (round(q.x, 5), round(q.y, 5), round(q.z, 5))
@@ -320,6 +321,7 @@ class Clay:
                 verts += [verts[i] for i in old]
             taken[same] = len(faces)
             faces.append(ring)
+            spots += [still[index] if still else 0.0] * len(ring)
             normals += [tuple(q) for q in n]
             colors += list(c)
             kinds.append("soft" if kind == "lit" else kind)
@@ -327,6 +329,8 @@ class Clay:
         me = bpy.data.meshes.new(name)
         me.from_pydata(verts, [], faces)
         me.uv_layers.new(name="UVMap")
+        if still:
+            me.uv_layers[0].data.foreach_set("uv", [x for q in spots for x in (q, 0.0)])
         order = []
         for k in kinds:
             if k not in order:

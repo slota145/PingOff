@@ -92,7 +92,7 @@ var _built: Array[Dictionary] = []
 const KINDS_GREAT: Array[String] = ["loop", "steep", "spring", "tunnel", "funnel", "abyss", "cannon", "chase"]
 ## Where each begins and ends, metres of its climate.
 const GREAT: Dictionary[String, Vector2] = {"loop": Vector2(245, 293), "spring": Vector2(245, 309), "tunnel": Vector2(237, 309), "steep": Vector2(191, 309),
-		"funnel": Vector2(207, 309), "abyss": Vector2(195, 309), "cannon": Vector2(197, 309), "chase": Vector2(191, 309)}
+		"funnel": Vector2(207, 309), "abyss": Vector2(195, 309), "cannon": Vector2(197, 309), "chase": Vector2(191, 309), "fork": Vector2(173, 309)}
 ## The bends die down before it and wake up after it.
 const CALM := Vector2(48, 40)
 const STILL := 3.0
@@ -162,7 +162,7 @@ func _exit_tree() -> void:
 func _fetch() -> void:
 	if _fetched >= themes.size() or _fetched > 0 and themes[_fetched - 1].loading():
 		return
-	themes[_fetched].prepare()
+	themes[_fetched].prepare(bob)
 	_fetched += 1
 
 
@@ -773,8 +773,9 @@ func _lay(from: float, arrays: Array) -> void:
 
 
 ## Something built beside the track: thrown away when the penguin is past "to".
-func keep(node: Node3D, to: float) -> void:
-	if node.position != Vector3.ZERO and not node is MultiMeshInstance3D and _in_the_way(node.position):
+## anywhere = it belongs to a great moment, so it cannot be in its way.
+func keep(node: Node3D, to: float, anywhere := false) -> void:
+	if not anywhere and node.position != Vector3.ZERO and not node is MultiMeshInstance3D and _in_the_way(node.position):
 		node.hide()
 	add_child(node)
 	var at := _built.size()
@@ -812,7 +813,12 @@ func _choose_moments(track_seed: int) -> void:
 		if able.is_empty():
 			bag.append_array(KINDS_GREAT)
 			able = bag.filter(func(kind: String) -> bool: return allowed.call(kind) and kind != last)
-		var kind: String = only if only != "" else able[dice.randi_range(0, able.size() - 1)]
+		var kind: String = able[dice.randi_range(0, able.size() - 1)]
+		# every other climate has a fork; the next time round it is the other half of them
+		if only != "":
+			kind = only
+		elif (n + n / themes.size()) % 2 == 0 and last != "fork":
+			kind = "fork"
 		bag.erase(kind)
 		var begin := START + n * LEVEL
 		spots.append({"kind": kind, "from": begin + GREAT[kind].x, "to": begin + GREAT[kind].y, "side": 1.0 if dice.randf() < 0.5 else -1.0, "before": before})
@@ -876,9 +882,10 @@ func _raise(s: float) -> void:
 	for place_: float in [s, s + AHEAD + 60.0]:
 		_raise_one(s, spot_at(place_))
 	while not moments.is_empty() and moments[0].to < s - BEHIND:
-		for prize in moments[0].prizes:
-			if is_instance_valid(prize.node):
-				(prize.node as Node).queue_free()
+		for part in moments[0].parts():
+			for prize in part.prizes:
+				if is_instance_valid(prize.node):
+					(prize.node as Node).queue_free()
 		moments.pop_front()
 
 
@@ -888,8 +895,9 @@ func _raise_one(s: float, spot: Dictionary) -> void:
 		moments.append(one)
 		var theme := theme_at(one.from)
 		if not one.ground:
-			for piece in one.pieces():
-				grow(func(box: Array) -> void: one.build(box, piece.x, piece.y), one.from, one.to + 4.0, _look)
+			for part in one.parts():
+				for piece in part.pieces():
+					grow(func(box: Array) -> void: part.build(box, piece.x, piece.y), one.from, one.to + 4.0, _look)
 			for work in one.others():
 				grow(work, one.from, one.to + 4.0, _look)
 		var things := one.props()
@@ -902,14 +910,16 @@ func _raise_one(s: float, spot: Dictionary) -> void:
 			if what[1] != 1.0:
 				all.assign(all.map(func(at: Transform3D) -> Transform3D: return at * Transform3D(Basis.from_scale(Vector3.ONE * float(what[1])), Vector3.ZERO)))
 			plant(what[0], all, one.to + 4.0, true)
-		for coin in one.coins():
-			_prize(one, coin[0], coin[1], coin[2], coin[3])
+		one.furnish(theme)
+		for part in one.parts():
+			for coin in part.coins():
+				_prize(part, coin[0], coin[1], coin[2], coin[3])
 
 
 func _prize(one: SlideMoment, q: float, u: float, h: float, worth: int) -> void:
 	var at := one.on(q, u, h + 0.55)
 	var node := MeshInstance3D.new()
-	node.mesh = theme_at(one.from).mesh("Coin")
+	node.mesh = theme_at(one.from).mesh("Coin" if worth > 0 else "Heart")
 	var size := 2.1 if worth > 1 else 1.3
 	node.transform = Transform3D(at.basis.scaled_local(Vector3.ONE * size), at.origin)
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -920,7 +930,7 @@ func _prize(one: SlideMoment, q: float, u: float, h: float, worth: int) -> void:
 	spot.position.y = (-0.51 - h) / size
 	spot.visibility_range_end = 40.0
 	node.add_child(spot)
-	one.prizes.append({"kind": "coin", "q": q, "s": one.s_at(q), "u": u, "h": h, "worth": worth, "node": node, "base": node.basis})
+	one.prizes.append({"kind": "coin" if worth > 0 else "heart", "q": q, "s": one.s_at(q), "u": u, "h": h, "worth": worth, "node": node, "base": node.basis})
 
 
 # --- trees, fences, icebergs, audience ---

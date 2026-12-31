@@ -15,6 +15,8 @@ QUIET |= {"sea_waves": 0.05, "sea_gull": 0.10, "sea_sail": 0.12, "kart_engine": 
 LOOPS |= {"floe_slide_run": 0.6, "slide_heli": 0.5, "slide_ufo": 0.6, "slide_jet_loop": 0.5, "slide_ball_loop": 0.6}
 QUIET |= {"slide_heli": 0.08, "slide_jet_loop": 0.09, "slide_ball_loop": 0.11, "slide_ufo": 0.08, "slide_golden": 0.14, "slide_train": 0.15}
 QUIET |= {"floe_slide_run": 0.09, "floe_hop": 0.12, "floe_full": 0.12, "floe_coins": 0.12, "floe_ding": 0.12, "floe_combo": 0.14, "floe_combo_big": 0.15}
+LOOPS |= {"slide_%s_loop" % k: 0.8 for k in ("lava", "station", "works", "hold", "palace", "sub")}
+QUIET |= {"slide_%s_loop" % k: 0.08 for k in ("lava", "station", "works", "hold", "palace", "sub")} | {"slide_inside": 0.15, "slide_fork": 0.13}
 LOOPS |= {"site_vacuum": 0.6, "site_turn": 0.5, "site_engine": 0.6, "site_drill": 0.5, "site_pour": 0.5, "site_spray": 0.6}
 QUIET |= {"site_vacuum": 0.10, "site_step": 0.12, "site_gulp": 0.15, "site_turn": 0.07, "site_lock": 0.12, "site_reload": 0.13, "site_rev": 0.10, "site_engine": 0.06, "site_drill": 0.10, "site_spray": 0.10, "site_hiss": 0.13, "site_duck": 0.15, "site_pour": 0.09, "site_arm": 0.07, "site_block": 0.15, "site_glass": 0.10, "site_wood": 0.16, "site_scoop": 0.16, "site_tip": 0.14}
 # Blows have to come at once: [seconds of the clip that stay (from, to), how much of the same played so many times faster on top (small speakers have no bass)]

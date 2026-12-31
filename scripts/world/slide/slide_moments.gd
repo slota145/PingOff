@@ -9,18 +9,21 @@ const NAMES: Dictionary[String, String] = {"loop": "SLIDE_LOOP", "steep": "SLIDE
 		"funnel": "SLIDE_STEEP", "abyss": "SLIDE_ABYSS", "cannon": "SLIDE_CANNON", "chase": "SLIDE_BALL_WAITS"}
 const LOUD: Dictionary[String, float] = {"loop": -5.0, "steep": -4.0, "spring": -6.0, "tunnel": -5.0}
 ## What one hears going in, when it is not called like the moment.
-const FIRST: Dictionary[String, String] = {"steep": "slide_climb", "funnel": "slide_climb", "abyss": "slide_climb", "cannon": "", "chase": "boss_giggle"}
+const FIRST: Dictionary[String, String] = {"steep": "slide_climb", "funnel": "slide_climb", "abyss": "slide_climb", "cannon": "", "chase": "boss_giggle", "fork": "slide_fork"}
 
 var ride: Slide
 ## The one the penguin is in, or null.
 var now: SlideMoment
 var q := 0.0
 var _last: SlideMoment
+var _before: SlideMoment
 var _down := false
 var _time := 0.0
 var _view := 0.0
 ## How many of its events are over.
 var _passed := 0
+## What one hears behind a gate of a fork.
+var _hum: AudioStreamPlayer
 ## The giant ball: from the time one can see it.
 var chase: SlideChase
 
@@ -73,7 +76,8 @@ func _begin(one: SlideMoment) -> void:
 	var sound: String = FIRST.get(one.kind, "slide_" + one.kind)
 	if sound != "":
 		Sounds.play(ride, sound, LOUD.get(one.kind, -5.0))
-	ride._hud.shout(NAMES[one.kind], Color("#ffe14d"), true)
+	if one.kind in NAMES:  # a word would cover the two signs of a fork
+		ride._hud.shout(NAMES[one.kind], Color("#ffe14d"), true)
 
 
 func _go(delta: float) -> void:
@@ -81,8 +85,12 @@ func _go(delta: float) -> void:
 	q += ride.speed * delta
 	if _chased():
 		q = chase.step(delta, q)
+	ride.u = now.guide(q, ride.u)
+	ride.goal = now.guide(q, ride.goal) if ride.goal * ride.u > 0.0 or absf(ride.goal) > 0.6 else ride.u
+	if q >= now.long and now.next(ride.u):
+		_go_on(now.next(ride.u))
 	ride.s = maxf(ride.s, now.s_at(q)) if q < now.long else now.to + q - now.long
-	ride.height *= exp(-9.0 * delta)
+	ride.height = maxf(ride.height * exp(-9.0 * delta), now.lift(q))
 	if now.kind == "steep" and not _down and ride.s > now.from + 42.0:
 		_down = true
 		Sounds.play(ride, "slide_steep", -3.0)
@@ -105,11 +113,37 @@ func _go(delta: float) -> void:
 		if ahead < maxf(1.3, far) and ahead > -1.6 and (far > 0.0 or absf(float(prize.u) - ride.u) < 1.15 + SlideGear.REACH.get(ride.gear.id, 0.0)):
 			prize["met"] = true
 			if far > 0.0:
-				ride._pull(prize)
+				if prize.kind == "heart":
+					ride._heal(prize)
+				else:
+					ride._pull(prize)
+			elif prize.kind == "heart":
+				ride._heal(prize)
 			else:
 				ride._collect(prize)
+	if now.kind == "fork":
+		ride.climate.go_inside(SlideInside.mood(ride.track.theme_at(now.from).id), now.inside(q))
 	if q >= now.long:
 		_end()
+
+
+## From one piece of the way to the next, in the same place.
+func _go_on(piece: SlideMoment) -> void:
+	q -= now.long
+	var x: float = now.x_at_end(ride.u)
+	_before = now
+	var goal_x: float = now.x_at_end(ride.goal)
+	now = piece
+	ride.u = clampf(now.aside_of(x), 0.4 - SlideTrack.ROAD, SlideTrack.ROAD - 0.4)
+	ride.goal = clampf(now.aside_of(goal_x), 0.4 - SlideTrack.ROAD, SlideTrack.ROAD - 0.4)
+	_passed = 0
+	_last = now
+	match now.role:
+		"right":
+			ride.runner.quack()
+			Sounds.play(ride, "slide_climb", -8.0, 1.2)
+		"left":
+			Sounds.play(ride, "slide_tunnel", -12.0, 1.2)
 
 
 func _chased() -> bool:
@@ -152,6 +186,26 @@ func _happens(what: String) -> void:
 			Sounds.play(ride, "slide_clouds", -5.0)
 			ride._hud.shout("SLIDE_CLOUDS", Color("#ffffff"), true)
 			Puff.burst(ride, now.place(q + 3.0, 0.0), 40, 75.0, 4.0, theme.cloud, 0.22, 1.0, Vector3.UP, -3.0)
+		"inside":
+			var place := SlideInside.PLACES[theme.id]
+			Sounds.play(ride, "slide_inside", -4.0)
+			ride._hud.shout("SLIDE_IN_" + theme.id.to_upper(), Color("#ffe14d"), true)
+			if not is_instance_valid(_hum):
+				_hum = Sounds.loop(self, place.loop, -8.0)
+				_hum.play()
+			Buzz.go(40)
+		"outside":
+			_quiet()
+			Sounds.play(ride, "slide_wave", -10.0, 1.3)
+		"hop":
+			Sounds.play(ride, "jump", -5.0)
+			Sounds.play(ride, "slide_abyss", -10.0, 1.3)
+			ride.runner.quack()
+			Buzz.go(35)
+		"land":
+			Sounds.play(ride, "slide_flop", -6.0, 1.2)
+			Puff.burst(ride, now.place(q + 1.0, ride.u), 34, 80.0, 5.0, Color("#ffffff"), 0.16, 0.8)
+			Buzz.go(45)
 		"rainbow":
 			Sounds.play(ride, "slide_steep", -6.0)
 		"flop":
@@ -161,8 +215,20 @@ func _happens(what: String) -> void:
 			Buzz.go(60)
 
 
+## The noise of the place gets quiet.
+func _quiet() -> void:
+	if is_instance_valid(_hum):
+		var old := _hum
+		_hum = null
+		var fade := old.create_tween()
+		fade.tween_property(old, "volume_db", -50.0, 0.8)
+		fade.tween_callback(old.queue_free)
+
+
 func _end() -> void:
 	now = null
+	_quiet()
+	ride.climate.go_inside([], 0.0)
 	ride.kit.wait(false)
 	ride.runner.eyes = "open"
 	ride._rig.set_meta("yaw", PI)
@@ -178,8 +244,12 @@ func _end() -> void:
 
 ## Where one is who follows the penguin so many metres behind it, or null: on the track as usual.
 func behind(far: float, u: float, h: float) -> Variant:
+	if now and now.kind == "fork" and q < far and now.role != "split":  # the friends are still on the piece before
+		var piece: SlideMoment = now.before if now.role != "join" else _before
+		if piece:
+			return piece.on(piece.long + q - far, piece.back(now.x_at_begin(u)), h)
 	if now:
-		return now.on(q - far, u, h)
+		return now.on(q - far, u, h + now.lift(q - far))
 	if _last and ride.s - _last.to < far and ride.s >= _last.to:
 		return _last.on(_last.long + ride.s - _last.to - far, u, h)
 	return null

@@ -39,12 +39,13 @@ func plans() -> void:
 			var spot: Dictionary = track.spots[n]
 			seen[spot.kind] = seen.get(spot.kind, 0) + 1
 			check(n == 0 or spot.kind != track.spots[n - 1].kind, "another moment in every climate")
-			check(spot.kind in track.themes[n % 10].moments, "it fits the climate")
-			check(spot.from > SlideTrack.START + n * SlideTrack.LEVEL + 190.0 and spot.to < SlideTrack.gate(n + 1) - 12.0, "between the surprise and the gate")
+			check(spot.kind in track.themes[n % 10].moments or spot.kind == "fork", "it fits the climate")
+			check(spot.from > SlideTrack.START + n * SlideTrack.LEVEL + (170.0 if spot.kind == "fork" else 190.0) and spot.to < SlideTrack.gate(n + 1) - 12.0, "between the surprise and the gate")
 			for s: float in [spot.from, (spot.from + spot.to) / 2.0, spot.to]:
 				check(absf(track.heading(s)) < 0.03 and absf(track.lean(s)) < 0.05, "the way is straight there")
 		for kind in KINDS:
-			check(seen.get(kind, 0) >= 3, "%s comes often enough (%s)" % [kind, seen])
+			check(seen.get(kind, 0) >= 1, "%s comes often enough (%s)" % [kind, seen])
+		check(seen.fork == 19, "the way forks in every other climate")
 		var s := 60.0
 		while s < 3000.0:  # no steps and no sharp bends anywhere
 			check(track.place(s, 0.0).distance_to(track.place(s + 0.5, 0.0)) < 1.0, "the way has no holes at %d" % s)

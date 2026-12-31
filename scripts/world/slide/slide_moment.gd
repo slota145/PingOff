@@ -129,6 +129,33 @@ func clear_of(_s: float, x: float) -> bool:
 	return absf(x) < 6.5
 
 
+# --- a way of several pieces (moments/fork.gd) ---
+
+## All the pieces that need ice, coins and things.
+func parts() -> Array[SlideMoment]:
+	return [self]
+
+
+## The piece the penguin goes on to at the end of this one, null = back to the track.
+func next(_u: float) -> SlideMoment:
+	return null
+
+
+## Moves who is steering against something that cannot be passed.
+func guide(_q: float, u: float) -> float:
+	return u
+
+
+## How high the ramps of this way throw the penguin.
+func lift(_q: float) -> float:
+	return 0.0
+
+
+## More things than props(): nodes for track.keep().
+func furnish(_theme: SlideTheme) -> void:
+	pass
+
+
 # --- asked by the ride ---
 
 func s_at(q: float) -> float:

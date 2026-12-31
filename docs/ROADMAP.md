@@ -178,5 +178,5 @@ Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, k
   - [x] **0.76.0 Wielkie loty**: lejek z dziurą i sterowanym spadaniem po monety (pomysł autora), skok nad przepaścią, wystrzał w niebo i jazda po chmurach (pomysł autora)
   - [x] **0.77.0 Mocny start i większa prędkość** (pomysł autora): przycisk 🚀 obok „Jazda!”, licznik prędkości
   - [x] **0.78.0 Ucieczka przed wielką kulą**: ósmy wielki moment, dziewięć kul (każda kraina ma swoją; w jaskini kuli nie ma, bo sufit jest za nisko dla kamery)
-  - [ ] **0.79.0 Rozwidlenia**: w prawo wjeżdża się do zupełnie innego miejsca (prompty 46i, 46j i 46k w `docs/PROMPTY.md`)
+  - [x] **0.79.0 Rozwidlenia**: co druga kraina ma rozwidlenie (przy następnym okrążeniu te pozostałe); w prawo wjeżdża się do zupełnie innego miejsca, dziesięć wnętrz (prompty 46i, 46j i 46k w `docs/PROMPTY.md`)
 - [ ] Kolejne minigierki, zagrody, czapki, dorastanie piskląt

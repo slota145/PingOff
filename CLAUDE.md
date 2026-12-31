@@ -100,6 +100,9 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   zrzuty `tools/slide_moments.gd -- <folder> [ends] <moment>[:<klimat>[:<moc>]]` (jeden na raz), test `tests/test_slide_moments.gd -- <moment>`.
   Wielka kula (`chase`): kształt, strzałki i zaspy `moments/chase.gd`, kula i zasady `scripts/world/slide/slide_chase.gd` (`SlideChase`: `state` wait, fall, roll, with, over), modele `tools/blender/slide_balls.py` (nowa kraina: `ball` w klimacie), wszystkie naraz `tools/ball_sheet.gd -- <plik.png>`,
   ucieczka po strzałkach w zrzutach: `tools/slide_moments.gd -- <folder> away chase:<klimat>`.
+  Rozwidlenia (`fork`, co druga kraina): cztery kawałki drogi `moments/fork.gd` (`role`: split, left, right, join; `next()`, `lift()` = skocznie, `hall` = od–do wnętrza), miejsca za bramami `scripts/world/slide/slide_inside.gd` (`PLACES`: światło i odgłos),
+  modele `tools/blender/slide_inside.py` i `slide_inside_2.py` (wspólne `inside_kit.py`; `Hall`, `HallB` = kawałki po 12 m wyginane wzdłuż toru, `whole` = rzecz, której nie wolno wyginać; gdzie co stoi: `assets/models/slide/inside.json`, nie edytuj), znaki i rampa `slide_fork.py`,
+  zrzuty `tools/slide_moments.gd -- <folder> [left] at:0.02,0.18,0.3 fork:<klimat>`, test `tests/test_slide_fork.gd -- <klimat> ...`.
   Loty (`funnel`, `abyss`, `cannon`): `gaps` = kawałki drogi bez lodu, `air()`, `hidden()`, `events` (co się dzieje po drodze: `_happens()` w `slide_moments.gd`), `others()` = inne bryły z lodu (sam lejek), a w klimacie `gun`, `chasm`, `cloud`, `pillow`, `heap`; w zrzutach `at:0.1,0.5` = inne miejsca.
   Pokój zabawek: `slide/toys.gd` i `slide_toys.py` (ściany pokoju `FarRoom` jadą z kamerą), domino `_dominoes()` w `slide.gd`.
 - Wyścig na brzuszkach: `scenes/race.tscn`, `scripts/world/race.gd` (obraz), `scripts/world/race/` (zasady bez grafiki: `race_round.gd`, `race_brain.gd`, trasa z metą

@@ -2,7 +2,7 @@ extends SceneTree
 ## The great moments of the belly slide in pictures, six of each on one sheet; prints triangles and draw calls.
 ## Under Vulkan one of them takes about a minute.
 ## xvfb-run -a -s "-screen 0 960x540x24" godot --path . --fixed-fps 30 -s res://tools/slide_moments.gd -- <folder> <kind>[:<climate>[:<power>]] ...
-## away = over the arrows, away from the giant ball (chase); ends = also just before it and after it, at:0.1,0.5 = other places (0..1, at most six).
+## left = the calm way where the slide forks (otherwise through the gate). away = over the arrows, away from the giant ball (chase); ends = also just before it and after it, at:0.1,0.5 = other places (0..1, at most six).
 
 
 func _initialize() -> void:
@@ -18,7 +18,7 @@ func _run() -> void:
 	save.penguins.append_array(["blue", "rockhopper", "chick", "beanie", "adelie"])
 	var places: Array = []
 	for arg in args.slice(1):
-		if arg in ["ends", "away"]:
+		if arg in ["ends", "away", "left"]:
 			continue
 		if arg.begins_with("at:"):
 			places = Array(arg.trim_prefix("at:").split(",")).map(func(part: String) -> float: return part.to_float())
@@ -46,6 +46,8 @@ func _run() -> void:
 			while true:
 				ride._safe = 1.0
 				ride.goal = 2.4 * sin(ride.s * 0.09)
+				if what[0] == "fork" and (not ride.moments.now or ride.moments.now.role == "split"):
+					ride.goal = -2.0 if args.has("left") else 2.0
 				if args.has("away") and ride.moments.now:
 					ride.goal = 0.0
 					for spot_: Vector2 in ride.moments.now.arrows:
@@ -59,7 +61,7 @@ func _run() -> void:
 				await process_frame
 				if part < 0.0 and ride.s > spot.from + part or part > 1.0 and ride.s > spot.to + part:
 					break
-				if part >= 0.0 and part <= 1.0 and (ride.moments.now and ride.moments.q >= ride.moments.now.long * part or ride.s > spot.to):
+				if part >= 0.0 and part <= 1.0 and (ride.moments.now and (ride.s >= lerpf(spot.from, spot.to, part) if what[0] == "fork" else ride.moments.q >= ride.moments.now.long * part) or ride.s > spot.to):
 					break
 			RenderingServer.render_loop_enabled = true
 			await process_frame
@@ -69,6 +71,6 @@ func _run() -> void:
 			sheet.blit_rect(shot, Rect2i(0, 0, 960, 540), Vector2i(i % 2 * 960, i / 2 * 540))
 			print(arg, " ", part, ": ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " triangles, ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " draws, fps speed ", snappedf(ride.speed, 0.1))
 			RenderingServer.render_loop_enabled = false
-		sheet.save_png(args[0].path_join(arg.replace(":", "_") + ".png"))
+		sheet.save_png(args[0].path_join(arg.replace(":", "_") + ("_left" if args.has("left") else "") + ".png"))
 		RenderingServer.render_loop_enabled = true
 	quit()

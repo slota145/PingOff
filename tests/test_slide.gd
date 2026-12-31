@@ -11,7 +11,7 @@ func run() -> void:
 	check(careful.metres >= 1500 and careful.crashes <= 6, "a careful player rides far: %d m in %.0f s, %d crashes before that" % [careful.metres, careful.time, careful.crashes])
 	check(careful.stars == 3 and careful.jumps >= 3, "three stars and %d jumps" % careful.jumps)
 	check(save.coins == 100 + careful.coins and careful.coins > 100, "the coins are in the money box (%d)" % careful.coins)
-	check(careful.nodes < 700, "what is behind disappears (at most %d nodes)" % careful.nodes)
+	check(careful.nodes < 800, "what is behind disappears (at most %d nodes)" % careful.nodes)
 	check(save.records.slide == careful.metres and careful.record, "a record")
 	check(current_scene.get_node("%Hud")._bar.amount == -1, "the plate counts all coins again")
 	var lazy := await _ride("lazy", 0.0)
@@ -42,7 +42,7 @@ func _banks() -> void:
 	var steep := 0.0
 	var ok := true
 	var before := 0.0
-	for s in range(0, 3000):
+	for s in range(0, 6000):
 		var turn: float = track.lean(s)
 		ok = ok and absf(turn - before) < 0.3 and absf(turn) <= 1.0
 		if absf(turn) > 0.9 and absf(before) <= 0.9:
@@ -56,7 +56,7 @@ func _banks() -> void:
 		if s % 7 == 0 and track._low(s) == 0.0:  # the drawn ice is where the penguin slides (a loop has ice of its own)
 			for u: float in [-3.3, -1.4, 0.0, 2.1, 3.4]:
 				ok = ok and absf(track.snow_level(s, u) - track.place(s, u).y) < 0.06
-	check(ok and turns[1.0] > 5 and turns[-1.0] > 5 and turns[1.0] + turns[-1.0] > 16, "smooth turns to both sides (%d and %d)" % [turns[1.0], turns[-1.0]])
+	check(ok and turns[1.0] > 11 and turns[-1.0] > 11 and turns[1.0] + turns[-1.0] > 32, "smooth turns to both sides (%d and %d)" % [turns[1.0], turns[-1.0]])
 	check(steep > 1.4 and steep < 2.6, "the outer side is %.1f m higher" % steep)
 	var race: Node3D = load("res://scripts/world/race/race_track.gd").new()
 	check(race.bob == false and race.lean(500.0) == 0.0, "the race keeps its flat ice")

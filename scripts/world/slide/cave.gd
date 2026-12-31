@@ -146,6 +146,14 @@ static func _niche(s: float, side: float) -> float:
 	return smoothstep(5.2, 2.6, far) if side == _niche_side(n) else 0.0
 
 
+## Where the way forks there is a bigger hall on the right, for the gate of the old mine.
+static func _fork_room(track: SlideTrack, s: float) -> float:
+	var spot := track.spot_at(s)
+	if spot.is_empty() or spot.kind != "fork":
+		return 0.0
+	return smoothstep(spot.from + 2.0, spot.from + 22.0, s) * (1.0 - smoothstep(spot.to - 22.0, spot.to - 6.0, s))
+
+
 ## A point of the wall; turn 0 = its foot on the left, PI = its foot on the right. Gives [the place, how much violet, how much daylight].
 ## rough: quicker, the foot of the wall is not exactly on the snow.
 static func _shell(track: SlideTrack, s: float, turn: float, rough := false) -> Array:
@@ -157,7 +165,9 @@ static func _shell(track: SlideTrack, s: float, turn: float, rough := false) -> 
 	var rib := _rib(s) * deep
 	var half := track.half_at(s)
 	var wide := half + 6.6 + 0.8 * sin(s / 11.0 + side * 1.3) + 2.2 * hall - 2.1 * rib
-	var high := 8.2 + 0.7 * (half - SlideTrack.HALF) + 0.6 * sin(s / 9.0) + 2.4 * hall - 1.6 * rib
+	var room := _fork_room(track, s) if side > 0.0 else 0.0
+	wide += 21.0 * room
+	var high := 8.2 + 0.7 * (half - SlideTrack.HALF) + 0.6 * sin(s / 9.0) + 2.4 * hall - 1.6 * rib + 2.0 * room
 	var hole := _niche(s, side) * deep * smoothstep(0.78, 0.45, up)
 	var u := side * (wide * pow(across, 0.6) + 6.4 * hole)
 	var day := 0.0
@@ -165,14 +175,14 @@ static func _shell(track: SlideTrack, s: float, turn: float, rough := false) -> 
 		var far := Vector2((s - _hall_at(int(floorf((s - 20.0) / HALL)))) / 3.4, u / 3.4).length()
 		day = smoothstep(1.25, 0.45, far) * smoothstep(0.7, 0.9, up)
 	var ice := track.place(s, 0.0).y
-	var foot := ice if rough else track.snow_level(s, side * maxf(absf(u), half + 2.0)) - 0.7
+	var foot := ice if rough else track.snow_level(s, side * clampf(absf(u), half + 2.0, 12.0 if room > 0.0 else 99.0)) - 0.7
 	var at := track.place(s, u)
 	at.y = lerpf(foot, ice + high, up) + 7.0 * day
 	return [at, hole, day]
 
 
 ## Counts the walls from one ring to another, on another thread. Every facet has its own colour, light and edges.
-func _walls(box: Array, track: SlideTrack, from: int, to: int) -> void:
+func _walls(box: Array, track: SlideTrack, from: int, to: int, fork: SlideMoment) -> void:
 	var places: Array[PackedVector3Array] = []
 	var violet: Array[PackedFloat32Array] = []
 	var days: Array[PackedFloat32Array] = []
@@ -216,6 +226,8 @@ func _walls(box: Array, track: SlideTrack, from: int, to: int) -> void:
 				var pa := places[a.x][a.y]
 				var pb := places[b.x][b.y]
 				var pc := places[c.x][c.y]
+				if fork and fork.in_hall((pa + pb + pc) / 3.0):  # the way to the old mine
+					continue
 				var normal := (pb - pa).cross(pc - pa).normalized()
 				var turned := normal.dot(middle - pa) < 0.0
 				if turned:
@@ -278,7 +290,9 @@ func _front(track: SlideTrack, s: float) -> void:
 # --- what stands inside ---
 
 func scenery(track: SlideTrack, from: float, to: float) -> void:
-	var walls := track.grow(_walls.bind(track, floori(from / RING), ceili(to / RING)), from, to + 2.0, _wall_look)
+	var forks := track.moments.filter(func(one: SlideMoment) -> bool: return one.kind == "fork" and one.from < to + 4.0 and one.to > from - 4.0)
+	var fork: SlideMoment = forks[0] if forks else null
+	var walls := track.grow(_walls.bind(track, floori(from / RING), ceili(to / RING), fork), from, to + 2.0, _wall_look)
 	walls.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	audience(track, from, to)
 	_taken.clear()
