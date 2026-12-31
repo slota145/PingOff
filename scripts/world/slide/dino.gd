@@ -18,6 +18,9 @@ static var _lava: ArrayMesh
 func _init() -> void:
 	pillar = "Rocks"
 	pillar_size = 1.6
+	gun = "GunDino"
+	pillow = Color("#d8f0a8")
+	heap = "Bush"
 	trim = Color("#ff8a2a")
 	snow = Color("#f4fbf0")
 	ground = Color("#8ccb55")

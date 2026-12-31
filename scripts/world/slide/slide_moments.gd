@@ -5,8 +5,11 @@ extends Node3D
 
 const BONUS := 10
 const HEART := Slide.HEART
-const NAMES: Dictionary[String, String] = {"loop": "SLIDE_LOOP", "steep": "SLIDE_STEEP", "spring": "SLIDE_SPRING", "tunnel": "SLIDE_TUNNEL"}
+const NAMES: Dictionary[String, String] = {"loop": "SLIDE_LOOP", "steep": "SLIDE_STEEP", "spring": "SLIDE_SPRING", "tunnel": "SLIDE_TUNNEL",
+		"funnel": "SLIDE_STEEP", "abyss": "SLIDE_ABYSS", "cannon": "SLIDE_CANNON"}
 const LOUD: Dictionary[String, float] = {"loop": -5.0, "steep": -4.0, "spring": -6.0, "tunnel": -5.0}
+## What one hears going in, when it is not called like the moment.
+const FIRST: Dictionary[String, String] = {"steep": "slide_climb", "funnel": "slide_climb", "abyss": "slide_climb", "cannon": ""}
 
 var ride: Slide
 ## The one the penguin is in, or null.
@@ -16,6 +19,8 @@ var _last: SlideMoment
 var _down := false
 var _time := 0.0
 var _view := 0.0
+## How many of its events are over.
+var _passed := 0
 
 
 ## In a great moment, or just going into one?
@@ -39,6 +44,7 @@ func _begin(one: SlideMoment) -> void:
 	_last = one
 	q = ride.s - one.from
 	_down = false
+	_passed = 0
 	ride._flying = false
 	ride._climb = 0.0
 	ride._ramped = false
@@ -49,12 +55,14 @@ func _begin(one: SlideMoment) -> void:
 	ride.runner.show()
 	ride.runner.eyes = "happy"
 	ride.runner.quack()
-	Sounds.play(ride, "slide_climb" if one.kind == "steep" else "slide_" + one.kind, LOUD[one.kind])
+	var sound: String = FIRST.get(one.kind, "slide_" + one.kind)
+	if sound != "":
+		Sounds.play(ride, sound, LOUD.get(one.kind, -5.0))
 	ride._hud.shout(NAMES[one.kind], Color("#ffe14d"), true)
 
 
 func _go(delta: float) -> void:
-	ride.speed = move_toward(ride.speed, now.pace(q), 22.0 * delta)
+	ride.speed = move_toward(ride.speed, now.pace(q), now.grip * delta)
 	q += ride.speed * delta
 	ride.s = maxf(ride.s, now.s_at(q)) if q < now.long else now.to + q - now.long
 	ride.height *= exp(-9.0 * delta)
@@ -64,6 +72,9 @@ func _go(delta: float) -> void:
 		ride._hud.shout("SLIDE_DOWN", Color("#7fe9ff"), true)
 		Sounds.play(ride, "cheer", -11.0)
 		ride.runner.quack()
+	while _passed < now.events.size() and q >= float(now.events[_passed][0]):
+		_happens(now.events[_passed][1])
+		_passed += 1
 	var far := Slide.PULL * 0.6 if ride.powers.magnet > 0.0 else 0.0
 	for prize in now.prizes:
 		if prize.has("met"):
@@ -82,6 +93,51 @@ func _go(delta: float) -> void:
 				ride._collect(prize)
 	if q >= now.long:
 		_end()
+
+
+## Something on the way: the shot, the hole, the soft landing...
+func _happens(what: String) -> void:
+	var here := ride._rig.position
+	var theme := ride.track.theme_at(now.from)
+	match what:
+		"round":
+			Sounds.play(ride, "slide_funnel", -5.0)
+			ride._hud.shout("SLIDE_FUNNEL", Color("#ffe14d"), true)
+		"fall":
+			Sounds.play(ride, "slide_fall", -3.0)
+			ride._hud.shout("SLIDE_DOWN", Color("#7fe9ff"), true)
+			ride.runner.quack()
+		"jump":
+			Sounds.play(ride, "slide_abyss", -4.0)
+			Puff.burst(ride, here, 30, 70.0, 5.0, theme.crumbs, 0.12, 0.8)
+			ride.runner.quack()
+			Buzz.go(40)
+		"top":
+			Sounds.play(ride, "cheer", -12.0)
+		"load":
+			Sounds.play(ride, "slide_climb", -9.0, 1.3)
+		"boom":
+			Sounds.play(ride, "slide_cannon", -2.0)
+			ride._hud.shout("SLIDE_BOOM", Color("#ff8a4d"), true)
+			ride._quake = 0.6
+			var mouth := now.place(q + 0.8, 0.0, 0.3)
+			var way := -now.frame(q).basis.z
+			for color: Color in [Color("#ff5f6d"), Color("#ffd23c"), Color("#5fd0ff"), Color("#8be36b")]:
+				Puff.burst(ride, mouth, 24, 32.0, 15.0, color, 0.11, 1.8, way)
+			Puff.burst(ride, mouth, 40, 60.0, 6.0, Color("#ffffff"), 0.34, 0.9, way, -1.0)
+			ride.runner.quack()
+			Buzz.go(120)
+		"clouds":
+			Sounds.play(ride, "slide_clouds", -5.0)
+			ride._hud.shout("SLIDE_CLOUDS", Color("#ffffff"), true)
+			Puff.burst(ride, now.place(q + 3.0, 0.0), 40, 75.0, 4.0, theme.cloud, 0.22, 1.0, Vector3.UP, -3.0)
+		"rainbow":
+			Sounds.play(ride, "slide_steep", -6.0)
+		"flop":
+			Sounds.play(ride, "slide_flop", -2.0)
+			Puff.burst(ride, now.place(q + 2.0, 0.0), 50, 80.0, 6.0, theme.pillow, 0.20, 1.0)
+			ride.runner.eyes = "happy"
+			Buzz.go(60)
 
 
 func _end() -> void:
@@ -114,24 +170,28 @@ func pose(delta: float) -> void:
 	var runner := ride.runner
 	var at := now.on(q, ride.u, ride.height + HEART)
 	var tilt := 0.12 if now.kind == "steep" and _down else 0.0
-	rig.transform = Transform3D(at.basis * Basis(Vector3.UP, PI - ride._swerve * 0.06) * Basis(Vector3.RIGHT, -tilt) * Basis(Vector3.BACK, clampf(ride._swerve * 0.055, -0.4, 0.4)), at.origin)
+	var air := now.air(q)
+	runner.visible = not now.hidden(q)
+	rig.transform = Transform3D(at.basis * Basis.from_euler(now.spin(q)) * Basis(Vector3.UP, PI - ride._swerve * 0.06) * Basis(Vector3.RIGHT, -tilt) * Basis(Vector3.BACK, clampf(ride._swerve * 0.055, -0.4, 0.4)), at.origin)
 	runner.stance = ride.gear.stance()
-	runner.wings = lerpf(runner.wings, 0.85 + 0.12 * sin(_time * 11.0), 1.0 - exp(-8.0 * delta))
+	runner.wings = lerpf(runner.wings, 1.0 + 0.10 * sin(_time * 16.0) if air else 0.85 + 0.12 * sin(_time * 11.0), 1.0 - exp(-8.0 * delta))
 	if ride.gear.has_gear():
 		ride.gear.show()
 		ride.gear.step(delta, runner, -HEART, true, false, 0.0, ride._swerve)
 	else:
 		runner.transform = Transform3D(Basis.IDENTITY, Vector3(0, -HEART, 0))
+	if not runner.visible:
+		ride.gear.hide()
 	var low := now.on(q, ride.u, 0.05)
-	ride._shadow.visible = true
+	ride._shadow.visible = not air
 	ride._shadow.transform = low
 	var wet := ride.track.theme_at(ride.s).wet
 	var after := now.on(q - 0.45, ride.u, 0.08)
-	ride._spray.emitting = not wet
+	ride._spray.emitting = not wet and not air
 	ride._spray.position = after.origin
 	ride._spray.direction = (after.basis * Vector3(-ride._swerve * 0.25, 0.8, 1.0)).normalized()
 	ride._spray.speed_scale = 1.4
-	ride._flames.emitting = ride.powers.turbo > 0.0 or now.kind == "steep" and not _down
+	ride._flames.emitting = ride.powers.turbo > 0.0 or now.kind == "steep" and not _down or now.rockets(q)
 	ride._flames.transform = Transform3D(at.basis, now.on(q - 0.7, ride.u, HEART).origin)
-	ride._bubbles.emitting = wet
+	ride._bubbles.emitting = wet and runner.visible
 	ride._bubbles.position = after.origin

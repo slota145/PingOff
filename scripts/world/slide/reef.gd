@@ -14,6 +14,12 @@ var _bag: Array[String] = []
 func _init() -> void:
 	pillar = "CoralA"
 	pillar_size = 1.6
+	gun = "GunReef"
+	chasm = "Rift"
+	chasm_color = Color("#3fa9e8")
+	cloud = Color("#b8f2ff")
+	pillow = Color("#ffc4dc")
+	heap = "CoralA"
 	trim = Color("#ff7f8f")
 	snow = Color("#eaf8f4")
 	ground = Color("#dcc48c")

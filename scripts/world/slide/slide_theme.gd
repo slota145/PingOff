@@ -40,9 +40,18 @@ var surprises: Array[float] = []
 ## Arches over the way: from and to in metres of the climate. Who flies goes lower there.
 var arches: Array[Vector2] = []
 ## Great moments that fit here (moments/<id>.gd), and which of its models holds the ice of a loop ("" = a heap of snow).
-var moments: Array[String] = ["loop", "steep", "spring", "tunnel"]
+var moments: Array[String] = ["loop", "steep", "spring", "tunnel", "funnel", "abyss", "cannon"]
 var pillar := ""
 var pillar_size := 1.0
+## What shoots the penguin into the sky (slide_moments.glb), what is at the bottom of the abyss ("" = the sea) and its colour, the colour of the clouds.
+var gun := "Gun"
+var chasm := ""
+var chasm_color := Color.WHITE
+var cloud := Color.WHITE
+## Where one falls out of the funnel: the colour of the soft place, a model heaped up beside it and how big it is.
+var pillow := Color("#ffffff")
+var heap := ""
+var heap_size := 1.0
 ## What it is: "volcano", "rocket", "submarine", "ghosts", "dominoes".
 var surprise := "rocket"
 ## How the one from the obstacle goes home (Hatchling): "hop", "fly", "puff", "ghost", "robot".
@@ -115,6 +124,39 @@ static func moment_model(what: String) -> Mesh:
 				if look.resource_name == "paint_glow":
 					look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	return _moment_models[what]
+
+
+## A part of a great moment as this climate has it: [mesh, how much bigger].
+func moment_thing(what: String) -> Array:
+	match what:
+		"Stump":
+			return [mesh(pillar), pillar_size] if pillar != "" else [moment_model(what), 1.0]
+		"Boost":
+			return [mesh(what), 1.0]
+		"Tower":
+			return [_painted(what, wall.lerp(Color.WHITE, 0.45)), 1.0]
+		"CloudA", "CloudB":
+			return [_painted(what, cloud), 1.0]
+		"Shot":
+			return [moment_model(gun), 1.0]
+		"Chasm":
+			return [_painted(chasm, chasm_color), 1.0] if chasm != "" else []
+		"Heap":
+			return [mesh(heap), heap_size] if heap != "" else [_painted("CloudB", Color("#e6effa")), 1.0]
+	return [moment_model(what), 1.0]
+
+
+## The same model in another colour.
+static func _painted(what: String, color: Color) -> Mesh:
+	var key := what + color.to_html()
+	if not _moment_models.has(key):
+		var copy: Mesh = moment_model(what).duplicate()
+		for i in copy.get_surface_count():
+			var look := copy.surface_get_material(i).duplicate() as StandardMaterial3D
+			look.albedo_color = color
+			copy.surface_set_material(i, look)
+		_moment_models[key] = copy
+	return _moment_models[key]
 
 
 static func _meshes(file: String) -> Dictionary[String, Mesh]:

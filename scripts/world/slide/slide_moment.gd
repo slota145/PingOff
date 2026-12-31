@@ -23,6 +23,12 @@ var middle := 0.0
 var ground := false
 ## The coins: {kind, q, u, h, worth, node, base}.
 var prizes: Array[Dictionary] = []
+## Pieces of the way without ice of its own: from and to in q. The ice gets thin where it ends.
+var gaps: Array[Vector2] = []
+## How fast the speed follows pace().
+var grip := 22.0
+## What happens on the way (slide_moments.gd: _happens()): [q, what].
+var events: Array[Array] = []
 var _at := PackedVector3Array()
 var _up := PackedVector3Array()
 var _half := PackedFloat32Array()
@@ -62,9 +68,34 @@ func pace(_q: float) -> float:
 	return speed
 
 
-## Another colour of the ice here and there, and light that lies on it.
-func tint(_q: float, usual: Color) -> Color:
+## Another colour of the ice here and there (a = -1..1 across it), and light that lies on it.
+func tint(_q: float, usual: Color, _a := 0.0) -> Color:
 	return usual
+
+
+## Does the penguin fly here?
+func air(_q: float) -> bool:
+	return false
+
+
+## Is it inside of something?
+func hidden(_q: float) -> bool:
+	return false
+
+
+## Do rockets push it?
+func rockets(_q: float) -> bool:
+	return false
+
+
+## How it turns in the air, on top of the way: round x, y and z.
+func spin(_q: float) -> Vector3:
+	return Vector3.ZERO
+
+
+## Other things of ice, counted on other threads: work(box) puts the arrays of a mesh there.
+func others() -> Array[Callable]:
+	return []
 
 
 func shine(_q: float) -> Color:
@@ -88,7 +119,7 @@ func sway(_q: float, _u: float) -> float:
 	return 0.0
 
 
-## Things beside the way: {name of a model in slide_moments.glb: places}.
+## Things beside the way: {name of a model in slide_moments.glb: places}. See SlideTheme.moment_thing().
 func props() -> Dictionary[String, Array]:
 	return {}
 
@@ -141,6 +172,47 @@ func place(q: float, u: float, h := 0.0) -> Vector3:
 
 
 # --- building ---
+
+## The same way without corners: every point is the middle of its neighbours, so many at both sides.
+static func _soft(points: PackedVector3Array, many: int) -> PackedVector3Array:
+	var all := PackedVector3Array()
+	var last := points.size() - 1
+	for i in points.size():
+		var near := mini(many, mini(i, last - i))
+		var sum := Vector3.ZERO
+		for k in range(i - near, i + near + 1):
+			sum += points[k]
+		all.append(sum / (2 * near + 1))
+	return all
+
+
+## The first place that is so far ahead (z of the world).
+func _find(z: float, after := 0.0) -> float:
+	for i in _at.size():
+		if _at[i].z <= z and i * long / (_at.size() - 1) >= after:
+			return i * long / (_at.size() - 1)
+	return long
+
+
+## The pieces of the way that have ice.
+func pieces() -> Array[Vector2]:
+	var all: Array[Vector2] = []
+	var begin := 0.0
+	for gap: Vector2 in gaps + [Vector2(long, long)]:
+		var many := ceili((gap.x - begin) / 60.0)
+		for k in many:
+			all.append(Vector2(lerpf(begin, gap.x, float(k) / many), lerpf(begin, gap.x, float(k + 1) / many)))
+		begin = gap.y
+	return all
+
+
+## 1, but 0 where the ice ends in the air.
+func _thick(q: float) -> float:
+	var all := 1.0
+	for gap in gaps:
+		all = minf(all, smoothstep(0.0, 0.7, maxf(gap.x - q, q - gap.y)))
+	return all
+
 
 func _line(points: PackedVector3Array, ups: PackedVector3Array, halves: PackedFloat32Array) -> void:
 	long = 0.0
@@ -197,7 +269,8 @@ func build(box: Array, begin: float, end: float) -> void:
 
 ## All round the ice: [place across, colour, is it ice (-1 = the painted edge), metres across].
 func _row(q: float, s: float) -> Array[Array]:
-	var bed: Color = tint(q, track._tint(s, &"bed"))
+	var thick := _thick(q)
+	var usual: Color = track._tint(s, &"bed")
 	var wall: Color = tint(q, track._tint(s, &"wall"))
 	var trim: Color = track._tint(s, &"trim")
 	var wide := half(clampf(q, 0.0, long))
@@ -205,7 +278,7 @@ func _row(q: float, s: float) -> Array[Array]:
 	var many := columns()
 	for i in many:
 		var a := 2.0 * i / (many - 1) - 1.0
-		top.append([across(q, a, wide), bed, 1.0, a * wide])
+		top.append([across(q, a, wide), tint(q, usual, a), 1.0, a * wide])
 	var row: Array[Array] = []
 	for way: float in [-1.0, 1.0]:
 		var last := across(q, way, wide)
@@ -214,7 +287,7 @@ func _row(q: float, s: float) -> Array[Array]:
 		var edge: Array[Array] = []
 		for point: Array in [[0.0, 0.0, wall, 0.6], [0.10, 0.34, wall, 0.6], [0.10, 0.34, trim, -1.0], [0.13, 0.50, trim, -1.0], [0.26, 0.58, trim, -1.0], [0.40, 0.50, trim, -1.0], [0.44, 0.36, trim, -1.0],
 				[0.44, 0.36, wall, 0.6], [0.40, -0.26, wall, 0.6]]:
-			edge.append([last + along * float(point[0]) + up * float(point[1]), point[2], point[3], way * (wide + float(point[0]))])
+			edge.append([last + along * float(point[0]) + up * float(point[1]) * thick, point[2], point[3], way * (wide + float(point[0]))])
 		if way < 0.0:
 			edge.reverse()
 			row.append_array(edge)
@@ -225,6 +298,6 @@ func _row(q: float, s: float) -> Array[Array]:
 	for k in range(many - 1, -1, -1):
 		var a := 2.0 * k / (many - 1) - 1.0
 		var side_ := (across(q, minf(a + 0.02, 1.0), wide) - across(q, maxf(a - 0.02, -1.0), wide)).normalized()
-		row.append([across(q, a, wide) - Vector2(-side_.y, side_.x) * 0.30, wall, 0.6, a * wide])
+		row.append([across(q, a, wide) - Vector2(-side_.y, side_.x) * 0.30 * thick, wall, 0.6, a * wide])
 	row.append(row[0].duplicate())
 	return row

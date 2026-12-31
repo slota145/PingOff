@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.76.0 – Wielkie loty na zjeździe!
+
+- **Wielki lejek!** Jedziesz dookoła, coraz ciaśniej i ciaśniej… i **wpadasz do dziury**! 🌪️
+- Gdy lecisz w dół, steruj palcem i **łap monety**! Na dole czeka miękkie lądowanie: misie, torty albo duszki. 🧸🍰👻
+- **Wielki skok!** Rozpędź się i przeleć nad przepaścią. W kosmosie jest tam **czarna dziura**! 🌌
+- **BUM!!!** Armata strzela pingwinem **prosto w niebo**! Jedziesz po chmurkach i wracasz po **tęczy**! ☁️🌈
+- U dinozaurów strzela **wulkan**, a w kosmosie **rakieta**! 🌋🚀
+
 ## 0.75.0 – Wielkie momenty na zjeździe!
 
 - W każdej krainie czeka teraz coś **wielkiego**, za każdym razem coś innego! 🎢

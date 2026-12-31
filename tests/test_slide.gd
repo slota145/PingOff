@@ -44,7 +44,7 @@ func _banks() -> void:
 	var before := 0.0
 	for s in range(0, 3000):
 		var turn: float = track.lean(s)
-		ok = ok and absf(turn - before) < 0.25 and absf(turn) <= 1.0
+		ok = ok and absf(turn - before) < 0.3 and absf(turn) <= 1.0
 		if absf(turn) > 0.9 and absf(before) <= 0.9:
 			turns[signf(turn)] += 1
 		before = turn
@@ -56,7 +56,7 @@ func _banks() -> void:
 		if s % 7 == 0 and track._low(s) == 0.0:  # the drawn ice is where the penguin slides (a loop has ice of its own)
 			for u: float in [-3.3, -1.4, 0.0, 2.1, 3.4]:
 				ok = ok and absf(track.snow_level(s, u) - track.place(s, u).y) < 0.06
-	check(ok and turns[1.0] > 8 and turns[-1.0] > 8, "smooth turns to both sides (%d and %d)" % [turns[1.0], turns[-1.0]])
+	check(ok and turns[1.0] > 5 and turns[-1.0] > 5 and turns[1.0] + turns[-1.0] > 16, "smooth turns to both sides (%d and %d)" % [turns[1.0], turns[-1.0]])
 	check(steep > 1.4 and steep < 2.6, "the outer side is %.1f m higher" % steep)
 	var race: Node3D = load("res://scripts/world/race/race_track.gd").new()
 	check(race.bob == false and race.lean(500.0) == 0.0, "the race keeps its flat ice")

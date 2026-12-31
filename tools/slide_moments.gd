@@ -2,7 +2,7 @@ extends SceneTree
 ## The great moments of the belly slide in pictures, six of each on one sheet; prints triangles and draw calls.
 ## Under Vulkan one of them takes about a minute.
 ## xvfb-run -a -s "-screen 0 960x540x24" godot --path . --fixed-fps 30 -s res://tools/slide_moments.gd -- <folder> <kind>[:<climate>[:<power>]] ...
-## ends = also just before it and after it.
+## ends = also just before it and after it, at:0.1,0.5 = other places (0..1, at most six).
 
 
 func _initialize() -> void:
@@ -16,8 +16,12 @@ func _run() -> void:
 	var save: Node = root.get_node("Save")
 	save.path = "user://moments.json"
 	save.penguins.append_array(["blue", "rockhopper", "chick", "beanie", "adelie"])
+	var places: Array = []
 	for arg in args.slice(1):
 		if arg == "ends":
+			continue
+		if arg.begins_with("at:"):
+			places = Array(arg.trim_prefix("at:").split(",")).map(func(part: String) -> float: return part.to_float())
 			continue
 		var what := arg.split(":")
 		seed(5)
@@ -35,6 +39,8 @@ func _run() -> void:
 			await process_frame
 		ride.s = spot.from - 45.0
 		var parts: Array = [-6.0, 0.02, 0.35, 0.7, 0.97, 6.0] if ends else [0.12, 0.28, 0.42, 0.56, 0.70, 0.86]
+		if not places.is_empty():
+			parts = places
 		for i in parts.size():
 			var part: float = parts[i]
 			while true:

@@ -11,6 +11,11 @@ var _bag: Array[String] = []
 func _init() -> void:
 	pillar = "Cake"
 	pillar_size = 0.5
+	gun = "GunCandy"
+	cloud = Color("#ffd3e6")
+	pillow = Color("#ffd7e8")
+	heap = "Cake"
+	heap_size = 0.42
 	trim = Color("#ff6fb0")
 	snow = Color("#fff4f9")
 	ground = Color("#ffe6f0")

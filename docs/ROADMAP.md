@@ -175,6 +175,6 @@ Kolejność i te pomysły zatwierdził autor. Propozycja bez decyzji: pisklę, k
   - [x] **0.73.0 Zamek z duszkami**: noc z uśmiechniętym księżycem, latarnie, duszki rzucające monety, dynie
   - [x] **0.74.0 Pokój zabawek**: klocki, pociąg, roboty i domino z monetami
   - [x] **0.75.0 Wielkie momenty, prędkość i kręcenie**: pętla, sprężyna, kryształowy tunel, wielka stroma górka
-  - [ ] **0.76.0 Wielkie loty**: lejek z dziurą i sterowanym spadaniem po monety (pomysł autora), skok nad przepaścią, wystrzał w niebo i jazda po chmurach (pomysł autora)
+  - [x] **0.76.0 Wielkie loty**: lejek z dziurą i sterowanym spadaniem po monety (pomysł autora), skok nad przepaścią, wystrzał w niebo i jazda po chmurach (pomysł autora)
   - [ ] **0.77.0** ucieczka przed kulą i rozwidlenia
 - [ ] Kolejne minigierki, zagrody, czapki, dorastanie piskląt

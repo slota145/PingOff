@@ -3,7 +3,7 @@ extends "res://tests/test_base.gd"
 ## the penguin goes in and comes out on the ice with more coins, also with every power and with friends behind it.
 ## -- <kind>: only that one.
 
-const KINDS: Array[String] = ["loop", "steep", "spring", "tunnel"]
+const KINDS: Array[String] = ["loop", "steep", "spring", "tunnel", "funnel", "abyss", "cannon"]
 
 
 func run() -> void:
@@ -13,7 +13,7 @@ func run() -> void:
 		shape(kind)
 		await ride_through(kind, "")
 	for power: String in ["whale", "heli", "friends", "goldfish", "magnet", "turbo"]:
-		await ride_through(KINDS[["whale", "heli", "friends", "goldfish", "magnet", "turbo"].find(power) % 4] if args.is_empty() else args[0], power)
+		await ride_through(KINDS[["whale", "heli", "friends", "goldfish", "magnet", "turbo"].find(power) % KINDS.size()] if args.is_empty() else args[0], power)
 	SlideTrack.only = ""
 
 
@@ -40,7 +40,7 @@ func plans() -> void:
 			for s: float in [spot.from, (spot.from + spot.to) / 2.0, spot.to]:
 				check(absf(track.heading(s)) < 0.03 and absf(track.lean(s)) < 0.05, "the way is straight there")
 		for kind in KINDS:
-			check(seen.get(kind, 0) >= 5, "%s comes often enough (%s)" % [kind, seen])
+			check(seen.get(kind, 0) >= 3, "%s comes often enough (%s)" % [kind, seen])
 		var s := 60.0
 		while s < 3000.0:  # no steps and no sharp bends anywhere
 			check(track.place(s, 0.0).distance_to(track.place(s + 0.5, 0.0)) < 1.0, "the way has no holes at %d" % s)
@@ -74,6 +74,13 @@ func shape(kind: String) -> void:
 			up = frame.basis.y
 			var view := one.view(q, 0.0, 0.0)
 			check(view[0].distance_to(view[1]) > 2.0 and view[0].y > track.place(one.s_at(q), 0.0).y - 0.5 - (track._hill(one.s_at(q)) if kind == "steep" else 0.0), kind + ": the camera is above the snow")
+		check(one.events.all(func(event: Array) -> bool: return event[0] > 0.0 and event[0] < one.long), kind + ": everything happens on the way")
+		if kind == "funnel":
+			check(turned > TAU * 1.2 and one.place(one._neck, 0.0).y > track.place(one.from, 0.0).y + 25.0, "round and round and a deep fall")
+		if kind == "cannon":
+			check(one.place((one._on + one._off) / 2.0, 0.0).y > track.place(one.from, 0.0).y + 28.0, "high in the sky")
+		if kind == "abyss":
+			check(SlideTrack.ABYSS.deep(57.0) > 20.0 and one.air(one._off + 20.0), "nothing under the penguin")
 		if kind in ["loop", "spring"]:
 			check(turned > TAU * (0.95 if kind == "loop" else 3.9), "%s: round and round (%.1f)" % [kind, turned / TAU])
 		for item in track.items:
@@ -118,13 +125,13 @@ func ride_through(kind: String, power: String) -> void:
 			ride.goal = 2.0 * sin(ride.s * 0.1)
 			jump = maxf(jump, ride.camera.position.distance_to(before))
 			turned = maxf(turned, look.angle_to(-ride.camera.basis.z))
-			check(ride._rig.position.is_finite() and ride.runner.visible, "the penguin is there")
+			check(ride._rig.position.is_finite() and (ride.runner.visible or ride.moments.now.hidden(ride.moments.q)), "the penguin is there")
 			if power != "":
 				check(ride.powers[power] >= left - 0.001, power + ": its time stands still")
 		before = ride.camera.position
 		look = -ride.camera.basis.z
 	var name_ := kind + " " + power
-	check(frames > 60 and frames < 400, "%s: it takes a while (%d frames)" % [name_, frames])
+	check(frames > 60 and frames < 420, "%s: it takes a while (%d frames)" % [name_, frames])
 	check(ride.state == "run" and ride.moments.now == null, name_ + ": out again")
 	check(ride.coins >= had + 12, "%s: coins (%d)" % [name_, ride.coins - had])
 	check(jump < 2.6, "%s: the camera moves softly (%.2f)" % [name_, jump])

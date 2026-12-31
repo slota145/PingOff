@@ -263,6 +263,9 @@ Trzy małe gwiazdki przy przycisku pokazują, ile jeszcze brakuje; liczenie prze
    Pętla: raz do góry nogami. Sprężyna: cztery razy dookoła, a kamera leci środkiem. Tunel: lód zamknięty prawie dookoła, po ścianach można jeździć, a obręcze z kryształami mijają się coraz szybciej.
    Stroma górka: rakiety pchają na szczyt (32 m), chwila ciszy i najszybszy zjazd w grze. Nie ma tam bałwanków i nie da się wypaść, można tylko zbierać monety. To, co niesie pingwina, czeka obok, a czas mocy stoi, więc nic nie przepada;
    pociąg z przyjaciół jedzie razem z nim. Kamera skręca łagodniej niż pingwin, żeby nikomu nie kręciło się w głowie. Na końcu brawa i 10 monet. Jaskinia ma tylko tunel i górkę, bo reszta by się nie zmieściła.
+   **Wielkie loty (0.76.0, pomysły i podział ustalone z autorem):** Lejek: rakiety pchają na jego brzeg (44 m), pingwin krąży coraz ciaśniej, wpada do dziury i spada pionowo; palcem steruje się lotem po monety, a rampa oddaje go na tor.
+   Każda kraina ma swoje miękkie lądowanie (torty, misie, duszki, koralowce...). Skok: długa rampa, lot nad przepaścią ze zwolnieniem i fikołkiem na szczycie, zawsze doleci na drugą stronę (nad morzem, nad dziurą w podłodze, a w kosmosie nad czarną dziurą).
+   Wystrzał: armata (u dinozaurów wulkan, w kosmosie rakieta), kółko po chmurach 37 m nad ziemią i powrót po tęczy.
    **Tor bobslejowy (0.67.0, pomysł autora):** tor jest szerszy (7,4 m zamiast 5,2), a na zakrętach lód jest wklęsły i po zewnętrznej stronie wspina się o ok. 2 m. Gdy gracz nie rusza palcem,
    zakręt sam niesie pingwina w górę bandy. Im wyżej, tym szybciej, a na górze leżą rzędy monet; bałwanek stoi na dole, gdzie nic nie ma do zebrania. Kamera lekko się przechyla,
    a zakręty zapowiadają tablice ze strzałkami. Wyścig ma dalej płaski lód. Dalszy plan zjazdu: `docs/ROADMAP.md`.

@@ -28,6 +28,7 @@ const LAUNCH := 4.2
 const GRAVITY := 9.0
 const PIECE := 24.0
 const STEEP := preload("res://scripts/world/slide/moments/steep.gd")
+const ABYSS := preload("res://scripts/world/slide/moments/abyss.gd")
 ## What waits on the way, by level; the last list serves all the further levels.
 const KINDS: Array[Array] = [
 	["coins", "wave", "ramp", "boost", "snowman", "snowman"],
@@ -84,9 +85,10 @@ var _built: Array[Dictionary] = []
 
 ## The great moments (SlideMoment), one in every climate: {kind, from, to, side, before = so many metres without bends until then}. Counted once
 ## in build(), because other threads read them.
-const KINDS_GREAT: Array[String] = ["loop", "steep", "spring", "tunnel"]
+const KINDS_GREAT: Array[String] = ["loop", "steep", "spring", "tunnel", "funnel", "abyss", "cannon"]
 ## Where each begins and ends, metres of its climate.
-const GREAT: Dictionary[String, Vector2] = {"loop": Vector2(245, 293), "spring": Vector2(245, 309), "tunnel": Vector2(237, 309), "steep": Vector2(191, 309)}
+const GREAT: Dictionary[String, Vector2] = {"loop": Vector2(245, 293), "spring": Vector2(245, 309), "tunnel": Vector2(237, 309), "steep": Vector2(191, 309),
+		"funnel": Vector2(207, 309), "abyss": Vector2(195, 309), "cannon": Vector2(197, 309)}
 ## The bends die down before it and wake up after it.
 const CALM := Vector2(48, 40)
 const STILL := 3.0
@@ -661,14 +663,18 @@ func _bob_section(s: float, snow: Color, ground: Color, bed: Color, wall: Color)
 			[half + 0.44, top + 0.42 + edge * 0.5, snow, 0.0], [half + 0.75, top + 0.60 + edge, snow, 0.0], [half + 1.9, top * 0.94 + 0.62, snow, 0.0],
 			[half + 3.4, top * 0.62 + 0.75, ground, 0.0], [land, top * 0.22 + 1.05 + hill, ground, 0.0], [coast - 2.0, 0.75 + hill * 0.6, ground, 0.0],
 			[coast, 0.25, ground, 0.0], [coast + 0.25, 0.0, wall, 0.3], [coast + 0.6, -3.0, wall, 0.3]]
+		if low > 2.0:  # the abyss
+			for k in range(columns.size() - 3, columns.size()):
+				columns[k][1] = float(columns[k][1]) - low
 		if low > 0.0:  # a great moment has ice of its own above
 			for k in 7:
 				columns[k] = [columns[k][0], float(columns[k][1]) - low, snow, 0.0]
 			for k in range(7, columns.size() - 3):
 				columns[k][1] = float(columns[k][1]) - low
 		if floats:  # the edge curls under the way
-			columns[-2] = [coast + 0.15, -0.35, wall, 0.6]
-			columns[-1] = [coast - 1.5, -2.2, wall, 0.6]
+			var down := low if low > 2.0 else 0.0
+			columns[-2] = [coast + 0.15, -0.35 - down, wall, 0.6]
+			columns[-1] = [coast - 1.5, -2.2 - down, wall, 0.6]
 		elif theme_at(s).dry:
 			for k in [-2, -1]:
 				columns[k][2] = theme_at(s).rim
@@ -822,7 +828,9 @@ func _hill(s: float) -> float:
 ## How far the usual ice sinks away under the ice of a great moment.
 func _low(s: float) -> float:
 	var spot := spot_at(s)
-	return 1.3 * smoothstep(0.0, 3.5, s - float(spot.from)) * smoothstep(0.0, 3.5, float(spot.to) - s) if spot and spot.kind != "steep" else 0.0
+	if spot.is_empty() or spot.kind == "steep":
+		return 0.0
+	return 1.3 * smoothstep(0.0, 3.5, s - float(spot.from)) * smoothstep(0.0, 3.5, float(spot.to) - s) + (ABYSS.deep(s - float(spot.from)) if spot.kind == "abyss" else 0.0)
 
 
 ## Would something of the climate stand in a great moment?
@@ -852,18 +860,20 @@ func _raise_one(s: float, spot: Dictionary) -> void:
 		moments.append(one)
 		var theme := theme_at(one.from)
 		if not one.ground:
-			var many := ceili(one.long / 60.0)
-			for k in many:
-				grow(one.build.bind(one.long * k / many, one.long * (k + 1) / many), one.from, one.to + 4.0, _look)
+			for piece in one.pieces():
+				grow(func(box: Array) -> void: one.build(box, piece.x, piece.y), one.from, one.to + 4.0, _look)
+			for work in one.others():
+				grow(work, one.from, one.to + 4.0, _look)
 		var things := one.props()
 		for thing in things:
 			var all: Array[Transform3D] = []
 			all.assign(things[thing])
-			if thing == "Stump" and theme.pillar != "":  # every climate has its own thing to hold it
-				all.assign(all.map(func(at: Transform3D) -> Transform3D: return at * Transform3D(Basis.from_scale(Vector3.ONE * theme.pillar_size), Vector3.ZERO)))
-				plant(theme.mesh(theme.pillar), all, one.to + 4.0, true)
-			else:
-				plant(SlideTheme.moment_model(thing) if thing != "Boost" else theme.mesh(thing), all, one.to + 4.0, true)
+			var what := theme.moment_thing(thing)
+			if what.is_empty() or all.is_empty():
+				continue
+			if what[1] != 1.0:
+				all.assign(all.map(func(at: Transform3D) -> Transform3D: return at * Transform3D(Basis.from_scale(Vector3.ONE * float(what[1])), Vector3.ZERO)))
+			plant(what[0], all, one.to + 4.0, true)
 		for coin in one.coins():
 			_prize(one, coin[0], coin[1], coin[2], coin[3])
 
