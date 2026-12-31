@@ -34,14 +34,24 @@ var stop := -1.0
 var wait := 0.0
 var held := 0.0
 var beats: Array[Array] = []
+## A turbo run: who comes fast gets a wilder way. Set by go_fast(), only when nobody has begun yet.
+var turbo := false
+## The coins of a turbo run, hidden until then, and the light under the belly: its nodes and their material.
+var fast_prizes: Array[Dictionary] = []
+var glows: Array[MeshInstance3D] = []
+var glow_look: ShaderMaterial
+var road_look: ShaderMaterial
+## Another moment that takes the place of this one in a turbo run, or null = this one can do it itself.
+var twin: SlideMoment
 var _at := PackedVector3Array()
 var _up := PackedVector3Array()
 var _half := PackedFloat32Array()
 
 
-static func make(which: String, slide: Node3D, begin: float, end: float, way: float) -> SlideMoment:
+static func make(which: String, slide: Node3D, begin: float, end: float, way: float, fast := false) -> SlideMoment:
 	var one: SlideMoment = (load("res://scripts/world/slide/moments/%s.gd" % which) as GDScript).new()
 	one.kind = which
+	one.turbo = fast
 	one.track = slide
 	one.from = begin
 	one.to = end
@@ -81,6 +91,11 @@ func holds(_q: float) -> bool:
 ## Never faster than this here: in a narrow round one would see nothing at all.
 func limit(_q: float) -> float:
 	return 62.0
+
+
+## A flight so high that it may last: metres of the way a second, no more. The speedometer does not count it as braking.
+func glide(_q: float) -> float:
+	return INF
 
 
 ## Once in every frame while the penguin is on this way.
@@ -184,6 +199,104 @@ func lift(_q: float) -> float:
 ## More things than props(): nodes for track.keep().
 func furnish(_theme: SlideTheme) -> void:
 	pass
+
+
+# --- a turbo run ---
+
+## Can one go through it with turbo?
+func wild() -> bool:
+	return true
+
+
+## Is the way itself another one then? Then make() is asked for a twin.
+func has_twin() -> bool:
+	return false
+
+
+## Where the ice lights up: [from, to, how much of its width, metres above it, is it a road of light in the air?].
+func lights() -> Array[Array]:
+	return [[0.0, long, 0.95, 0.07, false]]
+
+
+## How many metres the light stays behind the penguin, and how far a road of light runs ahead.
+func tail() -> float:
+	return 34.0
+
+
+## Where a ring of colour bursts and plays the next note: metres.
+func rings() -> Array[float]:
+	return []
+
+
+## Do the rings stay where they are? Only where the camera looks from the side.
+func stands() -> bool:
+	return false
+
+
+## What else is different: events.
+func _change() -> void:
+	pass
+
+
+## The one that takes the penguin through with turbo.
+func go_fast() -> SlideMoment:
+	var one := twin if twin else self
+	for part in one.parts():
+		part.turbo = true
+		part._change()
+		part.events.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for mine in parts():
+		for prize in mine.prizes:
+			if is_instance_valid(prize.node):
+				(prize.node as Node).queue_free()
+		mine.prizes.clear()
+	for part in one.parts():
+		part.prizes = part.fast_prizes
+		part.fast_prizes = []
+		part.prizes.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.q < b.q)
+		for prize in part.prizes:
+			if is_instance_valid(prize.node):
+				(prize.node as Node3D).show()
+		for node in part.glows:
+			if is_instance_valid(node):
+				node.show()
+	return one
+
+
+## The light comes along; also when the penguin is already past the end.
+func light_to(q: float) -> void:
+	if glow_look:
+		glow_look.set_shader_parameter("head", q)
+	if road_look:
+		road_look.set_shader_parameter("head", q + 26.0)
+
+
+## The arrays of the light for SlideTrack.grow().
+func light(box: Array, begin: float, end: float, part: float, high: float) -> void:
+	const MANY := 9
+	var rows := maxi(2, ceili((end - begin) / 0.9))
+	var points := PackedVector3Array()
+	var spots := PackedVector2Array()
+	var colors := PackedColorArray()
+	var index := PackedInt32Array()
+	for j in rows + 1:
+		var q := lerpf(begin, end, float(j) / rows)
+		var there := smoothstep(0.0, 4.0, minf(q - begin, end - q))
+		for i in MANY:
+			var a := 2.0 * i / (MANY - 1) - 1.0
+			points.append(on(q, a * part * ROAD, high).origin)
+			spots.append(Vector2(a, q))
+			colors.append(Color(1, 1, 1, there))
+			if j < rows and i < MANY - 1:
+				var p := j * MANY + i
+				index.append_array(PackedInt32Array([p, p + MANY, p + 1, p + 1, p + MANY, p + MANY + 1]))
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_TEX_UV] = spots
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = index
+	box.append(arrays)
 
 
 # --- asked by the ride ---

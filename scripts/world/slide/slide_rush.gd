@@ -11,6 +11,8 @@ const SONIC := 50.0
 const STAYS := 3.0
 ## Seconds before the next bang.
 const AGAIN := 9.0
+## All of them, for the rings of a turbo run.
+const HUES: Array[Color] = [Color("#ff4b4b"), Color("#ff9a35"), Color("#ffdf3e"), Color("#5cd868"), Color("#43b0ff"), Color("#9d74ff")]
 const RAINBOW: Array[Color] = [Color("#ff5250"), Color("#ffdf3e"), Color("#43b0ff"), Color("#5cd868")]
 
 var ride: Slide
@@ -80,7 +82,8 @@ static func wild(speed: float) -> float:
 func step(delta: float) -> void:
 	var rig := ride._rig
 	var moment: SlideMoment = ride.moments.now
-	var shot := moment != null and moment.kind == "cannon" and moment.air(ride.moments.q) and ride.runner.visible and ride.speed > 1.0
+	var turbo := moment != null and moment.turbo
+	var shot := moment != null and (moment.kind == "cannon" or turbo) and moment.air(ride.moments.q) and ride.runner.visible and ride.speed > 1.0
 	var free := ride.state == "run" and ride.deep == null and not ride._diving and (moment != null or ride.kit.carry == "") and ride.runner.visible
 	var speed := ride.speed if free else 0.0
 	_wait = maxf(0.0, _wait - delta)
@@ -90,9 +93,9 @@ func step(delta: float) -> void:
 		var from: float = [WINDY, HOT, SONIC][i]
 		if speed > (from - STAYS if was > i else from):
 			tier = i + 1
-	if tier == 3 and was < 3 and not shot:
+	if tier == 3 and was < 3 and not shot and not turbo:
 		_bang()
-	if shot:
+	if shot or turbo and speed > 1.0:
 		tier = 3
 	var moved := rig.position - _before if _before != Vector3.INF else Vector3.ZERO
 	if moved.length() > 9.0:  # carried to another place
@@ -192,6 +195,7 @@ func _draw_lines(delta: float, shot: bool) -> void:
 	if _mesh.get_surface_count() > 0:  # nothing to do while a land is loading in the background
 		_mesh.clear_surfaces()
 	var begun := false
+	var eye := ride.camera.global_position
 	for i in _lines.size():
 		var line := _lines[i]
 		var points: Array = line.points
@@ -222,7 +226,7 @@ func _draw_lines(delta: float, shot: bool) -> void:
 				var half := wide * (4.0 if point[4] and i >= 2 else 1.0) * (0.35 + 0.65 * left)
 				edges.append_array([point[0] - point[1] * half, point[0], point[0] + point[1] * half])
 				var color := _color(i, point[4], k)
-				color.a *= left
+				color.a *= left * (1.0 if i < 2 else smoothstep(2.0, 6.5, eye.distance_to(point[0])))  # never a wall of colour before the eyes
 				colors.append_array([Color(color, 0.0), color, Color(color, 0.0)])  # soft edges
 			for corner: int in [0, 1, 3, 3, 1, 4, 1, 2, 4, 4, 2, 5]:
 				_mesh.surface_set_color(colors[corner])

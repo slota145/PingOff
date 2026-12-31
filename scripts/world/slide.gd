@@ -732,8 +732,9 @@ func _pull(item: Dictionary) -> void:
 
 
 func _attract(delta: float) -> void:
+	var fast := moments.now != null and moments.now.turbo  # so many: they may not hide the penguin
 	for one in _pulled.duplicate():
-		one.t = float(one.t) + delta * 3.6
+		one.t = float(one.t) + delta * (7.0 if fast else 3.6)
 		var t := minf(one.t, 1.0)
 		if not is_instance_valid(one.item.node):  # never touch what is gone: on a phone the whole game would close
 			_pulled.erase(one)
@@ -741,6 +742,8 @@ func _attract(delta: float) -> void:
 			_hud.set_coins(coins)
 			continue
 		(one.item.node as Node3D).position = (one.from as Vector3).lerp(_rig.position + Vector3(0, 0.3, 0), t * t)
+		if fast:
+			(one.item.node as Node3D).scale = Vector3.ONE * lerpf(1.3, 0.3, t)
 		if t >= 1.0:
 			_pulled.erase(one)
 			_collect(one.item)
@@ -856,10 +859,12 @@ func _collect(item: Dictionary) -> void:
 	var great := int(item.worth) > 1
 	if great:
 		Sounds.play(self, "success", -8.0)
-		_hud.shout("+%d" % item.worth, Color("#ffd23c"))
+		if moments.now == null or not moments.now.turbo:  # there are so many of them then
+			_hud.shout("+%d" % item.worth, Color("#ffd23c"))
 	_hud.set_coins(coins)
 	var node: Node3D = item.node
-	Puff.burst(self, node.position, 14 if great else 7, 80.0, 2.6, Color("#ffd84d"), 0.05, 0.5)
+	if moments.now == null or not moments.now.turbo:
+		Puff.burst(self, node.position, 14 if great else 7, 80.0, 2.6, Color("#ffd84d"), 0.05, 0.5)
 	var from := node.position
 	var jump := node.create_tween().set_parallel()  # its own: it ends together with the coin when the sea goes away
 	# along with the penguin, up and away

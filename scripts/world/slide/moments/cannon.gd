@@ -129,6 +129,35 @@ func spin(q: float) -> Vector3:
 	return Vector3(TAU * smoothstep(0.58, 0.97, t), 0, side * 3.0 * TAU * (1.0 - pow(1.0 - clampf(t / 0.6, 0.0, 1.0), 1.7)))
 
 
+func glide(q: float) -> float:
+	var t := (q - _out) / (_on - _out)
+	return lerpf(62.0, 26.0, smoothstep(0.03, 0.26, t) * (1.0 - smoothstep(0.82, 1.0, t))) if turbo and t > 0.0 and t < 1.0 else INF
+
+
+## With turbo it shoots far over the clouds, right into the fireworks.
+func lift(q: float) -> float:
+	var t := (q - _out) / (_on - _out)
+	return 15.0 * pow(sin(PI * pow(t, 1.8)), 2.0) if turbo and t > 0.0 and t < 1.0 else 0.0
+
+
+func lights() -> Array[Array]:
+	return [[0.0, _in, 0.92, 0.07, false], [_on + 1.0, long, 0.95, 0.07, false]]
+
+
+func rings() -> Array[float]:
+	var all: Array[float] = []
+	for k in 6:
+		all.append(lerpf(_out, _on, 0.12 + k * 0.15))
+	return all
+
+
+func _change() -> void:
+	for k in 6:
+		events.append([lerpf(_out, _on, 0.25 + 0.13 * k), "firework"])
+	for k in 5:
+		events.append([lerpf(_on, long, 0.1 + 0.18 * k), "firework"])
+
+
 func stretch(q: float) -> float:
 	return 1.0 + 0.55 * smoothstep(_out - 0.9, _out + 1.5, q) * (1.0 - smoothstep(_out + 5.0, _out + 22.0, q))
 
@@ -245,11 +274,13 @@ func coins() -> Array[Array]:
 	var all: Array[Array] = []
 	for k in 3:
 		all.append([2.5 + k * 3.0, 0.0, 0.0, 1])
-	for k in 9:
-		all.append([_out + 5.0 + k * 4.2, 0.0, 0.0, 5 if k == 8 else 1])
+	var many := 16 if turbo else 9
+	for k in many:
+		var there := _out + 5.0 + k * 4.2 * 8.0 / (many - 1)
+		all.append([there, 0.0, lift(there), 5 if k == 8 or turbo and k % 4 == 0 else 1])
 	var q := _on + 4.0
 	while q < _off - 2.0:
-		all.append([q, 1.8 * sin(q * 0.16), 0.0, 1])
+		all.append([q, 1.8 * sin(q * 0.16), 0.0, 5 if turbo and fmod(q, 9.9) < 3.3 else 1])
 		q += 3.3
 	var k_ := 0
 	while q < long - 8.0:
@@ -274,6 +305,9 @@ func columns() -> int:
 
 func view(q: float, u: float, h: float) -> Array[Vector3]:
 	var both := super(q, u, h)
+	var high := Vector3(0, lift(q), 0)
+	both[0] += high * 0.8
+	both[1] += high * 0.95
 	var aside := smoothstep(2.0, _in + 1.0, q) * (1.0 - smoothstep(_out + 3.0, _out + 24.0, q))
 	var gun := Vector3(_at[0].x, _at[0].y, -(from + GUN))
 	var stand := gun + Vector3(-side * 11.0, 4.6, 12.0)
@@ -285,8 +319,14 @@ func view(q: float, u: float, h: float) -> Array[Vector3]:
 		look = look.lerp(mouth - _aim() * 0.1, near)
 		stand += Vector3(side * 0.8, -0.4, -1.8) * smoothstep(FUSE + 0.2, BANG, held)
 	elif q > stop and q < _on:  # the eyes follow who flies
-		look = look.lerp(place(q, 0.0), smoothstep(_out + 1.0, _out + 12.0, q))
-	return [both[0].lerp(stand, aside), both[1].lerp(look, aside)]
+		look = look.lerp(place(q, 0.0, lift(q)), smoothstep(_out + 1.0, _out + 12.0, q))
+	both = [both[0].lerp(stand, aside), both[1].lerp(look, aside)]
+	if turbo and q > _out - 1.0 and q < _on + 1.0:  # behind it all the way over the clouds, never right under it
+		var t := (q - _out) / (_on - _out)
+		var who := place(q, 0.0, lift(q))
+		both[1] = both[1].lerp(who + Vector3(0, 1.9, -1.0), smoothstep(-0.02, 0.10, t) * (1.0 - smoothstep(0.86, 1.02, t)))
+		both[0] = both[0].lerp(who + Vector3(-side * 3.2, 1.6, 8.5), smoothstep(0.0, 0.24, t) * (1.0 - smoothstep(0.84, 1.02, t)))
+	return both
 
 
 func sway(q: float, _u: float) -> float:

@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.81.0 – TURBO!
+
+- Wjedź w pętlę, korkociąg albo lejek **bardzo szybko**. Zobaczysz napis **TURBO!** 🔥
+- Pod brzuszkiem zapala się **tęcza**, a kolorowe obręcze grają melodię! 🌈🎵
+- Pętla robi się **dwa razy**: druga jest cała ze światła! ➰➰
+- Z wielkiej górki **lecisz** i robisz salta. Armata strzela **ponad chmury**, prosto w fajerwerki! 🎆
+- I mnóstwo dodatkowych **monet**! 💰
+
 ## 0.80.0 – Szybki jak kometa
 
 - Zjazd na brzuszku jest dużo szybszy: ponad 200 na liczniku!

@@ -18,6 +18,11 @@ var arrows: Array[Vector2] = []
 var drifts: Array[Vector2] = []
 
 
+## The ball wants to play its own game.
+func wild() -> bool:
+	return false
+
+
 func shape() -> void:
 	speed = 17.0
 	grip = 30.0

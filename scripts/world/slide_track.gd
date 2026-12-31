@@ -881,9 +881,12 @@ func _raise(s: float) -> void:
 		return
 	for place_: float in [s, s + AHEAD + 60.0]:
 		_raise_one(s, spot_at(place_))
+	for one in moments:
+		if s > one.from - 95.0 and s < one.from:
+			ready_fast(one)
 	while not moments.is_empty() and moments[0].to < s - BEHIND:
-		for part in moments[0].parts():
-			for prize in part.prizes:
+		for part in moments[0].parts() + (moments[0].twin.parts() if moments[0].twin else [] as Array[SlideMoment]):
+			for prize in part.prizes + part.fast_prizes:
 				if is_instance_valid(prize.node):
 					(prize.node as Node).queue_free()
 		moments.pop_front()
@@ -916,7 +919,34 @@ func _raise_one(s: float, spot: Dictionary) -> void:
 				_prize(part, coin[0], coin[1], coin[2], coin[3])
 
 
-func _prize(one: SlideMoment, q: float, u: float, h: float, worth: int) -> void:
+## What only a turbo run needs: more coins and the light, both hidden. Later than the rest, so that not everything comes in the same frame.
+func ready_fast(one: SlideMoment) -> void:
+	if not bob or one.glow_look or not one.wild():
+		return
+	one.glow_look = ShaderMaterial.new()
+	if one.has_twin():
+		one.twin = SlideMoment.make(one.kind, self, one.from, one.to, one.side, true)
+	for part in (one.twin if one.twin else one).parts():
+		part.turbo = true
+		for coin in part.coins():
+			_prize(part, coin[0], coin[1], coin[2], coin[3], true)
+		part.glow_look = ShaderMaterial.new()
+		part.glow_look.shader = load("res://assets/shaders/slide_light.gdshader")
+		part.glow_look.set_shader_parameter("tail", part.tail())
+		for piece in part.lights():
+			var look := part.glow_look
+			if piece[4]:  # it runs ahead
+				look = part.glow_look.duplicate()
+				look.set_shader_parameter("road", 1.0)
+				part.road_look = look
+			var node := grow(func(box: Array) -> void: part.light(box, piece[0], piece[1], piece[2], piece[3]), one.from + 80.0, one.to + 40.0, look)
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			node.hide()
+			part.glows.append(node)
+		part.turbo = part == one.twin
+
+
+func _prize(one: SlideMoment, q: float, u: float, h: float, worth: int, fast := false) -> void:
 	var at := one.on(q, u, h + 0.55)
 	var node := MeshInstance3D.new()
 	node.mesh = theme_at(one.from).mesh("Coin" if worth > 0 else "Heart")
@@ -925,12 +955,15 @@ func _prize(one: SlideMoment, q: float, u: float, h: float, worth: int) -> void:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.visibility_range_end = 75.0
 	add_child(node)
-	var spot := MeshInstance3D.new()
-	spot.mesh = _spot
-	spot.position.y = (-0.51 - h) / size
-	spot.visibility_range_end = 40.0
-	node.add_child(spot)
-	one.prizes.append({"kind": "coin" if worth > 0 else "heart", "q": q, "s": one.s_at(q), "u": u, "h": h, "worth": worth, "node": node, "base": node.basis})
+	if fast:  # no shadow: most of them hang in the air, and nobody sees it so fast
+		node.hide()
+	else:
+		var spot := MeshInstance3D.new()
+		spot.mesh = _spot
+		spot.position.y = (-0.51 - h) / size
+		spot.visibility_range_end = 40.0
+		node.add_child(spot)
+	(one.fast_prizes if fast else one.prizes).append({"kind": "coin" if worth > 0 else "heart", "q": q, "s": one.s_at(q), "u": u, "h": h, "worth": worth, "node": node, "base": node.basis})
 
 
 # --- trees, fences, icebergs, audience ---

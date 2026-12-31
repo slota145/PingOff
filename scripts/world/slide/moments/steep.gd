@@ -5,6 +5,11 @@ extends SlideMoment
 const HIGH := 32.0
 const CLIMB := 38.0
 const TOP := 8.0
+## With turbo it leaps from the top right over the slope, so high.
+const LEAP := 8.5
+
+var _leap := 0.0
+var _touch := 0.0
 
 
 ## Height of the hill, x = metres from where it begins, wide = how long it is.
@@ -37,6 +42,8 @@ func shape() -> void:
 		ups.append(Vector3.UP)
 		halves.append(ROAD)
 	_line(points, ups, halves)
+	_leap = _find(-(from + CLIMB + TOP * 0.8))
+	_touch = _find(-(from + 101.0))
 
 
 func s_at(q: float) -> float:
@@ -50,7 +57,42 @@ func pace(q: float) -> float:
 	return lerpf(8.5, 37.0, smoothstep(CLIMB + TOP * 0.5, CLIMB + TOP + 40.0, x))
 
 
+func _flown(q: float) -> float:
+	return (q - _leap) / (_touch - _leap)
+
+
+func lift(q: float) -> float:
+	var t := _flown(q)
+	return 4.0 * LEAP * t * (1.0 - t) if turbo and t > 0.0 and t < 1.0 else 0.0
+
+
+func air(q: float) -> bool:
+	return turbo and q > _leap and q < _touch
+
+
+## Two somersaults, and one more like a screw.
+func spin(q: float) -> Vector3:
+	return Vector3(-2.0 * TAU * smoothstep(0.08, 0.85, _flown(q)), 0, 0) if turbo else Vector3.ZERO
+
+
+func lights() -> Array[Array]:
+	return [[0.0, _leap + 2.0, 0.92, 0.07, false], [_touch - 1.0, long, 0.92, 0.07, false]]
+
+
+func rings() -> Array[float]:
+	var all: Array[float] = []
+	for k in 7:
+		all.append(lerpf(_leap, _touch, (k + 0.6) / 7.4))
+	return all
+
+
+func _change() -> void:
+	events = [[_leap, "leap"], [_touch, "bang"]]
+
+
 func coins() -> Array[Array]:
+	if turbo:
+		return _more_coins()
 	var all: Array[Array] = []
 	var x := 4.0
 	var q := 4.0
@@ -71,12 +113,29 @@ func coins() -> Array[Array]:
 	return all
 
 
+func _more_coins() -> Array[Array]:
+	var all: Array[Array] = []
+	for k in 9:
+		for way: float in [-0.8, 0.8]:
+			all.append([4.0 + k * 4.4, way, 0.0, 1])
+	for k in 20:
+		var q := lerpf(_leap, _touch, (k + 0.8) / 20.8)
+		all.append([q, 1.8 * side * sin(k * 0.33), lift(q), 5 if k % 4 == 3 else 1])
+	var q_ := _touch + 5.0
+	while q_ < long - 2.0:
+		for way: float in [-0.8, 0.8]:
+			all.append([q_, way, 0.0, 1])
+		q_ += 2.8
+	return all
+
+
 func view(q: float, u: float, h: float) -> Array[Vector3]:
 	var both := super(q, u, h)
 	# over the top it already looks down into the valley
 	var x := s_at(q) - from
 	var peek := smoothstep(CLIMB * 0.75, CLIMB + TOP, x) * (1.0 - smoothstep(CLIMB + TOP + 6.0, CLIMB + TOP + 26.0, x))
-	return [both[0] + Vector3(0, 1.1 * peek, 0), both[1] + Vector3(0, -1.2 * peek, 0)]
+	var up := lift(q)
+	return [both[0] + Vector3(0, 1.1 * peek + 0.75 * up, -0.14 * up), both[1] + Vector3(0, -1.2 * peek + 0.9 * up, 0)]
 
 
 func props() -> Dictionary[String, Array]:

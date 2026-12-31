@@ -246,6 +246,9 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
 - Pęd na zjeździe: co widać i słychać `scripts/world/slide/slide_rush.gd` (`WINDY`, `HOT`, `SONIC` = m/s: wiatr, iskry i ślad, kometa z hukiem; `assets/shaders/slide_comet.gdshader`). Wielki moment nie hamuje: `carry` i `_wanted()` w `slide_moments.gd`,
   wyjątki `holds()` (lufa armaty) i `limit()` (ciasny lejek), nadwyżka po wyjeździe `_rush` w `slide.gd`, a `_stride` pilnuje, by szybki pingwin nie przeskakiwał rzeczy. Armata: `stop`, `wait`, `beats`, `posture()` w `moments/cannon.gd`, guma `slide_gun.gdshader`,
   zrzuty `tools/slide_speed.gd -- <folder> cannon:<klimat>[:<klatki>] fast:<klimat>[:<m/s>]`, test `tests/test_slide_speed.gd -- tiers <moment>`.
+- Turbo w wielkich momentach: próg `TURBO`, `_turbo()`, `_ring()`, `BONUS_FAST` w `slide_moments.gd`; w `slide_moment.gd` „a turbo run”: `wild()`, `lights()` (świecący lód, `assets/shaders/slide_light.gdshader`), `rings()`, `_change()` (dodatkowe `events`), `lift()`, `glide()`,
+  a gdy sama droga jest inna: `has_twin()` (pętla). Monety i światło czekają schowane (`ready_fast()` w `slide_track.gd`), nowy moment: `coins()` pyta o `turbo`. Zrzuty `tools/slide_speed.gd -- <folder> <moment>:<klimat>[:<0-1>,...] cannon:<klimat>:<klatki>:fast fork:<klimat>:<0-1>:left`,
+  test `tests/test_slide_speed.gd -- turbo=<moment>`.
 - Muzyka: `scripts/core/music.gd` (`Game.music.play("menu_song")` w `_ready()` sceny; cichnie przy radiu i jajku; głośność w `SONGS`), pliki
   `assets/sounds/*_song.ogg` z PixelLaba (`create_music`, `make_music_loop`, część „loop” w mono).
 - Tajne hasło autora do testów (opcje, pięć stuknięć w numer wersji): `options.gd`, `Save.open_everything()`. Nie wspominaj o nim w „Co nowego”.

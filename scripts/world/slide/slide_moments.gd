@@ -4,6 +4,11 @@ extends Node3D
 ## the penguin waits outside, and the time of the powers stands still, so nothing gets lost. Nothing can hurt it here.
 
 const BONUS := 10
+const BONUS_FAST := 30
+## Who comes with at least so many metres a second gets the turbo run: about 130 km/h, when the ice begins to burn.
+const TURBO := 36.0
+## The rings play a scale: half tones up from the first one.
+const SCALE: Array[int] = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24]
 const HEART := Slide.HEART
 const NAMES: Dictionary[String, String] = {"loop": "SLIDE_LOOP", "steep": "SLIDE_STEEP", "spring": "SLIDE_SPRING", "tunnel": "SLIDE_TUNNEL",
 		"funnel": "SLIDE_STEEP", "abyss": "SLIDE_ABYSS", "cannon": "SLIDE_CANNON", "chase": "SLIDE_BALL_WAITS"}
@@ -21,6 +26,9 @@ var _down := false
 ## The speed the penguin came with (or usually has here): it never gets lost in a great moment.
 var carry := 0.0
 var _beat := 0
+var _rung := 0
+var _rings: Array[float] = []
+var _notes := 0
 var _time := 0.0
 var _view := 0.0
 ## How many of its events are over.
@@ -36,6 +44,8 @@ func step(delta: float) -> bool:
 	_time += delta
 	_look_for_the_ball()
 	if now == null:
+		if _last and _last.turbo and _last.glow_look and ride.s < _last.to + 200.0:  # the light goes out behind the penguin
+			_last.light_to(_last.long + maxf(0.0, ride.s - _last.to))
 		if ride.deep or ride._diving or ride.state != "run":
 			return false
 		for one in ride.track.moments:
@@ -61,8 +71,18 @@ func _look_for_the_ball() -> void:
 
 
 func _begin(one: SlideMoment) -> void:
+	var fast := one.wild() and ride.speed >= TURBO
+	if fast:
+		ride.track.ready_fast(one)
+		one = one.go_fast()
 	now = one
 	_last = one
+	_before = null
+	_rings.clear()
+	if fast:
+		_rings = one.rings()
+	_rung = 0
+	_notes = 0
 	q = ride.s - one.from
 	_down = false
 	_passed = 0
@@ -82,8 +102,35 @@ func _begin(one: SlideMoment) -> void:
 	var sound: String = FIRST.get(one.kind, "slide_" + one.kind)
 	if sound != "":
 		Sounds.play(ride, sound, LOUD.get(one.kind, -5.0))
-	if one.kind in NAMES:  # a word would cover the two signs of a fork
+	if fast:
+		_turbo()
+	elif one.kind in NAMES:  # a word would cover the two signs of a fork
 		ride._hud.shout(NAMES[one.kind], Color("#ffe14d"), true)
+
+
+## Whoosh! In a fork the word waits: it would cover the two signs.
+func _turbo() -> void:
+	Sounds.play(ride, "slide_turbo", -2.0)
+	if now.kind != "fork":
+		ride._hud.shout("SLIDE_TURBO", Color("#ff6a2b"), true)
+	var way := -now.frame(maxf(q, 0.0)).basis.z
+	for k in 3:
+		ride.rush.ring(Vector3.ZERO, way, [Color("#ffffff"), Color("#ffd23c"), Color("#ff7a35")][k], 5.4 - 1.3 * k, 0.6 - 0.1 * k, true)
+	ride._quake = maxf(ride._quake, 0.4)
+	Buzz.go(90)
+
+
+## A ring of colour, and the next note of the scale.
+func _ring() -> void:
+	var at := now.on(q, ride.u, ride.height + HEART)
+	var color := SlideRush.HUES[_notes % SlideRush.HUES.size()]
+	if now.stands():
+		ride.rush.ring(at.origin, -at.basis.z, color, 4.6, 0.7)
+		Puff.burst(ride, at.origin, 12, 90.0, 7.0, color, 0.10, 0.6, at.basis.y, -3.0)
+	else:  # the camera comes right behind: nothing may fly into it
+		ride.rush.ring(Vector3.ZERO, -at.basis.z, color, 3.4, 0.45, true)
+	Sounds.play(ride, "slide_ring", -5.0, pow(2.0, SCALE[mini(_notes, SCALE.size() - 1)] / 12.0) * 0.75)
+	_notes += 1
 
 
 func _go(delta: float) -> void:
@@ -106,14 +153,23 @@ func _go(delta: float) -> void:
 	ride.height = maxf(ride.height * exp(-9.0 * delta), now.lift(q))
 	if now.kind == "steep" and not _down and ride.s > now.from + 42.0:
 		_down = true
-		Sounds.play(ride, "slide_steep", -3.0)
-		ride._hud.shout("SLIDE_DOWN", Color("#7fe9ff"), true)
-		Sounds.play(ride, "cheer", -11.0)
-		ride.runner.quack()
+		if not now.turbo:  # then it leaps
+			Sounds.play(ride, "slide_steep", -3.0)
+			ride._hud.shout("SLIDE_DOWN", Color("#7fe9ff"), true)
+			Sounds.play(ride, "cheer", -11.0)
+			ride.runner.quack()
 	while _passed < now.events.size() and q >= float(now.events[_passed][0]):
 		_happens(now.events[_passed][1])
 		_passed += 1
+	while _rung < _rings.size() and q >= _rings[_rung]:
+		_rung += 1
+		_ring()
+	now.light_to(q + 1.5)
+	if _before and _before.turbo:
+		_before.light_to(_before.long + q)
 	var far := Slide.PULL * 0.6 if ride.powers.magnet > 0.0 or ride.dashing() else 0.0
+	if now.turbo:  # everything flies past so fast: a magnet of its own
+		far = maxf(far, Slide.PULL * 0.6)
 	for prize in now.prizes:
 		if prize.has("met"):
 			continue
@@ -148,7 +204,7 @@ func _wanted() -> float:
 	if now.holds(q):
 		return pace
 	var quick := maxf(pace * clampf(carry / 21.0, 1.0, 1.45), carry * (1.0 + 0.08 * clampf(q / now.long, 0.0, 1.0)))
-	return minf(quick * (1.15 if ride.dashing() else 1.0), now.limit(q))
+	return minf(quick * (1.15 if ride.dashing() else 1.0), minf(now.limit(q), now.glide(q)))
 
 
 ## Waiting for the bang. The great start does not like to wait.
@@ -168,7 +224,7 @@ func _hold(delta: float) -> void:
 func shown() -> float:
 	if now and now.stop > 0.0 and now.holds(q):
 		return lerpf(carry, 60.0, smoothstep(0.55, 1.0, now.held / now.wait))
-	return ride.speed
+	return maxf(ride.speed, carry) if now and now.turbo else ride.speed
 
 
 ## From one piece of the way to the next, in the same place.
@@ -181,7 +237,13 @@ func _go_on(piece: SlideMoment) -> void:
 	ride.u = clampf(now.aside_of(x), 0.4 - SlideTrack.ROAD, SlideTrack.ROAD - 0.4)
 	ride.goal = clampf(now.aside_of(goal_x), 0.4 - SlideTrack.ROAD, SlideTrack.ROAD - 0.4)
 	_passed = 0
+	_rung = 0
+	_rings.clear()
+	if now.turbo:
+		_rings = now.rings()
 	_last = now
+	if now.turbo and now.role == "left":
+		ride._hud.shout("SLIDE_TURBO", Color("#ff6a2b"), true)
 	match now.role:
 		"right":
 			ride.runner.quack()
@@ -260,6 +322,10 @@ func _happens(what: String) -> void:
 			Sounds.play(ride, "slide_wave", -10.0, 1.3)
 		"hop":
 			Sounds.play(ride, "jump", -5.0)
+			if now.turbo:
+				Sounds.play(ride, "slide_turbo", -7.0, 1.1)
+				if q > now.long * 0.45:  # over the first one stands the name of the place
+					ride._hud.shout("SLIDE_TURBO", Color("#ff6a2b"), true)
 			Sounds.play(ride, "slide_abyss", -10.0, 1.3)
 			ride.runner.quack()
 			Buzz.go(35)
@@ -267,6 +333,28 @@ func _happens(what: String) -> void:
 			Sounds.play(ride, "slide_flop", -6.0, 1.2)
 			Puff.burst(ride, now.place(q + 1.0, ride.u), 34, 80.0, 5.0, Color("#ffffff"), 0.16, 0.8)
 			Buzz.go(45)
+		"road":  # the loop of light
+			Sounds.play(ride, "slide_lightway", -2.0)
+			Sounds.play(ride, "cheer", -12.0)
+			Buzz.go(60)
+		"leap":
+			Sounds.play(ride, "slide_abyss", -3.0, 1.1)
+			Sounds.play(ride, "slide_whistle", -10.0)
+			Sounds.play(ride, "cheer", -11.0)
+			Puff.burst(ride, here, 36, 70.0, 7.0, theme.crumbs, 0.15, 0.9)
+			ride.runner.quack()
+			Buzz.go(60)
+		"bang":  # down again like a comet
+			Sounds.play(ride, "slide_sonic", -5.0, 1.1)
+			var land := now.on(q + 1.5, ride.u, 0.4)
+			ride.rush.ring(land.origin, land.basis.y, Color("#ffffff"), 7.0, 0.6)
+			ride.rush.ring(land.origin, land.basis.y, Color("#ffb13c"), 4.6, 0.5)
+			Puff.burst(ride, land.origin, 44, 75.0, 9.0, Color("#ffffff"), 0.18, 0.9, land.basis.y)
+			Puff.burst(ride, land.origin, 20, 60.0, 11.0, Color("#ffc53a"), 0.11, 0.7, land.basis.y)
+			ride._quake = maxf(ride._quake, 0.6)
+			Buzz.go(90)
+		"firework":
+			_firework()
 		"rainbow":
 			Sounds.play(ride, "slide_steep", -6.0)
 		"flop":
@@ -274,6 +362,17 @@ func _happens(what: String) -> void:
 			Puff.burst(ride, now.place(q + 2.0, 0.0), 50, 80.0, 6.0, theme.pillow, 0.20, 1.0)
 			ride.runner.eyes = "happy"
 			Buzz.go(60)
+
+
+## Far away in the sky, where the camera looks.
+func _firework() -> void:
+	var from := ride.camera.global_transform
+	var way := Vector3(-from.basis.z.x, 0, -from.basis.z.z).normalized()
+	var at := from.origin + way * randf_range(55.0, 70.0) + way.cross(Vector3.UP) * randf_range(16.0, 32.0) * (1.0 if _passed % 2 else -1.0) + Vector3(0, randf_range(7.0, 17.0), 0)
+	var color := SlideRush.HUES[_passed % SlideRush.HUES.size()]
+	Puff.burst(ride, at, 60, 180.0, 21.0, color, 0.42, 1.5, Vector3.UP, -3.0)
+	Puff.burst(ride, at, 24, 180.0, 10.0, Color.WHITE, 0.32, 1.1, Vector3.UP, -2.5)
+	Sounds.play(ride, "fireworks", -14.0, randf_range(0.9, 1.15))
 
 
 ## The noise of the place gets quiet.
@@ -287,6 +386,7 @@ func _quiet() -> void:
 
 
 func _end() -> void:
+	var bonus := BONUS_FAST if now.turbo else BONUS
 	now = null
 	ride._rush = clampf(ride.speed - ride.track.pace(ride.s), 0.0, 9.0)
 	_quiet()
@@ -296,9 +396,9 @@ func _end() -> void:
 	ride._rig.set_meta("yaw", PI)
 	ride._rig.set_meta("tilt", 0.0)
 	ride._safe = maxf(ride._safe, 1.5)
-	ride.coins += BONUS
+	ride.coins += bonus
 	ride._hud.set_coins(ride.coins)
-	ride._hud.shout("+%d" % BONUS, Color("#ffd23c"))
+	ride._hud.shout("+%d" % bonus, Color("#ffd23c"))
 	Sounds.play(ride, "cheer", -5.0)
 	Sounds.play(ride, "floe_coins", -8.0)
 	ride._confetti(ride.s + 7.0)

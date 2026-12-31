@@ -55,7 +55,27 @@ func coins() -> Array[Array]:
 	var many := int((long - 12.0) / 3.0)
 	for k in many:
 		all.append([5.0 + k * 3.0, 2.9 * sin(k * 0.30) * smoothstep(0.0, 5.0, k), 0.0, 5 if k % 12 == 11 else 1])
+		if turbo:  # a second row winds round the other way
+			all.append([6.5 + k * 3.0, -2.9 * sin((k + 0.5) * 0.30) * smoothstep(0.0, 5.0, k), 0.0, 5 if k % 12 == 5 else 1])
 	return all
+
+
+func tail() -> float:
+	return 48.0
+
+
+## Every hoop.
+func rings() -> Array[float]:
+	var all: Array[float] = []
+	var q := 10.0
+	while q < long - 9.0:
+		all.append(q)
+		q += HOOPS
+	return all
+
+
+func _change() -> void:
+	events = [[long - 7.0, "bang"]]
 
 
 func view(q: float, u: float, _h: float) -> Array[Vector3]:

@@ -32,6 +32,8 @@ var ramps: Array[float] = []
 ## In a cave the other place is behind the wall of the cave.
 var deep := false
 var _chosen := 1.0
+## The flight behind a ramp with turbo.
+var _far := FLIGHT
 
 
 func shape() -> void:
@@ -148,6 +150,7 @@ func find_hall() -> void:
 		gaps.append(Vector2(q + RAMP + 0.6, q + RAMP + FLIGHT - 4.0))
 		events.append([q + RAMP, "hop"])
 		events.append([q + RAMP + FLIGHT, "land"])
+	_far = clampf(minf(ramps[1] - ramps[0], end - ramps[1]) - RAMP - 4.0, FLIGHT, 30.0)
 	events.append([begin - 1.0, "inside"])
 	events.append([end + 1.0, "outside"])
 	events.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
@@ -245,27 +248,62 @@ func back(x: float) -> float:
 	return aside_of(x)
 
 
+func _flight() -> float:
+	return _far if turbo else FLIGHT
+
+
+func _change() -> void:
+	for event in events:
+		if event[1] == "land":
+			event[0] += _far - FLIGHT
+			event[1] = "bang"
+
+
+func lights() -> Array[Array]:
+	if role != "right":
+		return [[0.0, long, 0.92, 0.07, false]]
+	var all: Array[Array] = []
+	var begin := 0.0
+	for at in ramps:
+		all.append([begin, at, 0.92, 0.07, false])
+		begin = at + RAMP + _far
+	all.append([begin, long, 0.92, 0.07, false])
+	return all
+
+
+func rings() -> Array[float]:
+	var all: Array[float] = []
+	if role == "left":
+		for k in 7:
+			all.append(6.0 + k * (long - 12.0) / 6.0)
+	for at in ramps:
+		for k in 4:
+			all.append(at + RAMP + _far * (0.15 + 0.23 * k))
+	return all
+
+
 ## How high the penguin is on a ramp and behind it.
 func lift(q: float) -> float:
 	for at in ramps:
 		if q > at and q < at + RAMP:
 			return LIFT * pow((q - at) / RAMP, 1.5)
-		if q >= at + RAMP and q < at + RAMP + FLIGHT:
-			var t := (q - at - RAMP) / FLIGHT
-			return LIFT * (1.0 - t) + 7.2 * t * (1.0 - t)
+		if q >= at + RAMP and q < at + RAMP + _flight():
+			var t := (q - at - RAMP) / _flight()
+			return LIFT * (1.0 - t) + (13.5 if turbo else 7.2) * t * (1.0 - t)
 	return 0.0
 
 
 func air(q: float) -> bool:
-	return lift(q) > 0.05 and ramps.any(func(at: float) -> bool: return q > at + RAMP and q < at + RAMP + FLIGHT)
+	return lift(q) > 0.05 and ramps.any(func(at: float) -> bool: return q > at + RAMP and q < at + RAMP + _flight())
 
 
 ## A somersault over the gap.
 func spin(q: float) -> Vector3:
 	for i in ramps.size():
-		var t := (q - ramps[i] - RAMP) / FLIGHT
+		var t := (q - ramps[i] - RAMP) / _flight()
+		var round_ := TAU * (2.0 if turbo else 1.0)
 		if t > 0.0 and t < 1.0:
-			return Vector3(-TAU * smoothstep(0.1, 0.85, t), 0, 0) if i == 0 else Vector3(0, 0, TAU * smoothstep(0.1, 0.85, t))
+			return Vector3(-round_ * smoothstep(0.1, 0.85, t), 0, 0) if i == 0 else Vector3(0, 0, round_ * smoothstep(0.1, 0.85, t))
 	return Vector3.ZERO
 
 
@@ -304,22 +342,25 @@ func coins() -> Array[Array]:
 		"left":
 			for k in 14:
 				var q := 6.0 + k * (long - 14.0) / 13.0
-				all.append([q, 1.5 * sin(q * 0.16), 0.0, 1])
+				all.append([q, 1.5 * sin(q * 0.16), 0.0, 5 if turbo and k % 3 == 1 else 1])
+				if turbo:
+					all.append([q + 2.0, -1.5 * sin(q * 0.16), 0.0, 1])
 			all.append([long - 6.0, 0.0, 0.0, 0])  # 0 = a heart
 		"right":
 			var q := 4.0
 			var k := 0
 			while q < long - 4.0:
-				if ramps.any(func(at: float) -> bool: return q > at - 1.0 and q < at + RAMP + FLIGHT + 1.0):
+				if ramps.any(func(at: float) -> bool: return q > at - 1.0 and q < at + RAMP + _flight() + 1.0):
 					q += 0.8
 					continue
 				all.append([q, 2.1 * sin(q * 0.21), 0.0, 5 if k % 9 == 8 else 1])
 				q += 2.1
 				k += 1
 			for at in ramps:
-				for i in 7:
-					var there := at + RAMP + FLIGHT * (i + 0.7) / 7.6
-					all.append([there, 0.0, lift(there), 5 if i in [2, 3] else 1])
+				var many := 13 if turbo else 7
+				for i in many:
+					var there := at + RAMP + _flight() * (i + 0.7) / (many + 0.6)
+					all.append([there, 0.0, lift(there), 5 if i in [2, 3] or turbo and i % 3 == 0 else 1])
 		"join":
 			for k in 4:
 				all.append([4.0 + k * 3.4, 0.0, 0.0, 1])

@@ -71,7 +71,25 @@ func coins() -> Array[Array]:
 	var many := int((_end - _begin - 6.0) / 4.4)
 	for k in many:
 		all.append([_begin + 5.0 + k * 4.4, 1.7 * sin(k * 0.55), 0.0, 5 if k % 10 == 9 else 1])
+		if turbo:
+			all.append([_begin + 7.2 + k * 4.4, -1.7 * sin((k + 0.5) * 0.55), 0.0, 5 if k % 10 == 4 else 1])
 	return all
+
+
+func tail() -> float:
+	return 75.0
+
+
+## Two in every round.
+func rings() -> Array[float]:
+	var all: Array[float] = []
+	for k in TURNS * 2:
+		all.append(lerpf(_begin + 8.0, _end - 4.0, float(k) / (TURNS * 2 - 1)))
+	return all
+
+
+func _change() -> void:
+	events = [[_end, "bang"]]
 
 
 func view(q: float, u: float, _h: float) -> Array[Vector3]:

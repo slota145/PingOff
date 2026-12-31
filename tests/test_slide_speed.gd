@@ -8,9 +8,11 @@ const QUICK := 45.0
 func run() -> void:
 	var wanted := OS.get_cmdline_user_args()
 	seed(11)
-	for part: String in wanted if not wanted.is_empty() else PackedStringArray(["tiers", "loop", "funnel", "cannon", "chase"]):
+	for part: String in wanted if not wanted.is_empty() else PackedStringArray(["tiers", "loop", "funnel", "cannon", "chase", "turbo=loop", "turbo=cannon"]):
 		if part == "tiers":
 			await _tiers()
+		elif part.begins_with("turbo="):  # a great moment for who comes fast, and for who comes slowly
+			await _turbo(part.trim_prefix("turbo="))
 		else:
 			await _through(part)
 	load("res://scripts/world/slide_track.gd").only = ""
@@ -105,3 +107,75 @@ func _arrow(ride: Node) -> float:
 		if one.x > ride.moments.q:
 			return one.y
 	return 0.0
+
+
+## Once slowly, once with turbo: more coins, two loops, and still a soft ride that ends on the ice.
+func _turbo(kind: String) -> void:
+	var slow := await _pass(kind, 24.0)
+	var fast := await _pass(kind, QUICK)
+	print(kind, " slow ", slow, " fast ", fast)
+	check(not slow.turbo, kind + ": who comes slowly has the usual way")
+	check(fast.turbo == (kind != "chase"), kind + ": who comes fast has turbo")
+	if kind == "chase":
+		return
+	check(int(fast.coins) >= int(slow.coins) + 25, "%s: more coins with turbo (%d, not %d)" % [kind, fast.coins, slow.coins])
+	check(int(fast.rings) >= 6 or kind == "tunnel" or kind == "fork", "%s: %d rings" % [kind, fast.rings])
+	if kind == "loop":
+		check(int(slow.over) == 1 and int(fast.over) == 2, "one loop, with turbo two (%d, %d)" % [slow.over, fast.over])
+	if kind in ["steep", "abyss", "cannon"]:
+		check(float(fast.high) > float(slow.high) + 4.0, "%s: higher with turbo (%.1f, not %.1f)" % [kind, fast.high, slow.high])
+	check(float(fast.jump) < 4.5, "%s: the penguin never leaps to another place (%.1f m)" % [kind, fast.jump])
+	check(float(fast.turn) < 0.45, "%s: the camera turns softly (%.2f)" % [kind, fast.turn])
+	check(float(fast.far) < 45.0, "%s: the penguin stays in sight (%.0f m)" % [kind, fast.far])
+	check(float(fast.after) < 1.0, "%s: it ends on the ice (%.2f)" % [kind, fast.after])
+
+
+func _pass(kind: String, speed: float) -> Dictionary:
+	seed(7)
+	var ride := await _ride(kind)
+	var spot: Dictionary = ride.track.spots[0]
+	while ride.s < 14.0:
+		await process_frame
+	ride.track.quick = (speed - ride.track.speed_at(spot.from)) / lerpf(0.35, 1.0, smoothstep(0.0, 1200.0, float(spot.from)))
+	ride.s = float(spot.from) - 60.0
+	ride.speed = speed
+	var seen := {"turbo": false, "coins": 0, "over": 0, "high": -99.0, "jump": 0.0, "turn": 0.0, "far": 0.0, "after": 0.0, "rings": 0}
+	var before := -1
+	var upside := false
+	var was: Transform3D
+	var eye: Basis
+	var on := false
+	for frame in 1500:
+		ride._safe = 1.0
+		ride.hearts = 3
+		if ride.moments.now == null and ride.s < float(spot.from):
+			ride.speed = speed
+			before = ride.coins
+		ride.goal = 2.0 if kind == "fork" else 0.0
+		if ride.moments.chase and ride.moments.now:
+			ride.goal = _arrow(ride)
+		await process_frame
+		var rig: Node3D = ride._rig
+		if on:
+			seen.jump = maxf(seen.jump, rig.position.distance_to(was.origin) - ride.speed / 60.0 * 1.5)
+			seen.turn = maxf(seen.turn, eye.z.angle_to(ride.camera.basis.z))
+		was = rig.transform
+		eye = ride.camera.basis
+		if ride.moments.now == null:
+			if ride.s > float(spot.from) + 5.0:
+				seen.after = absf(rig.position.y - ride.track.place(ride.s, ride.u).y)
+				break
+			continue
+		on = true
+		var now: RefCounted = ride.moments.now
+		seen.turbo = seen.turbo or now.turbo
+		seen.rings = maxi(seen.rings, ride.moments._notes)
+		seen.high = maxf(seen.high, rig.position.y - ride.track.place(ride.s, 0.0).y)
+		seen.far = maxf(seen.far, rig.position.distance_to(ride.camera.position))
+		var down: bool = now.frame(ride.moments.q).basis.y.y < -0.6
+		if down and not upside:
+			seen.over += 1
+		upside = down
+	await wait_frames(30)  # the last coins arrive
+	seen.coins = ride.coins - before
+	return seen

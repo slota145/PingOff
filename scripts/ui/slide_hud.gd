@@ -337,6 +337,9 @@ func hold_bank() -> void:
 	_bar.amount = _coins
 
 
+var _words: Dictionary[bool, Variant] = {}  # the last big one and the last small one
+
+
 ## A comic word over the penguin.
 func shout(text: String, color: Color, big := false) -> void:
 	var word := Label.new()
@@ -348,7 +351,12 @@ func shout(text: String, color: Color, big := false) -> void:
 	word.add_theme_color_override("font_color", color)
 	word.size = Vector2(900, 220)
 	word.pivot_offset = word.size / 2.0
-	word.position = _root.size * Vector2(0.5, 0.33) - word.size / 2.0
+	# one word at a time: a new one takes the place of the one before
+	var before: Variant = _words.get(big)
+	if is_instance_valid(before):
+		(before as Control).hide()
+	_words[big] = word
+	word.position = _root.size * Vector2(0.5, 0.28 if big else 0.36) - word.size / 2.0
 	word.rotation = randf_range(-0.12, 0.12)
 	word.scale = Vector2.ONE * 0.2
 	word.mouse_filter = Control.MOUSE_FILTER_IGNORE

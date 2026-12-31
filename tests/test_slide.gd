@@ -75,7 +75,8 @@ func _banks() -> void:
 		ride._safe = 9.0
 		var turn: float = ride.track.lean(ride.s)
 		if i < 1000:  # long enough for a few real turns
-			carried = maxf(carried, ride.u * signf(turn) * absf(turn))
+			if absf(turn) > 0.35:  # metres to its high side, in a real turn, wherever the dice put them
+				carried = maxf(carried, ride.u * signf(turn))
 		elif absf(turn) > 0.2:
 			ride.goal = 3.3 * signf(turn)
 		most = maxf(most, ride.high)

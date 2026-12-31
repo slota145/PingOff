@@ -70,17 +70,40 @@ func pace(q: float) -> float:
 
 func spin(q: float) -> Vector3:
 	var t := clampf((q - _off) / (_down - _off), 0.0, 1.0)
+	if turbo:
+		return Vector3(-2.0 * TAU * smoothstep(0.08, 0.85, t), 0, 0)
 	return Vector3(-TAU * smoothstep(0.30, 0.66, t), 0, 0)  # head over heels while everything is slow
+
+
+## With turbo it flies much higher and comes down like a comet.
+func lift(q: float) -> float:
+	var t := (q - _off) / (_down - _off)
+	return 4.0 * 9.0 * t * (1.0 - t) if turbo and t > 0.0 and t < 1.0 else 0.0
+
+
+func lights() -> Array[Array]:
+	return [[0.0, _off, 0.92, 0.07, false], [_down, long, 0.92, 0.07, false]]
+
+
+func rings() -> Array[float]:
+	var all: Array[float] = []
+	for k in 7:
+		all.append(lerpf(_off, _down, (k + 0.6) / 7.4))
+	return all
+
+
+func _change() -> void:
+	events.append([_down + 0.4, "bang"])
 
 
 func coins() -> Array[Array]:
 	var all: Array[Array] = []
 	for k in 6:
 		all.append([5.0 + k * 4.6, 0.0, 0.0, 1])
-	var many := 17
+	var many := 26 if turbo else 17
 	for k in many:
 		var t := (k + 1.0) / (many + 1.0)
-		all.append([lerpf(_off, _down, t), 1.9 * sin(t * TAU) * side, 0.0, 5 if k % 6 == 5 else 1])
+		all.append([lerpf(_off, _down, t), 1.9 * sin(t * TAU) * side, lift(lerpf(_off, _down, t)), 5 if k % (4 if turbo else 6) == 3 else 1])
 	for k in 5:
 		all.append([_down + 6.0 + k * 3.0, 0.0, 0.0, 1])
 	return all
@@ -89,7 +112,7 @@ func coins() -> Array[Array]:
 func view(q: float, u: float, h: float) -> Array[Vector3]:
 	var both := super(q, u, h)
 	var over := smoothstep(_off - 6.0, _off + 14.0, q) * (1.0 - smoothstep(_down - 10.0, _down + 8.0, q))
-	var here := place(q, u)
+	var here := place(q, u, lift(q))
 	var stand := here + Vector3(-side * 4.8, 5.6, 6.4)
 	return [both[0].lerp(stand, over), both[1].lerp(here + Vector3(side * 0.6, -2.2, -3.4), over)]
 

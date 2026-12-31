@@ -178,18 +178,42 @@ func coins() -> Array[Array]:
 	var q := _rim + 5.0
 	var k_ := 0
 	while q < _neck - 4.0:
-		all.append([q, 1.4 * sin(k_ * 0.5) * smoothstep(_neck, _neck - 40.0, q), 0.0, 5 if k_ % 9 == 8 else 1])
+		all.append([q, 1.4 * sin(k_ * 0.5) * smoothstep(_neck, _neck - 40.0, q), 0.0, 5 if k_ % (3 if turbo else 9) == 2 else 1])
 		q += 5.0
 		k_ += 1
 	q = _fall + 3.0
 	k_ = 0
 	while q < _touch - 1.0:  # those in the air want to be steered to
 		all.append([q, 2.3 * sin(k_ * 0.45) * side, 0.0, 5 if k_ % 5 == 4 else 1])
+		if turbo:
+			all.append([q + 1.0, -2.3 * sin(k_ * 0.45) * side, 0.0, 1])
 		q += 2.1
 		k_ += 1
 	for k in 4:
 		all.append([_touch + 13.0 + k * 2.6, 0.0, 0.0, 1])
 	return all
+
+
+## The whole spiral stays there.
+func tail() -> float:
+	return 170.0
+
+
+func lights() -> Array[Array]:
+	return [[0.0, _rim, 0.92, 0.07, false], [_rim - 3.0, _fall - 1.0, 0.95, 0.13, false], [_touch + 1.0, long, 0.92, 0.07, false]]
+
+
+func rings() -> Array[float]:
+	var all: Array[float] = []
+	for k in 6:  # one in every half round
+		all.append(lerpf(_rim + 6.0, _neck - 3.0, k / 5.0))
+	for k in 4:
+		all.append(lerpf(_fall, _touch, (k + 0.5) / 4.0))
+	return all
+
+
+func _change() -> void:
+	events.append([_touch + 5.0, "bang"])
 
 
 func view(q: float, u: float, h: float) -> Array[Vector3]:

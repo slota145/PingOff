@@ -2,6 +2,7 @@ extends SceneTree
 ## How the speed of the belly slide looks, and the shot from the cannon, picture after picture on one sheet. Under Vulkan about a minute:
 ## xvfb-run -a -s "-screen 0 960x540x24" godot --path . --fixed-fps 30 -s res://tools/slide_speed.gd -- <folder> cannon:<climate>[:<frame>,<frame>...] | fast:<climate>[:<m/s>,...]
 ## <moment>:<climate>[:<0-1>,...] = a great moment for who comes with 165 km/h, at these parts of its way.
+## A fourth part, :fast = with turbo through the cannon, too; :left = the calm way of a fork, otherwise through the gate.
 ## cannon: frames counted from the moment it swallows the penguin. fast: -52 = just after the bang of 52 m/s.
 
 
@@ -29,12 +30,13 @@ func _run() -> void:
 		ride.start()
 		var spot: Dictionary = ride.track.spots[0]
 		var other := not gun and what[0] != "fast"
-		if other:
+		var last := what[3] if what.size() > 3 else ""
+		if other or last == "fast":
 			ride.track.quick = 46.0 / lerpf(0.35, 1.0, smoothstep(0.0, 1200.0, spot.from))
 		while ride.s < 14.0:
 			await process_frame
 		ride.s = spot.from - 40.0 if gun or other else 60.0
-		if other:
+		if other or last == "fast":
 			ride.speed = 46.0
 		var stops := Array((what[2] if what.size() > 2 else "3,14,20,27,44,60,71,73,76,80,86,94" if gun else "0.2,0.35,0.5,0.65,0.8,0.95" if other else "24,30,-41,44,-52,54").split(",")).map(func(part: String) -> float: return part.to_float())
 		var sheet := Image.create_empty(1920, 540 * ceili(stops.size() / 2.0), false, Image.FORMAT_RGB8)
@@ -49,8 +51,13 @@ func _run() -> void:
 			while true:
 				ride._safe = 1.0
 				ride.goal = 1.6 * sin(ride.s * 0.05)
+				if what[0] == "fork" and (not ride.moments.now or ride.moments.now.role == "split"):
+					ride.goal = -2.0 if last == "left" else 2.0
 				await process_frame
-				if other:
+				if what[0] == "fork":
+					if ride.s > lerpf(spot.from, spot.to, stop):
+						break
+				elif other:
 					if ride.moments.now and ride.moments.q > stop * ride.moments.now.long or not ride.moments.now and ride.s > spot.from + 9.0:
 						break
 				elif gun:
