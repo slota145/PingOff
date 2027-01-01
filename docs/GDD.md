@@ -685,7 +685,14 @@ gdy może robić, co chce. **Szczegóły to propozycje:**
 - Stocznia (młotek przy wyborze statku): trzy ulepszenia po pięć gwiazdek, wspólne dla wszystkich statków (żagle = prędkość, armaty = szybsze ładowanie, kadłub = więcej śniegu się zmieści),
   oraz wygląd: 10 żagli, 5 figur na dziób, 5 flag i 10 farb. Stuknięcie przymierza, kupiona rzecz pasuje na każdy statek, a każdy statek pamięta swój strój. Statki na parę nie mają żagli.
 
-**Dalej:** Kraken, a potem piracka sława bez końca i morskie niespodzianki.
+**Kraken (0.86.0).** Śpi w jednym z sześciu miejsc (na mapie ikonka ośmiornicy, z daleka widać machającą mackę i bąbelki) i budzi się, gdy podpłyniemy bliżej
+niż 46 m. Robi się burza, ale nikt nic nie traci: kto odpłynie, ma spokój. Trzy rundy po 4, 6 i 8 macek. Śnieżki zasypują macki (trafiona w porę
+przerywa plaśnięcie), a gdy wszystkie leżą, Kraken ma zawroty głowy i jego głowa liczy się podwójnie. Psoty: plaśnięcie w czerwony pas, atrament
+(fioletowe plamy na brzegach ekranu na 2,6 s), okrągła fala, na której statek podskakuje, i wyrzucane beczki. Całkiem biały statek Kraken podnosi, kręci nim
+i odkłada czysty. Koniec: osiem piątek wzdłuż burty (stuknięciem albo same), tęcza, 300 monet za pierwszy raz, potem 150. Nagrody na zawsze: szósty
+rodzaj strzału „macka Krakena” i figura na dziób. Po 200 s Kraken śpi już w następnym miejscu. Walka trwa ok. 60–85 s nawet u kogoś, kto strzela rzadko.
+
+**Dalej:** piracka sława bez końca i morskie niespodzianki (wir, delfiny, tęcza).
 
 ### Fabryka wynalazków
 

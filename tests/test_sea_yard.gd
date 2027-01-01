@@ -8,6 +8,8 @@ const STEP := 1.0 / 30.0
 func _trip(ship: String, at := [60.0, 200.0, 0.0], parts := {}) -> SeaVoyage:
 	var trip := SeaVoyage.new(ship, ["kaniek", "chef"], {"at": at}, 3, {}, parts)
 	trip.storm.waits = 9999.0
+	trip.kraken.state = "away"  # not at home
+	trip.kraken.waits = 99999.0
 	return trip
 
 

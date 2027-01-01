@@ -495,6 +495,15 @@ SEA_PART_SAIL,Żagle,Sails
 SEA_PART_GUNS,Armaty,Cannons
 SEA_PART_HULL,Kadłub,Hull
 SEA_CRACK,Trach!,Crack!
+SEA_KRAKEN,Kraken!,Kraken!
+SEA_KRAKEN_MORE,Jeszcze raz!,Once more!
+SEA_KRAKEN_HOP,Hop!,Hop!
+SEA_KRAKEN_SAVED,Ha! Mam cię!,Ha! Got you!
+SEA_KRAKEN_DIZZY,Kręci mu się!,He is dizzy!
+SEA_KRAKEN_LIFT,Złapał nas!,He caught us!
+SEA_KRAKEN_FIVE,Piątka!,High five!
+SEA_KRAKEN_FRIEND,Kraken to kolega!,The Kraken is a friend!
+SEA_AMMO_KRAKEN,Kraken,Kraken
 SEA_FIGHT,Bitwa!,Battle!
 SEA_WON,Wygrana!,You won!
 SEA_LOST,Brawo oni!,Well played!

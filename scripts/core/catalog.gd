@@ -569,10 +569,10 @@ const SEA_PARTS: Dictionary[String, Dictionary] = {
 	"guns": {"prices": [80, 160, 300, 500, 800], "gives": [0.08, 0.16, 0.24, 0.32, 0.40]},
 	"hull": {"prices": [80, 160, 300, 500, 800], "gives": [0.15, 0.30, 0.50, 0.75, 1.0]},
 }
-## What a ship can wear: bought once, every ship may have it.
+## What a ship can wear: bought once, every ship may have it; -1 = a present of the Kraken.
 const SEA_LOOKS: Dictionary[String, Dictionary] = {
 	"sail": {"bones": 50, "checks": 60, "heart": 80, "frost": 100, "rainbow": 120, "stars": 140, "dino": 160, "fire": 200, "pirate": 250, "crown": 400},
-	"figure": {"shark": 150, "dragon": 200, "unicorn": 250, "catfish": 300, "penguin": 500},
+	"figure": {"shark": 150, "dragon": 200, "unicorn": 250, "catfish": 300, "penguin": 500, "kraken": -1},
 	"flag": {"star": 40, "heart": 40, "sun": 60, "bolt": 60, "bones": 80},
 	"paint": {"red": 50, "orange": 50, "yellow": 50, "green": 50, "teal": 50, "blue": 50, "purple": 80, "pink": 80, "white": 100, "black": 120},
 }

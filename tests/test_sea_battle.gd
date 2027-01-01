@@ -16,6 +16,8 @@ func run() -> void:
 func _trip(ship := "galleon", seed_ := 3) -> SeaVoyage:
 	var trip := SeaVoyage.new(ship, ["kaniek", "chef", "pirate"], {"at": [60.0, 200.0, 0.0]}, seed_)
 	trip.storm.waits = 9999.0
+	trip.kraken.state = "away"  # not at home
+	trip.kraken.waits = 99999.0
 	return trip
 
 
@@ -37,7 +39,7 @@ func _only(trip: SeaVoyage, kind: String, at: Vector2) -> SeaShip:
 func _shots() -> void:
 	var known: Dictionary = {}
 	var kind := "ball"
-	for i in SeaAmmo.ORDER.size():
+	for i in 5:
 		known[kind] = true
 		kind = SeaAmmo.after(kind)
 	check(known.size() == 5 and kind == "ball", "five kinds of shots, round and round")
@@ -207,6 +209,8 @@ func _on_screen() -> void:
 			rival.at = rival.home
 	game.start()
 	game.voyage.storm.waits = 9999.0
+	game.voyage.kraken.state = "away"
+	game.voyage.kraken.waits = 99999.0
 	for i in 5:
 		game.press("ammo_ball")
 		check(save.sea.ammo == game.voyage.me.ammo, "the kind of shot is kept")

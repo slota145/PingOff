@@ -1186,7 +1186,7 @@ func kart_over(id: String, place: int, found: int) -> Dictionary:
 
 static func _known_sea(saved: Variant) -> Dictionary:
 	var data: Dictionary = saved if saved is Dictionary else {}
-	var out_ := {"ships": [], "ship": "boat", "crew": [], "voyage": {}, "wins": maxi(0, int(_number(data.get("wins")))), "seen": data.get("seen") is bool and data.seen, "stars": {}, "flags": [], "ammo": "ball", "parts": {}, "looks": [], "wear": {}}
+	var out_ := {"ships": [], "ship": "boat", "crew": [], "voyage": {}, "wins": maxi(0, int(_number(data.get("wins")))), "seen": data.get("seen") is bool and data.seen, "stars": {}, "flags": [], "ammo": "ball", "parts": {}, "looks": [], "wear": {}, "kraken": clampi(int(_number(data.get("kraken"))), 0, 9999)}
 	var stars_: Variant = data.get("stars")
 	if stars_ is Dictionary:
 		for id: Variant in stars_:
@@ -1296,7 +1296,7 @@ func has_sea_look(kind: String, id: String) -> bool:
 
 ## Bought and put on this ship at once.
 func buy_sea_look(ship: String, kind: String, id: String) -> bool:
-	if has_sea_look(kind, id) or coins < int(Catalog.SEA_LOOKS[kind][id]):
+	if has_sea_look(kind, id) or int(Catalog.SEA_LOOKS[kind][id]) < 0 or coins < int(Catalog.SEA_LOOKS[kind][id]):
 		return false
 	add_coins(-int(Catalog.SEA_LOOKS[kind][id]))
 	sea.looks.append("%s_%s" % [kind, id])

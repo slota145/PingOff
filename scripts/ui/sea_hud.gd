@@ -13,6 +13,8 @@ signal course_chosen(mark: Dictionary)
 var _word: Label
 var pad: SeaPad
 var marks: SeaMarks
+## The Kraken's ink on the glass.
+var ink: SeaInk
 var _root: Control
 var _area: Control
 var _bar: CoinBar
@@ -35,6 +37,8 @@ func _ready() -> void:
 	safe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	marks = SeaMarks.new()
 	_root.add_child(marks)
+	ink = SeaInk.new()
+	_root.add_child(ink)
 	_root.add_child(safe)
 	_area = Control.new()
 	_area.mouse_filter = Control.MOUSE_FILTER_IGNORE

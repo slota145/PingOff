@@ -353,7 +353,12 @@ func _look_card(kind: String, id: String) -> Button:
 		tick.position = Vector2(CARD.x - 42, 2)
 		card.add_child(tick)
 	elif not owned:
-		_tag(card, Catalog.SEA_LOOKS[kind][id])
+		if int(Catalog.SEA_LOOKS[kind][id]) < 0:  # only the Kraken gives it away
+			var from := Hud.picture_of(load("res://assets/ui/sea_kraken.png"), 46)
+			from.position = Vector2(CARD.x - 50, 2)
+			card.add_child(from)
+		else:
+			_tag(card, Catalog.SEA_LOOKS[kind][id])
 	card.pressed.connect(_on_look.bind(kind, id))
 	return card
 
@@ -447,6 +452,9 @@ func _show_price() -> void:
 		return
 	var kind: String = tried.keys()[0]
 	var price: int = Catalog.SEA_LOOKS[kind][tried[kind]]
+	if price < 0:
+		_buy.hide()
+		return
 	_buy.text = str(price)
 	_buy.modulate = Color.WHITE if Save.coins >= price else Color(0.72, 0.78, 0.86)
 	_buy.scale = Vector2.ONE * 0.7

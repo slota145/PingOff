@@ -1179,6 +1179,8 @@ def yard():
     for i, name in enumerate(names):
         x, y = round((271 + i % 5 * 364.6) * k), round((244 + i // 5 * 338.6) * k)
         save("sea_" + name, cv2.resize(_square(_alone(art[y - r:y + r, x - r:x + r])), (size, size), interpolation=cv2.INTER_AREA))
+        if name == "kraken":  # also a kind of shot
+            save("sea_ammo_kraken", cv2.resize(_square(_alone(art[y - r:y + r, x - r:x + r])), (size, size), interpolation=cv2.INTER_AREA))
     art = reference("sea_new_looks")
     for i, name in enumerate("bones rainbow stars heart dino pirate fire frost crown checks".split()):
         x, y = (260 + i % 5 * 369.7) * k, (243 + i // 5 * 357.5) * k
@@ -1188,6 +1190,8 @@ def yard():
     for i, name in enumerate("penguin dragon unicorn shark catfish".split()):
         x, y = (265 + i % 5 * 369.7) * k, 952 * k
         save("sea_figure_" + name, cv2.resize(_square(_alone(art[round(y - 160 * k):round(y + 160 * k), round(x - 165 * k):round(x + 165 * k)])), (180, 180), interpolation=cv2.INTER_AREA))
+    art_2 = reference("sea_new_kraken")
+    save("sea_figure_kraken", cv2.resize(_square(_alone(art_2[round(art_2.shape[0] * 0.535):round(art_2.shape[0] * 0.955), round(art_2.shape[1] * 0.69):round(art_2.shape[1] * 0.985)])), (180, 180), interpolation=cv2.INTER_AREA))
     for i, name in enumerate("bones star heart bolt sun".split()):
         x, y = (265 + i % 5 * 369.7) * k, 1290 * k
         whole = _alone(art[round(y - 145 * k):round(y + 145 * k), round(x - 150 * k):round(x + 150 * k)])

@@ -23,6 +23,8 @@ func run() -> void:
 
 func _trip(ship := "boat", state := {}, seed_ := 3) -> SeaVoyage:
 	var trip := SeaVoyage.new(ship, ["kaniek", "chef", "pirate"], state, seed_)
+	trip.kraken.state = "away"  # not at home
+	trip.kraken.waits = 99999.0
 	return trip
 
 

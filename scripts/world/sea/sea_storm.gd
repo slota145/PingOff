@@ -28,8 +28,10 @@ const COIN := 2
 const GIFT := 15
 const SLAM := 2
 const FALL := 13.0
+## So strong while the Kraken plays (sea_kraken.gd).
+const KRAKEN := 0.5
 
-## away, near, in, over
+## away, near, in, over, kraken
 var state := "away"
 var at := Vector2.ZERO
 var power := 0.0
@@ -80,6 +82,9 @@ func step(trip: SeaVoyage, delta: float) -> void:
 			if waits <= 0.0:
 				state = "over"
 				gone.emit(COINS)
+		"kraken":  # dark clouds and some waves while it plays
+			power = move_toward(power, KRAKEN, delta / FADE * 1.5)
+			at = at.lerp(me.at, 1.0 - exp(-1.2 * delta))
 		"over":
 			power = maxf(0.0, power - delta / FADE)
 			if power <= 0.0:
@@ -97,6 +102,19 @@ func begin(me: SeaShip, aside := 0.0) -> void:
 	at = (me.at + me.ahead().rotated(aside) * FAR).clamp(SeaChart.EDGE.position, SeaChart.EDGE.end)
 	SeaWaves.way = me.ahead().rotated(0.3)  # its waves come from the front
 	seen.emit()
+
+
+## The Kraken brings its own weather.
+func take(there: Vector2) -> void:
+	if state == "away":
+		power = 0.0
+		at = there
+	state = "kraken"
+
+
+func release() -> void:
+	if state == "kraken":
+		state = "over"
 
 
 ## Away with it, without a word (somebody goes ashore).

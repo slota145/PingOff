@@ -12,7 +12,7 @@ const FRIENDS: Dictionary[String, String] = {"gull": "gull", "walrus": "walrus",
 @onready var hud: SeaHud = %Hud
 
 ## choose (which ship, who sails), sail (at the wheel), deck (walking), nest (up in the crow's nest), rod (fishing), shake (hands after a battle), land (ashore on an island), below (in the rooms under the deck),
-## gun (aiming a gun by hand), fly (the captain is the cannonball), board (on the deck of another ship)
+## five (the Kraken gives a high five), gun (aiming a gun by hand), fly (the captain is the cannonball), board (on the deck of another ship)
 var state := "choose"
 var world: SeaWorld
 var voyage: SeaVoyage
@@ -67,6 +67,10 @@ var _gun_yaw := 0.0
 var _gun_far := 36.0
 var _gun_rest := 0.0
 var _gold := 0
+var _beast: SeaKrakenActor
+## Where its arm comes when it is called, and how long we look there.
+var _called := Vector3.ZERO
+var _call_waits := 0.0
 var _gold_at := 0.0
 
 
@@ -146,6 +150,8 @@ func _launch() -> void:
 		for node: Node in nodes.values():
 			node.queue_free()
 		nodes.clear()
+	if is_instance_valid(_beast):
+		_beast.queue_free()
 	_guest = null
 	_cargo = null
 	_rod_node = null  # it went with the ship
@@ -180,6 +186,13 @@ func _launch() -> void:
 	voyage.shown.connect(_on_shown)
 	voyage.rose.connect(_on_rose)
 	voyage.parted.connect(_on_parted)
+	voyage.kraken.wins = Save.sea.kraken
+	voyage.kraken.den = int(Save.sea.kraken) % SeaKraken.DENS.size()
+	voyage.kraken.at = SeaKraken.DENS[voyage.kraken.den]
+	voyage.kraken.happened.connect(_on_kraken)
+	_beast = SeaKrakenActor.new()
+	add_child(_beast)
+	_beast.set_up(voyage.kraken, world)
 	voyage.me.ammo = Save.sea.ammo
 	voyage.storm.seen.connect(_on_storm_seen)
 	voyage.storm.came.connect(_on_storm_came)
@@ -339,7 +352,7 @@ func _change_ammo() -> void:
 	Save.sea.ammo = voyage.change_ammo()
 	Save.save_game()
 	Sounds.play(self, "click", -4.0)
-	Sounds.play(self, {"ball": "snow_hit", "triple": "snow_hit", "giant": "hugs_chest_land", "rocket": "slide_fuse", "bubble": "bubble_blow"}[voyage.me.ammo], -11.0)
+	Sounds.play(self, {"ball": "snow_hit", "triple": "snow_hit", "giant": "hugs_chest_land", "rocket": "slide_fuse", "bubble": "bubble_blow", "kraken": "kraken_giggle"}[voyage.me.ammo], -11.0)
 	hud.shout("SEA_AMMO_" + voyage.me.ammo.to_upper(), Color("#ffe14d"), false, 0.35)
 
 
@@ -358,8 +371,8 @@ func _take_gun() -> void:
 	_going_back = false
 	_gun_yaw = voyage.me.yaw + (PI * 0.5 if _gun[0] == "guns_l" else -PI * 0.5)
 	_gun_far = 36.0
-	if voyage.foe:
-		var off := voyage.foe.at - voyage.me.at
+	if voyage.busy():
+		var off := (voyage.foe.at if voyage.foe else voyage.kraken.at) - voyage.me.at
 		_gun_yaw = atan2(off.x, off.y)
 		_gun_far = off.length()
 	mine.captain().free = false
@@ -422,11 +435,18 @@ func _at_gun(delta: float) -> void:
 		if gun_goal().distance_to(voyage.me.at + goal) < 15.0:
 			_gun_yaw = lerp_angle(_gun_yaw, atan2(goal.x, goal.y), 1.0 - exp(-4.0 * delta))
 			_gun_far = lerpf(_gun_far, clampf(goal.length(), 12.0, SeaShip.RANGE), 1.0 - exp(-4.0 * delta))
+	var beast := voyage.kraken
+	if beast.open() and _gun_rest <= 0.0:
+		var far := voyage.me.at.distance_to(beast.at)
+		var goal := beast.aim(voyage) + beast.drift * (0.45 + far / 38.0) * float(SeaAmmo.KINDS[voyage.me.ammo].slow) - voyage.me.at
+		if gun_goal().distance_to(voyage.me.at + goal) < 11.0:
+			_gun_yaw = lerp_angle(_gun_yaw, atan2(goal.x, goal.y), 1.0 - exp(-4.0 * delta))
+			_gun_far = lerpf(_gun_far, clampf(goal.length(), 12.0, SeaShip.RANGE), 1.0 - exp(-4.0 * delta))
 	_stand_at_gun()
 	if hud.pad.held == "cannon" or Input.is_action_pressed("ui_accept") or robot:
 		_fire_gun()
 	var at := gun_goal()
-	var hot := false
+	var hot := beast.meets(at, 1.5)
 	for rival in voyage.rivals:
 		hot = hot or rival.state in ["sail", "fight"] and rival.touches(at, 2.5)
 	for thing in voyage.things:
@@ -448,6 +468,8 @@ func _fly() -> void:
 	if not dive and voyage.can_board() and voyage.foe.touches(goal, 9.0):
 		_go_boarding()
 		return
+	if not dive and voyage.kraken.busy() and goal.distance_to(voyage.kraken.at) < 10.0:  # beside its head, not in it
+		goal = voyage.kraken.at + (voyage.me.at - voyage.kraken.at).normalized() * 9.0
 	var from := mine.muzzle(0, _gun[0] == "guns_l") if not dive else (mine.captain().who as Node3D).global_position + Vector3.UP * 0.5
 	if dive:
 		var turn := voyage.me.yaw + _look.x
@@ -466,7 +488,7 @@ func _fly() -> void:
 	add_child(_flight)
 	_flight.set_up(crew[0], from, goal, dive, mine, world, Vector3(helm[0], helm[1], helm[2]))
 	_flight.landed.connect(func(at: Vector2) -> void:
-		if voyage.things.any(func(thing: Dictionary) -> bool: return (thing.at as Vector2).distance_to(at) < 5.0) or voyage.shore.off(at, 1.0).far < -1.0:
+		if voyage.kraken.meets(at, 3.0) or voyage.things.any(func(thing: Dictionary) -> bool: return (thing.at as Vector2).distance_to(at) < 5.0) or voyage.shore.off(at, 1.0).far < -1.0:
 			voyage.land_on(at)
 		else:
 			_earn(1, Vector3(at.x, 2.0, at.y)))
@@ -1001,6 +1023,7 @@ func _process(delta: float) -> void:
 		_thumbs(delta)
 	voyage.storm.clock = world.clock + delta  # as the waves will be drawn
 	if state != "choose" and not still:
+		voyage.kraken.calm = state == "below"
 		voyage.step(delta)
 		_noted += delta
 		if _noted > NOTE:
@@ -1012,6 +1035,7 @@ func _process(delta: float) -> void:
 	for one in actors:
 		var actor := actors[one]
 		actor.pose(delta, state != "below" and (one == me or one.at.distance_to(me.at) < SEE))
+	_beast.pose(delta, me, state not in ["below", "choose"] and voyage.kraken.at.distance_to(me.at) < SEE)
 	animals.whale_at = voyage.whale
 	animals.move(delta, me, course if state not in ["shake", "land", "board"] else Vector2.INF, not still)
 	_show_things()
@@ -1044,6 +1068,10 @@ func _thumbs(delta: float) -> void:
 		var who := voyage.target()
 		if who and me.loaded >= 1.0 and state in ["sail", "deck"]:
 			voyage.fire()
+		if voyage.kraken.open():
+			voyage.course = voyage.kraken.at + (me.at - voyage.kraken.at).normalized().rotated(0.6) * 30.0
+			if me.loaded >= 1.0 and state in ["sail", "deck"]:
+				voyage.fire()
 		if voyage.foe:
 			voyage.course = voyage.foe.at + (me.at - voyage.foe.at).normalized().rotated(0.6) * 25.0
 	if course != Vector2.INF and me.at.distance_to(course) < 8.0:
@@ -1058,7 +1086,7 @@ func _show_hud() -> void:
 	pad.wheel = state == "sail"
 	pad.ring = me.loaded
 	pad.calls = ""
-	pad.visible = state not in ["fly", "shake"] and not (state == "board" and _board.phase != "play")
+	pad.visible = state not in ["fly", "shake", "five"] and not (state == "board" and _board.phase != "play")
 	var at_pier := voyage.at_pier() if state == "sail" else ""
 	match state:
 		"below":
@@ -1077,6 +1105,8 @@ func _show_hud() -> void:
 				pad.calls = "sail"
 			elif voyage.can_board() and (voyage.foe.covered() > 0.25 or robot) and fmod(_age, 7.0) < 3.0:
 				pad.calls = "board"
+			elif voyage.kraken.open() and me.loaded >= 1.0 and me.at.distance_to(voyage.kraken.at) < SeaShip.RANGE:
+				pad.calls = "cannon"
 			elif voyage.foe and me.loaded >= 1.0 and me.at.distance_to(voyage.foe.at) < SeaShip.RANGE:
 				pad.calls = "cannon"
 		"deck":
@@ -1086,7 +1116,7 @@ func _show_hud() -> void:
 			pad.calls = near
 		"gun":
 			pad.buttons.assign(["cannon", "wheel", "", "fly", "ammo_" + me.ammo])
-			pad.calls = "cannon" if voyage.foe and me.loaded >= 1.0 else ""
+			pad.calls = "cannon" if voyage.busy() and me.loaded >= 1.0 else ""
 		"board":
 			pad.ring = 1.0
 			pad.buttons.assign(_board.buttons())
@@ -1116,16 +1146,18 @@ func _show_hud() -> void:
 		if chosen or me.at.distance_to(mark.at) < far:
 			var up := 9.0 if mark.kind != "ship" else 13.0
 			marks.append({"kind": mark.kind, "at": Vector3(mark.at.x, up, mark.at.y), "chosen": chosen})
-	if state == "deck" and not voyage.foe and _near_what() != "below" and is_instance_valid(_hatch):
+	if state == "deck" and not voyage.busy() and _near_what() != "below" and is_instance_valid(_hatch):
 		marks.append({"kind": "below", "at": _hatch.global_position + Vector3(0, 1.7, 0), "chosen": false})
 	for friend in voyage.friends():
 		marks.append({"kind": "friend", "at": actors[friend].position + Vector3(0, 11, 0), "chosen": false})
 	hud.marks.marks = marks
 	var bars: Array[Dictionary] = []
-	if state != "shake":
+	if state not in ["shake", "five"]:
+		if voyage.kraken.open() or voyage.kraken.state == "sink":
+			bars.append({"at": _beast.top(), "part": voyage.kraken.covered(), "mine": false})
 		if voyage.foe:
 			bars.append({"at": actors[voyage.foe].position + Vector3(0, 10.5, 0), "part": voyage.foe.covered(), "mine": false})
-		if voyage.foe or me.snow > 0.5:
+		if voyage.busy() or me.snow > 0.5:
 			bars.append({"at": mine.position + Vector3(0, float(mine.written.get("height", 9.0)) * 0.55 if state == "sail" else 4.5, 0), "part": me.covered(), "mine": true})
 	hud.marks.bars = bars
 
@@ -1142,7 +1174,7 @@ func _near_what() -> String:
 			if far < least:
 				least = far
 				best = one[1]
-	if here.distance_to(_hatch_foot()) < minf(least + 0.5, 1.4) and not voyage.foe:
+	if here.distance_to(_hatch_foot()) < minf(least + 0.5, 1.4) and not voyage.busy():
 		best = "below"
 	return best
 
@@ -1226,19 +1258,27 @@ func _camera(delta: float) -> void:
 			camera.fov = 50.0
 		"sail":
 			var to := 0.0
-			if voyage.foe:
-				var off := voyage.foe.at - me.at
+			var other := Vector3.INF
+			_call_waits -= delta
+			if _call_waits > 0.0:
+				other = _called
+			elif voyage.foe:
+				other = Vector3(voyage.foe.at.x, 2.5, voyage.foe.at.y)
+			elif voyage.kraken.busy():
+				other = Vector3(voyage.kraken.at.x, 5.5, voyage.kraken.at.y)
+			if other != Vector3.INF:
+				var off := Vector2(other.x, other.z) - me.at
 				to = wrapf(atan2(off.x, off.y) - me.yaw, -PI, PI)
 				to = signf(to) * maxf(absf(to) * 0.75, absf(to) - 0.55)  # both ships in the picture, even with one behind
-			_view = lerp_angle(_view, me.yaw + to, 1.0 - exp(-2.2 * delta)) if not _jump else me.yaw
+			_view = lerp_angle(_view, me.yaw + to, 1.0 - exp(-(2.2 if _call_waits <= 0.0 else 4.0) * delta)) if not _jump else me.yaw
 			var turn := _view + _look.x
-			_near = lerpf(_near, 1.0 if voyage.foe and hud.pad.idle > 1.5 else 0.0, 1.0 - exp(-2.0 * delta))
-			_wide = lerpf(_wide, 1.18 if voyage.foe else 1.0 + 0.10 * me.rough, 1.0 - exp(-1.5 * delta))
+			_near = lerpf(_near, 1.0 if other != Vector3.INF and (hud.pad.idle > 1.5 or _call_waits > 0.0) else 0.0, 1.0 - exp(-2.0 * delta))
+			_wide = lerpf(_wide, 1.18 if other != Vector3.INF else 1.0 + 0.10 * me.rough, 1.0 - exp(-1.5 * delta))
 			var back := (long * 1.12 + 9.5) * _wide
 			eye = at + Vector3(-sin(turn), 0, -cos(turn)) * back + Vector3(0, (long * 0.42 + 5.0) * _wide * (1.0 - 0.32 * me.rough) * (1.0 + _look.y), 0)
 			aim = at + Vector3(sin(turn), 0, cos(turn)) * 9.0 + Vector3(0, tall * 0.18, 0)
-			if voyage.foe:  # between both ships, and closer with the eye: one sees who is hit
-				aim = aim.lerp(Vector3((at.x + voyage.foe.at.x) * 0.5, 2.5, (at.z + voyage.foe.at.y) * 0.5), 0.5 * _near)
+			if other != Vector3.INF:  # between both ships, and closer with the eye: one sees who is hit
+				aim = aim.lerp(Vector3((at.x + other.x) * 0.5, other.y, (at.z + other.z) * 0.5), 0.5 * _near)
 			var land := float(voyage.shore.off(Vector2(eye.x, eye.z), 9.0).far)
 			eye.y += me.lift * 0.75
 			aim.y += me.lift * 0.8
@@ -1286,6 +1326,15 @@ func _camera(delta: float) -> void:
 			eye = mine.global_transform * (pair + Vector3(cos(turn) * 2.7, 1.5, sin(turn) * 2.7))
 			aim = mine.global_transform * (pair + Vector3(0, 0.95, 0))
 			camera.fov = 68.0
+		"five":
+			var side := Vector3(me.left().x, 0, me.left().y)
+			var front := Vector3(me.ahead().x, 0, me.ahead().y)
+			var k := minf(1.0, _age / 6.0)
+			var there := at - front * long * SeaKraken.BEHIND
+			eye = there - side * (long * 0.42 + 8.0) - front * long * lerpf(0.16, 0.0, k) + Vector3(0, 7.5, 0)
+			aim = there + side * 6.0 + front * long * 0.06 + Vector3(0, 5.6, 0)
+			camera.fov = 60.0
+			quick = 1.0 - exp(-2.6 * delta)
 		"gun":
 			var local := mine.model.transform.affine_inverse() * mine.to_local(mine.muzzle(0, _gun[0] == "guns_l"))
 			var turn := _gun_yaw - me.yaw
@@ -1489,6 +1538,9 @@ func _boom(shot: Dictionary) -> void:
 	if actor.visible:
 		if shot.has("echo"):
 			return
+		if shot.ammo == "kraken":
+			Sounds.play(self, "kraken_arm", -5.0)
+			return
 		var giant: bool = shot.ammo == "giant"
 		var way := (Vector3(shot.to.x, from.y + 2.0, shot.to.y) - from).normalized()
 		Puff.burst(_blasts, from, 22 if not giant else 44, 32.0, 7.0 if not giant else 11.0, Color("#f4fbff"), 0.30 if not giant else 0.44, 0.9, way, -1.5)
@@ -1513,12 +1565,24 @@ func _on_fired(shot: Dictionary) -> void:
 	node.set_meta("from", actors[shot.who].muzzle(shot.gun, shot.left))
 	node.hide()
 	_balls[shot.id] = node
+	if shot.ammo == "kraken":
+		var off := ((shot.to as Vector2) - (shot.who as SeaShip).at).normalized()
+		SeaArm.call_to(_blasts, (shot.to as Vector2) + off.rotated(0.5) * 8.0, atan2(-off.rotated(0.5).x, -off.rotated(0.5).y), world)
+		_called = Vector3(shot.to.x, 4.0, shot.to.y)
+		_call_waits = SeaAmmo.CALL + 1.6
+		if voyage.foe == null:
+			mine.cheer("wave")
 	if (shot.who as SeaShip).human and shot.gun == 0:
 		mine.to_guns(shot.left)
 
 
 func _on_fell(shot: Dictionary, what: String, who: SeaShip) -> void:
 	var at := Vector3(shot.to.x, 0.6, shot.to.y)
+	if shot.ammo == "kraken":
+		_slam(shot.to, 1.0 if what != "water" else 0.6)
+	if what == "kraken":
+		_hit_kraken(shot)
+		return
 	if what == "thing":
 		_splash(shot.to, 20)
 		return
@@ -1536,8 +1600,10 @@ func _on_fell(shot: Dictionary, what: String, who: SeaShip) -> void:
 	at.y = 2.4
 	var from: SeaShip = shot.who
 	var side := 1.0 if (who.at - from.at).dot(who.left()) > 0.0 else -1.0
-	actors[who].hit({"giant": 1.6, "rocket": 1.1, "triple": 0.7, "bubble": 0.4}.get(shot.ammo, 1.0))
-	actors[who].rock(side, {"giant": 2.0, "triple": 0.25, "bubble": 0.3}.get(shot.ammo, 0.6))
+	actors[who].hit({"giant": 1.6, "kraken": 1.8, "rocket": 1.1, "triple": 0.7, "bubble": 0.4}.get(shot.ammo, 1.0))
+	actors[who].rock(side, {"giant": 2.0, "kraken": 1.9, "triple": 0.25, "bubble": 0.3}.get(shot.ammo, 0.6))
+	if shot.ammo == "kraken":
+		actors[who].hop()
 	if shot.ammo == "giant":
 		who.shove += (who.at - from.at).normalized() * (9.0 if not who.human else 3.0)
 	_blasts.hits(at, shot.ammo, from.human)
@@ -1569,6 +1635,242 @@ func _on_fight_over(_rival: SeaShip) -> void:
 	mine.fighting = false
 	if state != "shake":
 		Game.music.play("sea_battle_song" if voyage.storm.state == "in" else "sea_song")
+
+
+# --- the Kraken ---
+
+## Snow on it: more on its head than on an arm.
+func _hit_kraken(shot: Dictionary) -> void:
+	var from: SeaShip = shot.who
+	var k := int(shot.get("part", -1))
+	var at := Vector3(shot.to.x, 2.6, shot.to.y)
+	if k >= 0:
+		at = _beast.arms[k].point(0.45)
+		_beast.arms[k].flash = 0.8
+	else:
+		at = _beast.head.position + Vector3.UP * 7.0 + Vector3(voyage.me.at.x - _beast.head.position.x, 0, voyage.me.at.y - _beast.head.position.z).normalized() * 5.0
+		_beast.hit({"giant": 1.5, "rocket": 1.1, "triple": 0.5}.get(shot.ammo, 0.8))
+	_blasts.hits(at, shot.ammo, from.human)
+	if from.human:
+		Buzz.go(15, 0.25)
+
+
+## Something huge falls on the water.
+func _slam(at: Vector2, strong := 1.0) -> void:
+	var there := Vector3(at.x, SeaWaves.height(at, world.clock) + 0.4, at.y)
+	Sounds.play(self, "kraken_slap", lerpf(-8.0, -2.0, strong), randf_range(0.93, 1.07))
+	for i in 3:
+		Puff.burst(_blasts, there, 26, 34.0 + 14.0 * i, 12.0 - 2.0 * i, Color("#eaffff"), 0.42, 1.3)
+	_blasts.wave(there, 13.0 * strong, Color("#eaffff"))
+
+
+func _on_kraken(what: String, at: Vector2, arm: int) -> void:
+	var there := Vector3(at.x, 1.0, at.y)
+	match what:
+		"wake":
+			match state:
+				"below":
+					_come_up()
+				"rod":
+					_stop_fishing()
+			mine.fighting = true
+			Game.music.play("kraken_song")
+			hud.shout("SEA_KRAKEN", Color("#d9a8ff"), true, 1.0)
+			Sounds.play(self, "kraken_rise", -2.0)
+			Sounds.play(self, "sea_thunder", -6.0)
+			Buzz.go(300, 0.6)
+			for i in 6:
+				_boil_up(at, i * 0.25)
+		"up":
+			Sounds.play(self, "kraken_giggle", -4.0)
+			_beast.laugh()
+		"down":
+			Sounds.play(self, "sea_dive", -4.0)
+			for i in 3:
+				_boil_up(at, i * 0.12)
+		"round":
+			hud.shout("SEA_KRAKEN_MORE", Color("#d9a8ff"), true, 0.5)
+			_earn(20, _beast.top())
+			_blasts.firework(_beast.top(), 1.3)
+			Sounds.play(self, "kraken_ouch", -4.0)
+		"mark":
+			Sounds.play(self, "kraken_arm" if arm >= 0 else "kraken_giggle", -6.0, randf_range(0.95, 1.1))
+			if arm >= 0:
+				_splash(at, 40)
+		"slam":
+			_slam(at)
+			Buzz.go(60, 0.6)
+		"wave":
+			_beast.slapped()
+			_slam(at + voyage.kraken.ahead() * 9.0)
+			Sounds.play(self, "sea_crash", -3.0, 0.9)
+		"ride":
+			mine.hop()
+			mine.cheer("hop")
+			Sounds.play(self, "sea_surf", -5.0)
+			_earn(2, mine.position + Vector3(0, 3, 0))
+			hud.shout("SEA_KRAKEN_HOP", Color("#8fe8ff"), false, 0.3)
+		"ink":
+			Puff.burst(_blasts, there, 34, 60.0, 9.0, Color("#6a34ae"), 0.40, 1.1)
+			_blasts.wave(there, 6.0, Color("#a06be0"))
+			Sounds.play(self, "floe_splat_big", -6.0, randf_range(0.9, 1.1))
+			if arm == 1:
+				hud.ink.splash()
+		"barrel":
+			_splash(at, 30)
+			Sounds.play(self, "sea_barrel", -5.0)
+		"arm":
+			Sounds.play(self, "kraken_ouch", -7.0, randf_range(1.0, 1.25))
+			_blasts.wave(there, 9.0, Color("#ffffff"))
+			_earn(4, there + Vector3.UP * 4.0)
+		"saved":
+			Sounds.play(self, "kraken_ouch", -3.0, 1.2)
+			_blasts.firework(there + Vector3.UP * 7.0, 1.0)
+			hud.shout("SEA_KRAKEN_SAVED", Color("#ffe14d"), true, 0.3)
+			_earn(8, there + Vector3.UP * 6.0)
+			mine.cheer("hop")
+		"missed":
+			mine.cheer("wave")
+			_earn(3, mine.position + Vector3(0, 4, 0))
+		"hit":
+			mine.hop()
+			mine.hit(1.2)
+			mine.rock(1.0 if (voyage.kraken.at - at).dot(voyage.me.left()) > 0.0 else -1.0, 1.3)
+			Buzz.go(80, 0.7)
+			_beast.laugh()
+			(mine.crew[randi() % mine.crew.size()].who as Penguin).quack()
+		"dizzy":
+			Sounds.play(self, "yeti_dizzy", -4.0)
+			_beast.hit(1.5)
+			hud.shout("SEA_KRAKEN_DIZZY", Color("#ffe14d"), true, 0.5)
+		"clear":
+			Sounds.play(self, "kraken_giggle", -5.0)
+			_beast.laugh()
+		"lift":
+			if state == "gun":
+				_leave_gun()
+			hud.shout("SEA_KRAKEN_LIFT", Color("#d9a8ff"), true, 0.8)
+			Sounds.play(self, "kraken_giggle", -2.0, 0.9)
+			Sounds.play(self, "kraken_arm", -3.0, 0.8)
+			mine.cheer("wave")
+			for i in 4:
+				_boil_up(at, i * 0.3)
+		"put":
+			_slam(at)
+			mine.hit(0.6)
+			mine.cheer("hop")
+			Buzz.go(70, 0.6)
+			_earn(10, mine.position + Vector3(0, 4, 0))
+		"bump":
+			Sounds.play(self, "sea_ram", -4.0)
+			Sounds.play(self, "kraken_ouch", -3.0)
+			_beast.hit(2.0)
+			mine.hit(0.6)
+			Buzz.go(60, 0.7)
+			hud.shout("SEA_RAM", Color("#ffb347"), true, 0.4)
+		"tickle":
+			Sounds.play(self, "kraken_giggle", -2.0, 1.15)
+			_beast.laugh(1.6)
+			_beast.hit(1.5)
+			_earn(5, there + Vector3.UP * 6.0)
+		"beaten":
+			_kraken_beaten()
+		"happy":
+			Sounds.play(self, "kraken_giggle", -2.0)
+			Puff.burst(_blasts, _beast.head.position + Vector3.UP * 12.0, 60, 80.0, 12.0, Color("#f7fcff"), 0.7, 1.5)
+			hud.shout("SEA_KRAKEN_FIVE", Color("#ffe14d"), true, 1.0)
+		"five":
+			_high_five(arm)
+		"friend":
+			_kraken_friend()
+		"bye":
+			Sounds.play(self, "sea_dive", -4.0)
+			mine.fighting = false
+			for i in 3:
+				_boil_up(at, i * 0.15)
+			if state == "five":
+				state = "sail"
+				_look = Vector2.ZERO
+				hud.show_run(true)
+				_keep()
+			Game.music.play("sea_song")
+
+
+func _boil_up(at: Vector2, later: float) -> void:
+	get_tree().create_timer(later).timeout.connect(func() -> void:
+		for i in 3:
+			var there := at + Vector2.from_angle(randf() * TAU) * randf_range(1.0, 8.0)
+			Puff.burst(_blasts, Vector3(there.x, SeaWaves.height(there, world.clock), there.y), 16, 24.0, 12.0, Color("#eaffff"), 0.42, 1.2))
+
+
+func _kraken_beaten() -> void:
+	match state:
+		"rod":
+			_stop_fishing()
+		"nest":
+			_climb()
+		"below":
+			_come_up()
+		"gun":
+			_leave_gun()
+		"fly":
+			_end_flight()
+	state = "five"
+	_age = 0.0
+	_going_back = false
+	voyage.shots.clear()
+	hud.pad.let_go()
+	hud.show_run(false)
+	hud.shout("SEA_WON", Color("#ffe14d"), true, 1.2)
+	Game.music.play("sea_song")
+	Sounds.play(self, "battle_won", -5.0)
+	Sounds.play(self, "yeti_dizzy", -6.0)
+	Buzz.go(200, 0.8)
+	mine.fighting = false
+	mine.cheer("dance")
+	var helm := _helm()
+	mine.captain().at = Vector2(helm[0], helm[2])
+	mine.captain().yaw = float(helm[3])
+	mine.captain().free = false
+	for i in 5:
+		get_tree().create_timer(0.1 + 0.32 * i).timeout.connect(func() -> void:
+			_blasts.firework(_beast.top() + Vector3(randf_range(-9, 9), randf_range(-4, 4), randf_range(-9, 9)), 1.3))
+
+
+## One arm after the other, each clap a little higher.
+func _high_five(k: int) -> void:
+	Sounds.play(self, "kraken_five", -1.0, 0.86 * pow(2.0, [0, 2, 4, 5, 7, 9, 11, 12][k] / 12.0))
+	Buzz.go(25, 0.5)
+	get_tree().create_timer(0.12).timeout.connect(func() -> void:
+		if state != "five":
+			return
+		var hand := _beast.arms[k].point(0.9)
+		Puff.burst(_blasts, hand, 22, 180.0, 6.0, SeaBlasts.COLORS[k % SeaBlasts.COLORS.size()], 0.2, 0.7, Vector3.UP, -2.0)
+		_blasts.wave(hand, 3.4, Color("#fff2b0"))
+		_earn(5, hand))
+	for one in mine.crew:
+		if one.index == k % mine.crew.size():
+			(one.who as Penguin).trick("hop")
+			(one.who as Penguin).quack()
+
+
+func _kraken_friend() -> void:
+	var first := int(Save.sea.kraken) == 0
+	Save.sea.kraken += 1
+	Save.sea.wins += 1
+	if not "figure_kraken" in Save.sea.looks:
+		Save.sea.looks.append("figure_kraken")
+	Save.save_game()
+	Sounds.play(self, "sea_hooray", -3.0)
+	Sounds.play(self, "sea_rainbow", -5.0)
+	world.gale.rainbow(Vector2(voyage.me.left()))
+	mine.cheer("dance")
+	_confetti(mine.position + Vector3(0, 6, 0))
+	_earn(SeaKraken.FIRST_COINS if first else SeaKraken.COINS, mine.position + Vector3(0, 5, 0))
+	hud.shout("SEA_KRAKEN_FRIEND", Color("#d9a8ff"), true, 1.4)
+	if first:  # from now on it comes when it is called
+		voyage.me.ammo = "kraken"
+		Save.sea.ammo = "kraken"
 
 
 # --- storms ---
@@ -1917,6 +2219,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		go_back()
+	elif event is InputEventScreenTouch and event.pressed and state == "five":
+		voyage.kraken.five()
 	elif event is InputEventScreenTouch and event.pressed and state == "shake" and _age > 2.4:
 		_farewell()
 
@@ -1938,6 +2242,10 @@ func go_back() -> void:
 		return
 	if state == "shake" and _met_won:
 		_farewell()
+	if state == "five" and voyage.kraken.state in ["beaten", "five"]:  # no need to wait for the last arm
+		voyage.kraken.state = "friends"
+		voyage.kraken.time = 0.0
+		_kraken_friend()
 	if state != "choose" or voyage:
 		_keep()
 	Game.go(Game.ENCLOSURE)

@@ -1,5 +1,14 @@
 # Co nowego
 
+## 0.86.0 – KRAKEN!
+
+- **Piracki galeon** 🏴‍☠️: coś macha macką z wody… To **KRAKEN**! Wielki jak dom i w kapeluszu! 🐙
+- Strzelaj śnieżkami w macki! Gdy wszystkie są białe, Krakenowi **kręci się w głowie**. ⭐
+- Uważaj na czerwone pola! PLASK! I hop przez wielką falę! 🌊
+- Gdy cię złapie, zakręci całym statkiem. Hurra!
+- Na koniec przybija **OSIEM PIĄTEK** naraz! 🖐️
+- Potem to już kolega: **zawołaj jego mackę** w bitwie i postaw go na dziobie statku!
+
 ## 0.85.0 – Stocznia i nowe okręty!
 
 - **Piracki galeon** 🏴‍☠️: otwieramy **STOCZNIĘ**! Stuknij młotek przed rejsem! 🔨

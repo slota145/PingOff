@@ -104,6 +104,7 @@ var whale := Vector2.ZERO
 var whale_waits := 0.0
 var shore: SeaShore
 var storm := SeaStorm.new()
+var kraken := SeaKraken.new()
 var random := RandomNumberGenerator.new()
 var time := 0.0
 ## 0 = gentle opponents .. 1 = good ones.
@@ -372,6 +373,8 @@ func marks() -> Array[Dictionary]:
 		out.append({"kind": "whale", "at": whale})
 	if storm.state == "near":
 		out.append({"kind": "storm", "at": storm.at})
+	if kraken.state == "den":
+		out.append({"kind": "kraken", "at": kraken.at})
 	return out
 
 
@@ -473,7 +476,9 @@ func _seek(delta: float, arm: float) -> void:
 
 func step(delta: float) -> void:
 	time += delta
-	_soar(delta)
+	if kraken.state != "lift":
+		_soar(delta)
+	kraken.step(self, delta)
 	if paused:
 		whale_waits -= delta
 		me.speed = move_toward(me.speed, 0.0, delta * 8.0)
@@ -711,11 +716,19 @@ func _help(ship: SeaShip, delta: float) -> void:
 	steer_to(ship, place + me.ahead() * (22.0 if far < 40.0 else 6.0), delta)
 	ship.load_time = 4.5
 	ship.ammo = "ball"
-	if foe and ship.loaded >= 1.0 and ship.at.distance_to(foe.at) < 58.0 and foe.bubble <= 0.0:
+	if kraken.open() and ship.loaded >= 1.0 and ship.at.distance_to(kraken.at) < 58.0:
+		_salvo(ship, kraken.aim(self) + kraken.drift * _flight(ship.at.distance_to(kraken.at)), 2.5, 1, null)
+		ship.loaded = random.randf_range(-0.3, 0.0)
+	elif foe and ship.loaded >= 1.0 and ship.at.distance_to(foe.at) < 58.0 and foe.bubble <= 0.0:
 		_shoot(ship, foe, 3.0, 1)
 		ship.loaded = random.randf_range(-0.3, 0.0)
-	if ship.waits <= 0.0 and foe == null:
+	if ship.waits <= 0.0 and not busy():
 		_part(ship)
+
+
+## Somebody plays with the player already.
+func busy() -> bool:
+	return foe != null or kraken.busy()
 
 
 func friends() -> Array[SeaShip]:
@@ -740,6 +753,7 @@ func _burst(at: Vector2) -> void:
 		if rival.state in ["sail", "fight"] and rival.at.distance_to(at) < BOOM_FAR and not paused:
 			rival.shove = (rival.at - at).normalized() * 9.0
 			_snowed(rival, me, BOOM_SNOW)
+	kraken.blast(self, at)
 	for thing in things.duplicate():
 		if (thing.at as Vector2).distance_to(at) < BOOM_FAR * 1.25:
 			if thing.kind == "boom":  # one lights the other
@@ -766,6 +780,8 @@ func _burn(delta: float) -> void:
 ## Whom the player's guns look at.
 func target() -> SeaShip:
 	var best: SeaShip = null
+	if kraken.busy():
+		return null
 	var least := SeaShip.RANGE
 	for one in rivals:
 		if one.state in ["sail", "fight"]:
@@ -802,7 +818,7 @@ func spark() -> Vector2:
 
 ## Next kind of shot.
 func change_ammo() -> String:
-	me.ammo = SeaAmmo.after(me.ammo)
+	me.ammo = SeaAmmo.after(me.ammo, kraken.wins > 0)
 	return me.ammo
 
 
@@ -813,6 +829,10 @@ func fire(there := Vector2.INF) -> bool:
 	me.loaded = 0.0
 	if there != Vector2.INF:
 		_salvo(me, there, 0.0, me.guns, null)
+		return true
+	if kraken.open() and me.at.distance_to(kraken.at) < SeaShip.RANGE + 8.0:
+		var goal := kraken.aim(self)
+		_salvo(me, goal + (kraken.drift if goal != spark() else Vector2.ZERO) * _flight(me.at.distance_to(goal)) * float(SeaAmmo.KINDS[me.ammo].slow), 0.8, me.guns, null)
 		return true
 	var who := target()
 	if who == null and spark() != Vector2.INF:
@@ -857,6 +877,8 @@ static func _flight(far: float) -> float:
 func _throw(from: SeaShip, there: Vector2, gun: int, side: bool, kind := "ball", snow := 1.0, to: SeaShip = null, later := 0.0) -> void:
 	var start := from.at + from.left() * (float(from.numbers.wide) * 0.5 * (1.0 if side else -1.0)) + from.ahead() * (gun - (from.guns - 1) * 0.5) * 2.4
 	var shot := {"from": start, "to": there, "time": -0.13 * gun - later, "long": _flight(start.distance_to(there)) * float(SeaAmmo.KINDS[kind].slow), "who": from, "ammo": kind, "snow": snow, "after": to, "gun": gun, "left": side, "id": _next}
+	if kind == "kraken":
+		shot.long = SeaAmmo.CALL
 	if later > 0.0:  # of a gun that has already made its noise
 		shot.echo = true
 	_next += 1
@@ -876,9 +898,13 @@ func _fly(delta: float) -> void:
 		var from: SeaShip = shot.who
 		var hit: SeaShip = null
 		var wide: float = SeaAmmo.KINDS[shot.ammo].wide
+		if (from.human or from.state == "friend") and kraken.meets(shot.to, wide):
+			shot.part = kraken.struck(self, shot.to, wide, shot.snow)
+			fell.emit(shot, "kraken", null)
+			continue
 		if from.human or from.state == "friend":
 			for rival in rivals:
-				if rival.state in ["sail", "fight"] and rival.hidden <= 0.0 and (from.human or rival == foe) and rival.touches(shot.to, wide):
+				if rival.state in ["sail", "fight"] and not kraken.busy() and rival.hidden <= 0.0 and (from.human or rival == foe) and rival.touches(shot.to, wide):
 					hit = rival
 		elif me.touches(shot.to, 0.4 if shot.ammo != "giant" else 1.2) and not me.full():
 			hit = me
@@ -893,6 +919,10 @@ func _fly(delta: float) -> void:
 
 ## The captain comes down in the water there.
 func land_on(at: Vector2) -> void:
+	if kraken.meets(at, 3.0):
+		kraken.struck(self, at, 3.0, 2.5)
+		kraken.happened.emit("tickle", at, -1)
+		return
 	_lands({"to": at, "who": me, "ammo": "ball", "time": 0.0, "long": 1.0}, 3.0)
 
 
@@ -960,7 +990,7 @@ func _beat(ship: SeaShip) -> void:
 
 ## Near enough for a jump to the other deck?
 func can_board() -> bool:
-	return foe != null and not paused and foe.state == "fight" and foe.hidden <= 0.0 and not foe.small() and foe.bubble <= 0.0 and me.at.distance_to(foe.at) < SeaShip.RANGE
+	return foe != null and not kraken.busy() and not paused and foe.state == "fight" and foe.hidden <= 0.0 and not foe.small() and foe.bubble <= 0.0 and me.at.distance_to(foe.at) < SeaShip.RANGE
 
 
 ## The captain is on the way: everything else waits.
