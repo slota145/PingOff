@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.83.0 – Sztorm na morzu!
+
+- **Piracki galeon** 🏴‍☠️: uwaga, idzie **SZTORM**! Fale są wielkie jak góry! 🌊
+- W górę powoli, w dół szybko, a z czubka fali statek **LECI**! Chlup! 💦
+- Zbieraj złote monety na falach. Po sztormie czeka **tęcza** i dużo złota! 🌈
+- Boisz się burzy? Ominiesz ją! Nic nie przepada.
+- Wszystkie statki mają teraz **WIELKIE żagle**. Falują na wietrze! ⛵
+
 ## 0.82.1 – Skrzynie z niespodzianką!
 
 - **Skrzynia** 🎁 trzęsie się, świeci i WYBUCHA, a moce kręcą się jak karuzela! Wypadnie **jedna, dwie albo aż TRZY** naraz! 🎉

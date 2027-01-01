@@ -30,6 +30,8 @@ var _trail: Array[Vector3] = []
 var _ribbon: MeshInstance3D
 var _mesh: ArrayMesh
 var _time := randf() * 20.0
+## Arms up in a storm: 0..1
+var _hands := 0.0
 var _snows := -1
 var _pops: Dictionary[Node3D, float] = {}
 
@@ -48,6 +50,8 @@ func set_up(one: SeaShip, sea: SeaWorld) -> void:
 		if what.begins_with("Sail"):
 			_sails.append(node)
 			_sail_rest.append(node.scale)
+			(node as GeometryInstance3D).material_override = world.cloth
+			(node as GeometryInstance3D).extra_cull_margin = 1.0
 		elif what.begins_with("Flag"):
 			(node as GeometryInstance3D).material_override = world.flag_look()
 			(node as GeometryInstance3D).extra_cull_margin = 0.5
@@ -71,7 +75,7 @@ func set_up(one: SeaShip, sea: SeaWorld) -> void:
 	_ribbon.material_override = world.wake
 	_ribbon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ribbon.top_level = true
-	_ribbon.custom_aabb = AABB(Vector3(-900, -3, -900), Vector3(1800, 6, 1800))
+	_ribbon.custom_aabb = AABB(Vector3(-900, -9, -900), Vector3(1800, 18, 1800))
 	add_child(_ribbon)
 
 
@@ -145,9 +149,22 @@ func send(one: Dictionary, spot: Array) -> void:
 
 func _crew_lives(delta: float) -> void:
 	var stand := spots("stand")
+	var holds := ship.rough > 0.3
+	_hands = move_toward(_hands, 1.0 if holds and (ship.air > 0.06 or ship.surf > 4.0) else 0.0, delta * 3.5)
 	for one in crew:
 		var who: Penguin = one.who
-		if one.free:
+		if holds:  # nobody walks about now: a ride with arms in the air
+			who.waddle = lerpf(who.waddle, 0.0, 1.0 - exp(-8.0 * delta))
+			who.wings = _hands * (0.85 + 0.15 * sin(_time * 14.0 + one.index * 2.0))
+			who.eyes = "happy" if _hands > 0.3 else "open"
+			one.thrilled = true
+		elif one.has("thrilled"):
+			one.erase("thrilled")
+			who.wings = 0.0
+			who.eyes = "open"
+		if holds and one.free and not fighting:
+			pass
+		elif one.free:
 			var path: PackedVector2Array = one.way
 			if not path.is_empty():
 				var to := path[0] - (one.at as Vector2)
@@ -247,14 +264,20 @@ func pose(delta: float, near: bool) -> void:
 	var long: float = ship.numbers.long
 	var lie := SeaWaves.lie(ship.at, ship.yaw, long, ship.numbers.wide, world.clock)
 	_bump = maxf(0.0, _bump - delta * 2.0)
-	var quick := 1.0 - exp(-5.0 * delta) if delta > 0.0 else 1.0
+	var rough := SeaWaves.rough(ship.at)
+	var flies := ship.air > 0.08
+	if flies:
+		lie.y = _tilt.y + delta * 0.9  # the bow sinks in the air
+		lie.z = _tilt.z * 0.96
+	lie.z = clampf(lie.z, -0.26, 0.26)
+	var quick := 1.0 - exp(-(5.0 + 9.0 * rough) * delta) if delta > 0.0 else 1.0
 	_turn = lerpf(_turn, ship.steer, 1.0 - exp(-3.0 * delta))
 	_tilt = _tilt.lerp(lie, quick)
-	position = Vector3(ship.at.x, _tilt.x, ship.at.y)
-	var pitch := _tilt.y * 0.8 - 0.012 * ship.speed / ship.top
+	position = Vector3(ship.at.x, _tilt.x if is_nan(ship.high) else ship.high, ship.at.y)
+	var pitch := _tilt.y * (0.8 + 0.25 * rough) - 0.012 * ship.speed / ship.top
 	var roll := _tilt.z * 0.8 + _turn * 0.05 * ship.speed / ship.top + _bump * 0.07 * sin(_time * 17.0)
 	basis = Basis(Vector3.UP, ship.yaw) * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, roll)
-	var wind := clampf(0.22 + 0.78 * ship.speed / ship.top, 0.2, 1.05)
+	var wind := clampf(0.22 + 0.78 * ship.speed / ship.top, 0.2, 1.05) + 0.18 * rough
 	for i in _sails.size():
 		var rest := _sail_rest[i]
 		_sails[i].scale = Vector3(rest.x, rest.y, rest.z * (wind + 0.05 * sin(_time * 2.3 + i)))
@@ -316,7 +339,7 @@ func _draw_trail() -> void:
 		_trail.push_front(here)
 		if _trail.size() > TRAIL:
 			_trail.pop_back()
-	var strength := clampf(ship.speed / 7.0, 0.0, 1.0)
+	var strength := clampf(ship.rush() / 7.0, 0.0, 1.0) * (0.35 if ship.air > 0.08 else 1.0)
 	_ribbon.visible = strength > 0.05 and _trail.size() > 2
 	if not _ribbon.visible:
 		return

@@ -48,6 +48,11 @@ var home := Vector2.ZERO
 var goal := Vector2.ZERO
 var waits := 0.0
 var round_ := 1.0
+## In a storm (sea_storm.gd): how rough the water is (0..1), extra speed down a wave, height (NAN = it just lies on the water) and seconds in the air.
+var rough := 0.0
+var surf := 0.0
+var high := NAN
+var air := 0.0
 var id := 0
 ## Without the player: where it was a while ago and how long it still gets away from a shore.
 var was := Vector2.ZERO
@@ -68,6 +73,11 @@ func _init(what: String, own := false) -> void:
 
 func small() -> bool:
 	return numbers.has("small")
+
+
+## Real speed.
+func rush() -> float:
+	return maxf(0.0, speed + surf)
 
 
 func ahead() -> Vector2:
@@ -98,7 +108,7 @@ func move(delta: float) -> void:
 	var goal_speed := top * sail
 	speed = move_toward(speed, goal_speed, (3.4 if goal_speed > speed else 5.0) * delta)
 	yaw = wrapf(yaw - steer * float(numbers.turn) * (0.45 + 0.55 * clampf(speed / top, 0.0, 1.0)) * delta, -PI, PI)
-	at += ahead() * speed * delta
+	at += ahead() * rush() * delta
 	loaded = minf(1.0, loaded + delta / load_time)
 	calm += delta
 

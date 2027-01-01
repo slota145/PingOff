@@ -2,8 +2,6 @@ shader_type spatial;
 render_mode specular_schlick_ggx, shadows_disabled;
 // The open sea (docs/references/sea_voyage.jpg): big soft waves, foam on their tops, a net of light, white water along the shores.
 #include "sea_waves.gdshaderinc"
-uniform sampler2D shore : hint_default_white, filter_linear, repeat_disable; // metres from land / 30
-uniform vec4 edge = vec4(-690.0, -360.0, 1380.0, 736.0);
 uniform float clock = 0.0;
 uniform vec3 deep : source_color = vec3(0.07, 0.45, 0.66);
 uniform vec3 shallow : source_color = vec3(0.22, 0.76, 0.76);
@@ -12,12 +10,14 @@ uniform vec3 haze : source_color = vec3(0.70, 0.88, 0.97);
 uniform float glow = 0.0; // the night sea shines by itself
 varying vec3 world;
 varying float far;
+varying float rough;
 
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	far = distance(world.xz, CAMERA_POSITION_WORLD.xz);
 	float calm = 1.0 - smoothstep(150.0, 420.0, far);
-	world.y = sea_wave(world.xz, clock).x * calm - 1.2 * smoothstep(330.0, 700.0, far);
+	rough = sea_storm(world.xz);
+	world.y = (sea_wave(world.xz, clock).x + (rough > 0.0 ? sea_swell(world.xz, clock).x * rough : 0.0)) * calm - 1.2 * smoothstep(330.0, 700.0, far);
 	VERTEX.y += world.y;
 }
 
@@ -32,11 +32,13 @@ void fragment() {
 	vec2 p = world.xz;
 	// small ripples only bend the light
 	vec2 small = vec2(cos(p.x * 1.3 + p.y * 0.7 + clock * 1.9) + cos(p.x * 0.7 - p.y * 1.9 + clock * 1.4), cos(p.y * 1.5 - p.x * 0.5 + clock * 1.7) - cos(p.x * 1.1 + p.y * 1.2 - clock * 1.2)) * 0.045 * close;
-	vec3 n = normalize(vec3(-w.y * 1.7 - small.x, 1.0, -w.z * 1.7 - small.y));
+	vec3 swell = rough > 0.0 ? sea_swell(world.xz, clock) * rough : vec3(0.0);
+	vec3 n = normalize(vec3(-w.y * 1.7 - small.x - swell.y * 1.25, 1.0, -w.z * 1.7 - small.y - swell.z * 1.25));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	float land = texture(shore, (p - edge.xy) / edge.zw).r * 30.0;
 	float high = w.x / 0.98;
-	vec3 c = mix(deep, shallow, clamp(0.36 + 0.42 * high + 1.3 * small.x, 0.0, 1.0));
+	float hill = swell.x / 6.0; // -1 in the valleys of a storm, 1 on its tops
+	vec3 c = mix(deep, shallow, clamp(0.36 + 0.42 * high * (1.0 - 0.5 * rough) + 1.3 * small.x + 0.55 * hill, 0.0, 1.0));
 	c = mix(shallow * 1.12, c, smoothstep(1.0, 17.0, land));
 	float wander = sin(p.x * 0.13 + clock * 0.21) * sin(p.y * 0.11 - clock * 0.17);
 	float mesh = net(p, clock);
@@ -46,7 +48,11 @@ void fragment() {
 	float torn = 0.20 * sin(p.x * 0.9 + sin(p.y * 0.7) * 1.7) + 0.16 * sin(p.y * 1.4 - p.x * 0.5);
 	float lace = smoothstep(1.25, 0.15, mesh);
 	float top = smoothstep(0.62, 0.90, high + (torn + wander * 0.4) * 0.5 - 0.40 * (1.0 - lace)) * (1.0 - smoothstep(60.0, 240.0, far));
-	c = mix(c, foam, top * 0.85);
+	c = mix(c, foam, top * 0.85 * (1.0 - 0.6 * rough));
+	// white crests of a storm and streaks that run down from them
+	float crest = smoothstep(0.66, 0.90, hill + torn * 0.55 + 0.06 * wander - 0.34 * (1.0 - lace));
+	float streak = smoothstep(0.72, 0.98, sin(p.x * 0.55 + 2.0 * sin(p.y * 0.21) + torn * 3.0) * 0.5 + 0.5) * smoothstep(-0.35, 0.55, hill) * 0.38;
+	c = mix(c, foam, clamp(crest * 0.92 + streak, 0.0, 0.95) * step(0.001, rough) * (1.0 - smoothstep(90.0, 260.0, far)));
 	// rings that come to the shore
 	float ring = sin(land * 1.15 + clock * 1.1 + torn * 2.4);
 	float beach = (smoothstep(0.55, 0.85, ring) * smoothstep(9.0, 2.5, land) * 0.7 + smoothstep(2.6 + torn * 2.0, 1.0, land)) * (1.0 - smoothstep(180.0, 420.0, far));

@@ -41,6 +41,28 @@ func _go() -> void:
 		await _shot("03_island", 60)
 		_put(game, Vector2(-120, 262), -2.6, 60)
 		await _shot("03_harbor", 60)
+	if "storm" in what:  # from afar, then every half second in the middle of it, the lightning, the rainbow
+		_put(game, Vector2(-520, 330), 1.5, 60)
+		var storm: RefCounted = game.voyage.storm
+		storm.begin(me)
+		await _shot("60_far", 90)
+		await _shot("60_far2", 110)
+		storm.waits = 0.0
+		storm.state = "in"
+		storm.at = me.at
+		storm.waits = 60.0
+		await _shot("61_in", 240)
+		for i in 10:
+			await _shot("62_ride_%d" % i, 14)
+			print("speed %.1f high %.1f air %.2f flights %d" % [me.rush(), me.high, me.air, storm.flights])
+		game.world.gale._waits = 0.01
+		await _shot("63_bolt", 4)
+		game.state = "deck"
+		await _shot("64_deck", 40)
+		game.state = "sail"
+		storm.waits = 0.01
+		await _shot("65_end", 130)
+		await _shot("66_rainbow", 90)
 	if "places" in what:
 		for id: String in game.world.get_children().map(func(n: Node) -> String: return str(n.name)):
 			var node: Node3D = game.world.get_node_or_null(id)

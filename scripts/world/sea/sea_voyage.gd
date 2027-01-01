@@ -71,6 +71,7 @@ var jobs := 0
 var whale := Vector2.ZERO
 var whale_waits := 0.0
 var shore: SeaShore
+var storm := SeaStorm.new()
 var random := RandomNumberGenerator.new()
 var time := 0.0
 ## 0 = gentle opponents .. 1 = good ones.
@@ -231,6 +232,11 @@ func land(id: String, seed_ := 0) -> SeaLand:
 	me.speed = 0.0
 	me.steer = 0.0
 	paused = true
+	storm.stop(random)
+	me.surf = 0.0
+	me.high = NAN
+	me.rough = 0.0
+	me.air = 0.0
 	var dig := -1
 	for one in buried:
 		if one.island == id:
@@ -324,6 +330,8 @@ func marks() -> Array[Dictionary]:
 			out.append({"kind": "ship", "at": rival.at, "who": rival.kind})
 	if whale_waits <= 0.0:
 		out.append({"kind": "whale", "at": whale})
+	if storm.state == "near":
+		out.append({"kind": "storm", "at": storm.at})
 	return out
 
 
@@ -335,6 +343,13 @@ func _float_barrel(least := 60.0) -> void:
 			things.append({"kind": "bottle" if bottle else "barrel", "at": there, "coins": 0 if bottle else BARREL_COINS, "id": _next})
 			_next += 1
 			return
+
+
+## Something more in the water, if there is water.
+func drop(kind: String, there: Vector2, coins: int) -> void:
+	if SeaChart.EDGE.grow(-10.0).has_point(there) and shore.off(there, 9.0).far >= 8.0:
+		things.append({"kind": kind, "at": there, "coins": coins, "id": _next})
+		_next += 1
 
 
 func _pick_up(delta: float) -> void:
@@ -409,6 +424,7 @@ func step(delta: float) -> void:
 			SeaCrew.man(me, crew)
 	if mate:
 		_mate_steers(delta)
+	storm.step(self, delta)
 	me.move(delta)
 	_keep_off(me, delta)
 	_bump -= delta
@@ -574,7 +590,7 @@ func feast() -> void:
 
 ## The globe stops: somewhere nice to sail to, or INF.
 func surprise() -> Vector2:
-	var all := marks().filter(func(mark: Dictionary) -> bool: return mark.kind != "ship" and me.at.distance_to(mark.at) > 30.0)
+	var all := marks().filter(func(mark: Dictionary) -> bool: return not mark.kind in ["ship", "storm"] and me.at.distance_to(mark.at) > 30.0)
 	return all[random.randi() % all.size()].at if not all.is_empty() else Vector2.INF
 
 

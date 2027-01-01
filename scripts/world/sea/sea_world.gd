@@ -12,6 +12,8 @@ const LOOKS: Dictionary[String, Dictionary] = {
 		"shade": Color("#dc94a0"), "light": Color("#ffe9a0"), "sun": Color("#ffc48a"), "ambient": Color("#e8b8c4"), "energy": 0.78, "own": 0.58, "disc": 1.0, "stars": 0.0, "aurora": 0.0, "glow": 0.0},
 	"night": {"deep": Color("#152f6e"), "shallow": Color("#2a88a8"), "foam": Color("#a6fff2"), "haze": Color("#3a4c94"), "top": Color("#141643"), "middle": Color("#29307a"), "cloud": Color("#4e5aa2"),
 		"shade": Color("#353f82"), "light": Color("#eef8ff"), "sun": Color("#a9c4ff"), "ambient": Color("#8194dc"), "energy": 0.60, "own": 0.80, "disc": 1.0, "stars": 1.0, "aurora": 0.0, "glow": 0.75},
+	"storm": {"deep": Color("#1b5068"), "shallow": Color("#4a9c9c"), "foam": Color("#f2fbff"), "haze": Color("#8aa3b2"), "top": Color("#3c4d66"), "middle": Color("#637c90"), "cloud": Color("#74889a"),
+		"shade": Color("#4a5a6c"), "light": Color("#dfe8f2"), "sun": Color("#d6e2f0"), "ambient": Color("#a6bcd4"), "energy": 0.52, "own": 0.70, "disc": 0.0, "stars": 0.0, "aurora": 0.0, "glow": 0.05},
 }
 const FAR := 330.0
 const SIMPLE := 105.0
@@ -28,6 +30,11 @@ var water: MeshInstance3D
 var sea: ShaderMaterial
 ## The same for all ribbons behind ships.
 var wake: ShaderMaterial
+## The same for all sails.
+var cloth: ShaderMaterial
+## Rain, lightning and the dark cloud of a storm.
+var gale: SeaGale
+var _gloom := 0.0
 var now: Dictionary = {}
 var _sky: MeshInstance3D
 var _air: ShaderMaterial
@@ -38,17 +45,25 @@ var _flags: Array[ShaderMaterial] = []
 func build() -> void:
 	sea = _shader("sea_water")
 	wake = _shader("sea_wake")
+	cloth = _shader("sea_sail")
 	_air = _shader("sea_sky")
+	_air.render_priority = -100  # behind everything that one sees through: rain, the far cloud, a rainbow
 	if ResourceLoader.exists("res://assets/models/sea/shore.png"):
 		sea.set_shader_parameter("shore", load("res://assets/models/sea/shore.png"))
+		wake.set_shader_parameter("shore", load("res://assets/models/sea/shore.png"))
 	var e := SeaChart.EDGE
-	sea.set_shader_parameter("edge", Vector4(e.position.x, e.position.y, e.size.x, e.size.y))
+	SeaWaves.storm.w = 0.0
+	for look: ShaderMaterial in [sea, wake]:
+		look.set_shader_parameter("edge", Vector4(e.position.x, e.position.y, e.size.x, e.size.y))
 	water = MeshInstance3D.new()
 	water.mesh = _net()
 	water.material_override = sea
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	water.custom_aabb = AABB(Vector3(-900, -3, -900), Vector3(1800, 6, 1800))
+	water.custom_aabb = AABB(Vector3(-900, -9, -900), Vector3(1800, 18, 1800))
 	add_child(water)
+	gale = SeaGale.new()
+	add_child(gale)
+	gale.build()
 	_place_all()
 	_light()
 	show_weather(Vector2(SeaChart.START.x, SeaChart.START.y))
@@ -186,6 +201,9 @@ func show_weather(here: Vector2) -> void:
 		if parts[one] > 0.0:
 			for key: String in next:
 				next[key] = lerp(next[key], LOOKS[one][key], parts[one])
+	_gloom = gloom(here)
+	for key: String in next:
+		next[key] = lerp(next[key], LOOKS["storm"][key], _gloom)
 	if next == now:
 		return
 	now = next
@@ -204,6 +222,12 @@ func show_weather(here: Vector2) -> void:
 	sun.light_energy = float(now.energy) * (0.45 if plain else 1.0)
 
 
+## How dark it is here because of a storm.
+static func gloom(here: Vector2) -> float:
+	var s := SeaWaves.storm
+	return s.w * smoothstep(1.15, 0.45, here.distance_to(Vector2(s.x, s.y)) / s.z)
+
+
 ## eye: where the camera is.
 func move(delta: float, eye: Vector3) -> void:
 	clock = fmod(clock + delta, 3600.0)
@@ -211,6 +235,13 @@ func move(delta: float, eye: Vector3) -> void:
 	_sky.position = eye * Vector3(1, 0, 1)
 	for look: ShaderMaterial in [sea, wake, _air]:
 		look.set_shader_parameter("clock", clock)
+	for look: ShaderMaterial in [sea, wake]:
+		look.set_shader_parameter("storm", SeaWaves.storm)
+		look.set_shader_parameter("storm_way", SeaWaves.way)
+	cloth.set_shader_parameter("time", clock)
+	cloth.set_shader_parameter("gale", _gloom)
+	gale.move(delta, eye, clock, _gloom, now.haze)
+	_air.set_shader_parameter("flash", gale.flash)
 	for flag in _flags:
 		flag.set_shader_parameter("time", clock)
 	for one in _spins:

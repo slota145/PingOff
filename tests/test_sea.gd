@@ -8,6 +8,7 @@ func run() -> void:
 	_things_there()
 	_chart()
 	_sailing()
+	_storm()
 	_ways()
 	_battle()
 	_losing()
@@ -73,7 +74,9 @@ func _things_there() -> void:
 func _chart() -> void:
 	var text := FileAccess.get_file_as_string("res://assets/shaders/sea_waves.gdshaderinc")
 	var numbers := RegEx.create_from_string("-?\\d+\\.\\d+").search_all(text.get_slice("// height", 0)).map(func(one: RegExMatch) -> float: return float(one.get_string()))
-	var same := numbers.size() == 15
+	var same := numbers.size() == 22
+	for i in 7:
+		same = same and is_equal_approx(numbers[15 + i], SeaWaves.SWELL[i] if i < 3 else SeaWaves.CROSS[i - 3])
 	for i in 3:
 		var w := SeaWaves.WAVES[i]
 		same = same and is_equal_approx(numbers[i * 4], w.x) and is_equal_approx(numbers[i * 4 + 2], w.y) and is_equal_approx(numbers[i * 4 + 3], w.z) and is_equal_approx(numbers[12 + i], w.w)
@@ -133,6 +136,59 @@ func _sailing() -> void:
 	trip.me.steer = 0.0
 	_go(trip, 12.0)
 	check(SeaChart.EDGE.has_point(trip.me.at) and trip.me.at.x < 684.0, "at the end of the map the ship turns round")
+
+
+func _storm() -> void:
+	var trip := _trip("galleon", {"at": [300, 60, 1.5]})
+	_alone(trip)
+	trip.me.at = Vector2(-20, 250)
+	trip.me.yaw = 1.57
+	var storm := trip.storm
+	var heard: Dictionary[String, int] = {"seen": 0, "came": 0, "slammed": 0, "surfed": 0, "coins": -1, "gold": 0}
+	storm.seen.connect(func() -> void: heard.seen += 1)
+	storm.came.connect(func() -> void: heard.came += 1)
+	storm.slammed.connect(func(_strong: float) -> void: heard.slammed += 1)
+	storm.surfed.connect(func() -> void: heard.surfed += 1)
+	storm.gone.connect(func(coins: int) -> void: heard.coins = coins)
+	trip.picked.connect(func(thing: Dictionary) -> void: heard.gold += int(thing.kind in ["gold", "gift"]))
+	check(SeaWaves.height(Vector2(10, 10), 3.0) < 1.0 and storm.state == "away", "no storm at the beginning")
+	var high := -99.0
+	var low := 99.0
+	var fast := 0.0
+	var slow := 99.0
+	var safe := true
+	for i in int(200.0 / STEP):
+		storm.clock = i * STEP
+		# round and round on the open water
+		trip.me.head_for(Vector2(80, 250) if fmod(i * STEP, 50.0) < 25.0 else Vector2(-40, 300))
+		trip.step(STEP)
+		if storm.state == "in" and trip.me.rough > 0.9:
+			high = maxf(high, trip.me.high)
+			low = minf(low, trip.me.high)
+			fast = maxf(fast, trip.me.rush())
+			slow = minf(slow, trip.me.rush())
+		safe = safe and trip.me.at.is_finite() and not is_nan(trip.me.surf)
+		if heard.coins >= 0 and storm.state == "away":
+			break
+	check(heard.seen == 1 and heard.came == 1 and heard.coins == SeaStorm.COINS, "a storm comes, and there is gold after it (%s)" % heard)
+	check(high > 3.5 and low < -3.5, "mountains of water (%.1f .. %.1f m)" % [low, high])
+	check(fast > trip.me.top * 1.4 and slow > trip.me.top * 0.75, "down a wave it is fast, up hardly slower (%.1f, %.1f, %.1f)" % [trip.me.top, fast, slow])
+	check(heard.slammed >= 2 and heard.surfed >= 3 and heard.gold >= 3, "flights, rides and coins on the waves (%s)" % heard)
+	check(safe and SeaWaves.storm.w == 0.0 and is_nan(trip.me.high) and storm.waits > 100.0, "then the sea is calm for a while")
+	storm.begin(trip.me)
+	var far := true
+	for i in int(100.0 / STEP):
+		trip.me.at = Vector2(-20, 250)
+		storm.at = Vector2(250, 250)
+		trip.step(STEP)
+		far = far and storm.state != "in"
+	check(far and heard.coins == SeaStorm.COINS and heard.came == 1, "who stays away is left alone")
+	SeaWaves.storm = Vector4(SeaChart.at("harbor").x, SeaChart.at("harbor").y, 155, 1)
+	var pier := SeaChart.pier("harbor")
+	check(SeaWaves.rough(Vector2(pier.x, pier.y)) < 0.05 and SeaWaves.rough(Vector2(-60, 262)) > 0.3, "beside an island the water stays calm (%.2f, %.2f)" % [SeaWaves.rough(Vector2(pier.x, pier.y)), SeaWaves.rough(Vector2(-60, 262))])
+	trip.land("harbor")
+	check(SeaWaves.storm.w == 0.0, "no storm follows anybody ashore")
+	SeaWaves.storm.w = 0.0
 
 
 func _ways() -> void:
@@ -576,6 +632,25 @@ func _on_screen() -> void:
 		for i in 5:
 			await process_frame
 	check(scene.voyage.jobs >= 2, "jobs work on the screen, too")
+	scene.voyage.me.at = Vector2(-20, 250)
+	scene.voyage.storm.begin(scene.voyage.me)
+	coins = save.coins
+	var seen: Array[String] = []
+	for i in 3000:  # a whole storm, a while of it on the deck and below
+		await process_frame
+		if not seen.has(scene.voyage.storm.state):
+			seen.append(scene.voyage.storm.state)
+		if scene.voyage.storm.state == "near":
+			scene.voyage.me.at = scene.voyage.storm.at
+		elif i == 400 or i == 460:
+			scene.press("steps" if i == 400 else "wheel")
+		elif scene.voyage.storm.state == "away":
+			break
+		if scene.voyage.me.at.distance_to(Vector2(-20, 250)) > 90.0:
+			scene.voyage.me.at = Vector2(-20, 250)
+	for i in 200:
+		await process_frame
+	check(seen.has("in") and seen.has("over") and save.coins >= coins + SeaStorm.COINS, "a storm on the screen from the first cloud to the rainbow (%s, %d)" % [seen, save.coins - coins])
 	scene.robot = true
 	var sailed := 0.0
 	for i in 900:

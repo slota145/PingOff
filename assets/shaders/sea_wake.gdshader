@@ -9,7 +9,8 @@ varying float strong;
 
 void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	VERTEX.y += sea_wave(world.xz, clock).x + 0.14;
+	float rough = sea_storm(world.xz);
+	VERTEX.y += sea_wave(world.xz, clock).x + (rough > 0.0 ? sea_swell(world.xz, clock).x * rough : 0.0) + 0.14 + 0.12 * rough;
 	strong = COLOR.a;
 }
 

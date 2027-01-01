@@ -205,6 +205,8 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   (wspólne: `sea_hull.py`, `sea_land.py`, `sea_harbor.py`), wybrane: `tools/blender/build.sh "sea_islands.py harbor"`; miejsca na pokładach i mapy wysp: `assets/models/sea/*.json` (nie edytuj).
   Po zmianie wysp albo `sea_chart.gd`: `godot --headless --path . -s res://tools/sea/bake_shore.gd`. Podgląd `tools/sea/*_sheet.gd`, zrzuty `tools/sea/shots.gd`, karty statków `tools/sea/pictures.gd`,
   ikonki `tools/ui/make_ui.py sea`, wyrównanie sił `tools/sea/balance.gd`, materiały `tools/sea/keys.gd`.
+- Sztorm i żagle galeonu: zasady `sea_storm.gd` (`SeaStorm`: `state` away, near, in, over; przed `voyage.step()` ustaw `storm.clock`), deszcz, chmura, piorun i tęcza `sea_gale.gd`, wysokie fale `SWELL`, `CROSS` i `storm` w obu plikach z falami
+  (`SeaWaves.height()` = wysokość wody, `land()` = spokój przy wyspach), żagle falują w `sea_sail.gdshader` (węzły `Sail*`), ich rozmiar: `big()` w `sea_hull.py` i `sea_rivals.py`. Zrzuty `tools/sea/shots.gd -- <folder> galleon storm`.
 - Galeon na lądzie: zasady `scripts/world/sea/sea_land.gd` (`PLAYS`: co jest do zabawy na której wyspie), obraz i zabawy `sea_land_view.gd` (współrzędne modelu wyspy), gwiazdki `Save.sea.stars`,
   zrzuty `tools/sea/shots.gd -- <folder> galleon "land treasure help plays" 4 "palm_a"`.
 - Galeon pod pokładem: zasady `scripts/world/sea/sea_rooms.gd` (`ROOMS`: pokoje statku, `HATCH`: gdzie jest klapa), obraz i zabawy `sea_below.gd`,

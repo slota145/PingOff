@@ -65,6 +65,9 @@ def single(c):
     return isinstance(c, str) or len(c) == 3 and isinstance(c[0], (int, float, np.floating))
 
 
+CLOTH = ("Sail", "Flag")  # nodes made bigger by Ship.big()
+
+
 class Mesh:
     """v: points, f: faces, c: one colour for every face, or for every point (then `own` is False)."""
 
@@ -401,6 +404,7 @@ class Ship:
         self.ports = {1: [], -1: []}
         self.gunners = {1: [], -1: []}
         self.tops = 0.0
+        self.grown = None  # big()
         self.tally = {}  # triangles put down by every function
 
     # basics
@@ -410,12 +414,34 @@ class Ship:
 
     def origin(self, name, at, turned=0.0):
         """The hinge of a node, in the ship's axes. turned: the node itself is turned round y (its own z then points there)."""
-        self.origins[name] = A(at, float)
+        self.origins[name] = self.up(at) if name.startswith(CLOTH) else A(at, float)
         self.turned[name] = turned
 
-    def add(self, name, *meshes, kind="paint", both_sides=False):
+    def big(self, wide, high, low, fore, deep=1.35):
+        """Big sails: everything in the rigging above `low` is made so much wider and higher. fore: z of the front mast; from there to the tip of the bowsprit
+        it gets less and less. Cloth (Sail*, Flag*) is made bigger in add(), the rest is asked by its own function."""
+        self.grown = (wide, high, low, fore + 0.7, deep)
+
+    def up(self, p):
+        """Where a point of the rigging goes."""
+        x, y, z = (float(q) for q in p)
+        if self.grown is None or y <= self.grown[2]:
+            return A((x, y, z))
+        wide, high, low, fore, _ = self.grown
+        t = min(max((z - fore) / max(self.hull.front * 1.25 - fore, 0.1), 0.0), 1.0)
+        k = (1 - t) * 1.0
+        s = min((y - low) / 0.7, 1.0)
+        return A((x * (1 + (wide - 1) * s * k), low + (y - low) * (1 + (high - 1) * k), z))
+
+    def add(self, name, *meshes, kind="paint", both_sides=False, cloth=False):
         """both_sides: also mirrored to starboard. kind="both": cloth, see cloth_sides()."""
         who = sys._getframe(1).f_code.co_name
+        if self.grown is not None and (cloth or name.startswith(CLOTH)):
+            for m in meshes:
+                m.v = np.array([self.up(p) for p in m.v])
+                if name.startswith("Sail") and not self.turned.get(name):
+                    z = self.origins[name][2]
+                    m.v[:, 2] = z + (m.v[:, 2] - z) * self.grown[4]
         if kind == "both":
             kind, meshes = "paint", sum([self.cloth_sides(m) for m in meshes], [])
         for m in meshes:
@@ -713,6 +739,7 @@ class Ship:
 
     def mast(self, x, z, low, high, r=0.27, thin=0.12, collar=True, knob="gold"):
         c = self.color("mast")
+        high = self.up((x, high, z))[1]
         ys = np.linspace(low, high, 4)
         self.add("Hull", tube([(x, y, z) for y in ys], list(np.linspace(r, thin, 4)), [lin(c) * k for k in (0.88, 1.04, 0.97, 1.05)], 10))
         if collar:
@@ -724,7 +751,7 @@ class Ship:
 
     def yard(self, y, z, long, r=0.10, x=0.0, ties=True):
         """A spar across, with ropes round it where it hangs. z: its own middle (in front of the mast)."""
-        h = long / 2
+        h, y = self.up((long / 2, y, z))[:2]
         self.add("Hull", tube([(x - h, y, z), (x - h * 0.5, y, z), (x + h * 0.5, y, z), (x + h, y, z)], [r * 0.7, r, r, r * 0.7], self.color("mast"), 6))
         for q in (-0.86, 0.86) if ties else ():
             self.add("Hull", tube([(x + q * h - 0.07, y, z), (x + q * h + 0.07, y, z)], r * 1.25, self.color("rope"), 6, False))
@@ -733,6 +760,9 @@ class Ship:
         self.spars.append((A((x - h, y + r * 0.7, z)), A((x + h, y + r * 0.7, z)), r))
 
     def rope(self, a, b, sag=0.0, r=0.028, n=None):
+        return self.line(self.up(a), self.up(b), sag, r, n)
+
+    def line(self, a, b, sag=0.0, r=0.028, n=None):
         n = n or (2 if sag == 0 else 7)
         a, b = A(a, float), A(b, float)
         path = [a + (b - a) * t - A((0, sag * 4 * t * (1 - t), 0)) for t in np.linspace(0, 1, n)]
@@ -750,17 +780,19 @@ class Ship:
 
     def ratlines(self, foot, head, wide=1.3, rungs=8):
         """A rope ladder from the rail (foot: its middle) up to the mast."""
-        foot, head = A(foot, float), A(head, float)
+        foot, head = self.up(foot), self.up(head)
+        rungs = int(rungs * (1.25 if self.grown else 1))
         for q in (-0.5, 0, 0.5):
-            self.rope(foot + A((0, 0, q * wide)), head + A((0, 0, q * 0.16)), r=0.03)
+            self.line(foot + A((0, 0, q * wide)), head + A((0, 0, q * 0.16)), r=0.03)
         for k in range(1, rungs + 1):
             t = k / (rungs + 1.5)
             p = foot + (head - foot) * t
             w = wide * (1 - t) + 0.16 * t
-            self.rope(p - A((0, 0, w / 2)), p + A((0, 0, w / 2)), r=0.022)
+            self.line(p - A((0, 0, w / 2)), p + A((0, 0, w / 2)), r=0.022)
 
     def nest(self, x, z, y, r=1.02, high=0.72, shift=0.32):
         """The crow's nest round a mast at (x, z); y: its floor. It hangs in front of the mast, so that a penguin has room. Returns where one stands."""
+        y = self.up((x, y, z))[1]
         c = (x, y, z + shift)
         n = 12
         v, f, col = [], [], []
@@ -787,6 +819,7 @@ class Ship:
 
     def rungs(self, x, z, low, high, r=0.27, gap=0.42):
         """Steps on the back of a mast."""
+        high = self.up((x, high, z))[1]
         for k in range(int((high - low) / gap)):
             y = low + gap * (k + 0.7)
             self.add("Hull", box((0.62, 0.07, 0.09), (x, y, z - r * (1 - 0.45 * (y - low) / (high - low)) - 0.03), self.color("wood")))
@@ -943,7 +976,7 @@ class Ship:
                 if ts[i + 1] - ts[i] > 0.01 and ss[k + 1] - ss[k] > 0.01:
                     q = i * m + k
                     f.append((q, q + m, q + m + 1, q + 1))
-        self.add(node_, Mesh(v, f, col), kind="both")
+        self.add(node_, Mesh(v, f, col), kind="both", cloth=True)
 
     def flag(self, name, at, long=1.7, high=0.75, color="flag", tails=True, still=False, wave=0.10):
         """Stretched along -z from the pole; at = its upper corner at the pole."""
@@ -963,7 +996,7 @@ class Ship:
             for k in range(2):
                 q = i * 3 + k
                 f.append((q, q + 3, q + 4, q + 1))
-        self.add(node_, Mesh(v, f, c), kind="both")
+        self.add(node_, Mesh(v, f, c), kind="both", cloth=True)
 
     # things
 

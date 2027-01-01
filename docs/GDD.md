@@ -649,6 +649,20 @@ i wychodzić na ląd (ląd w etapie 2). Wygląd: `docs/references/sea_*.jpg`. Re
 - **Ładownia:** góra złota rośnie z każdym skarbem, a w jednej z trzech beczek chowa się pisklę.
 - Każda zabawa daje 5 monet raz na rejs. Pod pokład nie da się zejść w czasie bitwy.
 
+### Piracki galeon: dopieszczanie (od wersji 0.83.0)
+
+**Ustalone z autorem:** co jakiś czas sztorm z bardzo wysokimi falami, więcej modeli okrętów, dużo większe żagle i nowa zawartość. Kolejność: 1) żagle, sztormy
+i mocniejsze bitwy, 2) nowe okręty i stocznia, 3) Kraken, 4) piracka sława bez końca i morskie niespodzianki.
+
+**Zrobione w 0.83.0 (szczegóły to propozycje):**
+
+- Żagle wszystkich statków są prawie dwa razy szersze i wyższe, falują i przepuszczają słońce. Kamera stoi trochę dalej.
+- Sztorm nadchodzi po minucie rejsu, potem co 3–5 minut, i trwa minutę. Najpierw widać na horyzoncie ciemną chmurę i znaczek na mapie. Kto ją ominie, ma spokój.
+- Fale mają do kilkunastu metrów od dołka do czubka. Pod górę statek prawie nie zwalnia, z góry pędzi, a z czubka leci i robi wielki plusk (2 monety).
+- Na falach leżą monety i skrzynki. Na koniec jest tęcza i 60 monet. Sztorm niczego nie zabiera, a przy wyspach woda zostaje spokojna.
+
+**Dalej (propozycje):** salwa z całej burty, nowa amunicja, pokonany statek pod górą śniegu; w stoczni ulepszenia i ozdoby statku.
+
 ### Fabryka wynalazków
 
 **Ustalone z autorem:** pingwiny budują śmieszne wyrzutnie zamiast prawdziwej broni (pomysł młodego po pingwiniemu). Jedna fabryka na stałe,

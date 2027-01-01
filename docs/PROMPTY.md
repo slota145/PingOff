@@ -1699,3 +1699,53 @@ Dołącz `docs/references/ui_windows.jpg` i obrazek 47g.
 ```text
 Mobile game screen of a cute penguin game for small children, landscape 16:9, exactly the same glossy soft 3D toy style as in the attached pictures: the moment when the player chooses one of three presents. In the middle three big tall cards made of thick shiny ice with snow on top, standing side by side, all the same size, clearly separated, each with one big round empty light place for a picture in the upper half and an empty calm place below it. The left card has a blue glowing rim, the middle card a purple glowing rim, the right card a golden glowing rim with sparkles and rays of light. Under every card a row of five small empty star places. Behind the cards a softly blurred snowy meadow with many small happy snowmen waiting and waving. Calm, not cluttered, bright and friendly. Original design, no text, no letters, no numbers, no logos, no watermark.
 ```
+
+## 48. Piraci: nowe okręty, stocznia i kraken
+
+### 48a. Nowe okręty gracza
+
+Dołącz `docs/references/sea_ships.jpg`.
+
+```text
+3D model reference sheet of four ships for a cute penguin pirate mobile game for small children, landscape 16:9, a clean grid of exactly 2 columns and 2 rows, 4 separate ships, clearly separated, nothing overlapping, all seen from the same angle from the front side and slightly from above, exactly the same glossy soft 3D toy style as in the attached picture, no characters on board. Every ship has a clearly different body shape and very big puffed sails or another big thing that moves it. Row 1: a viking longship with a friendly dragon head, round colorful shields along the sides and one huge red and white striped sail; a funny paddle steamer with two big red paddle wheels, a tall chimney with a fish symbol and a small wheelhouse. Row 2: a strong round icebreaker with a big steel nose, orange and white paint, a small crane and snow on the deck; a flying pirate ship hanging under a huge striped balloon, with fins like wings, a propeller at the back and ropes. All have an open flat deck with room to walk, a steering wheel at the back and small cannons on the sides. Plain light grey background, soft shadow. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 48b. Okręty do spotkania
+
+Dołącz `docs/references/sea_rivals.jpg`.
+
+```text
+3D model reference sheet of six funny ships met on the sea in a cute penguin pirate mobile game for small children, landscape 16:9, a clean grid of exactly 3 columns and 2 rows, 6 separate ships, clearly separated, nothing overlapping, all seen from the same angle from the front side and slightly from above, exactly the same glossy soft 3D toy style as in the attached picture. Row 1: a friendly ghost ship, pale glowing blue green with torn sails, lanterns and two smiling cute ghosts; a floating birthday cake ship with frosting, candles as masts, waffle sails and a happy baker mouse; a giant friendly sea turtle with a small wooden fortress and two cannons on its shell and little frogs as crew. Row 2: a big bathtub ship with a shower as mast, foam, a rubber duck in front and a hippo captain; a ship made of a giant pumpkin with leaf sails and raccoon pirates; a shiny submarine with a brass shark face, a periscope and mole pirates. Cute and funny, never scary. Plain light grey background, soft shadow. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 48c. Kraken
+
+Dołącz `docs/references/sea_creatures.jpg`.
+
+```text
+3D character reference sheet of one giant friendly kraken for a cute penguin pirate mobile game for small children, landscape 16:9, a clean grid of exactly 3 columns and 2 rows, 6 panels clearly separated, exactly the same glossy soft 3D toy style as in the attached picture. The kraken is a huge round purple octopus with big funny eyes, a tiny captain hat and long thick arms with pink suckers. Row 1: the whole kraken from the front with its head above the water and eight arms around it; the same kraken from the side; one single arm standing straight up out of the water with a splash at the bottom. Row 2: the kraken slaps the water with one arm and makes a big wave; the kraken is dizzy, covered with snow, with stars around its head; the kraken is happy and lifts all eight arms for a high five. Funny, never scary. Plain light grey background. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 48d. Ozdoby statku ze stoczni
+
+Dołącz `docs/references/sea_ships.jpg`.
+
+```text
+3D model reference sheet of twenty decorations for a pirate ship in a cute penguin mobile game for small children, landscape 4:3, a clean grid of exactly 5 columns and 4 rows, 20 separate objects, clearly separated, nothing overlapping, exactly the same glossy soft 3D toy style as in the attached picture. Row 1, big puffed square sails, each on a wooden beam, seen from the front: a white one with a red fish bone; a rainbow striped one; a dark blue one with golden stars; a pink one with a big heart; a green one with a friendly dinosaur skull. Row 2, five more puffed sails: a black one with a smiling penguin skull; an orange one like fire; an ice blue one with a snowflake; a golden one with a crown; a checkered red and white one. Row 3, carved figures for the front of a ship, seen from the side: a golden penguin; a dragon head; a unicorn head; a shark with a smile; a mermaid cat. Row 4, small flags waving on a pole: a fish bone; a star; a heart; a lightning bolt; a smiling sun. Plain light grey background, soft shadow. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 48e. Ikonki
+
+Dołącz `docs/references/sea_icons.jpg`.
+
+```text
+Sheet of round game buttons for a cute penguin pirate mobile game for small children, landscape 4:3, a clean grid of exactly 5 columns and 4 rows, 20 separate round buttons, all exactly the same size, clearly separated, nothing overlapping, exactly the same style, ice rim and light background as in the attached picture, one big simple picture inside each. Row 1, things to shoot: one snowball; three snowballs; one giant snowball; a colorful fireworks rocket; a pink soap bubble. Row 2, making the ship better: a puffed sail with wind; a big cannon with a green arrow; a wooden hull with a shield; a wooden hammer with a saw; a paint brush with colors. Row 3, sea adventures: a storm cloud with a big wave; a purple kraken arm; a water whirl; a jumping dolphin; a rainbow with coins. Row 4, pirate ranks, each more splendid: a wooden anchor badge; a bronze badge with a rope; a silver badge with a wheel; a golden badge with a ship; a royal crown badge with jewels and waves. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 48f. Stocznia
+
+Dołącz `docs/references/sea_ships.jpg`.
+
+```text
+Mobile game background picture of a cozy shipyard inside a huge wooden hall by the sea, for a cute penguin pirate mobile game for small children, landscape 16:9, exactly the same glossy soft 3D toy style as in the attached picture. In the middle a big empty wooden dock with calm turquoise water, completely free, because a ship will be placed there. Around it along the walls: rolled sails, ropes, paint buckets, wooden figures, barrels, a small crane, warm lanterns. Through the big open gate in the back one sees the sunny sea and a small lighthouse. No ship and no characters. Warm light, calm, not cluttered. Original design, no text, no letters, no numbers, no logos, no watermark.
+```

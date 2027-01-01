@@ -12,6 +12,7 @@ uniform float disc = 0.0;   // how clearly the sun or moon is seen
 uniform float stars = 0.0;
 uniform float aurora = 0.0;
 uniform float clock = 0.0;
+uniform float flash = 0.0;  // lightning: the clouds light up for a moment
 varying vec3 way;
 
 void vertex() {
@@ -71,5 +72,5 @@ void fragment() {
 	float there = smoothstep(0.10, 0.16, one.x) * smoothstep(-0.01, 0.02, d.y);
 	c = mix(c, mix(cloud, shade, smoothstep(0.10, 0.52, one.y)), there * 0.92);
 	c = mix(horizon, c, smoothstep(-0.01, 0.07, d.y));
-	ALBEDO = c;
+	ALBEDO = mix(c, vec3(0.86, 0.90, 1.0), flash * (0.30 + 0.35 * there));
 }

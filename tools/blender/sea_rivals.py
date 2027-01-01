@@ -115,6 +115,7 @@ class Rival(Ship):
 
     def mast(self, x, z, low, high, r=0.27, thin=0.12, collar=True, knob="gold"):
         c = lin(self.color("mast"))
+        high = self.up((x, high, z))[1]
         ys = np.linspace(low, high, 4)
         self.add("Hull", tube([(x, y, z) for y in ys], list(np.linspace(r, thin, 4)), [c * k for k in (0.85, 1.03, 0.97, 1.0)], 8))
         if collar:
@@ -125,7 +126,8 @@ class Rival(Ship):
         self.tops = max(self.tops, high)
 
     def yard(self, y, z, long, r=0.10, x=0.0):
-        h, c, t = long / 2, lin(self.color("mast")), lin(self.color("rope"))
+        h, y = self.up((long / 2, y, z))[:2]
+        c, t = lin(self.color("mast")), lin(self.color("rope"))
         self.add("Hull", tube([(x - h, y, z), (x, y, z), (x + h, y, z)], [r * 0.75, r, r * 0.75], c, 6))
         for q, w in ((-0.86 * h, 0.07), (0.86 * h, 0.07), (0, 0.2)):
             self.add("Hull", tube([(x + q - w, y, z), (x + q + w, y, z)], [r * 1.3, r * 1.3], t, 6, abs(q) > 9))
@@ -133,6 +135,7 @@ class Rival(Ship):
         self.spars.append((A((x - h, y + r * 0.7, z)), A((x + h, y + r * 0.7, z)), r))
 
     def nest(self, x, z, y, r=1.02, high=0.72, shift=0.32):
+        y = self.up((x, y, z))[1]
         c, n = (x, y, z + shift), 10
         dark, wood, trim = self.color("wood_dark"), self.color("wood"), self.color("trim")
         self.add("Hull", lathe([(0.2, -0.36), (r * 0.80, -0.03), (r * 0.86, 0.0), (r * 0.99, high)], c, [dark, dark, lin(wood) * 0.85, wood], around=n, closed=False))
@@ -266,8 +269,9 @@ class Rival(Ship):
         c = self.color("mast")
         a, b = A((0.0, low, z - 0.12)), A((0.0, high, z - long))
         p, q = A((0.0, boom, z - 0.12)), A((0.0, boom + 0.35, z - long * 0.92))
-        self.add("Hull", tube([a + (a - b) * 0.12, a, b + (b - a) * 0.06], [0.06, 0.08, 0.055], c, 6), tube([p, q + (q - p) * 0.08], [0.075, 0.05], c, 6))
-        self.spars.append((a + A((0, 0.07, 0)), b + A((0, 0.05, 0)), 0.09))
+        e, g, h, i = (self.up(o) for o in (a, b, p, q))
+        self.add("Hull", tube([e + (e - g) * 0.12, e, g + (g - e) * 0.06], [0.06, 0.08, 0.055], c, 6), tube([h, i + (i - h) * 0.08], [0.075, 0.05], c, 6))
+        self.spars.append((e + A((0, 0.07, 0)), g + A((0, 0.05, 0)), 0.09))
         node = "Hull" if still else name
         if not still:
             self.origin(name, a, SIDE)
@@ -290,9 +294,9 @@ class Rival(Ship):
                 f.append((o, o + m + 1, o + m + 2, o + 1))
         if stripes:     # hard edges between the stripes
             cc = [col_ for i in range(n) for k in range(m) for col_ in [lin(self.color(stripes[int((k + 0.5) / m * len(stripes))]))]]
-            self.add(node, Mesh(v, f, cc), kind="both")
+            self.add(node, Mesh(v, f, cc), kind="both", cloth=True)
         else:
-            self.add(node, Mesh(v, f, col), kind="both")
+            self.add(node, Mesh(v, f, col), kind="both", cloth=True)
         return lambda s, t: v[int(round(t * n)) * (m + 1) + int(round(s * m))]
 
     def sheet(self, name, shape, o, grid, color, lift=0.045):
@@ -423,6 +427,7 @@ def gull():
     s.back_windows((-0.8, 0.8), 1.75, 0.46, 0.64)
     helm = s.wheel(-3.7, back, 0.46)
     z = 0.8
+    s.big(1.65, 1.35, 3.2, z)
     s.mast(0, z, main, 11.2, 0.25, 0.11, knob=None)
     s.yard(7.7, z + 0.34, 5.6, 0.11)
     shape, o = s.sail("Sail0", z + 0.34, 7.65, 3.95, 4.9, 5.1, 0.95)
@@ -533,9 +538,10 @@ def walrus():
     for x, y, z, r, k in ((0, 0.3, 6.6, 1.0, 1), (0.95, 0.0, 5.7, 0.95, 2), (-0.95, 0.05, 5.7, 0.95, 3), (0.35, -0.2, 7.5, 0.7, 4), (-0.45, -0.15, 7.3, 0.7, 5), (1.7, -0.2, 4.6, 0.8, 6), (-1.7, -0.2, 4.6, 0.8, 7)):
         s.soft("Hull", K.Heap().set(K.lump((r, r, r * 1.25), ice, "#5fa9cf", k, 6, 3, 0.18, True), (x, y - 0.9, z), k * 1.3))
     # masts with snow caps
+    s.big(1.7, 1.35, 3.6, 3.4)
     for z, top, r in ((3.4, 9.6, 0.33), (-0.9, 11.8, 0.36)):
         s.mast(0, z, main, top, r, r * 0.82, True, None)
-        s.add("Hull", lathe([(r * 0.85, -0.55), (r * 1.02, -0.25), (r * 1.0, 0.10), (r * 0.8, 0.16), (0.0, 0.17)], (0, top, z), [ice, light, light, "#ffffff", "#ffffff"], around=9, closed=False))
+        s.add("Hull", lathe([(r * 0.85, -0.55), (r * 1.02, -0.25), (r * 1.0, 0.10), (r * 0.8, 0.16), (0.0, 0.17)], s.up((0, top, z)), [ice, light, light, "#ffffff", "#ffffff"], around=9, closed=False))
     s.yard(8.3, 3.85, 4.6, 0.15)
     s.yard(9.9, -0.42, 5.2, 0.15)
     s.sail("Sail1", 3.85, 8.2, 4.4, 4.0, 4.3, 0.85, panels=4)
@@ -569,12 +575,13 @@ def fox():
     s.back_windows((-1.0, 0, 1.0), 2.45, 0.46, 0.72)
     helm = s.wheel(-4.6, back, 0.48)
     main_z, fore = -0.2, 4.3
+    s.big(1.75, 1.35, 3.6, fore)
     s.mast(0, main_z, main, 13.2, 0.24, 0.10)
     s.mast(0, fore, main, 11.0, 0.21, 0.09)
     for y, z, long in ((7.7, main_z + 0.33, 5.0), (10.6, main_z + 0.33, 3.8), (6.7, fore + 0.3, 4.3), (9.1, fore + 0.3, 3.2)):
         s.yard(y, z, long, 0.09)
         for q in (-1, 1):
-            s.add("Hull", ball(0.13, (q * long / 2, y, z), s.color("trim"), 6, 4))
+            s.add("Hull", ball(0.13, s.up((q * long / 2, y, z)), s.color("trim"), 6, 4))
     shape, o = s.sail("Sail0", main_z + 0.33, 7.65, 4.5, 4.4, 4.7, 0.9, panels=4, rows=6)
     s.edge("Sail0", shape, o)
     s.edge("Sail0", *s.sail("Sail0", main_z + 0.33, 10.55, 8.05, 3.3, 4.1, 0.65, panels=4, rows=5))
@@ -667,6 +674,7 @@ def bear():
     s.back_windows((-1.1, 1.1), 1.9, 0.6, 0.8)
     helm = s.wheel(-4.1, back, 0.5)
     z = 0.9
+    s.big(1.7, 1.35, 3.8, z)
     s.mast(0, z, main, 12.0, 0.29, 0.13, knob=None)
     s.yard(9.0, z + 0.4, 6.0, 0.13)
     stripes = lambda p, u, q: "honey" if p % 2 == 0 else None  # noqa: E731
@@ -778,6 +786,7 @@ def crab():
                 s.add(name, q.mirror() if side < 0 else q)
     # masts
     z = 0.6
+    s.big(1.8, 1.35, 3.6, z)
     s.mast(0, z, 2.9, 11.4, 0.23, 0.10, False, None)
     s.yard(6.7 + 0.5, z + 0.34, 4.6, 0.11)
     s.yard(10.0, z + 0.34, 3.3, 0.09)
@@ -830,6 +839,7 @@ def octopus():
     s.back_windows((-0.95, 0.95), 2.55, 0.6, 0.85)
     helm = s.wheel(-6.5, back, 0.52)
     main_z, fore = -3.1, 5.6
+    s.big(1.75, 1.35, 4.9, fore)
     s.mast(0, main_z, main, 15.0, 0.28, 0.12)
     s.mast(0, fore, main, 13.3, 0.24, 0.10)
     for y, z, long in ((10.6, main_z + 0.4, 6.0), (13.2, main_z + 0.4, 4.3), (8.9, fore + 0.33, 5.0), (11.5, fore + 0.33, 3.8)):

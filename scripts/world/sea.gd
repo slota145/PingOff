@@ -52,6 +52,9 @@ var _shore: SeaLandView
 var _aboard := -20.0
 var _below: SeaBelow
 var _hatch: Node3D
+var _gale: AudioStreamPlayer
+var _gold := 0
+var _gold_at := 0.0
 
 
 func _ready() -> void:
@@ -77,10 +80,14 @@ func _ready() -> void:
 	hud.marks.camera = camera
 	_waves = Sounds.loop(self, "sea_waves", -20.0)
 	_waves.play()
+	_gale = Sounds.loop(self, "sea_storm_loop", -50.0)
 	world = SeaWorld.new()
 	world.shadows = Game.shadows()
 	add_child(world)
 	world.build()
+	world.gale.thundered.connect(func(far: float) -> void:
+		if state != "below":
+			Sounds.play(self, "sea_thunder", lerpf(-3.0, -12.0, far), randf_range(0.9, 1.1)))
 	animals = SeaAnimals.new()
 	add_child(animals)
 	animals.set_up(world)
@@ -136,6 +143,11 @@ func _launch() -> void:
 			Sounds.play(self, "bell", -8.0)
 			hud.shout("SEA_THERE", Color("#8dff9a")))
 	voyage.marks_changed.connect(_on_marks_changed)
+	voyage.storm.seen.connect(_on_storm_seen)
+	voyage.storm.came.connect(_on_storm_came)
+	voyage.storm.gone.connect(_on_storm_gone)
+	voyage.storm.slammed.connect(_on_slammed)
+	voyage.storm.surfed.connect(func() -> void: Sounds.play(self, "sea_surf", -7.0, randf_range(0.95, 1.1)))
 	mine = _actor(voyage.me)
 	_cut_hatch()
 	mine.board(crew)
@@ -630,6 +642,7 @@ func _process(delta: float) -> void:
 		_below.move(delta, stick)
 	elif state not in ["choose", "land"] and not still:
 		_thumbs(delta)
+	voyage.storm.clock = world.clock + delta  # as the waves will be drawn
 	if state != "choose" and not still:
 		voyage.step(delta)
 		_noted += delta
@@ -652,6 +665,7 @@ func _process(delta: float) -> void:
 		_shake_hands(delta)
 	_camera(delta)
 	_show_hud()
+	_hear_storm(delta)
 	_waves.volume_db = lerpf(_waves.volume_db, -17.0 if me.speed > 3.0 else -21.0, 1.0 - exp(-delta))
 
 
@@ -820,7 +834,7 @@ func _camera(delta: float) -> void:
 	var me := voyage.me
 	var long: float = me.numbers.long
 	var tall := float(mine.written.get("height", long * 0.7))
-	var at := Vector3(me.at.x, 0.4, me.at.y)
+	var at := Vector3(me.at.x, 0.4 + (mine.position.y * 0.8 * minf(1.0, me.rough * 3.0)), me.at.y)
 	var eye := Vector3.ZERO
 	var aim := Vector3.ZERO
 	var quick := 1.0 - exp(-4.0 * delta)
@@ -840,13 +854,15 @@ func _camera(delta: float) -> void:
 				to = signf(to) * maxf(absf(to) * 0.75, absf(to) - 0.55)  # both ships in the picture, even with one behind
 			_view = lerp_angle(_view, me.yaw + to, 1.0 - exp(-2.2 * delta)) if not _jump else me.yaw
 			var turn := _view + _look.x
-			_wide = lerpf(_wide, 1.28 if voyage.foe else 1.0, 1.0 - exp(-1.5 * delta))
-			var back := (long * 1.05 + 8.0) * _wide
-			eye = at + Vector3(-sin(turn), 0, -cos(turn)) * back + Vector3(0, (long * 0.42 + 5.0) * _wide * (1.0 + _look.y), 0)
+			_wide = lerpf(_wide, 1.28 if voyage.foe else 1.0 + 0.10 * me.rough, 1.0 - exp(-1.5 * delta))
+			var back := (long * 1.12 + 9.5) * _wide
+			eye = at + Vector3(-sin(turn), 0, -cos(turn)) * back + Vector3(0, (long * 0.42 + 5.0) * _wide * (1.0 - 0.32 * me.rough) * (1.0 + _look.y), 0)
 			aim = at + Vector3(sin(turn), 0, cos(turn)) * 9.0 + Vector3(0, tall * 0.18, 0)
 			var land := float(voyage.shore.off(Vector2(eye.x, eye.z), 9.0).far)
 			eye.y += clampf(9.0 - land, 0.0, 12.0) * 0.9  # over the trees of an island
-			camera.fov = 58.0
+			if me.rough > 0.01:  # never into a wave
+				eye.y = maxf(eye.y, SeaWaves.height(Vector2(eye.x, eye.z), world.clock) + 3.5)
+			camera.fov = lerpf(camera.fov, 58.0 + clampf(me.surf, 0.0, 9.0) * 1.1, 1.0 - exp(-3.0 * delta)) if not _jump else 58.0
 		"deck", "rod":
 			var captain := mine.captain()
 			var local := Vector3(captain.at.x, (captain.who as Node3D).position.y, captain.at.y)
@@ -893,7 +909,7 @@ func _camera(delta: float) -> void:
 		camera.fov = _below.lens
 		quick = 1.0 - exp(-5.0 * delta)
 	# the ship itself moves on: only what changes besides is softened
-	_set_eye(eye, aim, 1.0 if delta == 0.0 else quick, 0.0 if hud.window_open() or voyage.paused or state == "below" else me.speed * delta)
+	_set_eye(eye, aim, 1.0 if delta == 0.0 else quick, 0.0 if hud.window_open() or voyage.paused or state == "below" else me.rush() * delta)
 
 
 func _set_eye(eye: Vector3, aim: Vector3, quick: float, moved: float) -> void:
@@ -921,11 +937,19 @@ func _show_things() -> void:
 	for thing in voyage.things:
 		there.append(thing.id)
 		if not _things.has(thing.id):
-			var node := SeaKit.light(thing.kind)
+			var node: Node3D = _part(SlideTheme.common()["Coin"]) if thing.kind == "gold" else SeaKit.light("chest" if thing.kind == "gift" else thing.kind)
 			add_child(node)
 			node.rotation.y = randf() * TAU
+			if thing.kind in ["gold", "gift"]:
+				node.scale = Vector3.ONE * (2.1 if thing.kind == "gold" else 1.4)
+				node.set_meta("born", _age)
 			_things[thing.id] = node
 		_bob(_things[thing.id], thing.at, float(int(thing.id) % 7))
+		if _things[thing.id].has_meta("born"):  # they come up from the deep
+			var up := smoothstep(0.0, 1.0, _age - float(_things[thing.id].get_meta("born")))
+			_things[thing.id].position.y += lerpf(-4.0, 1.5 if thing.kind == "gold" else 0.3, up)
+			if thing.kind == "gold":
+				_things[thing.id].rotation = Vector3(0, _age * 2.6 + int(thing.id), 0)
 		_things[thing.id].visible = (thing.at as Vector2).distance_to(me.at) < 150.0
 	for id: int in _things.keys():
 		if not id in there:
@@ -1014,6 +1038,8 @@ func _show_balls() -> void:
 		node.visible = shot.time >= 0.0
 		var from: Vector3 = node.get_meta("from")
 		var to := Vector3(shot.to.x, 1.4, shot.to.y)
+		if SeaWaves.storm.w > 0.0:
+			to.y += SeaWaves.height(shot.to, world.clock)
 		node.position = from.lerp(to, t) + Vector3.UP * sin(t * PI) * (1.6 + from.distance_to(to) * 0.14)
 		node.rotation.x += 0.2
 		if shot.time >= 0.0 and not node.has_meta("out"):
@@ -1085,7 +1111,65 @@ func _on_fight_began(rival: SeaShip) -> void:
 func _on_fight_over(_rival: SeaShip) -> void:
 	mine.fighting = false
 	if state != "shake":
-		Game.music.play("sea_song")
+		Game.music.play("sea_battle_song" if voyage.storm.state == "in" else "sea_song")
+
+
+# --- storms ---
+
+func _on_storm_seen() -> void:
+	Sounds.play(self, "sea_gull", -6.0)
+	Sounds.play(self, "sea_thunder", -12.0, 0.9)
+	if state != "below":
+		hud.shout("SEA_STORM_NEAR", Color("#bfe6ff"))
+
+
+func _on_storm_came() -> void:
+	hud.shout("SEA_STORM", Color("#bfe6ff"), true)
+	Sounds.play(self, "sea_thunder", -3.0)
+	Sounds.play(self, "ship_horn", -12.0)
+	if state != "below":
+		Game.music.play("sea_battle_song")
+
+
+func _on_storm_gone(coins: int) -> void:
+	if state != "below":
+		Game.music.play("sea_song" if voyage.foe == null else "sea_battle_song")
+	get_tree().create_timer(3.0).timeout.connect(func() -> void:
+		if not state in ["sail", "deck", "nest", "rod"]:
+			Save.add_coins(coins)
+			return
+		world.gale.rainbow(Vector2(-camera.global_basis.z.x, -camera.global_basis.z.z))
+		Sounds.play(self, "sea_rainbow", -4.0)
+		Sounds.play(self, "sea_hooray", -8.0)
+		hud.shout("SEA_RAINBOW", Color("#ffe14d"), true, 1.2)
+		mine.cheer("dance")
+		_confetti(mine.position + Vector3(0, 5, 0))
+		_earn(coins, mine.position + Vector3(0, 4, 0)))
+
+
+## Down on the water again: a wall of spray on both sides of the bow.
+func _on_slammed(strong: float) -> void:
+	if state == "below":
+		return
+	var me := voyage.me
+	var long := float(me.numbers.long)
+	for side: float in [-1.0, 1.0]:
+		var at := me.at + me.ahead() * long * 0.34 + me.left() * side * float(me.numbers.wide) * 0.5
+		var out := Vector3(me.left().x * side, 0, me.left().y * side)
+		Puff.burst(self, Vector3(at.x, SeaWaves.height(at, world.clock) + 0.4, at.y), 26 + int(26 * strong), 24.0, 8.0 + 6.0 * strong, Color("#f4fdff"), 0.26, 1.2, (out * 0.8 + Vector3.UP * 1.2 + Vector3(me.ahead().x, 0, me.ahead().y) * 0.5).normalized())
+	Sounds.play(self, "sea_crash", lerpf(-9.0, -3.0, strong), randf_range(0.92, 1.08))
+	Buzz.go(40, 0.3 + 0.4 * strong)
+	_earn(SeaStorm.SLAM, mine.position + Vector3(0, 3, 0))
+
+
+func _hear_storm(delta: float) -> void:
+	var near := SeaWorld.gloom(voyage.me.at)
+	var goal := lerpf(-26.0, -11.0, near) - (8.0 if state == "below" else 0.0) if near > 0.02 else -50.0
+	_gale.volume_db = move_toward(_gale.volume_db, goal, delta * 18.0)
+	if _gale.volume_db > -45.0 and not _gale.playing:
+		_gale.play()
+	elif _gale.volume_db <= -49.0 and _gale.playing:
+		_gale.stop()
 
 
 func _on_small_won(rival: SeaShip) -> void:
@@ -1099,6 +1183,17 @@ func _on_small_won(rival: SeaShip) -> void:
 func _on_picked(thing: Dictionary) -> void:
 	var at := Vector3(thing.at.x, 1.0, thing.at.y)
 	match thing.kind:
+		"gold":  # each higher than the one before
+			_gold = _gold + 1 if _age - _gold_at < 2.5 else 0
+			_gold_at = _age
+			at.y = mine.position.y + 2.0
+			Sounds.play(self, "coin", -6.0, minf(1.0 + _gold * 0.07, 1.6))
+			Puff.burst(self, at, 10, 60.0, 5.0, Color("#ffd23c"), 0.12, 0.6)
+		"gift":
+			Sounds.play(self, "chest", -5.0)
+			_open_chest(false)
+			at = mine.position + Vector3(0, 5.0, 0)
+			mine.cheer()
 		"barrel":
 			Sounds.play(self, "sea_barrel", -6.0, randf_range(0.95, 1.1))
 			_splash(thing.at, 14)

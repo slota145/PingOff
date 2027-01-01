@@ -498,6 +498,9 @@ SEA_DONE,Dziękujemy!,Thank you!
 SEA_FISH,Złapana!,Got it!
 SEA_ISLAND,Wyspa odkryta!,Island explored!
 SEA_SOUP,Mniam!,Yummy!
+SEA_STORM_NEAR,Idzie sztorm!,A storm is coming!
+SEA_STORM,Sztorm!,Storm!
+SEA_RAINBOW,Brawo! Tęcza!,Hooray! A rainbow!
 SEA_THERE,Jesteśmy!,We are here!
 FACTORY_HOW,Jak to zrobić?,How to make it?
 FACTORY_WHAT,Co robimy?,What shall we make?

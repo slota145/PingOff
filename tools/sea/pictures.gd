@@ -19,11 +19,11 @@ func _go() -> void:
 	world.environment = Environment.new()
 	world.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	world.environment.ambient_light_color = Color(0.80, 0.88, 1)
-	world.environment.ambient_light_energy = 0.7
+	world.environment.ambient_light_energy = 0.95
 	view.add_child(world)
 	var sun := DirectionalLight3D.new()
 	sun.rotation = Vector3(-0.85, 0.5, 0)
-	sun.light_energy = 0.8
+	sun.light_energy = 1.2
 	view.add_child(sun)
 	var camera := Camera3D.new()
 	camera.fov = 26
@@ -34,8 +34,8 @@ func _go() -> void:
 		for snow: Node3D in car.find_children("Snow*", "Node3D", true, false):
 			snow.hide()
 		var long: float = load("res://scripts/world/sea/sea_ship.gd").OWN[id].long
-		camera.position = Vector3(1.9, 0.75, 1.75) * long
-		camera.look_at(Vector3(0, long * 0.36, 0))
+		camera.position = Vector3(2.5, 1.15, 2.3) * long
+		camera.look_at(Vector3(0, long * 0.42, 0))
 		for i in 4:
 			await process_frame
 		await RenderingServer.frame_post_draw

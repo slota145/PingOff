@@ -12,7 +12,7 @@ var _art: Dictionary[String, Texture2D] = {}
 
 const PICTURES: Dictionary[String, String] = {"treasure": "treasure", "bottle": "chest", "rescue": "rescue", "parcel": "parcel", "pier": "pier", "ship": "rival", "whale": "whale", "dig": "shovel", "help": "steps", "play": "star",
 	"ships": "ship_galleon", "aboard": "ship", "below": "below", "ladder": "ladder", "globe": "globe", "map": "map", "bed": "bed", "soup": "soup", "hammock": "hammock", "music": "music", "dice": "dice",
-	"barrel": "barrel", "chest": "chest"}
+	"barrel": "barrel", "chest": "chest", "storm": "storm"}
 
 
 func _ready() -> void:

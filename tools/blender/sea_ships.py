@@ -45,6 +45,7 @@ def galleon():
     s.chest((-1.75, back, -7.1), 0.5)
     # masts
     z = 1.15
+    s.big(1.9, 1.5, 4.3, 4.45)
     s.mast(0, z, main, 12.3)
     s.rungs(0, z, main + 0.3, 8.6)
     s.yard(8.55, z + 0.36, 6.0, 0.115)
@@ -123,10 +124,11 @@ def boat():
         s.add("Hull", block((2 * x, 0.12, w), (0, deck + 0.42, z), s.color("wood"), 0.04))
     helm = s.wheel(-2.0, deck, 0.42, up=0.86)
     z = 1.05
+    s.big(1.85, 1.5, 2.7, z)
     s.mast(0, z, deck, 7.9, 0.2, 0.12, knob="mast")
     s.yard(6.75, z + 0.3, 3.9, 0.09)
-    s.yard(3.95, z + 0.3, 4.1, 0.09)
-    shape, o = s.sail("Sail0", z + 0.3, 6.7, 4.05, 3.4, 3.6, 0.65, panels=4)
+    s.yard(3.4, z + 0.3, 4.1, 0.09)
+    shape, o = s.sail("Sail0", z + 0.3, 6.7, 3.5, 3.4, 3.6, 0.65, panels=4)
     for u, v, q, c in ((-0.45, 0.30, 0.17, "#c98d58"), (0.42, 0.62, 0.15, "#b87a4a")):
         s.patch("Sail0", shape, o, [(u + q * a, v + 1.35 * q * b) for a, b in ((-1, -0.8), (0.1, -1), (1, -0.7), (0.9, 0.2), (1, 0.9), (0, 0.8), (-0.9, 1), (-0.8, 0))], s.color(c), 0.065)
         for k in range(8):  # stitches
@@ -172,11 +174,12 @@ def sloop():
     s.balustrade([(-0.35, back, wall), (2.0, back, wall)], 0.62, 0.55)
     helm = s.wheel(-3.55, back, 0.48)
     z = 1.35
+    s.big(1.9, 1.5, 3.4, z)
     s.mast(0, z, main, 10.7, 0.24, 0.11)
     s.rungs(0, z, main + 0.3, 7.3, 0.24)
     s.yard(7.45, z + 0.34, 5.0, 0.105)
-    s.yard(4.75, z + 0.34, 5.2, 0.105)
-    s.sail("Sail0", z + 0.34, 7.4, 4.85, 4.4, 4.8, 0.85, lambda p, u, v: "#e2564a" if p % 2 == 0 else "sail", panels=7)
+    s.yard(4.15, z + 0.34, 5.2, 0.105)
+    s.sail("Sail0", z + 0.34, 7.4, 4.25, 4.4, 4.8, 0.85, lambda p, u, v: "#e2564a" if p % 2 == 0 else "sail", panels=7)
     nest = s.nest(0, z, 7.9, 1.0, 0.68)
     s.flag("Flag0", (0, 10.6, z - 0.12), 1.7, 0.75, tails=False)
     tip = A((0, 4.05, 8.4))
@@ -241,6 +244,7 @@ def royal():
     helm = s.wheel(-6.1, back, 0.56)
     # masts
     z = 1.0
+    s.big(1.85, 1.4, 4.6, 5.55)
     s.mast(0, z, main, 13.9, 0.30, 0.13, knob=None)
     s.rungs(0, z, main + 0.3, 8.6, 0.3, 0.5)
     s.yard(8.65, z + 0.38, 6.6, 0.12)
@@ -249,7 +253,7 @@ def royal():
     s.sail("Sail0", z + 0.38, 8.6, 5.45, 5.9, 6.3, 0.95, emblem=3.2, border="emblem")
     s.sail("Sail0", z + 0.38, 13.15, 11.0, 3.9, 4.6, 0.65, panels=3, rows=4, border="emblem")
     nest = s.nest(0, z, 9.05)
-    crown(s, (0, 14.0, z))
+    crown(s, s.up((0, 14.0, z)), 1.2)
     y = 5.55
     s.mast(0, y, fore, 11.9, 0.26, 0.11, knob="trim")
     s.yard(8.5, y + 0.34, 5.0, 0.10)
