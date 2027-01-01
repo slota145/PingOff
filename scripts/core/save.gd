@@ -1186,7 +1186,10 @@ func kart_over(id: String, place: int, found: int) -> Dictionary:
 
 static func _known_sea(saved: Variant) -> Dictionary:
 	var data: Dictionary = saved if saved is Dictionary else {}
-	var out_ := {"ships": [], "ship": "boat", "crew": [], "voyage": {}, "wins": maxi(0, int(_number(data.get("wins")))), "seen": data.get("seen") is bool and data.seen, "stars": {}, "flags": [], "ammo": "ball", "parts": {}, "looks": [], "wear": {}, "kraken": clampi(int(_number(data.get("kraken"))), 0, 9999)}
+	var out_ := {"ships": [], "ship": "boat", "crew": [], "voyage": {}, "wins": maxi(0, int(_number(data.get("wins")))), "seen": data.get("seen") is bool and data.seen, "stars": {}, "flags": [], "ammo": "ball", "parts": {}, "looks": [], "wear": {}, "kraken": clampi(int(_number(data.get("kraken"))), 0, 9999), "fame": clampi(int(_number(data.get("fame"))), 0, 999999), "medal": 1, "foam": ""}
+	out_.medal = clampi(int(_number(data.get("medal", 1))), 1, int(_sea_rank(out_.fame).rank))
+	if data.get("foam") is String and Catalog.SEA_FOAMS.has(data.foam) and Catalog.SEA_FOAMS[data.foam] <= int(_sea_rank(out_.fame).rank):
+		out_.foam = data.foam
 	var stars_: Variant = data.get("stars")
 	if stars_ is Dictionary:
 		for id: Variant in stars_:
@@ -1261,6 +1264,49 @@ static func _known_sea(saved: Variant) -> Dictionary:
 
 static func _is_sea_look(kind: String, id: String) -> bool:
 	return Catalog.SEA_LOOKS.has(kind) and (Catalog.SEA_LOOKS[kind] as Dictionary).has(id)
+
+
+static func _sea_rank(stars_: int) -> Dictionary:
+	var rank := 1
+	while stars_ >= Catalog.sea_rank_need(rank):
+		stars_ -= Catalog.sea_rank_need(rank)
+		rank += 1
+	return {"rank": rank, "have": stars_, "need": Catalog.sea_rank_need(rank)}
+
+
+## {rank, have, need}: the medal of pirate fame and the way to the next one.
+func sea_rank() -> Dictionary:
+	return _sea_rank(sea.fame)
+
+
+## Stars of fame for something nice at sea. Medals wait in next_medal().
+func add_sea_fame(what: String) -> int:
+	sea.fame += Catalog.SEA_FAME[what]
+	return Catalog.SEA_FAME[what]
+
+
+## The next medal that was not shown yet, with its coins; empty = none.
+func next_medal() -> Dictionary:
+	if int(sea.medal) >= int(sea_rank().rank):
+		return {}
+	sea.medal += 1
+	var gives := Catalog.sea_rank_gives(sea.medal).duplicate()
+	gives["rank"] = sea.medal
+	if gives.has("foam"):
+		sea.foam = gives.foam
+	save_game()
+	return gives
+
+
+## What bubbles up behind the ship, "" = nothing.
+func sea_foam() -> String:
+	return sea.foam
+
+
+func wear_sea_foam(id: String) -> void:
+	if id == "" or Catalog.SEA_FOAMS.has(id) and Catalog.SEA_FOAMS[id] <= int(sea_rank().rank):
+		sea.foam = id
+		save_game()
 
 
 ## Price of the next level of a part of the ships; 0 = it cannot get any better.

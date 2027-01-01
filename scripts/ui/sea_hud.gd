@@ -8,6 +8,7 @@ signal ship_chosen(id: String)
 signal sailor_chosen(slot: int, species: String)
 signal map_opened
 signal yard_opened
+signal foam_chosen
 signal course_chosen(mark: Dictionary)
 
 var _word: Label
@@ -28,6 +29,8 @@ var _price: PanelContainer
 var _window: Screen
 var _white: ColorRect
 var _stars: HBoxContainer
+var medal: SeaMedal
+var _fame: Button
 
 
 func _ready() -> void:
@@ -56,6 +59,20 @@ func _ready() -> void:
 	_run.add_child(chart)
 	_bar = CoinBar.new()
 	_area.add_child(_bar)
+	_fame = Button.new()  # the medal: a window before the voyage, only a picture on the way
+	_fame.name = "Fame"
+	_fame.flat = true
+	_fame.focus_mode = Control.FOCUS_NONE
+	_fame.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
+	_fame.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
+	_fame.position = Vector2(0, 112)
+	_fame.size = Vector2(124, 130)
+	_fame.pressed.connect(open_fame)
+	_area.add_child(_fame)
+	medal = SeaMedal.new()
+	medal.position = Vector2(60, 58)
+	_fame.add_child(medal)
+	medal.show_rank(Save.sea_rank())
 	var home := Hud.button_of("button_home", 104)
 	home.name = "Home"
 	home.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -201,6 +218,67 @@ func too_poor() -> void:
 	_bar.shake()
 
 
+# --- pirate fame ---
+
+func open_fame() -> void:
+	if window_open() or not _choose.visible:
+		return
+	Sounds.play(self, "click", -6.0)
+	var window := SeaFame.new()
+	window.chosen.connect(foam_chosen.emit)
+	_window = window
+	_root.add_child(window)
+
+
+## Where the medal is, for everything that flies there.
+func medal_at() -> Vector2:
+	return _fame.global_position + medal.position
+
+
+## Stars jump out of a point of the screen and fly into the medal.
+func stars_from(at: Vector2, count: int) -> void:
+	var goal := medal_at() - Vector2(26, 26)
+	for i in count:
+		var star := Hud.picture_of(load("res://assets/ui/battle_star.png"), 52)
+		star.size = Vector2(52, 52)
+		star.pivot_offset = Vector2(26, 26)
+		star.position = at - Vector2(26, 26)
+		star.scale = Vector2.ZERO
+		star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_root.add_child(star)
+		var fly := star.create_tween()
+		fly.tween_interval(0.10 * i)
+		fly.tween_property(star, "scale", Vector2.ONE * 1.3, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		fly.parallel().tween_property(star, "position", star.position + Vector2.from_angle(-PI / 2 + (i - count * 0.5) * 0.5) * 90.0, 0.3).set_ease(Tween.EASE_OUT)
+		fly.tween_property(star, "position", goal, 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		fly.parallel().tween_property(star, "scale", Vector2.ONE * 0.7, 0.55)
+		fly.tween_callback(func() -> void:
+			Sounds.play(self, "star_dust", -16.0, 1.0 + 0.08 * i)
+			_ring_up()
+			star.queue_free())
+
+
+## The ring shows the way to the medal which the player has seen last; a full one waits for the next medal.
+func _ring_up() -> void:
+	var now := Save.sea_rank()
+	medal.rank = Save.sea.medal
+	var full := 1.0 if int(now.rank) > int(Save.sea.medal) else float(now.have) / float(now.need)
+	var grow := medal.create_tween()
+	grow.tween_property(medal, "part", full, 0.25)
+	grow.parallel().tween_property(medal, "scale", Vector2.ONE * 1.25, 0.10)
+	grow.tween_property(medal, "scale", Vector2.ONE, 0.16)
+
+
+## A new medal: gives = what Save.next_medal() says.
+func promote(gives: Dictionary) -> void:
+	var show := SeaPromotion.new()
+	show.rank = gives.rank
+	show.gives = gives
+	show.goal = medal_at()
+	show.over.connect(_ring_up)
+	_root.add_child(show)
+
+
 # --- ashore ---
 
 ## The three stars of this island: a treasure, somebody helped, something played with. bits < 0 = not on land; new_ = this one was just won.
@@ -245,6 +323,7 @@ func sail() -> void:
 
 func show_run(on: bool) -> void:
 	_run.visible = on
+	_fame.visible = on
 	marks.visible = on
 
 

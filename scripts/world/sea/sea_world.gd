@@ -245,6 +245,7 @@ func move(delta: float, eye: Vector3) -> void:
 	for look: ShaderMaterial in [sea, wake]:
 		look.set_shader_parameter("storm", SeaWaves.storm)
 		look.set_shader_parameter("storm_way", SeaWaves.way)
+		look.set_shader_parameter("whirl", SeaWaves.whirl)
 	cloth.set_shader_parameter("time", clock)
 	cloth.set_shader_parameter("gale", _gloom)
 	for one in cloths:

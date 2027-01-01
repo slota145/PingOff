@@ -577,6 +577,24 @@ const SEA_LOOKS: Dictionary[String, Dictionary] = {
 	"paint": {"red": 50, "orange": 50, "yellow": 50, "green": 50, "teal": 50, "blue": 50, "purple": 80, "pink": 80, "white": 100, "black": 120},
 }
 
+## Pirate fame (Save.sea.fame): stars for everything that is fun at sea, and pictures behind the ship with the medal that brings them.
+const SEA_FAME: Dictionary[String, int] = {"small": 1, "win": 3, "flag": 2, "lost": 1, "kraken": 8, "storm": 2, "chest": 2, "bottle": 1, "quest": 2, "whale": 1, "star": 2, "island": 4, "fish": 1, "dolphins": 2, "rainbow": 2, "whirl": 2}
+const SEA_FOAMS: Dictionary[String, int] = {"bubbles": 2, "hearts": 3, "stars": 5, "fish": 7, "flowers": 9, "notes": 11, "snow": 13, "candy": 15, "leaves": 17, "fire": 19, "gold": 22, "rainbow": 25}
+
+
+## Stars from this medal to the next one.
+static func sea_rank_need(rank: int) -> int:
+	return mini(3 + 2 * rank, 31)
+
+
+## What the medal with this number brings: {foam: id} or {coins: how many}.
+static func sea_rank_gives(rank: int) -> Dictionary:
+	for id in SEA_FOAMS:
+		if SEA_FOAMS[id] == rank:
+			return {"foam": id}
+	return {"coins": 300 if rank % 10 == 0 else mini(40 + 10 * rank, 200)}
+
+
 ## The building site (site.gd): every machine and its price, 0 = there from the start.
 const SITE_MACHINES: Dictionary[String, int] = {"excavator": 0, "dozer": 0, "truck": 0, "roller": 120, "crane": 200, "mixer": 250, "drill": 300, "magnet": 350, "jaws": 400, "firetruck": 450, "snowball": 500, "vacuum": 550, "tank": 600, "monster": 700, "robot": 800}
 ## Coins for a site with all orders done, and for a whole dinosaur in the museum.

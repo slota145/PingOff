@@ -425,6 +425,10 @@ func pose(delta: float, near: bool) -> void:
 		lie.z = _tilt.z * 0.96
 	lie.z = clampf(lie.z, -0.26, 0.26)
 	var quick := 1.0 - exp(-(5.0 + 9.0 * rough) * delta) if delta > 0.0 else 1.0
+	if not is_nan(ship.steep):  # carried over a rainbow or through the air
+		lie.y = ship.steep
+		lie.z = 0.0
+		quick = 1.0 - exp(-12.0 * delta)
 	_turn = lerpf(_turn, ship.steer, 1.0 - exp(-3.0 * delta))
 	_tilt = _tilt.lerp(lie, quick)
 	_rocks += (-_rock * 30.0 - _rocks * 3.2) * delta

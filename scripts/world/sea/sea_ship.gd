@@ -76,6 +76,9 @@ var rough := 0.0
 var surf := 0.0
 var high := NAN
 var air := 0.0
+## Extra speed (dolphins, a rainbow behind us), and how steep it goes up (< 0) or down when it is carried (NAN = as the waves want).
+var fast := 0.0
+var steep := NAN
 var id := 0
 ## Metres over the water (the airship).
 var lift := 0.0
@@ -113,7 +116,7 @@ func small() -> bool:
 
 ## Real speed.
 func rush() -> float:
-	return maxf(0.0, speed + surf)
+	return maxf(0.0, speed + surf + fast)
 
 
 func ahead() -> Vector2:

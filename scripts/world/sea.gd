@@ -68,6 +68,10 @@ var _gun_far := 36.0
 var _gun_rest := 0.0
 var _gold := 0
 var _beast: SeaKrakenActor
+var _show: SeaWondersView
+var _foam: SeaFoam
+## Until the next medal may be shown.
+var _medals := 2.0
 ## Where its arm comes when it is called, and how long we look there.
 var _called := Vector3.ZERO
 var _call_waits := 0.0
@@ -101,6 +105,7 @@ func _ready() -> void:
 			return
 		_look.x -= by.x * 3.2
 		_look.y = clampf(_look.y + by.y * 1.6, -0.45, 0.6))
+	hud.foam_chosen.connect(func() -> void: _foam.set_kind(Save.sea_foam()))
 	hud.marks.camera = camera
 	_waves = Sounds.loop(self, "sea_waves", -20.0)
 	_waves.play()
@@ -115,6 +120,9 @@ func _ready() -> void:
 	_blasts = SeaBlasts.new()
 	_blasts.world = world
 	add_child(_blasts)
+	_foam = SeaFoam.new()
+	add_child(_foam)
+	_foam.set_kind(Save.sea_foam())
 	animals = SeaAnimals.new()
 	add_child(animals)
 	animals.set_up(world)
@@ -152,6 +160,8 @@ func _launch() -> void:
 		nodes.clear()
 	if is_instance_valid(_beast):
 		_beast.queue_free()
+	if is_instance_valid(_show):
+		_show.queue_free()
 	_guest = null
 	_cargo = null
 	_rod_node = null  # it went with the ship
@@ -193,6 +203,10 @@ func _launch() -> void:
 	_beast = SeaKrakenActor.new()
 	add_child(_beast)
 	_beast.set_up(voyage.kraken, world)
+	voyage.wonders.happened.connect(_on_wonder)
+	_show = SeaWondersView.new()
+	add_child(_show)
+	_show.set_up(voyage.wonders, world)
 	voyage.me.ammo = Save.sea.ammo
 	voyage.storm.seen.connect(_on_storm_seen)
 	voyage.storm.came.connect(_on_storm_came)
@@ -337,7 +351,8 @@ func press(what: String) -> void:
 		"wheel":
 			_back_to_wheel()
 		"pier":
-			_go_ashore()
+			if not voyage.wonders.riding():
+				_go_ashore()
 		"ladder":
 			_climb()
 		"below":
@@ -551,6 +566,7 @@ func _end_boarding(win: bool) -> void:
 		if not rival.kind in Save.sea.flags:
 			Save.sea.flags.append(rival.kind)
 		mine.show_trophies(Save.sea.flags)
+		_fame("flag")
 	voyage.unboard(rival, win)
 
 
@@ -802,6 +818,7 @@ func _rod() -> void:
 			(captain.who as Penguin).trick("overhead")
 			_earn(3, (captain.who as Node3D).global_position + Vector3.UP * 1.8)
 			hud.shout("SEA_FISH", Color("#8dff9a"))
+			_fame("fish")
 			_fly_fish()
 			_cast()
 			_bite += 1.2
@@ -954,7 +971,10 @@ func _on_star(which: int) -> void:
 	var had := int(Save.sea.stars.get(id, 0))
 	var whole := voyage.star(id, which)
 	hud.show_stars(int(Save.sea.stars[id]), which if had & which == 0 else 0)
+	if had & which == 0:
+		_fame("star")
 	if whole:
+		_fame("island")
 		get_tree().create_timer(1.5).timeout.connect(func() -> void:
 			hud.shout("SEA_ISLAND", Color("#ffe14d"), true, 1.2)
 			Sounds.play(self, "battle_won", -5.0)
@@ -1024,6 +1044,7 @@ func _process(delta: float) -> void:
 	voyage.storm.clock = world.clock + delta  # as the waves will be drawn
 	if state != "choose" and not still:
 		voyage.kraken.calm = state == "below"
+		voyage.wonders.calm = state in ["below", "gun", "fly", "rod"]
 		voyage.step(delta)
 		_noted += delta
 		if _noted > NOTE:
@@ -1035,6 +1056,9 @@ func _process(delta: float) -> void:
 	for one in actors:
 		var actor := actors[one]
 		actor.pose(delta, state != "below" and (one == me or one.at.distance_to(me.at) < SEE))
+	_show.pose(delta, me, state not in ["below", "choose"])
+	_foam.move(delta, me, mine, camera.global_basis, state not in ["below", "choose", "land", "board", "shake"] and not voyage.wonders.riding() or voyage.wonders.riding() and voyage.wonders.kind == "rainbow")
+	_medal(delta)
 	_beast.pose(delta, me, state not in ["below", "choose"] and voyage.kraken.at.distance_to(me.at) < SEE)
 	animals.whale_at = voyage.whale
 	animals.move(delta, me, course if state not in ["shake", "land", "board"] else Vector2.INF, not still)
@@ -1146,6 +1170,8 @@ func _show_hud() -> void:
 		if chosen or me.at.distance_to(mark.at) < far:
 			var up := 9.0 if mark.kind != "ship" else 13.0
 			marks.append({"kind": mark.kind, "at": Vector3(mark.at.x, up, mark.at.y), "chosen": chosen})
+			if SeaWonders.KINDS.has(mark.kind):
+				marks[-1]["edge"] = true
 	if state == "deck" and not voyage.busy() and _near_what() != "below" and is_instance_valid(_hatch):
 		marks.append({"kind": "below", "at": _hatch.global_position + Vector3(0, 1.7, 0), "chosen": false})
 	for friend in voyage.friends():
@@ -1273,7 +1299,7 @@ func _camera(delta: float) -> void:
 			_view = lerp_angle(_view, me.yaw + to, 1.0 - exp(-(2.2 if _call_waits <= 0.0 else 4.0) * delta)) if not _jump else me.yaw
 			var turn := _view + _look.x
 			_near = lerpf(_near, 1.0 if other != Vector3.INF and (hud.pad.idle > 1.5 or _call_waits > 0.0) else 0.0, 1.0 - exp(-2.0 * delta))
-			_wide = lerpf(_wide, 1.18 if other != Vector3.INF else 1.0 + 0.10 * me.rough, 1.0 - exp(-1.5 * delta))
+			_wide = lerpf(_wide, 1.18 if other != Vector3.INF else 1.34 if voyage.wonders.leading() else 1.2 if voyage.wonders.riding() else 1.0 + 0.10 * me.rough, 1.0 - exp(-1.5 * delta))
 			var back := (long * 1.12 + 9.5) * _wide
 			eye = at + Vector3(-sin(turn), 0, -cos(turn)) * back + Vector3(0, (long * 0.42 + 5.0) * _wide * (1.0 - 0.32 * me.rough) * (1.0 + _look.y), 0)
 			aim = at + Vector3(sin(turn), 0, cos(turn)) * 9.0 + Vector3(0, tall * 0.18, 0)
@@ -1284,6 +1310,14 @@ func _camera(delta: float) -> void:
 			aim.y += me.lift * 0.8
 			if me.aloft():
 				land = 99.0
+			if voyage.wonders.riding() and not is_nan(me.high):  # up with it, never under the water
+				var up := maxf(mine.position.y, 0.0)
+				eye.y += up * 0.85
+				aim.y += up * 0.95
+				land = 99.0
+				if voyage.wonders.kind == "rainbow":  # over the road behind the ship
+					var far := (Vector2(eye.x, eye.z) - voyage.wonders.at).dot(voyage.wonders.way)
+					eye.y = maxf(eye.y, SeaWonders.road(far) + 9.0 + long * 0.28)
 			eye.y += clampf(9.0 - land, 0.0, 12.0) * 0.9  # over the trees of an island
 			if me.rough > 0.01:  # never into a wave
 				eye.y = maxf(eye.y, SeaWaves.height(Vector2(eye.x, eye.z), world.clock) + 3.5)
@@ -1868,9 +1902,117 @@ func _kraken_friend() -> void:
 	_confetti(mine.position + Vector3(0, 6, 0))
 	_earn(SeaKraken.FIRST_COINS if first else SeaKraken.COINS, mine.position + Vector3(0, 5, 0))
 	hud.shout("SEA_KRAKEN_FRIEND", Color("#d9a8ff"), true, 1.4)
+	_fame("kraken")
 	if first:  # from now on it comes when it is called
 		voyage.me.ammo = "kraken"
 		Save.sea.ammo = "kraken"
+
+
+# --- surprises and pirate fame ---
+
+func _on_wonder(what: String, at: Vector2, number: int) -> void:
+	var wonders := voyage.wonders
+	var kind := wonders.kind
+	var there := Vector3(at.x, SeaWaves.height(at, world.clock), at.y)
+	match what:
+		"seen":
+			if state in ["sail", "deck", "nest"]:
+				hud.shout("SEA_WONDER_" + kind.to_upper(), {"dolphins": Color("#8fe6ff"), "rainbow": Color("#ffe14d"), "whirl": Color("#7fd0ff")}[kind])
+			Sounds.play(self, "sea_dolphin" if kind == "dolphins" else "sea_rainbow" if kind == "rainbow" else "sea_surf", -7.0)
+		"on":
+			mine.cheer("wave")
+			if kind == "whirl":
+				if state == "sail":
+					hud.pad.let_go()
+				Sounds.play(self, "sea_whirl", -2.0)
+				Buzz.go(80, 0.4)
+			elif kind == "rainbow":
+				Sounds.play(self, "sea_bridge", -2.0)
+			else:
+				Sounds.play(self, "sea_dolphin", -3.0)
+		"hoop":
+			Puff.burst(self, there + Vector3(0, 3.0 + voyage.me.lift, 0), 36, 180.0, 9.0, Color("#eaffff"), 0.3, 0.9)
+			Puff.burst(self, there + Vector3(0, 3.0 + voyage.me.lift, 0), 12, 180.0, 8.0, Color("#ffd23c"), 0.2, 0.9)
+			Buzz.go(25, 0.4)
+			if number % 3 == 0:
+				Sounds.play(self, "sea_dolphin", -6.0, randf_range(1.0, 1.2))
+				mine.cheer("hop")
+		"leap":
+			_show.leap()
+			hud.shout("SEA_WONDER_END", Color("#ffe14d"), true)
+			Sounds.play(self, "sea_dolphin", -2.0)
+			Sounds.play(self, "sea_hooray", -5.0)
+			_confetti(mine.position + Vector3(0, 5, 0))
+			mine.cheer("dance")
+			_fame("dolphins")
+		"top":
+			mine.cheer("wave")
+			Sounds.play(self, "sea_hooray", -4.0)
+		"down":
+			Sounds.play(self, "whale_splash", -6.0, 0.8)
+			_splash(at, 60)
+			for i in 4:  # it boils where the ship was
+				get_tree().create_timer(0.35 + 0.22 * i).timeout.connect(func() -> void: Puff.burst(self, Vector3(at.x, -5.5, at.y), 34, 75.0, 7.0, Color("#f4fdff"), 0.75, 0.9))
+			if state != "sail":
+				hud.flash()
+		"shot":
+			_show.shoot(at)
+			hud.shout("SEA_WONDER_UP", Color("#8fe6ff"), true, 0.9)
+			Sounds.play(self, "sea_spout", -1.0)
+			Sounds.play(self, "sea_hooray", -5.0)
+			Buzz.go(140, 0.9)
+			for i in 3:
+				Puff.burst(self, Vector3(at.x, 1.0 + i * 5.0, at.y), 46, 40.0, 17.0, Color("#eaffff"), 0.4, 1.7)
+			Puff.burst(self, Vector3(at.x, 4.0, at.y), 40, 30.0, 20.0, Color("#ffd23c"), 0.34, 2.0)
+			mine.cheer("wave")
+		"splash":
+			_on_slammed(1.0)
+			_blasts.wave(there, 15.0, Color("#ffffff"))
+			Sounds.play(self, "whale_splash", -4.0)
+			mine.hit(0.7)
+			mine.cheer("dance")
+			_confetti(mine.position + Vector3(0, 5, 0))
+			_open_chest(true)
+			_earn(SeaWonders.END_COINS, mine.position + Vector3(0, 5, 0))
+			_fame(kind)
+
+
+## Stars of fame for something nice, out of the ship.
+func _fame(what: String) -> void:
+	var count := Save.add_sea_fame(what)
+	_noted = maxf(_noted, NOTE - 1.0)
+	var at := mine.position + Vector3(0, 6, 0)
+	var view := get_viewport().get_visible_rect().size
+	var there := camera.unproject_position(at) if not camera.is_position_behind(at) else view / 2.0
+	hud.stars_from(there.clamp(Vector2(140, 160), view - Vector2(140, 200)), count)
+	_medals = maxf(_medals, 2.6)
+
+
+## A new medal is shown when nothing else is going on.
+func _medal(delta: float) -> void:
+	_medals -= delta
+	if _medals > 0.0 or not state in ["sail", "deck", "nest"] or voyage.busy() or voyage.paused or voyage.wonders.leading() or hud.window_open():
+		return
+	_medals = 0.5
+	var gives := Save.next_medal()
+	if gives.is_empty():
+		return
+	_medals = 6.0
+	_foam.set_kind(Save.sea_foam())
+	hud.promote(gives)
+	Sounds.play(self, "sea_rank", -2.0)
+	mine.cheer("dance")
+	for i in 4:
+		get_tree().create_timer(0.7 + 0.45 * i).timeout.connect(func() -> void:
+			var side := 1.0 if i % 2 == 0 else -1.0
+			var at := voyage.me.at + voyage.me.ahead() * (14.0 + 5.0 * i) + voyage.me.left() * side * 13.0
+			_blasts.firework(Vector3(at.x, 15.0 + 2.0 * i, at.y), 1.2)
+			Sounds.play(self, "sea_cannon", -12.0, 1.2))
+	if gives.has("coins"):
+		get_tree().create_timer(2.2).timeout.connect(func() -> void:  # out of the picture beside the medal
+			Save.add_coins(int(gives.coins))
+			Save.progress("coins", int(gives.coins))
+			hud.coins_from(get_viewport().get_visible_rect().size * Vector2(0.5, 0.40) + Vector2(165, 0), int(gives.coins)))
 
 
 # --- storms ---
@@ -1891,6 +2033,7 @@ func _on_storm_came() -> void:
 
 
 func _on_storm_gone(coins: int) -> void:
+	_fame("storm")
 	if state != "below":
 		Game.music.play("sea_song" if voyage.foe == null else "sea_battle_song")
 	get_tree().create_timer(3.0).timeout.connect(func() -> void:
@@ -1937,6 +2080,7 @@ func _on_small_won(rival: SeaShip) -> void:
 	Sounds.play(self, "success", -6.0)
 	mine.cheer()
 	_earn(int(rival.numbers.gold), at + Vector3(0, 1.5, 0))
+	_fame("small")
 
 
 func _on_picked(thing: Dictionary) -> void:
@@ -1958,6 +2102,11 @@ func _on_picked(thing: Dictionary) -> void:
 			_open_chest(false)
 			at = mine.position + Vector3(0, 5.0, 0)
 			mine.cheer()
+		"hoop":  # each higher than the one before
+			at.y = 4.0 + voyage.me.lift
+			Sounds.play(self, "sea_hoop", -5.0, minf(0.9 + float(thing.number) * 0.07, 1.6))
+		"pod":
+			at = mine.position + Vector3(0, 5.0, 0)
 		"barrel":
 			Sounds.play(self, "sea_barrel", -6.0, randf_range(0.95, 1.1))
 			_splash(thing.at, 14)
@@ -1968,12 +2117,14 @@ func _on_picked(thing: Dictionary) -> void:
 			Sounds.play(self, "star_dust", -6.0)
 			hud.shout("SEA_BOTTLE", Color("#ffe14d"))
 			course = voyage.treasure_at(voyage.rich)
+			_fame("bottle")
 			mine.cheer("wave")
 		"chest":
 			Sounds.play(self, "chest", -4.0)
 			Sounds.play(self, "sea_hooray", -5.0)
 			hud.shout("SEA_TREASURE", Color("#ffe14d"), true)
 			_open_chest(int(thing.coins) > SeaVoyage.CHEST_COINS)
+			_fame("chest")
 			at = mine.position + Vector3(0, 5.0, 0)
 			mine.cheer()
 			Save.sea.seen = true
@@ -2030,10 +2181,12 @@ func _on_quest_step(quest: Dictionary, what: String) -> void:
 	_confetti(mine.position + Vector3(0, 5, 0))
 	mine.cheer()
 	_earn(SeaVoyage.QUEST_COINS, mine.position + Vector3(0, 4, 0))
+	_fame("quest")
 	course = Vector2.INF
 
 
 func _on_whale_met(_at: Vector2) -> void:
+	_fame("whale")
 	animals.spout()
 	Sounds.play(self, "whale_call", -5.0)
 	get_tree().create_timer(0.8).timeout.connect(func() -> void:
@@ -2112,6 +2265,7 @@ func _on_met(rival: SeaShip, win: bool) -> void:
 	hud.show_run(false)
 	Game.music.play("sea_song")
 	Sounds.play(self, "battle_won" if win else "success", -5.0)
+	_fame("win" if win else "lost")
 	if win:
 		Save.sea.wins += 1
 	if win:

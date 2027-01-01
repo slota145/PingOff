@@ -12,7 +12,7 @@ var _art: Dictionary[String, Texture2D] = {}
 
 const PICTURES: Dictionary[String, String] = {"treasure": "treasure", "bottle": "chest", "rescue": "rescue", "parcel": "parcel", "pier": "pier", "ship": "rival", "whale": "whale", "dig": "shovel", "help": "steps", "play": "star",
 	"ships": "ship_galleon", "aboard": "ship", "below": "below", "ladder": "ladder", "globe": "globe", "map": "map", "bed": "bed", "soup": "soup", "hammock": "hammock", "music": "music", "dice": "dice",
-	"barrel": "barrel", "chest": "chest", "storm": "storm", "kraken": "kraken", "friend": "shake"}
+	"barrel": "barrel", "chest": "chest", "storm": "storm", "kraken": "kraken", "whirl": "whirl", "dolphins": "dolphin", "rainbow": "rainbow", "friend": "shake"}
 
 
 func _ready() -> void:
@@ -42,7 +42,7 @@ func _draw() -> void:
 			there = middle + (middle - there).normalized() * 3000.0
 			there.y = maxf(there.y, middle.y)
 		var seen := not behind and there.x > 30 and there.y > 30 and there.x < size.x - 30 and there.y < size.y - 30
-		if not seen and not mark.chosen:
+		if not seen and not mark.chosen and not mark.has("edge"):
 			continue
 		var r := 40.0 if mark.chosen else 27.0
 		var way := (there - middle).normalized()
@@ -50,7 +50,15 @@ func _draw() -> void:
 			var room := middle - Vector2(110, 120)
 			there = middle + way * minf(room.x / maxf(absf(way.x), 0.001), room.y / maxf(absf(way.y), 0.001))
 			there.y = minf(there.y, size.y * 0.50)  # over the thumbs
+			if there.x < 170.0:  # under the medal
+				there.y = maxf(there.y, minf(300.0, size.y * 0.50))
 		there.y += 6.0 * sin(_time * 3.0)
+		if mark.has("edge") and not mark.chosen:  # a surprise shows from everywhere where it is
+			r = 34.0
+			draw_circle(there, r + 5.0, Color("#8fe6ff"), true, -1.0, true)
+			if not seen:
+				var side := way.orthogonal()
+				draw_colored_polygon(PackedVector2Array([there + way * (r + 28.0), there + way * (r + 2.0) + side * 17.0, there + way * (r + 2.0) - side * 17.0]), Color("#8fe6ff"))
 		if mark.chosen:
 			draw_circle(there, r + 8.0, Color("#ffd23c"), true, -1.0, true)
 			var point := way if not seen else Vector2.DOWN

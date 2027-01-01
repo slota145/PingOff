@@ -114,6 +114,10 @@ var mate := false
 var course := Vector2.INF
 ## While shaking hands nobody moves.
 var paused := false
+## Length of this moment.
+var tick := 0.0
+## Dolphins, rainbows and whirlpools.
+var wonders := SeaWonders.new()
 ## Seconds of the soup's strength left.
 var strong := 0.0
 ## What was nice below the deck already (SeaRooms.treat).
@@ -134,6 +138,7 @@ var _aloft := false
 func _init(ship: String, crew_: Array, state: Dictionary, seed_ := 0, stars_ := {}, parts := {}) -> void:
 	stars = stars_
 	random.seed = seed_ if seed_ != 0 else randi()
+	wonders.random.seed = random.seed
 	shore = SeaShore.new()
 	me = SeaShip.new(ship, true)
 	crew.assign(crew_)
@@ -375,6 +380,8 @@ func marks() -> Array[Dictionary]:
 		out.append({"kind": "storm", "at": storm.at})
 	if kraken.state == "den":
 		out.append({"kind": "kraken", "at": kraken.at})
+	if wonders.state == "there":
+		out.append({"kind": wonders.kind, "at": wonders.at})
 	return out
 
 
@@ -476,9 +483,11 @@ func _seek(delta: float, arm: float) -> void:
 
 func step(delta: float) -> void:
 	time += delta
-	if kraken.state != "lift":
+	tick = delta
+	if kraken.state != "lift" and not wonders.riding():
 		_soar(delta)
 	kraken.step(self, delta)
+	wonders.step(self, delta)
 	if paused:
 		whale_waits -= delta
 		me.speed = move_toward(me.speed, 0.0, delta * 8.0)
@@ -487,7 +496,10 @@ func step(delta: float) -> void:
 		strong -= delta
 		if strong <= 0.0:
 			SeaCrew.man(me, crew)
-	if mate:
+	if mate and wonders.leading() and not wonders.hoops.is_empty():
+		me.head_for(wonders.hoops[0].at)
+		me.sail = 1.0
+	elif mate:
 		_mate_steers(delta)
 	storm.step(self, delta)
 	me.move(delta)

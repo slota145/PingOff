@@ -11,6 +11,8 @@ void vertex() {
 	world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float rough = sea_storm(world.xz);
 	VERTEX.y += sea_wave(world.xz, clock).x + (rough > 0.0 ? sea_swell(world.xz, clock).x * rough : 0.0) + 0.14 + 0.12 * rough;
+	float hole = sea_whirl(world.xz);
+	VERTEX.y -= hole * hole * whirl.w;
 	strong = COLOR.a;
 }
 

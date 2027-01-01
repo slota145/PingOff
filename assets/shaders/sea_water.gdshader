@@ -18,6 +18,8 @@ void vertex() {
 	float calm = 1.0 - smoothstep(150.0, 420.0, far);
 	rough = sea_storm(world.xz);
 	world.y = (sea_wave(world.xz, clock).x + (rough > 0.0 ? sea_swell(world.xz, clock).x * rough : 0.0)) * calm - 1.2 * smoothstep(330.0, 700.0, far);
+	float hole = sea_whirl(world.xz);
+	world.y -= hole * hole * whirl.w;
 	VERTEX.y += world.y;
 }
 
@@ -34,6 +36,12 @@ void fragment() {
 	vec2 small = vec2(cos(p.x * 1.3 + p.y * 0.7 + clock * 1.9) + cos(p.x * 0.7 - p.y * 1.9 + clock * 1.4), cos(p.y * 1.5 - p.x * 0.5 + clock * 1.7) - cos(p.x * 1.1 + p.y * 1.2 - clock * 1.2)) * 0.045 * close;
 	vec3 swell = rough > 0.0 ? sea_swell(world.xz, clock) * rough : vec3(0.0);
 	vec3 n = normalize(vec3(-w.y * 1.7 - small.x - swell.y * 1.25, 1.0, -w.z * 1.7 - small.y - swell.z * 1.25));
+	float hole = sea_whirl(p);
+	vec2 off = p - whirl.xy;
+	if (hole > 0.0) {
+		vec2 slope = 2.0 * hole * whirl.w / whirl.z * off / max(length(off), 0.1);
+		n = normalize(n - vec3(slope.x, 0.0, slope.y));
+	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	float land = texture(shore, (p - edge.xy) / edge.zw).r * 30.0;
 	float high = w.x / 0.98;
@@ -53,6 +61,17 @@ void fragment() {
 	float crest = smoothstep(0.66, 0.90, hill + torn * 0.55 + 0.06 * wander - 0.34 * (1.0 - lace));
 	float streak = smoothstep(0.72, 0.98, sin(p.x * 0.55 + 2.0 * sin(p.y * 0.21) + torn * 3.0) * 0.5 + 0.5) * smoothstep(-0.35, 0.55, hill) * 0.38;
 	c = mix(c, foam, clamp(crest * 0.92 + streak, 0.0, 0.95) * step(0.001, rough) * (1.0 - smoothstep(90.0, 260.0, far)));
+	// arms of foam that run down into the whirlpool
+	if (hole > 0.0) {
+		float r = length(off);
+		float turn = atan(off.y, off.x) * 3.0 + 9.0 * log(r + 2.0) + clock * (2.2 + 2.4 * hole);
+		float arm = smoothstep(0.15, 0.85, sin(turn) + torn * 1.4 + 0.25 * (lace - 0.5));
+		float thin = smoothstep(0.55, 0.95, sin(turn * 2.0 + 1.3) + torn);
+		float much = smoothstep(0.0, 0.16, hole) * clamp(whirl.w / 4.0, 0.0, 1.0);
+		c = mix(c, mix(shallow, deep * 0.45, smoothstep(0.10, 0.85, hole)), much);
+		c = mix(c, foam, max(arm * 0.88, thin * 0.45) * much * (1.0 - 0.45 * smoothstep(0.75, 1.0, hole)));
+		c = mix(c, foam, smoothstep(6.5, 3.6, r + 0.9 * torn + 0.5 * sin(turn)) * much); // it boils in the middle
+	}
 	// rings that come to the shore
 	float ring = sin(land * 1.15 + clock * 1.1 + torn * 2.4);
 	float beach = (smoothstep(0.55, 0.85, ring) * smoothstep(9.0, 2.5, land) * 0.7 + smoothstep(2.6 + torn * 2.0, 1.0, land)) * (1.0 - smoothstep(180.0, 420.0, far));

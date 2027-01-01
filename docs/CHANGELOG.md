@@ -1,5 +1,14 @@
 # Co nowego
 
+## 0.87.0 – Piracka sława!
+
+- **Piracki galeon** 🏴‍☠️: za każdą przygodę na morzu lecą **gwiazdki sławy**! Uzbieraj na medal! 🎖️
+- Medale **nigdy się nie kończą**: kotwica, lina, ster, złoty statek, KORONA i dalej!
+- Medale dają monety i bąbelki za statkiem: serduszka, rybki, cukierki… Stuknij medal przed rejsem! 💖
+- **Delfiny** 🐬 prowadzą przez koła z bąbelków. Płyń za nimi!
+- Po **TĘCZY** można przejechać statkiem! 🌈
+- **WIR** kręci statkiem, połyka go i… wystrzeliwuje pod niebo! 🌀
+
 ## 0.86.0 – KRAKEN!
 
 - **Piracki galeon** 🏴‍☠️: coś macha macką z wody… To **KRAKEN**! Wielki jak dom i w kapeluszu! 🐙

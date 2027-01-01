@@ -692,7 +692,17 @@ przerywa plaśnięcie), a gdy wszystkie leżą, Kraken ma zawroty głowy i jego 
 i odkłada czysty. Koniec: osiem piątek wzdłuż burty (stuknięciem albo same), tęcza, 300 monet za pierwszy raz, potem 150. Nagrody na zawsze: szósty
 rodzaj strzału „macka Krakena” i figura na dziób. Po 200 s Kraken śpi już w następnym miejscu. Walka trwa ok. 60–85 s nawet u kogoś, kto strzela rzadko.
 
-**Dalej:** piracka sława bez końca i morskie niespodzianki (wir, delfiny, tęcza).
+**Piracka sława i niespodzianki (0.87.0).** Pomysł mój, zatwierdzony przez autora („piracka sława i morskie niespodzianki”); liczby to moje propozycje.
+
+- Za wszystko, co fajne na morzu, są gwiazdki sławy (1–8): bitwa, także przegrana, abordaż, skarb, zlecenie, wieloryb, sztorm, ryba, gwiazdka wyspy, Kraken i niespodzianki. Gwiazdek nigdy nie ubywa.
+- Medal ma numer, który rośnie bez końca: drewniana kotwica, miedziana lina (3), srebrny ster (6), złoty statek (10), korona (15). Pierwszy awans jest po 5 gwiazdkach, później potrzeba najwyżej 31.
+- Medal daje monety (60–300) albo bąbelki za statkiem (12 rodzajów, ostatni przy medalu 25). Wybiera się je w oknie medalu przed rejsem. Awans pokazuje się, gdy nic innego się nie dzieje.
+- Niespodzianki przypływają co około minutę, po jednej, nigdy w bitwie, sztormie ani przy Krakenie. Niebieska strzałka pokazuje, gdzie są. Można je minąć, nic się nie traci.
+- **Delfiny:** dziewięć kół z bąbelków, każde następne pojawia się przed dziobem, więc zgubić się nie da. Statek płynie szybciej, na końcu wspólny skok.
+- **Tęcza:** wjazd z obu stron, statek sam jedzie górą i zbiera monety.
+- **Wir:** karuzela coraz szybciej, chlup pod wodę i wystrzał w niebo, lądowanie na otwartej wodzie.
+
+**Dalej:** galeon dopieszczony. Teraz kolej na nową grę (na zmianę).
 
 ### Fabryka wynalazków
 

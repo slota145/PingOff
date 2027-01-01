@@ -11,6 +11,8 @@ const SHORE := "res://assets/models/sea/shore.png"
 ## The storm now: middle, radius, strength 0..1, and where its waves come from.
 static var storm := Vector4(0, 0, 130, 0)
 static var way := Vector2(0, 1)
+## The whirlpool: middle, radius, depth.
+static var whirl := Vector4(0, 0, 27, 0)
 static var _shore: Image
 
 
@@ -18,6 +20,11 @@ static func height(at: Vector2, time: float) -> float:
 	var h := 0.0
 	for w in WAVES:
 		h += sin(at.x * w.x + at.y * w.y + time * w.z) * w.w
+	if whirl.w > 0.0:
+		var k := 1.0 - at.distance_to(Vector2(whirl.x, whirl.y)) / whirl.z
+		if k > 0.0:
+			k = minf(k, 0.88)
+			h -= k * k * whirl.w
 	var much := rough(at)
 	if much > 0.0:
 		h += much * (sin(at.dot(way * SWELL.x) + time * SWELL.y) * SWELL.z + sin(at.dot(way.rotated(CROSS.w) * CROSS.x) + time * CROSS.y) * CROSS.z)

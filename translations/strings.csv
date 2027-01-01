@@ -528,6 +528,17 @@ SEA_FLAG,Mamy flagę!,We got the flag!
 SEA_STORM_NEAR,Idzie sztorm!,A storm is coming!
 SEA_STORM,Sztorm!,Storm!
 SEA_RAINBOW,Brawo! Tęcza!,Hooray! A rainbow!
+SEA_FAME,Piracka sława,Pirate fame
+SEA_RANK_0,Brawo! Nowy medal!,Hooray! A new medal!
+SEA_RANK_1,Dzielny pirat!,Brave pirate!
+SEA_RANK_2,Super pirat!,Super pirate!
+SEA_RANK_3,Kapitan mórz!,Captain of the seas!
+SEA_RANK_4,Król piratów!,King of the pirates!
+SEA_WONDER_DOLPHINS,Delfiny!,Dolphins!
+SEA_WONDER_RAINBOW,Tęcza! Wjeżdżamy!,A rainbow! Up we go!
+SEA_WONDER_WHIRL,Wir!,A whirlpool!
+SEA_WONDER_UP,Lecimy!,We are flying!
+SEA_WONDER_END,Brawo!,Hooray!
 SEA_THERE,Jesteśmy!,We are here!
 FACTORY_HOW,Jak to zrobić?,How to make it?
 FACTORY_WHAT,Co robimy?,What shall we make?

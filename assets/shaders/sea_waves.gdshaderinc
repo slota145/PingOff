@@ -12,6 +12,12 @@ uniform sampler2D shore : hint_default_white, filter_linear, repeat_disable; // 
 uniform vec4 edge = vec4(-690.0, -360.0, 1380.0, 736.0);
 uniform vec4 storm = vec4(0.0, 0.0, 130.0, 0.0); // middle, radius, strength 0..1
 uniform vec2 storm_way = vec2(0.0, 1.0);
+uniform vec4 whirl = vec4(0.0, 0.0, 27.0, 0.0); // the whirlpool: middle, radius, depth
+
+// 0 outside of the whirlpool, 0.88 in its middle: the bottom is flat
+float sea_whirl(vec2 p) {
+	return whirl.w > 0.0 ? clamp(1.0 - distance(p, whirl.xy) / whirl.z, 0.0, 0.88) : 0.0;
+}
 
 // how much of the storm there is here: nothing outside of it and nothing near land
 float sea_storm(vec2 p) {
