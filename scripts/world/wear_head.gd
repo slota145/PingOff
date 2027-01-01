@@ -21,7 +21,7 @@ const SEATS: Dictionary[String, Vector3] = {
 	"headphones": Vector3(0.0, 0.0, 0.0),
 	# wear_head_2.py: made round the middle of the head
 	"cowboy": Vector3(0.0, 0.05, -0.12), "sunhat": Vector3(0.0, -0.04, -0.14), "sailor": Vector3(0.0, 0.07, -0.08),
-	"icecrown": Vector3(0.0, 0.0, -0.06),
+	"icecrown": Vector3(0.0, 0.0, -0.06), "bughelmet": Vector3.ZERO, "bubble": Vector3.ZERO,
 	"viking": Vector3.ZERO, "knight": Vector3.ZERO, "hardhat": Vector3(0.0, 0.0, -0.06),
 	# wear_head_3.py: too
 	"bunny": Vector3.ZERO, "cat": Vector3.ZERO, "antlers": Vector3.ZERO, "unicorn": Vector3.ZERO, "bee": Vector3.ZERO, "earmuffs": Vector3.ZERO,
@@ -34,6 +34,7 @@ const COVERS: Dictionary[String, Array] = {
 	"frog": ["tuft", "crest", "horn", "groove"], "bobble": ["tuft", "crest", "horn", "groove"], "icecream": ["tuft", "crest", "horn", "groove"],
 	# headbands and a ring: only what stands up in their place
 	"icecrown": ["tuft", "crest", "horn", "groove"],
+	"bughelmet": ["tuft", "crest", "horn", "groove", "ear", "ear_hair"], "bubble": ["crest", "horn", "groove", "ear", "ear_hair"],
 	"bunny": ["crest", "horn", "groove", "ear", "ear_hair"], "cat": ["crest", "horn", "groove", "ear", "ear_hair"], "antlers": ["crest", "horn", "groove", "ear", "ear_hair"],
 	"unicorn": ["crest", "horn", "groove", "ear", "ear_hair"], "bee": ["crest", "horn", "groove"], "earmuffs": ["crest", "horn", "groove"], "umbrella": ["crest", "horn", "groove", "ear", "ear_hair"],
 }

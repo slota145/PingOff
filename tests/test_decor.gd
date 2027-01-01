@@ -283,7 +283,7 @@ func _play(bay: int) -> void:
 	# those in a toy or in the water come as soon as they are out, with a leap: a moment later all have settled
 	var there := 0
 	var missing := ""
-	for i in 200:
+	for i in 450:  # the slowest toy, begun just before the egg, takes its time
 		await process_frame
 		var late: Array = place.residents.filter(func(who: Node3D) -> bool: return not who.away and not who in place.egg._crowd and who != place.egg.star())
 		there = place.residents.size() - late.size()

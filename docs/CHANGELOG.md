@@ -1,5 +1,15 @@
 # Co nowego
 
+## 0.89.0 – Owady, fala i łobuzy!
+
+- **Władca Owadów!** Jeździ na wielkim żuku. Żuk galopuje, wchodzi na ściany, a potem rozkłada skrzydła i leci!
+- Wypuść rój pszczółek. Same znajdą łobuzów i przyniosą Ci monety.
+- **Kapitan Fala!** Przytrzymaj przycisk, a fala urośnie wysoko jak dom. Możesz też lać wodą!
+- **Miasto woła o pomoc!** Zdejmij kotka z drzewa, złap balonik, zawieź babcię i zgaś pożar. Za każdą pomoc dostajesz serduszko.
+- Po mieście biegają łobuzy: bałwanek z workiem, szop, robot, mewa i bałwan z wiadrem. Złap je wszystkie!
+- Nowi bohaterowie czekają na Twoje serduszka.
+- Licznik monet w mieście od razu pokazuje tyle, ile masz.
+
 ## 0.88.0 – Pingwini superbohaterowie!
 
 - **NOWA GRA** 🦸🐧: wielkie pingwinie miasto i TY jesteś superbohaterem! Rób, co chcesz!

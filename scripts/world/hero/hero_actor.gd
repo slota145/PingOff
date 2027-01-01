@@ -9,6 +9,7 @@ var body: HeroBody
 var penguin: Penguin
 var hero := ""
 var species := "kaniek"
+var beetle: HeroBeetle
 var _pivot: Node3D
 var _rope: MeshInstance3D
 var _hook: MeshInstance3D
@@ -89,6 +90,18 @@ func dress(as_hero: String, who := "") -> void:
 		penguin.walked = old.walked
 		old.queue_free()
 	_marks.clear()
+	if is_instance_valid(beetle):
+		beetle.queue_free()
+		beetle = null
+	if hero == "bugs":
+		beetle = HeroBeetle.new()
+		_pivot.add_child(beetle)
+
+
+## Where a passenger sits: behind the back, or on it while the hero flies on its belly. low = for somebody bigger.
+func seat(low: float) -> Transform3D:
+	var at := Vector3(0, 1.66 - _pivot.position.y, -0.72) if beetle else Vector3(0, 0.50, -0.20) if penguin.stance == "belly" else Vector3(0, 0.25 - low, -0.72)
+	return Transform3D(_pivot.global_basis.orthonormalized().scaled_local(Vector3.ONE * 0.62), _pivot.global_transform * at)
 
 
 ## The costume whirls round once.
@@ -153,6 +166,10 @@ func show_at(delta: float) -> void:
 			wings = 0.75
 			ahead = body.speed.normalized() if fast > 3.0 else front
 			up = Vector3.UP if absf(ahead.y) > 0.9 else Vector3.UP.slide(ahead).normalized()
+		"surf":
+			roll *= 0.7
+			wings = 0.85 + 0.1 * sin(_time * 4.0)
+			up = (Vector3.UP + front * clampf(body.speed.y * 0.012, -0.3, 0.3)).normalized()
 		"swing":
 			wings = 1.15
 			var to := (body.anchor - middle()).normalized()
@@ -168,6 +185,15 @@ func show_at(delta: float) -> void:
 		"swim":
 			stance = "belly" if flat > 3.0 else "float"
 			roll *= 0.3
+	if beetle:  # it rides, whatever the beetle does
+		stance = "sit"
+		waddle = 0.0
+		carry = 0.0
+		wings = 0.35
+		if body.state in ["fly", "air"]:
+			ahead = (front * 16.0 + Vector3(0, body.speed.y, 0)).normalized()
+			up = Vector3.UP
+			roll = body.lean * 0.7
 	penguin.stance = stance
 	penguin.waddle = waddle
 	penguin.wings = lerpf(penguin.wings, wings, 1.0 - exp(-12.0 * delta))
@@ -186,7 +212,14 @@ func show_at(delta: float) -> void:
 	# standing it turns round its middle, lying round its heart
 	var low := 0.95 if stance == "stand" else 0.52
 	_pivot.position.y = lerpf(_pivot.position.y, low if body.state != "wall" else 0.95, 1.0 - exp(-12.0 * delta))
-	penguin.position = Vector3(0, -_pivot.position.y, 0)
+	if beetle:
+		low = 0.95
+		_pivot.position.y = low
+		beetle.position.y = -low
+		penguin.position = HeroBeetle.SADDLE - Vector3(0, low, 0) + Vector3(0, 0.03 * sin(_time * 20.0) * clampf(fast / 15.0, 0.0, 1.0), 0)
+		beetle.show_at(delta, body)
+	else:
+		penguin.position = Vector3(0, -_pivot.position.y, 0)
 	_squash = maxf(0.0, _squash - delta * 1.6)
 	var flatter := 1.0 - _squash * absf(cos(_squash * 9.0))
 	penguin.scale = Vector3(2.0 - flatter, flatter, 2.0 - flatter) * SIZE if _squash > 0.0 else Vector3.ONE * SIZE

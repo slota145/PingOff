@@ -21,6 +21,8 @@ var down := false
 var idle := 99.0
 var hero := "captain"
 var open: Array[String] = []
+## Many suits are folded away behind the one that is worn; a touch unfolds them for a while.
+var unfolded := 0.0
 ## Is the hero in the air by itself: shows the arrow down.
 var high := false
 ## How much of the rest of the power is still to come, 0..1, and whether it would hit something.
@@ -60,12 +62,21 @@ func down_at() -> Vector2:
 	return size - Vector2(322, 266)
 
 
+func folds() -> bool:
+	return open.size() > 3
+
+
 func face_at(k: int) -> Vector2:
-	return Vector2(size.x - 172 - 114 * (open.size() - 1 - k), 54)
+	return Vector2(size.x - (62 if folds() else 172) - 114 * (open.size() - 1 - k), 182 if folds() else 54)
+
+
+func fold_at() -> Vector2:
+	return Vector2(size.x - 172, 54)
 
 
 func _process(delta: float) -> void:
 	_time += delta
+	unfolded = maxf(0.0, unfolded - delta)
 	idle = 0.0 if _look_finger >= 0 else idle + delta
 	_press = move_toward(_press, 1.0 if holding else 0.0, delta * 9.0)
 	_hit = maxf(0.0, _hit - delta * 5.0)
@@ -113,9 +124,13 @@ func _input(event: InputEvent) -> void:
 
 
 func _touch(finger: int, at: Vector2) -> void:
-	if open.size() > 1:
+	if folds() and at.distance_to(fold_at()) < FACE * 1.3:
+		unfolded = 0.0 if unfolded > 0.0 else 5.0
+		return
+	if open.size() > 1 and (unfolded > 0.0 or not folds()):
 		for k in open.size():
 			if at.distance_to(face_at(k)) < FACE * 1.2:
+				unfolded = 0.0
 				hero_pressed.emit(open[k])
 				return
 	if at.y < size.y * 0.16 and at.x > size.x * 0.86:
@@ -185,7 +200,15 @@ func _draw() -> void:
 		r = DOWN * (0.9 if down else 1.0)
 		draw_circle(middle, r + 7.0, Color(0.10, 0.27, 0.48, 0.30), true, -1.0, true)
 		draw_texture_rect(_arrow, Rect2(middle - Vector2.ONE * r * 1.06, Vector2.ONE * r * 2.12), false)
-	if open.size() > 1:
+	if folds():
+		var t := 0.5 + 0.5 * sin(_time * 4.0)
+		draw_circle(fold_at(), FACE + 7.0, Color("#ffd23c"), true, -1.0, true)
+		draw_circle(fold_at(), FACE, (HeroBook.HEROES[hero].color as Color).lightened(0.35), true, -1.0, true)
+		draw_texture_rect(_faces[hero], Rect2(fold_at() - Vector2.ONE * FACE, Vector2.ONE * FACE * 2.0), false)
+		var tip := fold_at() + Vector2(0, FACE + 20.0 + (3.0 * t if unfolded <= 0.0 else -8.0))
+		var s := 11.0 if unfolded <= 0.0 else -11.0
+		draw_colored_polygon(PackedVector2Array([tip + Vector2(-17, -s), tip + Vector2(17, -s), tip + Vector2(0, s)]), Color("#ffd23c"))
+	if open.size() > 1 and (unfolded > 0.0 or not folds()):
 		for k in open.size():
 			var at := face_at(k)
 			var mine := open[k] == hero

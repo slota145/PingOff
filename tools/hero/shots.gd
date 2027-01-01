@@ -7,6 +7,7 @@ var scene: Node
 var folder := ""
 var number := 0
 var fish := 12
+var helps := 9
 var who := "kaniek"
 
 
@@ -34,7 +35,7 @@ func _open(hero: String) -> void:
 	var save := root.get_node("Save")
 	var book := load("res://scripts/world/hero/hero_book.gd") as GDScript
 	var names: Array = (book.get_script_constant_map()["FISH"] as Dictionary).keys()
-	save.set("hero", {"found": names.slice(names.size() - fish), "hero": hero, "stars": {}})
+	save.set("hero", {"found": names.slice(names.size() - fish), "hero": hero, "stars": {}, "helps": helps})
 	save.set("penguins", ["kaniek", "king", "chef", who])
 	(load("res://scripts/world/hero.gd") as GDScript).set("favourite", who)
 	scene = (load("res://scenes/hero.tscn") as PackedScene).instantiate()
@@ -51,6 +52,9 @@ func _go() -> void:
 	for what in args.slice(1):
 		if what.begins_with("who="):
 			who = what.substr(4)
+			continue
+		if what.begins_with("helps="):
+			helps = int(what.substr(6))
 			continue
 		if what.begins_with("fish="):
 			fish = int(what.substr(5))
@@ -89,6 +93,28 @@ func _ride(what: String, parts: PackedStringArray) -> void:
 		else:
 			words = part.split(",")
 	scene.call("start")
+	var deeds: RefCounted = scene.get("game").get("deeds")
+	for word in words:
+		if word.begins_with("deed-"):  # deed-<kind>[-with]: right beside somebody who needs help
+			deeds.set("_next", ["kitten", "gang", "balloon", "fire", "granny"].find(word.get_slice("-", 1)))
+			deeds.call("_begin", 60.0, 200.0)
+			for deed: RefCounted in (deeds.get("deeds") as Array).slice(-1):
+				if deed.get("kind") != word.get_slice("-", 1):
+					continue
+				var to: Vector3 = (deed.get("gang")[0] as RefCounted).get("at") if deed.get("kind") == "gang" else deed.get("at")
+				var side := Vector3(0, 0, 11)
+				if deed.get("kind") == "gang":
+					var pick := int(word.get_slice("-", 2)) if word.get_slice_count("-") > 2 else 0
+					var first: RefCounted = deed.get("gang")[pick]
+					to = first.get("at")
+					side = to - (first.get("block") as Vector3)
+					side = Vector3(side.x, 0, side.z).normalized() * 9.0
+				body.set("at", to if word.ends_with("with") else to + side + Vector3(0, 1.0, 0))
+				var turn := atan2(-side.x, -side.z)
+				body.set("turn", turn)
+				body.set("_heading", turn)
+				scene.set("around", turn)
+				break
 	if "fast" in words:
 		body.set("speed", (body.call("front") as Vector3) * 50.0)
 		body.set("_eager", 3.0)
@@ -114,3 +140,8 @@ func _ride(what: String, parts: PackedStringArray) -> void:
 	await _shot(what)
 	if "weigh" in words:
 		print(what, " triangles ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+		for hide: String in ["folk", "surf", "actor"]:
+			scene.get("view").get(hide).set("visible", false)
+			await _wait(3)
+			await RenderingServer.frame_post_draw
+			print("  without ", hide, " ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))

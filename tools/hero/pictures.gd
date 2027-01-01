@@ -1,5 +1,5 @@
 extends SceneTree
-## Pictures of the heroes for buttons and cards (run under Vulkan): assets/ui/hero_face_<id>.png and hero_full_<id>.png. tools/hero/pictures.gd [-- <hero> ...]
+## Pictures of the heroes for buttons and cards (run under Vulkan): assets/ui/hero_face_<id>.png and hero_full_<id>.png, for f_<who> hero_<who>.png (a round badge). tools/hero/pictures.gd [-- <hero> ...]
 
 
 func _initialize() -> void:
@@ -33,6 +33,9 @@ func _go() -> void:
 	camera.fov = 24.0
 	room.add_child(camera)
 	for hero in heroes:
+		if hero.begins_with("f_"):
+			await _badge(room, camera, hero)
+			continue
 		var who: Node3D = (load("res://scripts/world/slide.gd") as GDScript).call("_penguin", "kaniek")
 		room.add_child(who)
 		who.rotation.y = -0.3
@@ -57,3 +60,28 @@ func _go() -> void:
 		who.queue_free()
 		await process_frame
 	quit()
+
+
+func _badge(room: SubViewport, camera: Camera3D, id: String) -> void:
+	var kit := load("res://scripts/world/hero/city_kit.gd") as GDScript
+	var who: Node3D = kit.call("make", id)
+	room.add_child(who)
+	who.rotation.y = -0.35
+	var tall: float = {"f_granny": 1.35, "f_balloon": 0.72}.get(id, 0.9)
+	camera.position = Vector3(0, tall + 0.1, {"f_granny": 3.3, "f_balloon": 5.0}.get(id, 3.0))
+	camera.look_at(Vector3(0, tall, 0))
+	for k in 6:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var picture := room.get_texture().get_image()
+	picture.resize(208, 208, Image.INTERPOLATE_LANCZOS)
+	for y in 208:
+		for x in 208:
+			var c := picture.get_pixel(x, y)
+			var r := Vector2(x - 103.5, y - 103.5).length()
+			var back := Color("#8fd6f2").lerp(Color("#4a9bd8"), y / 208.0)
+			var out := back.lerp(Color(c, 1.0), c.a) if r < 90.0 else Color("#fff6dc").lerp(back.lerp(Color(c, 1.0), c.a), clampf(91.0 - r, 0.0, 1.0))
+			picture.set_pixel(x, y, Color(out, clampf(103.0 - r, 0.0, 1.0)))
+	picture.save_png("res://assets/ui/hero_%s.png" % id.trim_prefix("f_"))
+	who.queue_free()
+	await process_frame

@@ -36,6 +36,8 @@ var _ice: Array[Dictionary] = []
 var _ice_look: StandardMaterial3D
 var _last_ice := Vector3.INF
 var _spray := 0.0
+var folk: HeroFolk
+var surf: HeroWave
 
 
 func build(from: HeroGame, species: String) -> void:
@@ -57,6 +59,11 @@ func build(from: HeroGame, species: String) -> void:
 	add_child(actor)
 	actor.build(game.body, species)
 	_settle_fish()
+	folk = HeroFolk.new()
+	add_child(folk)
+	folk.build(game, actor, self)
+	surf = HeroWave.new()
+	add_child(surf)
 
 
 func _many(id: String, count: int, shade: bool) -> MultiMesh:
@@ -323,7 +330,7 @@ func _show_mark() -> void:
 	var far := maxf(away.length(), 1.0)
 	var size := maxf(0.9, far * 0.032) * (1.0 + 0.08 * sin(_time * 8.0))
 	_mark.transform = Transform3D(Basis.looking_at(away / far, Vector3.UP if absf(away.y / far) < 0.97 else Vector3.RIGHT) * Basis(Vector3.BACK, _time * 1.5) * Basis.from_scale(Vector3.ONE * size), game.aim - away / far * 1.0)
-	(_mark.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.33, 0.25, 0.95) if game.aims_at == "snowman" else Color(1, 1, 1, 0.75)
+	(_mark.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.33, 0.25, 0.95) if game.aims_at in ["snowman", "rascal", "flame"] else Color(1, 1, 1, 0.75)
 
 
 # --- walkers ---
@@ -562,3 +569,5 @@ func show_at(delta: float, from: Vector3) -> void:
 	_show_people(delta)
 	_show_ice(delta)
 	actor.show_at(delta)
+	folk.show_at(delta)
+	surf.show_at(delta, game.body, self)

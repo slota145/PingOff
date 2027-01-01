@@ -2,13 +2,15 @@ class_name HeroBook
 extends RefCounted
 ## The heroes of the city and all their numbers.
 
-## way = how one gets about; fish = so many golden fish open the suit; color, trail = of its buttons and of what flies behind.
+## way = how one gets about; fish = so many golden fish open the suit, or helps = so many good deeds; color, trail = of its buttons and of what flies behind.
 const HEROES: Dictionary[String, Dictionary] = {
 	"captain": {"way": "fly", "fish": 0, "color": Color("#2f7fe0"), "trail": Color("#ffb347"), "move": "hero_cape", "power": "hero_glove"},
 	"rope": {"way": "swing", "fish": 4, "color": Color("#8a4fd0"), "trail": Color("#b8f04a"), "move": "hero_rope", "power": "hero_knot"},
 	"ice": {"way": "slide", "fish": 10, "color": Color("#45b6ea"), "trail": Color("#d8f6ff"), "move": "hero_slide", "power": "hero_frost"},
+	"bugs": {"way": "buzz", "helps": 3, "color": Color("#6fae3c"), "trail": Color("#ffd93d"), "move": "hero_beetle", "power": "hero_bees"},
+	"wave": {"way": "surf", "helps": 6, "color": Color("#1fb0b8"), "trail": Color("#a5f3f5"), "move": "hero_wave", "power": "hero_water"},
 }
-const ORDER: Array[String] = ["captain", "rope", "ice"]
+const ORDER: Array[String] = ["captain", "rope", "ice", "bugs", "wave"]
 
 const WALK := 12.0
 const SWIM := 14.0
@@ -17,6 +19,11 @@ const FALL := 34.0
 const ROOF := 210.0
 const SNOWMAN_COINS := 3
 const FISH_COINS := 10
+const RASCAL_COINS := 5
+const HELP_COINS := 15
+## Running with the beetle; the wave of the captain of the waves: how high it may grow.
+const GALLOP := 23.0
+const TALL_WAVE := 22.0
 const RING_COINS: Array[int] = [10, 20, 30]
 ## Seconds for a snowman and a coin to come back.
 const AGAIN := 45.0
@@ -51,13 +58,13 @@ static func move_art(hero: String) -> String:
 	return HEROES[hero].move
 
 
-static func open(hero: String, fish: int) -> bool:
-	return fish >= int(HEROES[hero].fish)
+static func open(hero: String, fish: int, helps: int) -> bool:
+	return fish >= int(HEROES[hero].get("fish", 0)) and helps >= int(HEROES[hero].get("helps", 0))
 
 
 ## Who comes next, or "".
-static func next(fish: int) -> String:
+static func next(fish: int, helps: int) -> String:
 	for hero in ORDER:
-		if not open(hero, fish):
+		if not open(hero, fish, helps):
 			return hero
 	return ""

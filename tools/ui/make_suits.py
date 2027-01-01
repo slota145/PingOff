@@ -138,6 +138,63 @@ def ice():
     save(im, "ice")
 
 
+def bugs():
+    """A striped vest with a zip over the white belly and the dark back."""
+    im, d = start("#2f3648", "#272d3d")
+    d.polygon(pt(*[(512 + 170 * math.cos(math.tau * k / 40), 330 + 150 * math.sin(math.tau * k / 40)) for k in range(40)]), "#fbf8f0")
+    low = [(x, 268 + 30 * abs((x - 512) / 512) ** 0.5 - (22 if abs(x - 512) < 14 else 0) + (10 if 14 <= abs(x - 512) < 40 else 0)) for x in range(0, W + 1, 4)]
+    d.polygon(pt((0, 0), *[(x, y + 7) for x, y in low], (W, 0)), "#2a2426")
+    d.polygon(pt((0, 0), *low, (W, 0)), "#ffc62e")
+    for k in range(3):
+        y = 62 + 74 * k
+        bow = [(x, y + 7 * math.sin(x / W * math.tau * 2)) for x in range(0, W + 1, 8)]
+        d.polygon(pt(*bow, *[(x, v + 37) for x, v in bow[::-1]]), "#3a2b28")
+    d.polygon(pt(*[(x, y - 9) for x, y in low], *[(x, y) for x, y in low[::-1]]), "#a96a1c")
+    line(d, [(512, 20), (512, 262)], "#2a2426", 17)
+    line(d, [(512, 20), (512, 262)], "#c6ccd4", 8)
+    for y in range(26, 258, 9):
+        line(d, [(508, y), (516, y)], "#7d8794", 2.6)
+    d.rounded_rectangle([503 * K, 66 * K, 521 * K, 108 * K], 6 * K, "#eef2f6", "#5b6672", 3 * K)
+    d.rectangle([0, 0, W * K, 30 * K], "#3a2b28")
+    d.rectangle([0, 25 * K, W * K, 30 * K], "#1f191c")
+    save(im, "bugs")
+
+
+def shell(d, x, y, k, color, dark):
+    fan = [(x + 34 * k * math.cos(a), y + 6 * k - 36 * k * math.sin(a) * (1 + 0.07 * abs(math.sin(a * 5)))) for a in [math.pi * (-0.08 + 1.16 * i / 30) for i in range(31)]]
+    d.polygon(pt(*[(x + (p - x) * 1.13, y + (q - y) * 1.13) for p, q in fan], (x + 14 * k, y + 32 * k), (x - 14 * k, y + 32 * k)), dark)
+    d.polygon(pt(*fan, (x + 9 * k, y + 27 * k), (x - 9 * k, y + 27 * k)), color)
+    for a in (0.18, 0.34, 0.5, 0.66, 0.82):
+        line(d, [(x, y + 24 * k), (x + 30 * k * math.cos(math.pi * a), y + 4 * k - 31 * k * math.sin(math.pi * a))], dark, 3.2 * k)
+
+
+def waves():
+    """A suit of water: bubbles, drops and a belt of shells."""
+    im, d = start("#6fd9da", "#1fa3b0")
+    for k in range(5):
+        y = 92 + 66 * k
+        bow = [(x, y + 11 * math.sin(x / W * math.tau * 5 + k * 1.3)) for x in range(0, W + 1, 6)]
+        d.polygon(pt(*bow, *[(x, v + 15) for x, v in bow[::-1]]), ("#8be6e4", "#52c9cd", "#42bcc3", "#36afb9", "#2b9fac")[k])
+    import random
+    dice = random.Random(4)
+    for k in range(70):
+        x, y, r = dice.uniform(20, W - 20), dice.uniform(50, H - 10), dice.choice((4, 5, 7, 10))
+        ellipse(d, x, y, r, r, "#b9f3f1", "#e9fffd", 1.6)
+        ellipse(d, x - r * 0.35, y - r * 0.35, r * 0.3, r * 0.3, "#ffffff")
+    belt = [(x, 238 + 9 * math.cos(x / W * math.tau)) for x in range(0, W + 1, 8)]
+    line(d, belt, "#16808f", 13)
+    for k in range(-5, 7):
+        x = 512 + k * 82
+        if k == 0:
+            continue
+        shell(d, x, 240 + 9 * math.cos(x / W * math.tau), 0.92, "#f6b9c4", "#c17a8d")
+    shell(d, 512, 226, 1.5, "#ffd873", "#c98f2a")
+    d.rectangle([0, 0, W * K, 26 * K], "#f4ffff")
+    save(im, "wave")
+
+
 captain()
 rope()
 ice()
+bugs()
+waves()

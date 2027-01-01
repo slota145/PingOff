@@ -779,10 +779,17 @@ Reszta to propozycje, tak jak są w grze od 0.57.0:
 - Po czterech zleceniach można jechać na nowy plac albo zostać. Doły, kupki i domy zapisują się same.
 - Płynność: ziemia to jedna siatka wysokości, a klocki domów mają własną, lekką fizykę (rusza się najwyżej 110 naraz).
 
-### Pingwini superbohaterowie (etap 1 gotowy: 0.88.0)
+### Pingwini superbohaterowie (etapy 1 i 2 gotowe: 0.88.0, 0.89.0)
 
 **Gotowe:** miasto 10 na 10 kwartałów z parkiem, zatoką i mostem, auta i przechodnie, trzech bohaterów (Kapitan Płetwa, Pingwin-Lina, Mrozik), 38 złotych rybek
 (za rybki otwierają się stroje), trasy z kółek na gwiazdki, monety i bałwanki do rozbijania. Nic nie można przegrać, wszystko zapisuje się od razu.
+
+**Etap 2 (0.89.0):**
+- **Władca Owadów** (3 serduszka) zawsze jeździ na żuku: żuk galopuje, sam wchodzi na ściany, a w powietrzu otwiera pancerz i leci. Pszczoły lecą do czterech łobuzów lub bałwanków, reszta przynosi monety.
+- **Kapitan Fala** (6 serduszek) surfuje na fali: trzymanie guzika ją podnosi (do wysokości domu), puszczenie opuszcza, strzałka w dół to zejście. Strumień wody zmywa łobuzów i gasi ogień.
+- **Pomaganie:** naraz wołają cztery osoby: kotek na drzewie lub latarni (zanieść do kumpla na dole), uciekający balonik, babcia do podwiezienia (słup światła pokazuje dokąd), pożar (gasi go każda moc i pęd) i szajka
+  3–5 łobuzów. Każda pomoc to serduszko i 15 monet, łobuz 5 monet. Kto zostaje daleko, przestaje wołać, a woła ktoś bliżej. Nie ma czasu ani kar.
+- **Łobuzy:** bałwanek z workiem (ucieka), szop (rzuca z dachu śnieżkami, które tylko chlapią), robot (jeździ szybko), mewa z kanapką (lata), bałwan z wiadrem (drzwi jak tarcza, trzeba trafić dwa razy). Trafiony widzi gwiazdki, macha i idzie do domu.
 
 **Ustalone z autorem:** otwarte pingwinie miasto widziane zza pleców bohatera, bardzo szybkie i zwinne poruszanie się, kilka rodzajów
 bohaterów do odblokowania i wybrania (każdy rusza się inaczej i umie co innego), cele w mieście i walki ze złoczyńcami.

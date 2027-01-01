@@ -21,6 +21,8 @@ var _near := FAR
 var _focus := Vector3.ZERO
 var _wind: AudioStreamPlayer
 var _ice: AudioStreamPlayer
+var _buzz: AudioStreamPlayer
+var _water: AudioStreamPlayer
 var _bank := 0
 var _bank_time := 0.0
 var _calm: Dictionary[String, float] = {}
@@ -49,7 +51,7 @@ func _ready() -> void:
 	hud.pad.turned.connect(_turn_view)
 	if not favourite in Save.penguins:
 		favourite = Save.penguins[0] if not Save.penguins.is_empty() else "kaniek"
-	game = HeroGame.new(Save.hero.found, randi())
+	game = HeroGame.new(Save.hero.found, randi(), Save.hero.helps)
 	game.body.hero = Save.hero.hero
 	town = HeroTown.new()
 	add_child(town)
@@ -59,12 +61,14 @@ func _ready() -> void:
 	view.build(game, favourite)
 	_wind = Sounds.loop(self, "hero_wind_loop", -60.0)
 	_ice = Sounds.loop(self, "hero_ice_loop", -60.0)
+	_buzz = Sounds.loop(self, "hero_buzz_loop", -60.0)
+	_water = Sounds.loop(self, "hero_wave_loop", -60.0)
 	var street := Sounds.loop(self, "hero_city_loop", -19.0)
-	for loop: AudioStreamPlayer in [_wind, _ice, street]:
+	for loop: AudioStreamPlayer in [_wind, _ice, _buzz, _water, street]:
 		loop.play()
 	_listen()
 	hud.show_runner(favourite, Save.penguins.size() > 1)
-	hud.show_heroes(game.body.hero, game.found.size())
+	hud.show_heroes(game.body.hero, game.found.size(), game.deeds.helps)
 	around = PI + 0.5
 	_see(1.0)
 	view.show_at(0.016, camera.global_position)
@@ -89,11 +93,11 @@ func _change(species: String) -> void:
 func _pick_hero(hero: String) -> void:
 	if state != "choose":
 		return
-	if not HeroBook.open(hero, game.found.size()):
+	if not HeroBook.open(hero, game.found.size(), game.deeds.helps):
 		hud.refuse(hero)
 		return
 	change_hero(hero)
-	hud.show_heroes(hero, game.found.size())
+	hud.show_heroes(hero, game.found.size(), game.deeds.helps)
 
 
 func start() -> void:
@@ -110,12 +114,12 @@ func start() -> void:
 
 
 func _open() -> Array[String]:
-	return HeroBook.ORDER.filter(func(hero: String) -> bool: return HeroBook.open(hero, game.found.size()))
+	return HeroBook.ORDER.filter(func(hero: String) -> bool: return HeroBook.open(hero, game.found.size(), game.deeds.helps))
 
 
 ## Another suit, also in the middle of a flight.
 func change_hero(hero: String) -> void:
-	if state == "card" or hero == game.body.hero or not HeroBook.open(hero, game.found.size()):
+	if state == "card" or hero == game.body.hero or not HeroBook.open(hero, game.found.size(), game.deeds.helps):
 		return
 	game.body.change(hero)
 	view.actor.dress(hero)
@@ -160,13 +164,13 @@ func _screen(at: Vector3) -> Vector2:
 
 
 func _earn(count: int, at: Vector3) -> void:
+	Save.add_coins(count)  # first, so the number on the screen is true
 	hud.coins_from(_screen(at), count)
 	_bank += count
 
 
 func bank() -> void:
 	if _bank > 0:
-		Save.add_coins(_bank)
 		_bank = 0
 		Save.save_game()
 	_bank_time = 0.0
@@ -203,6 +207,70 @@ func _listen() -> void:
 	game.course_over.connect(_on_course_over)
 	game.froze.connect(func(_car: HeroTraffic.Car) -> void: _say("ice_freeze", -8.0, 1.0, 0.3))
 	game.body.happened.connect(_on_body)
+	_listen_deeds()
+
+
+func _listen_deeds() -> void:
+	var deeds := game.deeds
+	deeds.taken.connect(func(deed: HeroDeeds.Deed) -> void:
+		view.folk.hearts(deed.at)
+		_say("hero_meow" if deed.kind == "kitten" else "plop", -5.0)
+		Buzz.go(20))
+	deeds.done.connect(_on_help)
+	deeds.flame_out.connect(func(at: Vector3) -> void:
+		_say("hero_hiss", -6.0, randf_range(0.9, 1.15), 0.08)
+		view.puff(at + Vector3(0, 1.0, 0), 16, 6.0, Color("#eef4f8"), 0.34, 0.9, 40.0))
+	deeds.blocked.connect(func(who: HeroDeeds.Rascal) -> void:
+		view.folk.drop(who)
+		_say("hero_bonk", -7.0, 0.8)
+		view.puff(who.middle(), 14, 7.0, Color("#c48b4e"), 0.16, 0.8)
+		Buzz.go(25))
+	deeds.beaten.connect(func(who: HeroDeeds.Rascal, _how: String) -> void:
+		view.folk.drop(who)
+		Sounds.play(self, "hero_bonk", -3.0, randf_range(0.95, 1.1))
+		view.puff(who.middle(), 24, 9.0, Color.WHITE, 0.2, 0.8)
+		view.puff(who.middle(), 12, 8.0, HeroView.GOLD, 0.14, 0.9)
+		view.wave(who.middle(), Vector3.UP, Color("#fff0a0"), 6.0, 0.4)
+		_earn(HeroBook.RASCAL_COINS, who.middle())
+		Buzz.go(35))
+	deeds.left.connect(func(who: HeroDeeds.Rascal) -> void:
+		view.puff(who.middle(), 12, 5.0, Color.WHITE, 0.22, 0.6))
+	deeds.threw.connect(func(from: Vector3) -> void:
+		if from.distance_to(game.body.at) < 60.0:
+			_say("hugs_throw", -9.0, 1.0, 0.1))
+	deeds.splat.connect(func(at: Vector3, on_hero: bool) -> void:
+		if at.distance_to(game.body.at) < 60.0:
+			view.puff(at, 14 if on_hero else 7, 5.0, Color.WHITE, 0.17, 0.6)
+			_say("snow_pop", -8.0 if on_hero else -16.0, 1.1, 0.08))
+	game.poured.connect(func(from: Vector3, to: Vector3) -> void:
+		view.surf.pour(from, to)
+		var tween := create_tween()
+		tween.tween_interval(0.12)
+		tween.tween_callback(func() -> void:
+			view.puff(to, 30, 10.0, Color("#bff3f5"), 0.20, 0.8, 80.0)
+			view.wave(to, to - from, Color.WHITE, 5.0, 0.4)))
+	game.stung.connect(func(at: Vector3, what: String) -> void:
+		if what != "coin":
+			view.puff(at, 10, 6.0, Color("#ffd93d"), 0.12, 0.5))
+
+
+func _on_help(deed: HeroDeeds.Deed) -> void:
+	var at := deed.goal if deed.goal != Vector3.INF else view.actor.middle()
+	view.folk.hearts(at + Vector3(0, 1.0, 0))
+	view.wave(at + Vector3(0, 0.4, 0), Vector3.UP, HeroFolk.LOVE, 9.0, 0.7)
+	Sounds.play(self, "hero_help", -3.0)
+	if deed.kind == "kitten":
+		_say("hero_meow", -6.0, 1.15)
+	hud.shout("HERO_HELP" if deed.kind != "gang" else "HERO_GANG", Color("#ffb3cd"), 0.3)
+	_earn(HeroBook.HELP_COINS, view.actor.middle())
+	Buzz.go(40)
+	Save.hero.helps = game.deeds.helps
+	hud.show_helps(game.deeds.helps)
+	for hero in HeroBook.ORDER:
+		if int(HeroBook.HEROES[hero].get("helps", 0)) == game.deeds.helps:
+			_new = hero
+			_rest = 1.6
+	bank()
 
 
 func _ring_shine(number: int) -> void:
@@ -223,7 +291,7 @@ func _on_fish(name: String) -> void:
 	hud.show_fish(found)
 	hud.shout("HERO_FISH", HeroView.GOLD)
 	for hero in HeroBook.ORDER:
-		if int(HeroBook.HEROES[hero].fish) == found:
+		if int(HeroBook.HEROES[hero].get("fish", 0)) == found:
 			_new = hero
 			_rest = 1.1
 	if found == HeroBook.FISH.size():
@@ -251,7 +319,7 @@ func _on_body(what: String, data: Variant) -> void:
 	var color: Color = HeroBook.HEROES[body.hero].trail
 	match what:
 		"take_off":
-			Sounds.play(self, "hero_up", -5.0, 1.0 if body.hero == "captain" else 1.2)
+			Sounds.play(self, "hero_up", -5.0, 1.0 if body.hero == "captain" else 0.8 if body.hero == "wave" else 1.2)
 			view.puff(body.at, 20, 7.0, Color.WHITE, 0.20, 0.7)
 			view.wave(body.at + Vector3(0, 0.3, 0), Vector3.UP, Color.WHITE, 6.0)
 			Buzz.go(20)
@@ -294,6 +362,13 @@ func _on_body(what: String, data: Variant) -> void:
 			Sounds.play(self, "hero_frost", -4.0)
 			var to: Vector3 = data
 			view.breath(game.aim if game.aim != Vector3.INF else to)
+			Buzz.go(25)
+		"bees":
+			Sounds.play(self, "hero_bees", -3.0)
+			view.puff(middle + Vector3(0, 1, 0), 16, 8.0, Color("#ffd93d"), 0.12, 0.5)
+			Buzz.go(20)
+		"water":
+			Sounds.play(self, "hero_jet", -3.0)
 			Buzz.go(25)
 		"wall":
 			_say("snow_step", -6.0, 1.0, 0.2)
@@ -352,7 +427,7 @@ func _play(delta: float) -> void:
 	if state == "play":
 		if body.state == "ground" and body.fast() > 6.0:
 			_steps += body.fast() * delta
-			if _steps > 2.7:
+			if _steps > (3.6 if body.hero == "bugs" else 2.7):
 				_steps = 0.0
 				_say("snow_step", -17.0, randf_range(0.9, 1.2))
 		for car in game.traffic.beeps:
@@ -384,7 +459,7 @@ func _see(delta: float) -> void:
 			want = clampf(0.17 - body.speed.y / maxf(fast, 1.0) * 0.42, -0.25, 0.55)
 		steep = lerpf(steep, want, 1.0 - exp(-1.9 * maxf(follow, 0.25) * delta))
 	var dir := Vector3(sin(around) * cos(steep), -sin(steep), cos(around) * cos(steep))
-	var far := FAR if state != "choose" else 4.6
+	var far := (FAR + (1.6 if body.hero in ["bugs", "wave"] else 0.0)) if state != "choose" else 6.4 if body.hero == "bugs" else 4.6
 	far += smoothstep(24.0, 60.0, fast) * 1.8
 	var focus := body.at + Vector3(0, 1.75 if state != "choose" else 1.05, 0)
 	_focus = focus if delta >= 0.5 or _focus.distance_to(focus) > 30.0 else Vector3(focus.x, lerpf(_focus.y, focus.y, 1.0 - exp(-16.0 * delta)), focus.z)
@@ -408,6 +483,12 @@ func _sound(delta: float) -> void:
 	_wind.volume_db = lerpf(_wind.volume_db, lerpf(-44.0, -12.0, smoothstep(6.0, 55.0, fast)), 1.0 - exp(-6.0 * delta))
 	_wind.pitch_scale = lerpf(0.8, 1.35, smoothstep(10.0, 70.0, fast))
 	_ice.volume_db = lerpf(_ice.volume_db, -11.0 if game.body.state == "slide" and state == "play" else -60.0, 1.0 - exp(-7.0 * delta))
+	var me := game.body
+	var hum := state == "play" and me.hero == "bugs" and me.state in ["fly", "air"]
+	_buzz.volume_db = lerpf(_buzz.volume_db, -12.0 if hum else -60.0, 1.0 - exp(-(9.0 if hum else 3.0) * delta))
+	_buzz.pitch_scale = lerpf(0.9, 1.25, smoothstep(0.0, 36.0, fast))
+	var wet := state == "play" and me.state == "surf"
+	_water.volume_db = lerpf(_water.volume_db, lerpf(-19.0, -9.0, smoothstep(4.0, 34.0, fast)) if wet else -60.0, 1.0 - exp(-(7.0 if wet else 3.0) * delta))
 	var quick := game.body.state == "fly" and fast > 50.0
 	if quick and not _quick:
 		_say("hero_boom", -5.0, 1.0, 1.5)
@@ -422,10 +503,10 @@ func _screen_things(delta: float) -> void:
 	var pad := hud.pad
 	pad.rest = clampf(game.body.rest, 0.0, 1.0)
 	pad.aimed = game.aim != Vector3.INF
-	pad.high = game.body.state in ["fly", "slide"]
+	pad.high = game.body.flying()
 	if not pad.high:
 		pad.down = false
-	hud.show_arrow(camera, game.nearest_fish() if game.course < 0 else Vector3.INF)
+	hud.show_marks(camera, game.nearest_fish() if game.course < 0 else Vector3.INF, game.deeds)
 	if game.course >= 0:
 		hud.show_clock(true, "%d/%d" % [game.ring, game.rings[game.course].size()], HeroGame.stars(game.course, game.clock))
 	else:

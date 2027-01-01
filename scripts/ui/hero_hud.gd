@@ -26,9 +26,13 @@ var _number: Label
 var _clock: PanelContainer
 var _clock_text: Label
 var _clock_stars: Array[TextureRect] = []
-var _arrow: Control
-var _arrow_far := 0
-var _arrow_way := Vector2.ZERO
+var _arrow: HeroMark
+var _calls: Array[HeroMark] = []
+var _arts: Dictionary[String, Texture2D] = {}
+var _heart: Texture2D = load("res://assets/ui/hugs_heart.png")
+var _helps: Label
+var _helps_row: HBoxContainer
+var _helped := 0
 var _card: Control
 var _fish: Texture2D = load("res://assets/ui/hero_fish.png")
 var _streaks: Control
@@ -46,10 +50,15 @@ func _ready() -> void:
 	_streaks.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_streaks.draw.connect(_draw_streaks)
 	_root.add_child(_streaks)
-	_arrow = Control.new()
-	_arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_arrow.draw.connect(_draw_arrow)
-	_arrow.hide()
+	for kind in HeroDeeds.KINDS:
+		_arts[kind] = load("res://assets/ui/hero_%s.png" % {"fire": "flame", "gang": "masked"}.get(kind, kind))
+	for k in HeroDeeds.AT_ONCE + 1:
+		var mark := HeroMark.new()
+		mark.color = Color("#ff5d8f")
+		_root.add_child(mark)
+		_calls.append(mark)
+	_arrow = HeroMark.new()
+	_arrow.art = _fish
 	_root.add_child(_arrow)
 	var safe := SafeArea.new()
 	safe.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -72,6 +81,15 @@ func _ready() -> void:
 	_number = Label.new()
 	Hud.outlined(_number, 50)
 	_count.add_child(_number)
+	_helps_row = HBoxContainer.new()
+	_helps_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_helps_row.position = Vector2(8, 208)
+	_helps_row.add_theme_constant_override("separation", 8)
+	_area.add_child(_helps_row)
+	_helps_row.add_child(Hud.picture_of(_heart, 78))
+	_helps = Label.new()
+	Hud.outlined(_helps, 50)
+	_helps_row.add_child(_helps)
 	var home := Hud.button_of("button_home", 104)
 	home.name = "Home"
 	home.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -101,9 +119,11 @@ func _make_choice() -> void:
 	go.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	go.pressed.connect(go_pressed.emit)
 	_choose.add_child(go)
-	var column := VBoxContainer.new()
+	var column := GridContainer.new()
 	column.name = "Heroes"
-	column.add_theme_constant_override("separation", 10)
+	column.columns = 2
+	column.add_theme_constant_override("h_separation", 10)
+	column.add_theme_constant_override("v_separation", 10)
 	_choose.add_child(column)
 	column.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
 	column.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -113,20 +133,20 @@ func _make_choice() -> void:
 	for hero in HeroBook.ORDER:
 		var card := Button.new()
 		card.name = hero
-		card.custom_minimum_size = Vector2(226, 172)
+		card.custom_minimum_size = Vector2(206, 166)
 		card.pressed.connect(hero_chosen.emit.bind(hero))
 		column.add_child(card)
 		_cards[hero] = card
 
 
-func show_heroes(hero: String, fish: int) -> void:
+func show_heroes(hero: String, fish: int, helps: int) -> void:
 	for id in _cards:
 		var card := _cards[id]
 		for child in card.get_children():
 			child.queue_free()
-		var open := HeroBook.open(id, fish)
+		var open := HeroBook.open(id, fish, helps)
 		Ice.card(card, (HeroBook.HEROES[id].color as Color).lightened(0.62) if open else Ice.PAPER, Ice.GREEN if id == hero else Color.TRANSPARENT)
-		var face := Hud.picture_of(load("res://assets/ui/hero_face_%s.png" % id), 118)
+		var face := Hud.picture_of(load("res://assets/ui/hero_face_%s.png" % id), 112)
 		face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		face.offset_top = 10
 		face.offset_bottom = -46
@@ -134,7 +154,7 @@ func show_heroes(hero: String, fish: int) -> void:
 			face.modulate = Color(0.35, 0.47, 0.62, 0.75)
 		card.add_child(face)
 		if open:
-			var title := Ice.label("HERO_" + id.to_upper(), 28)
+			var title := Ice.label("HERO_" + id.to_upper(), 25)
 			title.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 			title.offset_top = -50
 			title.offset_bottom = -12
@@ -146,10 +166,12 @@ func show_heroes(hero: String, fish: int) -> void:
 			line.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 			line.offset_top = -62
 			line.offset_bottom = -8
-			line.add_child(Hud.picture_of(_fish, 52))
-			line.add_child(Ice.label("%d/%d" % [fish, int(HeroBook.HEROES[id].fish)], 34))
+			var by_heart: bool = HeroBook.HEROES[id].has("helps")
+			line.add_child(Hud.picture_of(_heart if by_heart else _fish, 52))
+			line.add_child(Ice.label("%d/%d" % [helps if by_heart else fish, int(HeroBook.HEROES[id].get("helps" if by_heart else "fish"))], 34))
 			card.add_child(line)
 	show_fish(fish)
+	show_helps(helps)
 
 
 func refuse(hero: String) -> void:
@@ -193,6 +215,22 @@ func show_fish(found: int) -> void:
 	_number.text = "%d/%d" % [found, HeroBook.FISH.size()]
 
 
+## Good deeds; until the next hero comes also how many it takes.
+func show_helps(helps: int) -> void:
+	var goal := 0
+	for id in HeroBook.ORDER:
+		var need := int(HeroBook.HEROES[id].get("helps", 0))
+		if need > helps and (goal == 0 or need < goal):
+			goal = need
+	_helps.text = "%d/%d" % [helps, goal] if goal else str(helps)
+	if helps > _helped and pad.visible:
+		_helps_row.pivot_offset = Vector2(40, 40)
+		var pop := _helps_row.create_tween()
+		pop.tween_property(_helps_row, "scale", Vector2.ONE * 1.45, 0.14)
+		pop.tween_property(_helps_row, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_helped = helps
+
+
 func coins_from(at: Vector2, count: int) -> void:
 	_bar.coins_from(_root, at, count)
 
@@ -229,42 +267,27 @@ func show_clock(on: bool, rings := "", stars := 0) -> void:
 		_clock_stars[k].modulate = Color.WHITE if k < stars else Color(0.35, 0.47, 0.62, 0.4)
 
 
-## An arrow with a golden fish: on the edge of the screen if it is out of sight, or over the fish.
-func show_arrow(camera: Camera3D, to: Vector3) -> void:
-	_arrow.visible = to != Vector3.INF
-	if not _arrow.visible:
-		return
-	var view := _root.size
-	var local := camera.global_transform.affine_inverse() * to
-	var at := Vector2.ZERO
-	var inner := Rect2(Vector2(80, 210), view - Vector2(240, 480))
-	var seen := local.z < -1.0
-	if seen:
-		at = camera.unproject_position(to + Vector3(0, 3.0, 0))
-		seen = inner.grow(70.0).has_point(at)
-	_arrow_far = int(camera.global_position.distance_to(to))
-	if seen:
-		_arrow_way = Vector2.DOWN
-	else:
-		var way := Vector2(local.x, -local.y * 0.6)
-		if local.z > 0.0:
-			way.y = absf(way.y) * 0.3
-		way = way.normalized() if way.length() > 0.01 else Vector2.RIGHT
-		var half := inner.size / 2.0
-		at = inner.get_center() + way * minf(half.x / maxf(absf(way.x), 0.001), half.y / maxf(absf(way.y), 0.001))
-		_arrow_way = way
-	_arrow.position = at if seen else _arrow.position.lerp(at, 0.25)
-	_arrow.modulate.a = 0.95 if _arrow_far > 12 else 0.0
-	_arrow.queue_redraw()
-
-
-func _draw_arrow() -> void:
-	var r := 36.0 * (1.0 + 0.06 * sin(_time * 6.0))
-	var tip := _arrow_way * (r + 22.0)
-	var side := _arrow_way.orthogonal() * 17.0
-	_arrow.draw_colored_polygon(PackedVector2Array([tip, _arrow_way * (r - 2.0) + side, _arrow_way * (r - 2.0) - side]), Color("#ffc928"))
-	_arrow.draw_circle(Vector2.ZERO, r + 5.0, Color("#ffc928"), true, -1.0, true)
-	_arrow.draw_texture_rect(_fish, Rect2(Vector2(-r, -r), Vector2(r, r) * 2.0), false)
+## The golden fish, everybody who calls for help (the one to go to also from the edge of the screen), or the way home of who sits on the back.
+func show_marks(camera: Camera3D, fish: Vector3, deeds: HeroDeeds) -> void:
+	var nearest := deeds.nearest()
+	var n := 0
+	for deed in deeds.deeds:
+		if n >= _calls.size():
+			break
+		var mark := _calls[n]
+		if deed.state == "done" or (deeds.with_me and deed != nearest):
+			continue
+		if deed != nearest and deed.at.distance_to(camera.global_position) > 240.0:
+			continue
+		mark.art = _heart if deed.state == "with" else _arts[deed.kind]
+		mark.wide = 40.0 if deed == nearest else 30.0
+		mark.point(camera, deeds.spot(deed), _root.size, deed == nearest)
+		n += 1
+	for k in range(n, _calls.size()):
+		_calls[k].hide()
+	_arrow.point(camera, fish + Vector3(0, 3, 0) if fish != Vector3.INF else fish, _root.size, true)
+	for k in n:
+		_arrow.keep_off(_calls[k])
 
 
 ## Bright lines rush past when it is really fast.

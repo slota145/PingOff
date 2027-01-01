@@ -50,10 +50,10 @@ static func mesh(id: String, part := "") -> Mesh:
 	return out
 
 
-## Sizes and solid shapes: houses.json, things.json.
+## Sizes and solid shapes: houses.json, things.json, folk.json.
 static func numbers(id: String) -> Dictionary:
 	if _numbers.is_empty():
-		for file: String in ["houses", "things"]:
+		for file: String in ["houses", "things", "folk"]:
 			var path := "res://assets/models/city/%s.json" % file
 			if FileAccess.file_exists(path):
 				_numbers.merge(JSON.parse_string(FileAccess.get_file_as_string(path)))

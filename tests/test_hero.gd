@@ -10,6 +10,10 @@ func run() -> void:
 	_swing()
 	_ice()
 	_games()
+	_bugs()
+	_wave()
+	_deeds()
+	_rascals()
 	await _scene()
 
 
@@ -32,7 +36,7 @@ func _city() -> void:
 	for at in game.coins:
 		check(not city.inside(at, 0.4), "a coin in the open: %s" % at)
 	check(not city.ray(Vector3(-28, 20, 0), Vector3(-28, 20, -120)).is_empty(), "the star tower stops a look")
-	check(HeroBook.open("captain", 0) and not HeroBook.open("rope", 0) and HeroBook.next(0) == "rope" and HeroBook.next(99) == "", "heroes open one after another")
+	check(HeroBook.open("captain", 0, 0) and not HeroBook.open("rope", 0, 0) and HeroBook.next(0, 0) == "rope" and HeroBook.next(99, 0) == "bugs" and HeroBook.next(99, 99) == "", "heroes open one after another")
 
 
 func _traffic() -> void:
@@ -275,6 +279,212 @@ func _games() -> void:
 	check(found[1] >= 1, "coins are taken")
 
 
+func _bugs() -> void:
+	var game := _new("bugs", Vector3(0, 0.18, 32))
+	var body := game.body
+	body.wish = Vector2(0, 1)
+	for i in 30:
+		game.step(1.0 / 30.0)
+	check(body.at.z > 48.0 and body.fast() > 20.0 and body.state == "ground", "the beetle gallops: %s" % body.at)
+	# into a house: up the wall and onto the roof
+	body.at = Vector3(-10.0 - 28.0, 0.18, 54.0)
+	body.wish = Vector2(0, 1)
+	var climbed := false
+	var high := 0.0
+	for i in 240:
+		game.step(1.0 / 30.0)
+		climbed = climbed or body.state == "wall"
+		high = maxf(high, body.at.y)
+	check(climbed and high > 8.0, "it runs up walls: %.1f" % high)
+	body.at = Vector3(0, 0.18, 32)
+	body.speed = Vector3.ZERO
+	body._go("ground")
+	body.tap()
+	body.hold = true
+	for i in 30:
+		game.step(1.0 / 30.0)
+	check(body.state == "fly" and body.at.y > 11.0, "and flies: %s" % body.at)
+	body.hold = false
+	# over the water it opens the wings by itself
+	body.at = Vector3(-110, 3, 325)
+	body.speed = Vector3.ZERO
+	body.wish = Vector2.ZERO
+	body._go("air")
+	for i in 40:
+		game.step(1.0 / 30.0)
+	check(body.state == "fly", "never swims: %s" % body.state)
+	# bees: snowmen near by fall, one after another, and coins are fetched
+	game = _new("bugs", game.snowmen[0].at + Vector3(0, 0.2, 9))
+	game.body.at = game.snowmen[0].at + Vector3(0, 0.2, 9)
+	var got := [0, 0]
+	game.smashed.connect(func(_at: Vector3, how: String) -> void: got[0] += 1 if how == "bees" else 0)
+	game.coin.connect(func(_k: int) -> void: got[1] += 1)
+	game.look_for(Vector3(0, 0, -1))
+	check(game.power(Vector3(0, 0, -1)) and game.bees.size() == HeroGame.BEES, "a swarm flies out")
+	for i in 150:
+		game.step(1.0 / 30.0)
+	check(got[0] >= 1, "the bees find a snowman: %s" % [got])
+	check(game.bees.is_empty(), "and go home")
+
+
+func _wave() -> void:
+	var game := _new("wave", Vector3(0, 0.18, 56))
+	var body := game.body
+	body.turn = PI / 2.0
+	body.tap()
+	body.wish = Vector2(1, 0)
+	for i in 60:
+		game.step(1.0 / 30.0)
+	check(body.state == "surf" and body.at.x > 35.0 and body.at.y > 2.0 and body.at.y < 8.0, "the wave runs along the street: %s" % body.at)
+	body.hold = true
+	body.wish = Vector2.ZERO
+	for i in 75:
+		game.step(1.0 / 30.0)
+	check(body.at.y > 19.0, "it grows as high as a house: %.1f" % body.at.y)
+	body.hold = false
+	for i in 120:
+		game.step(1.0 / 30.0)
+	check(body.at.y < 6.0 + body.foot, "and sinks again: %.1f" % body.at.y)
+	body.down = true
+	for i in 90:
+		game.step(1.0 / 30.0)
+		if body.state == "ground":
+			break
+	check(body.state == "ground", "down he gets off: %s %s" % [body.state, body.at])
+	body.down = false
+	# through the whole city: never stuck in a house
+	body.at = Vector3(-200, 0.3, 20)
+	body.turn = PI / 2.0
+	body.tap()
+	body.wish = Vector2(1, 0.1)
+	var stuck := 0
+	for i in 420:
+		var old := body.at
+		game.step(1.0 / 30.0)
+		stuck = stuck + 1 if body.at.distance_to(old) < 0.1 else 0
+		check(stuck < 20 and not game.city.inside(body.at + Vector3(0, 1.0, 0)), "the wave is in the open") if stuck >= 20 or i % 60 == 0 else null
+	check(body.at.x > 60.0, "over the houses: %s" % body.at)
+	# the sea
+	body.at = Vector3(-110, 1, 325)
+	for i in 30:
+		game.step(1.0 / 30.0)
+	check(body.state == "surf" and body.at.y > HeroCity.SEA + 1.0, "and over the sea")
+	# water
+	game.body.at = game.snowmen[3].at + Vector3(0, 0.1, 12)
+	game.body.speed = Vector3.ZERO
+	game.body.rest = 0.0
+	var got := [0]
+	game.smashed.connect(func(_at: Vector3, how: String) -> void: got[0] += 1 if how == "water" else 0)
+	game.look_for(Vector3(0, 0, -1))
+	game.power((game.snowmen[3].at - game.body.at).normalized())
+	check(got[0] >= 1, "a stream of water washes a snowman away")
+
+
+func _find(game: HeroGame, kind: String) -> HeroDeeds.Deed:
+	for deed in game.deeds.deeds:
+		if deed.kind == kind and deed.state == "wait":
+			return deed
+	return null
+
+
+func _deeds() -> void:
+	# whatever comes up can be reached
+	for seed_ in 12:
+		var game := HeroGame.new([], seed_ + 1, seed_)
+		check(game.deeds.deeds.size() == HeroDeeds.AT_ONCE, "somebody needs help: %d" % game.deeds.deeds.size()) if seed_ == 0 else null
+		for deed in game.deeds.deeds:
+			for at: Vector3 in ([deed.at, deed.goal] if deed.kind in ["balloon", "granny"] else [deed.goal] if deed.kind == "kitten" else deed.flames if deed.kind == "fire" else []):
+				check(not game.city.inside(at + Vector3(0, 1.0, 0), 0.2), "%s in the open: %s" % [deed.kind, at])
+			if deed.kind == "kitten":
+				check(deed.at.y > 2.5, "the kitten sits high: %s" % deed.at)
+	var game := HeroGame.new([], 5, 0)
+	var seen := {}
+	var flames := [0]
+	game.deeds.flame_out.connect(func(_at: Vector3) -> void: flames[0] += 1)
+	for round_ in 12:
+		var deed := game.deeds.nearest()
+		if deed == null:
+			break
+		seen[deed.kind] = true
+		var helps := game.deeds.helps
+		match deed.kind:
+			"kitten", "balloon", "granny":
+				game.body.at = deed.at
+				game.step(0.03)
+				check(game.deeds.with_me == deed and deed.state == "with", "%s is taken along" % deed.kind)
+				check(game.deeds.nearest() == deed and game.deeds.spot(deed).distance_to(deed.goal) < 4.0, "and the way home is shown")
+				game.body.at = deed.goal
+				game.step(0.03)
+			"fire":
+				var count := deed.flames.size()
+				game.body.change("wave")
+				game.body.at = deed.flames[0] + Vector3(8, 1, 0)
+				for k in 12:
+					game.body.at = deed.at + Vector3(0, 2, 10)
+					game.body.rest = 0.0
+					game.look_for(Vector3(0, -0.1, -1))
+					game.power((deed.at - game.body.at).normalized())
+					game.step(0.03)
+					if deed.state == "done":
+						break
+					for n in count:
+						if deed.heat[n] >= 1.0:
+							game.deeds.strike(deed.flames[n], 1.0, "water")
+							break
+				check(deed.burning() == 0 and flames[0] >= count, "the fire is out")
+			"gang":
+				for who in deed.gang:
+					for k in 2:
+						who.safe = 0.0
+						game.deeds.hit(who, "dash")
+				game.step(0.03)
+		check(game.deeds.helps == helps + 1 and deed.state == "done", "%s: one more good deed" % deed.kind)
+		game.body.at = Vector3(0, 0.2, 32)
+		game.body.speed = Vector3.ZERO
+		for i in 400:
+			game.step(1.0 / 30.0)
+			if deed not in game.deeds.deeds and game.deeds.deeds.size() == HeroDeeds.AT_ONCE:
+				break
+		check(not deed in game.deeds.deeds and game.deeds.deeds.size() == HeroDeeds.AT_ONCE, "somebody else calls")
+	check(seen.size() >= 4, "all sorts of deeds: %s" % [seen.keys()])
+
+
+func _rascals() -> void:
+	var game := HeroGame.new([], 2, 1)
+	var gang := _find(game, "gang")
+	check(gang != null and gang.gang.size() >= 3, "a gang")
+	if gang == null:
+		return
+	var came := [0, 0, 0]
+	game.deeds.threw.connect(func(_from: Vector3) -> void: came[0] += 1)
+	game.deeds.splat.connect(func(_at: Vector3, _on: bool) -> void: came[1] += 1)
+	game.deeds.beaten.connect(func(_who: HeroDeeds.Rascal, _how: String) -> void: came[2] += 1)
+	var inside := 0
+	game.body.at = gang.at + Vector3(0, 30, 0)
+	game.body.hero = "captain"
+	game.body._go("fly")
+	for i in 600:
+		game.step(1.0 / 30.0)
+		for who in gang.gang:
+			inside += 1 if game.city.inside(who.middle(), -0.2) else 0
+	check(inside < 60, "rascals run in the open: %d" % inside)
+	# a hero flies at one that runs away
+	var first: HeroDeeds.Rascal = gang.busy()[0]
+	for tries in 12:
+		if first.state != "busy":
+			break
+		var way := Vector3(sin(first.turn), 0, cos(first.turn))
+		game.body.at = first.at - way * 14.0 + Vector3(0, 6, 0)
+		game.body._go("fly")
+		game.body.rest = 0.0
+		game.look_for((first.middle() - game.body.at).normalized())
+		game.power((first.middle() - game.body.at).normalized())
+		for i in 20:
+			game.step(1.0 / 30.0)
+	check(first.state != "busy" and came[2] >= 1, "caught: %s %s" % [first.kind, first.state])
+	check(came[1] >= came[0] - 2, "every snowball ends somewhere: %s" % [came])
+
+
 func _scene() -> void:
 	var save := root.get_node("Save")
 	save.set("path", "user://test_hero.json")
@@ -320,6 +530,9 @@ func _scene() -> void:
 		await process_frame
 	check(game.body.state == "fly" and game.body.at.y > 15.0 and game.body.at.z < from.z - 15.0, "two fingers: it flies up and north: %s %s" % [game.body.state, game.body.at])
 	pad.call("let_go")
+	var purse: int = save.get("coins")
+	scene.call("_earn", 5, game.body.at)
+	check(int(save.get("coins")) == purse + 5, "the number of coins is true at once")
 	var coins: int = save.get("coins")
 	game.body.at = game.fish["lilac"] - Vector3(0, 1, 0)
 	for i in 3:
@@ -333,6 +546,7 @@ func _scene() -> void:
 	check(scene.get("state") == "play" and game.body.hero == "rope" and save.get("hero").hero == "rope", "and it is worn at once")
 	save.get("hero").found.clear()
 	game.found.assign(HeroBook.FISH.keys())
+	game.deeds.helps = 50
 	for hero in HeroBook.ORDER:
 		scene.call("change_hero", hero)
 		for what in 5:
@@ -351,5 +565,21 @@ func _scene() -> void:
 		await process_frame
 		await process_frame
 	check(game.course == -1 and save.get("hero").stars.get("park") == 3, "its stars are saved")
+	# one good deed on the screen too
+	var helps: int = save.get("hero").helps
+	game.deeds.with_me = null
+	game.deeds._next = HeroDeeds.KINDS.find("balloon")
+	game.deeds._begin(60.0, 260.0)
+	for deed: HeroDeeds.Deed in game.deeds.deeds.slice(-1):
+		if deed.kind == "balloon" and deed.state == "wait":
+			game.body.at = deed.at
+			await process_frame
+			await process_frame
+			check(game.deeds.with_me == deed, "the balloon is taken")
+			game.body.at = deed.goal
+			await process_frame
+			await process_frame
+	check(save.get("hero").helps == 51, "a good deed is saved: %s" % save.get("hero").helps)
 	save.call("load_game")
+	check(save.get("hero").helps > 0, "and read again")
 	check(save.get("hero").stars.get("park") == 3, "and read again")

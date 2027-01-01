@@ -50,10 +50,11 @@ const FILES: Array[String] = [
 	"res://assets/shaders/hero_sea.gdshader",
 	"res://assets/shaders/hero_sky.gdshader",
 	"res://assets/shaders/hero_spin.gdshader",
+	"res://assets/shaders/hero_wave.gdshader",
 ]
 ## c = colours of points, s = these are sRGB, u = unshaded, e = emission, r = rim, a = alpha, d = alpha with depth, n = no shadows on it,
 ## t = texture, g = glowing texture added, f = without fog, + = light added, b = turned to the camera, w = grown along its normals, 1 and 2 = culling. Models come from the file without c and get it later.
-const KINDS: Array[String] = ["", "c", "2", "2c", "2t", "t", "e", "ce", "2e", "2te", "u", "uc", "2u", "2uc", "2ucs", "ucs", "1u", "a", "ar", "au", "aut", "d", "dc", "dt", "2ucsan", "2ce", "2teg", "ct", "2d", "2cs", "auc", "ucf", "2ucf", "auc+f", "2auc+f", "de", "2ucsf", "2ucsaf", "2ucsa", "aer", "2ucsb", "auctsB", "autf+", "autf+B", "2uca", "2ucaB", "2ucaf+", "aucts", "1uw", "2ucaz", "teg", "2uazf", "2uaf", "dcs"]
+const KINDS: Array[String] = ["", "c", "2", "2c", "2t", "t", "e", "ce", "2e", "2te", "u", "uc", "2u", "2uc", "2ucs", "ucs", "1u", "a", "ar", "au", "aut", "d", "dc", "dt", "2ucsan", "2ce", "2teg", "ct", "2d", "2cs", "auc", "ucf", "2ucf", "auc+f", "2auc+f", "de", "2ucsf", "2ucsaf", "2ucsa", "aer", "2ucsb", "auctsB", "autf+", "autf+B", "2uca", "2ucaB", "2ucaf+", "aucts", "1uw", "2ucaz", "teg", "2uazf", "2uaf", "dcs", "ae", "2aucsBt"]
 static var _kept: Array[Resource] = []
 
 

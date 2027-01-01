@@ -4,7 +4,7 @@ extends RefCounted
 
 signal coin(number: int)
 signal fish_found(name: String)
-## how: bump, dash, zip, frost
+## how: bump, dash, zip, frost, bees, water
 signal smashed(at: Vector3, how: String)
 signal snowman_came(number: int)
 signal course_started(course: int)
@@ -12,9 +12,16 @@ signal ring_passed(course: int, number: int)
 ## stars 0 = given up
 signal course_over(course: int, stars: int, seconds: float)
 signal froze(car: HeroTraffic.Car)
+## Water from one place to another.
+signal poured(from: Vector3, to: Vector3)
+## A bee has come where it wanted.
+signal stung(at: Vector3, what: String)
 
 const SNOWMEN := 46
 const RING := 7.0
+const BEES := 6
+const BEE_FAST := 46.0
+const WATER := 46.0
 
 
 class Snowman:
@@ -24,6 +31,15 @@ class Snowman:
 	## Seconds until it stands there again; 0 = it is there.
 	var away := 0.0
 	var age := 9.0
+
+
+class Bee:
+	var at: Vector3
+	var speed: Vector3
+	## "snowman", "coin" (number), "rascal", "flame" (as in HeroDeeds.targets()), "" = it only looks round
+	var what := ""
+	var goal: Variant = null
+	var time := 0.0
 
 
 var city := HeroCity.new()
@@ -39,15 +55,18 @@ var rings: Array[Array] = []
 var course := -1
 var ring := 0
 var clock := 0.0
+var deeds: HeroDeeds
+var bees: Array[Bee] = []
 ## What the power would hit, or INF; for the rope also a place on a wall.
 var aim := Vector3.INF
 var aims_at := ""
+var _aim: Array = []
 var _far := 0.0
 var _beat := 0
 var _luck := RandomNumberGenerator.new()
 
 
-func _init(found_: Array = [], seed_ := 1) -> void:
+func _init(found_: Array = [], seed_ := 1, helps := 0) -> void:
 	_luck.seed = seed_
 	found.assign(found_)
 	body = HeroBody.new(city, traffic)
@@ -70,6 +89,7 @@ func _init(found_: Array = [], seed_ := 1) -> void:
 			out.append([points[k], (points[mini(k + 1, points.size() - 1)] - points[maxi(k - 1, 0)]).normalized()])
 		rings.append(out)
 	body.happened.connect(_on_body)
+	deeds = HeroDeeds.new(city, body, helps, _luck)
 
 
 func _lay_coins() -> void:
@@ -98,6 +118,11 @@ func _lay_coins() -> void:
 
 
 func step(delta: float) -> void:
+	if deeds.chased and body.state in ["dash", "zip"]:  # it runs, the hero follows
+		var to := deeds.chased.middle()
+		body.target = to
+		if body.state == "dash":
+			body.speed = (to - body.at - Vector3(0, 0.8, 0)).normalized() * 78.0
 	body.step(delta)
 	traffic.step(delta, body.at, body.rides)
 	_beat += 1
@@ -125,6 +150,8 @@ func step(delta: float) -> void:
 		if (man.at + Vector3(0, 1.2, 0)).distance_squared_to(me) < near * near:
 			smash(k, body.state if body.state in ["dash", "zip"] else "bump")
 	_rings(delta, me)
+	deeds.step(delta, me)
+	_buzz(delta)
 
 
 func _settle(k: int) -> void:
@@ -191,21 +218,21 @@ static func stars(which: int, seconds: float) -> int:
 func look_for(look: Vector3) -> void:
 	aim = Vector3.INF
 	aims_at = ""
+	_aim = []
 	var eye := body.at + Vector3(0, 1.2, 0)
 	var best := 0.0
-	for man in snowmen:
-		if man.away > 0.0:
-			continue
-		var to := man.at + Vector3(0, 1.1, 0) - eye
+	for one in _foes():
+		var to: Vector3 = one[0] - eye
 		var far := to.length()
 		if far > 60.0 or far < 0.5:
 			continue
 		var straight := maxf(to.dot(look) / far, to.dot(body.front()) / far if far < 30.0 else -1.0)
-		var good := straight * 1.5 - far / 60.0
-		if straight > 0.80 and (aim == Vector3.INF or good > best) and city.ray(eye, man.at + Vector3(0, 1.4, 0)).is_empty():
+		var good := straight * 1.5 - far / 60.0 + (0.0 if one[1] == "snowman" else 0.35)
+		if straight > 0.80 and (aim == Vector3.INF or good > best) and city.ray(eye, one[0] + Vector3(0, 0.3, 0)).is_empty():
 			best = good
-			aim = man.at + Vector3(0, 1.1, 0)
-			aims_at = "snowman"
+			aim = one[0]
+			aims_at = one[1]
+			_aim = one
 	if aim == Vector3.INF and body.way() == "swing":
 		var hit := city.ray(eye, eye + look * 95.0)
 		if hit and float(hit[0]) > 0.08:
@@ -213,14 +240,113 @@ func look_for(look: Vector3) -> void:
 			aims_at = "wall"
 
 
+## Snowmen that stand about, rascals and flames.
+func _foes() -> Array[Array]:
+	var out := deeds.targets()
+	for k in snowmen.size():
+		if snowmen[k].away <= 0.0:
+			out.append([snowmen[k].at + Vector3(0, 1.1, 0), "snowman", k])
+	return out
+
+
 func power(look: Vector3) -> bool:
+	deeds.chased = _aim[2] if aims_at == "rascal" and not _aim.is_empty() else null
 	return body.power(aim, look)
 
 
+# --- bees ---
+
+## Every bee takes somebody of its own, the nearest first; those left over fetch coins.
+func _swarm(way: Vector3) -> void:
+	var from := body.at + Vector3(0, 1.8, 0)
+	var goals: Array[Array] = []
+	for one in _foes():
+		var to: Vector3 = one[0] - from
+		if to.length() < 70.0 and (to.normalized().dot(way) > -0.2 or to.length() < 18.0):
+			goals.append([to.length() * (1.0 if one[1] != "snowman" else 1.6), one[1], one[2]])
+	goals.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	goals = goals.slice(0, BEES - 2)
+	var near: Array[Array] = []
+	for k in coins.size():
+		if coin_away[k] <= 0.0 and coins[k].distance_squared_to(from) < 2000.0:
+			near.append([coins[k].distance_to(from), "coin", k])
+	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	goals.append_array(near)
+	for k in BEES:
+		var bee := Bee.new()
+		bee.at = from
+		var side := way.cross(Vector3.UP).normalized() if absf(way.y) < 0.95 else Vector3.RIGHT
+		bee.speed = (way + side * sin(k * 2.1) * 0.9 + Vector3.UP * (0.25 + 0.5 * absf(cos(k * 1.7)))).normalized() * BEE_FAST
+		if k < goals.size():
+			bee.what = goals[k][1]
+			bee.goal = goals[k][2]
+		bees.append(bee)
+
+
+func _buzz(delta: float) -> void:
+	for bee: Bee in bees.duplicate():
+		bee.time += delta
+		var to := Vector3.INF
+		match bee.what:
+			"snowman":
+				if snowmen[bee.goal].away <= 0.0:
+					to = snowmen[bee.goal].at + Vector3(0, 1.5, 0)
+			"coin":
+				if coin_away[bee.goal] <= 0.0:
+					to = coins[bee.goal]
+			"rascal":
+				if (bee.goal as HeroDeeds.Rascal).state == "busy":
+					to = (bee.goal as HeroDeeds.Rascal).middle()
+			"flame":
+				if (bee.goal[0] as HeroDeeds.Deed).heat[bee.goal[1]] >= 1.0:
+					to = (bee.goal[0] as HeroDeeds.Deed).flames[bee.goal[1]] + Vector3(0, 0.9, 0)
+		if to == Vector3.INF:  # home again, round the hero
+			to = body.at + Vector3(sin(bee.time * 7.0) * 3.0, 2.2, cos(bee.time * 7.0) * 3.0)
+			if bee.time > 1.4 and bee.at.distance_to(to) < 6.0 or bee.time > 4.0:
+				bees.erase(bee)
+				continue
+			bee.what = ""
+		var way := to - bee.at
+		var far := way.length()
+		bee.speed = bee.speed.lerp(way / maxf(far, 0.01) * BEE_FAST, 1.0 - exp(-(5.0 + bee.time * 9.0) * delta))
+		bee.at += bee.speed * delta
+		if bee.what == "" or far > maxf(2.0, BEE_FAST * delta * 1.2):
+			continue
+		stung.emit(to, bee.what)
+		match bee.what:
+			"snowman": smash(bee.goal, "bees")
+			"coin":
+				coin_away[bee.goal] = HeroBook.AGAIN * 2.0
+				coin.emit(bee.goal)
+			_: deeds.strike_one([to, bee.what, bee.goal], "bees")
+		bee.what = ""
+
+
+## A strong stream: whoever stands in it is washed away, and flames near it go out.
+func _pour(way: Vector3) -> void:
+	var from := body.at + Vector3(0, 1.3, 0)
+	var to := aim if aim != Vector3.INF else from + way * WATER
+	var hit := city.ray(from + way, to)
+	if aim == Vector3.INF and hit:
+		to = (from + way).lerp(to, float(hit[0]))
+	for k in snowmen.size():
+		var man := snowmen[k]
+		if man.away <= 0.0 and Geometry3D.get_closest_point_to_segment(man.at + Vector3(0, 1.1, 0), from, to).distance_to(man.at + Vector3(0, 1.1, 0)) < 3.4:
+			smash(k, "water")
+	deeds.sweep(from, to, 3.4, "water")
+	poured.emit(from, to)
+
+
 func _on_body(what: String, data: Variant) -> void:
+	match what:
+		"bees": _swarm(data)
+		"water": _pour(data)
 	if what != "frost":
 		return
 	var middle: Vector3 = data
+	deeds.strike(middle, 13.0, "frost")
+	if aims_at in ["rascal", "flame"] and aim.distance_to(middle) < 60.0:
+		deeds.strike(aim, 4.0, "frost")
 	for k in snowmen.size():
 		var man := snowmen[k]
 		if man.away <= 0.0 and (man.at.distance_to(middle) < 15.0 or aims_at == "snowman" and man.at.distance_to(aim) < 3.0):

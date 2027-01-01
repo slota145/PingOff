@@ -1335,7 +1335,7 @@ def hero():
     art = reference("hero_icons")
     names = ("cape rope slide wings wave shoe paw jet bat portal up down glove knot frost bees water bolt snowball rocket boomerang crystal beetle bubble "
              "kitten flame ring fish masked cave").split()
-    ready = ("cape", "rope", "slide", "down", "glove", "knot", "frost", "fish")  # the others wait for their heroes
+    ready = ("cape", "rope", "slide", "down", "glove", "knot", "frost", "fish", "wave", "bees", "water", "kitten", "flame", "masked", "beetle")  # the others wait for their heroes
     r = 150
     for i, name in enumerate(names):
         if name not in ready:
