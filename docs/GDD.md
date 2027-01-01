@@ -806,7 +806,7 @@ Roboty i mech mają być **cool, a nie słodkie**, mech **nie wygląda jak pingw
 - Moce łączą się: woda i mróz robią ślizgawkę, świetliki oświetlają ciemne miejsca.
 - Cele: pomaganie (kociak, balonik, pożar), pierścienie, złote rybki, sława miasta bez końca, tajna baza.
 - Złoczyńcy śmieszni: małe łobuzy, Doktor Mors, Baron Mróz, Królowa Mew. Nikt nie ginie, przegrać się nie da.
-- Każdy pojazd jest inną częścią wielkiego mecha (nogi, skrzydła, ręce, głowa). Nazwa do wymyślenia, bo „MEGA-PINGWIN” już nie pasuje. Przed modelowaniem autor dostanie prompty.
+- Każdy pojazd jest inną częścią wielkiego mecha (nogi, skrzydła, ręce, głowa). Piątka: Robo-Pająk i myśliwiec (plecy, skrzydła), Robo-Goryl i ciężarówka (ramiona), Robo-Nosorożec i czołg ze świdrem (noga), Robo-Rekin i łódź podwodna (noga), Robo-Tygrys i motocykl (głowa, miecz ze światła). Robocza nazwa mecha: **Gromotron**. Prompty: `docs/PROMPTY.md`, część 50.
 - Etapy: 1. miasto i radość z ruchu (Kapitan, Lina, Mrozik), 2. owady i woda, pomaganie i małe łobuzy, 3. pojazdy-roboty (najpierw robo-pająk) i baza, 4. reszta bohaterów,
   5. wielcy bossowie i wielki mech, sława bez końca.
 

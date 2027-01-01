@@ -1825,3 +1825,38 @@ Dołącz `docs/references/hug_icons.jpg`.
 ```text
 Sheet of round game buttons for a cute penguin superhero mobile game for small children, landscape 4:3, a clean grid of exactly 6 columns and 5 rows, 30 separate round buttons, all exactly the same size, clearly separated, nothing overlapping, exactly the same style, ice rim and light background as in the attached picture, one big simple picture inside each. Row 1, ways to move: a waving cape flying up; a rope with a hook; a curved slide of ice; transparent insect wings; a big water wave; a running shoe with speed lines. Row 2, ways to move: a big paw with a landing burst; a jet boot with a flame; a wide gliding cape; a round magic portal; an arrow up for a jump; an arrow down for a landing. Row 3, powers: a big punching mitten; a knot of rope; a blast of frost; a swarm of bees and fireflies; a jet of water; a lightning bolt. Row 4, powers: a giant snowball; a fireworks rocket; a boomerang; a floating crystal; a giant beetle; a round bubble shield. Row 5, things to do in the city: a kitten on a tree; a small flame; a glowing ring; a golden fish; a grumpy snowman rascal with a mask; a secret cave with a star. Original design, no text, no letters, no numbers, no logos, no watermark.
 ```
+
+## 50. Pojazdy-roboty i wielki mech (cool, nie słodkie)
+
+Propozycja piątki (każdy robot jest inną częścią mecha): **Robo-Pająk** i myśliwiec (plecy i skrzydła), **Robo-Goryl** i ciężarówka (ramiona), **Robo-Nosorożec** i czołg ze świdrem (prawa noga),
+**Robo-Rekin** i łódź podwodna (lewa noga), **Robo-Tygrys** i motocykl (głowa i miecz ze światła). Robocza nazwa mecha: **Gromotron**. Obrazków z pingwinami nie dołączaj, żeby roboty nie wyszły słodkie.
+
+### 50a. Robo-Pająk i myśliwiec
+
+```text
+3D model reference sheet of one transforming robot vehicle for a superhero mobile game, landscape 16:9, a clean grid of exactly 3 columns and 2 rows, 6 panels clearly separated, nothing overlapping. The same machine in every panel, exactly the same colors and parts: a cool, powerful mechanical spider that transforms into a fighter jet. Sharp angular armor plates in dark graphite and electric blue with orange accents, glowing cyan lights, visible pistons, hydraulic cylinders, hinges, gears and joints. Strong and awesome, not cute, no face with big eyes, no mouth. Row 1: the spider standing on eight armored legs, three quarter front view; the spider from the side climbing a vertical wall; the spider from above. Row 2: halfway through the transformation, four legs folding back into wings and four legs folding into the landing gear; the finished fighter jet from the front three quarter view; the jet from behind with two bright glowing engines. Clean stylized 3D with big readable shapes, slightly glossy metal, plain light grey background, soft shadow. Original design that does not resemble any existing robot or toy line, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 50b. Cztery pozostałe roboty
+
+Dołącz gotowy obrazek z 50a.
+
+```text
+3D model reference sheet of four transforming robot vehicles for a superhero mobile game, landscape 16:9, a clean grid of exactly 4 columns and 2 rows, 8 panels clearly separated, nothing overlapping, exactly the same style, metal, level of detail and glowing lights as in the attached picture. One machine in each column: the robot animal in row 1, the same machine transformed into a vehicle in row 2, with the same colors and the same parts. Column 1: a massive mechanical gorilla with giant piston arms, dark red and graphite, becomes a heavy armored truck. Column 2: a heavy mechanical rhino with a spinning drill horn, green and gunmetal, becomes a tank with a drill. Column 3: a sleek mechanical shark with moving fins and turbines, teal and white, becomes a fast submarine. Column 4: an agile mechanical tiger with exposed joints and blades of light, black and bright orange, becomes a futuristic motorcycle. Cool and powerful, not cute. Many visible moving parts: pistons, hinges, gears, sliding armor plates, rotating turbines. All seen from the same three quarter front angle, plain light grey background, soft shadow. Original designs that do not resemble any existing robot or toy line, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 50c. Wielki mech
+
+Dołącz gotowe obrazki z 50a i 50b.
+
+```text
+3D model reference sheet of one giant combined battle mech for a superhero mobile game, landscape 16:9, a clean grid of exactly 3 columns and 2 rows, 6 panels clearly separated, nothing overlapping, exactly the same style as in the attached pictures. The mech is built from the five machines in the attached pictures and keeps their colors, so it is easy to see which part comes from which machine: the blue jet is the back and the wings, the red gorilla is the chest and both huge arms, the green rhino is the right leg, the teal shark is the left leg, the black and orange tiger is the helmet and a sword of light. A tall heroic human-like robot with broad shoulders, a serious helmet with a glowing visor and no mouth. It is not a penguin and not an animal. Row 1: the mech from the front; from the side; from the back. Row 2: the five machines flying together and locking into each other; a close view of the opened chest with a small glass cockpit; the mech standing between city towers, as tall as the towers. Cool, powerful, awesome, not cute. Many visible moving parts: pistons, rotating joints, opening armor plates, turbines, shoulder cannons. Plain light grey background except in the last panel. Original design that does not resemble any existing robot or toy line, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 50d. Ikonki robotów
+
+Dołącz `docs/references/hero_icons.jpg` i obrazek z 50b.
+
+```text
+Sheet of round game buttons for a superhero mobile game for small children, landscape 4:3, a clean grid of exactly 5 columns and 3 rows, 15 separate round buttons, all exactly the same size, clearly separated, nothing overlapping, exactly the same ice rim and light background as in the first attached picture, one big simple picture inside each. The machines look exactly as in the second attached picture. Row 1, heads of robots: a blue spider; a red gorilla; a green rhino; a teal shark; a black and orange tiger. Row 2, vehicles: a fighter jet; an armored truck; a tank with a drill; a submarine; a motorcycle. Row 3: two round arrows around a gear, for transforming; a rocket being launched; a big metal fist; a glowing energy crystal; the serious helmet of a giant mech with a glowing visor. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
