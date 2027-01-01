@@ -1749,3 +1749,79 @@ Dołącz `docs/references/sea_ships.jpg`.
 ```text
 Mobile game background picture of a cozy shipyard inside a huge wooden hall by the sea, for a cute penguin pirate mobile game for small children, landscape 16:9, exactly the same glossy soft 3D toy style as in the attached picture. In the middle a big empty wooden dock with calm turquoise water, completely free, because a ship will be placed there. Around it along the walls: rolled sails, ropes, paint buckets, wooden figures, barrels, a small crane, warm lanterns. Through the big open gate in the back one sees the sunny sea and a small lighthouse. No ship and no characters. Warm light, calm, not cluttered. Original design, no text, no letters, no numbers, no logos, no watermark.
 ```
+
+## 49. Pingwini superbohaterowie (otwarte miasto)
+
+Najpierw potrzebne: 49a–49e i 49i. Reszta (49f–49h) może poczekać na złoczyńców i bazę.
+
+### 49a. Scena z gry
+
+Dołącz `docs/references/penguin_kaniek.jpg`.
+
+```text
+Mobile game screenshot of an open world superhero game for small children, landscape 16:9, third person view from behind and slightly above: the cute round penguin from the attached picture, wearing an original blue and orange superhero suit with a long waving cape and a small mask, flies fast between tall colorful snowy skyscrapers of a cheerful penguin city. Below are wide streets with small toy cars, a tram, parks with trees, shops with fish signs and tiny waving penguins. Big glowing rings float in the air ahead. A wide blue bay with a bridge and a small lighthouse far away. Rounded chunky toy buildings with snow caps, many flat roofs to land on, strong feeling of speed and height, bright sunny morning, glossy soft 3D toy style. No buttons, no interface. Original design that does not resemble any existing superhero, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 49b. Bohaterowie, część 1
+
+Dołącz `docs/references/penguin_kaniek.jpg`.
+
+```text
+3D character reference sheet of five superhero costumes for a cute penguin mobile game for small children, landscape 16:9, one row of exactly 5 characters, clearly separated, nothing overlapping, all standing straight facing the camera with wings slightly away from the body. Every one is the same round penguin body from the attached picture, only the costume is different and every costume has a clearly different silhouette. 1: a flying hero, blue and orange suit, long cape, small mask, a fish symbol on the belly. 2: a rope swinging hero, purple and lime suit, goggles, a coil of rope and a small rope launcher on each wing. 3: an ice hero, white and light blue suit with a crown of ice crystals, icy shoulder pads and frosty boots. 4: an insect friend hero, black and yellow striped vest, green helmet with two bobbing antennae, transparent wings on the back, a ladybug and a bee sitting on the shoulders. 5: a water hero, turquoise suit with a wave shaped collar, a shell belt, a round diving visor and a cape made of flowing water. Glossy soft 3D toy style, plain light grey background, soft shadow. Original designs that do not resemble any existing superhero, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 49c. Bohaterowie, część 2
+
+Dołącz `docs/references/penguin_kaniek.jpg`.
+
+```text
+3D character reference sheet of five superhero costumes for a cute penguin mobile game for small children, landscape 16:9, one row of exactly 5 characters, clearly separated, nothing overlapping, all standing straight facing the camera with wings slightly away from the body. Every one is the same round penguin body from the attached picture, only the costume is different and every costume has a clearly different silhouette. 1: a super fast runner, yellow and red aerodynamic suit, helmet with a swept back fin, sporty running shoes. 2: a super strong hero, big fluffy white fur suit, huge mittens, wide belt, very broad and round. 3: a robot hero, shiny silver and teal armor, round glowing chest lamp, small jet boots and a jet pack. 4: a night hero, dark blue suit, hood with a small beak shape, wide gliding cape with soft scalloped edges, gadget belt, friendly yellow goggles. 5: a magic hero, violet robe with golden stars, tall collar, a glowing crystal and two small floating rings of light around the wings. Glossy soft 3D toy style, plain light grey background, soft shadow. Original designs that do not resemble any existing superhero, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 49d. Budynki miasta
+
+Dołącz `docs/references/site_town.jpg`.
+
+```text
+3D model reference sheet of fifteen buildings for a cheerful penguin city in a superhero mobile game for small children, landscape 16:9, a clean grid of exactly 5 columns and 3 rows, 15 separate buildings, clearly separated, nothing overlapping, all seen from the same angle from the front side and slightly from above, exactly the same glossy soft 3D toy style as in the attached picture. Simple chunky shapes, clear flat walls, flat roofs with room to land, a little snow on top. Row 1, tall skyscrapers, each with a different shape and color: a stepped tower with a golden spire; a round glass tower; a twisted tower; a pair of towers joined by a bridge; a tower with a giant fish on the roof. Row 2, middle sized houses: a brick apartment house with fire stairs; a corner shop with a striped awning; a hotel with balconies; a fish restaurant; a cinema with a round front. Row 3, special places: a fire station; a hospital with a heart; a bank with columns and a coin; a museum with a dinosaur skeleton in front; a big train station with a round glass roof. Plain light grey background, soft shadow. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 49e. Rzeczy na ulicach i na dachach
+
+Dołącz `docs/references/site_things.jpg`.
+
+```text
+3D model reference sheet of twenty city things for a cheerful penguin city in a superhero mobile game for small children, landscape 4:3, a clean grid of exactly 5 columns and 4 rows, 20 separate objects, clearly separated, nothing overlapping, all seen from the same angle, exactly the same glossy soft 3D toy style as in the attached picture. Row 1: a small round car; a yellow taxi; a red double decker bus; a blue and yellow tram; an ice cream truck. Row 2: a fire engine with a ladder; a police car with blue lamps; a street lamp; a traffic light; a park bench with a tree. Row 3, things on roofs: a wooden water tower; a big air fan that blows upward; a bouncy trampoline; a satellite dish; a roof garden with flowers. Row 4: a fountain with a penguin statue; a bubbling fire hydrant; a kite shop stand with balloons; a big glowing ring to fly through; a shiny golden fish to collect. Plain light grey background, soft shadow. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 49f. Małe łobuzy i zwierzaki do pomocy
+
+Dołącz `docs/references/hug_snowmen.jpg`.
+
+```text
+3D character reference sheet of ten funny characters for a cute penguin superhero mobile game for small children, landscape 16:9, a clean grid of exactly 5 columns and 2 rows, 10 separate characters, clearly separated, nothing overlapping, all facing the camera, exactly the same glossy soft 3D toy style as in the attached picture. Row 1, silly little rascals, funny and not scary: a snowman with a striped shirt and a sack full of fish; a raccoon with a mask and a toy snowball launcher; a small round robot on one wheel; a seagull with a pilot cap and a stolen sandwich; a big heavy snowman with a bucket helmet and a door as a shield. Row 2, friends who need help or give help: a tiny kitten on a branch; a penguin chick with a red balloon; a granny penguin with a shopping bag; a glowing friendly firefly; a giant friendly beetle with a small saddle, big enough to ride. Plain light grey background, soft shadow. Original design, no weapons, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 49g. Wielcy złoczyńcy
+
+Dołącz `docs/references/floe_boss_king.jpg`.
+
+```text
+3D character reference sheet of three big funny villains for a cute penguin superhero mobile game for small children, landscape 16:9, a clean grid of exactly 3 columns and 2 rows, 6 panels clearly separated, nothing overlapping, exactly the same glossy soft 3D toy style as in the attached picture. Silly and grumpy, never scary. Row 1, each villain alone from the front: a chubby walrus scientist with round glasses, a white coat and a messy moustache; an elegant ice baron, a tall snowman with a top hat, a monocle and a cloak of icicles; a seagull queen with a crown of fish bones and a fancy feather collar. Row 2, the same three with their big machines: the walrus sitting in the glass cockpit of a giant walking robot with huge round fists; the baron on top of a huge snow blowing machine on tracks; the seagull queen on a flying throne carried by a big striped balloon and many small seagulls. Plain light grey background, soft shadow. Original design that does not resemble any existing character, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 49h. Tajna baza bohatera
+
+Dołącz `docs/references/slide_workshop.jpg`.
+
+```text
+Mobile game background picture of a secret superhero base inside an ice cave under a city, for a cute penguin superhero mobile game for small children, landscape 16:9, exactly the same glossy soft 3D toy style as in the attached picture. In the middle a big round glowing platform, completely free, because a hero will stand there. Around it along the walls: tall glass cabinets with empty costume stands, a huge curved screen with a simple map of a city, a workbench with gadgets, a slide coming down from the ceiling, a parked small hero car, an aquarium with fish, warm lamps and blue ice crystals. Cozy, calm, not cluttered, no characters. Original design, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 49i. Ikonki
+
+Dołącz `docs/references/hug_icons.jpg`.
+
+```text
+Sheet of round game buttons for a cute penguin superhero mobile game for small children, landscape 4:3, a clean grid of exactly 6 columns and 5 rows, 30 separate round buttons, all exactly the same size, clearly separated, nothing overlapping, exactly the same style, ice rim and light background as in the attached picture, one big simple picture inside each. Row 1, ways to move: a waving cape flying up; a rope with a hook; a curved slide of ice; transparent insect wings; a big water wave; a running shoe with speed lines. Row 2, ways to move: a big paw with a landing burst; a jet boot with a flame; a wide gliding cape; a round magic portal; an arrow up for a jump; an arrow down for a landing. Row 3, powers: a big punching mitten; a knot of rope; a blast of frost; a swarm of bees and fireflies; a jet of water; a lightning bolt. Row 4, powers: a giant snowball; a fireworks rocket; a boomerang; a floating crystal; a giant beetle; a round bubble shield. Row 5, things to do in the city: a kitten on a tree; a small flame; a glowing ring; a golden fish; a grumpy snowman rascal with a mask; a secret cave with a star. Original design, no text, no letters, no numbers, no logos, no watermark.
+```

@@ -779,6 +779,22 @@ Reszta to propozycje, tak jak są w grze od 0.57.0:
 - Po czterech zleceniach można jechać na nowy plac albo zostać. Doły, kupki i domy zapisują się same.
 - Płynność: ziemia to jedna siatka wysokości, a klocki domów mają własną, lekką fizykę (rusza się najwyżej 110 naraz).
 
+### Pingwini superbohaterowie (nowa gra, w planie)
+
+**Ustalone z autorem:** otwarte pingwinie miasto widziane zza pleców bohatera, bardzo szybkie i zwinne poruszanie się, kilka rodzajów
+bohaterów do odblokowania i wybrania (każdy rusza się inaczej i umie co innego), cele w mieście i walki ze złoczyńcami.
+Muszą być bohaterowie od **wody**, **owadów** i **lodu**. Wszyscy są nasi własni, nie z cudzych filmów i gier.
+
+**Propozycje:**
+- Każdy pingwin z albumu może założyć każdy strój. Zmiana bohatera w locie jednym przyciskiem.
+- Bohaterowie: Kapitan Płetwa (lot), Pingwin-Lina (bujanie się), Mrozik (jeździ po lodowej drodze, którą sam tworzy w powietrzu, zamraża łobuzów i wodę),
+  Władca Owadów (skrzydełka, rój pszczół i świetlików, jazda na wielkim żuku), Kapitan Fala (fala niesie go ulicami i po ścianach, gasi pożary, woła rybki),
+  Błyskawica (bieg po ścianach i wodzie), Wielki Puch (ogromne skoki), Robo-Ping (odrzut), Nocny Dziób (szybowanie), Magik (portale).
+- Moce łączą się: woda i mróz robią ślizgawkę, świetliki oświetlają ciemne miejsca.
+- Cele: pomaganie (kociak, balonik, pożar), pierścienie, złote rybki, sława miasta bez końca, tajna baza.
+- Złoczyńcy śmieszni: małe łobuzy, Doktor Mors, Baron Mróz, Królowa Mew. Nikt nie ginie, przegrać się nie da.
+- Etapy: 1. miasto i radość z ruchu (Kapitan, Lina, Mrozik), 2. owady i woda, pomaganie i małe łobuzy, 3. baza i reszta bohaterów, 4. bossowie i sława.
+
 ## Wygląd
 
 Krągłe, zabawkowe 3D, duże głowy, miękkie światło, śnieg z niebieskim cieniem. Ekran w poziomie.
