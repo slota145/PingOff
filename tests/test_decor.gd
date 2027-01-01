@@ -282,17 +282,19 @@ func _play(bay: int) -> void:
 	place.open_egg()
 	# those in a toy or in the water come as soon as they are out, with a leap: a moment later all have settled
 	var there := 0
+	var missing := ""
 	for i in 200:
 		await process_frame
 		var late: Array = place.residents.filter(func(who: Node3D) -> bool: return not who.away and not who in place.egg._crowd and who != place.egg.star())
 		there = place.residents.size() - late.size()
+		missing = "".join(late.map(func(who: Node3D) -> String: return "  %s %s held %s toy '%s' %s" % [who.species, who.position, who.held, who.toy, who.steps.slice(0, 2)]))
 		lost = ""
 		for who: Node3D in place.egg._crowd:
 			if place.egg.blocks(who.position):
 				lost += " %s %s" % [who.species, who.position]
 		if i > 50 and late.is_empty() and lost == "":
 			break
-	check(place.egg.active and there == place.residents.size(), name_ + "all come to the egg (%d of %d)" % [there, place.residents.size()])
+	check(place.egg.active and there == place.residents.size(), name_ + "all come to the egg (%d of %d)%s" % [there, place.residents.size(), missing])
 	check(lost == "", name_ + "and do not hide it%s" % lost)
 	while not place.egg.done:
 		await process_frame

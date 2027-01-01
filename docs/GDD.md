@@ -789,6 +789,7 @@ bohaterów do odblokowania i wybrania (każdy rusza się inaczej i umie co inneg
 Muszą być bohaterowie od **wody**, **owadów** i **lodu**. Wszyscy są nasi własni, nie z cudzych filmów i gier.
 **Pojazdy superbohaterów** to roboty, które się przekształcają. Jest ich pięć, a zebrane wszystkie łączą się w jednego naprawdę wielkiego mecha, który staje
 do walki z naprawdę wielkimi przeciwnikami. Pierwszy: **robo-pająk**, który chodzi po ścianach i zmienia się w **myśliwiec**.
+Roboty i mech mają być **cool, a nie słodkie**, mech **nie wygląda jak pingwin**, a wszystkie mają **dużo ruchomych części** (tłoki, przeguby, płyty, śmigła, działka).
 
 **Propozycje:**
 - Każdy pingwin z albumu może założyć każdy strój. Zmiana bohatera w locie jednym przyciskiem.
@@ -798,9 +799,9 @@ do walki z naprawdę wielkimi przeciwnikami. Pierwszy: **robo-pająk**, który c
 - Moce łączą się: woda i mróz robią ślizgawkę, świetliki oświetlają ciemne miejsca.
 - Cele: pomaganie (kociak, balonik, pożar), pierścienie, złote rybki, sława miasta bez końca, tajna baza.
 - Złoczyńcy śmieszni: małe łobuzy, Doktor Mors, Baron Mróz, Królowa Mew. Nikt nie ginie, przegrać się nie da.
-- Wielki mech to **MEGA-PINGWIN**: każdy pojazd jest inną jego częścią (nogi, skrzydła, ręce, głowa). Przed modelowaniem autor dostanie prompty.
+- Każdy pojazd jest inną częścią wielkiego mecha (nogi, skrzydła, ręce, głowa). Nazwa do wymyślenia, bo „MEGA-PINGWIN” już nie pasuje. Przed modelowaniem autor dostanie prompty.
 - Etapy: 1. miasto i radość z ruchu (Kapitan, Lina, Mrozik), 2. owady i woda, pomaganie i małe łobuzy, 3. pojazdy-roboty (najpierw robo-pająk) i baza, 4. reszta bohaterów,
-  5. wielcy bossowie i MEGA-PINGWIN, sława bez końca.
+  5. wielcy bossowie i wielki mech, sława bez końca.
 
 ## Wygląd
 
