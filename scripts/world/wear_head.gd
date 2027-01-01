@@ -21,6 +21,7 @@ const SEATS: Dictionary[String, Vector3] = {
 	"headphones": Vector3(0.0, 0.0, 0.0),
 	# wear_head_2.py: made round the middle of the head
 	"cowboy": Vector3(0.0, 0.05, -0.12), "sunhat": Vector3(0.0, -0.04, -0.14), "sailor": Vector3(0.0, 0.07, -0.08),
+	"icecrown": Vector3(0.0, 0.0, -0.06),
 	"viking": Vector3.ZERO, "knight": Vector3.ZERO, "hardhat": Vector3(0.0, 0.0, -0.06),
 	# wear_head_3.py: too
 	"bunny": Vector3.ZERO, "cat": Vector3.ZERO, "antlers": Vector3.ZERO, "unicorn": Vector3.ZERO, "bee": Vector3.ZERO, "earmuffs": Vector3.ZERO,
@@ -32,6 +33,7 @@ const COVERS: Dictionary[String, Array] = {
 	"viking": ["tuft", "crest", "horn", "groove"], "knight": ["tuft", "crest", "horn", "groove"], "hardhat": ["tuft", "crest", "horn", "groove"],
 	"frog": ["tuft", "crest", "horn", "groove"], "bobble": ["tuft", "crest", "horn", "groove"], "icecream": ["tuft", "crest", "horn", "groove"],
 	# headbands and a ring: only what stands up in their place
+	"icecrown": ["tuft", "crest", "horn", "groove"],
 	"bunny": ["crest", "horn", "groove", "ear", "ear_hair"], "cat": ["crest", "horn", "groove", "ear", "ear_hair"], "antlers": ["crest", "horn", "groove", "ear", "ear_hair"],
 	"unicorn": ["crest", "horn", "groove", "ear", "ear_hair"], "bee": ["crest", "horn", "groove"], "earmuffs": ["crest", "horn", "groove"], "umbrella": ["crest", "horn", "groove", "ear", "ear_hair"],
 }
@@ -132,7 +134,7 @@ static func fits(species: String, id: String) -> bool:
 static func put(who: Penguin, id: String) -> Node3D:
 	var cloth := Wear.model(id)
 	cloth.name = "Worn" + id.capitalize()
-	if Catalog.THINGS[id].slot == "face":
+	if Wear.slot(id) == "face":
 		_bend(who, id, cloth)
 	else:
 		cloth.transform = _seat(who.species, id)
@@ -154,7 +156,7 @@ static func settle(who: Penguin, more := "") -> void:
 			hidden.append_array(COVERS[id] + (COVERED.get(who.species, []) if "tuft" in COVERS[id] else []))
 		hidden.append_array(own.get(id, []))
 		if not BEAK.has(id):
-			hidden.append_array(own.get(Catalog.THINGS[id].slot, []))
+			hidden.append_array(own.get(Wear.slot(id), []))
 	var head := who.part("Head") as MeshInstance3D
 	if not head.has_meta("own"):
 		head.set_meta("own", head.mesh)

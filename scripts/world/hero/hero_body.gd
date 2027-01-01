@@ -1,0 +1,613 @@
+class_name HeroBody
+extends RefCounted
+## How the hero moves through the city: walking, flying, swinging on a rope, sliding on a road of ice, climbing walls, swimming. No nodes; the picture is made by
+## hero_view.gd. Nothing ever hurts, nobody gets stuck: who bumps into a house runs up its wall.
+
+## what: step, take_off, land (data = how hard), bounce, splash, rope (the anchor), unrope, dash, zip, frost, wall, over, swoop
+signal happened(what: String, data: Variant)
+
+const R := 0.75
+const TALL := 1.9
+const EDGE := 0.75
+const ROPE := 27.0
+
+var city: HeroCity
+var traffic: HeroTraffic
+var hero := "captain"
+var at := Vector3(0, HeroCity.KERB, 32)
+var speed := Vector3.ZERO
+## Where it looks: 0 = +z.
+var turn := PI
+## ground, air, fly, swing, slide, wall, swim, dash, zip
+var state := "ground"
+var time := 0.0
+## What the fingers do: the stick is a way on the ground (world x and z, 0..1 long).
+var wish := Vector2.ZERO
+var hold := false
+var down := false
+## Pictures ask for these.
+var lean := 0.0
+var wall := Vector3.ZERO
+var anchor := Vector3.ZERO
+var rides: HeroTraffic.Car
+var target := Vector3.INF
+var rest := 0.0
+## For how long it has been pushing forward.
+var _eager := 0.0
+var _bend := 0.0
+var _free := 0.0
+var _hopped := false
+var _before := Vector3.ZERO
+var _path := 0.0
+var _heading := PI
+var _stuck := 0.0
+
+
+func _init(city_: HeroCity, traffic_: HeroTraffic) -> void:
+	city = city_
+	traffic = traffic_
+
+
+func way() -> String:
+	return HeroBook.HEROES[hero].way
+
+
+func flying() -> bool:
+	return state in ["fly", "slide"]
+
+
+func in_air() -> bool:
+	return not state in ["ground", "swim"]
+
+
+func fast() -> float:
+	return speed.length()
+
+
+func front() -> Vector3:
+	return Vector3(sin(turn), 0, cos(turn))
+
+
+func change(to: String) -> void:
+	hero = to
+	rest = 0.0
+	if state in ["fly", "slide"]:
+		_go("fly" if way() == "fly" else "slide" if way() == "slide" else "air")
+	elif state in ["swing", "wall", "zip", "dash"]:
+		_go("fly" if way() == "fly" else "slide" if way() == "slide" else "air")
+	if state == "slide":
+		_heading = turn
+
+
+func _go(to: String) -> void:
+	if to != state:
+		state = to
+		time = 0.0
+
+
+## The big button goes down.
+func tap() -> void:
+	if state == "dash" or state == "zip":
+		return
+	_free = 0.0
+	match way():
+		"fly":
+			if state in ["ground", "swim", "air", "wall"]:
+				speed.y = maxf(speed.y, 15.0)
+				_go("fly")
+				rides = null
+				happened.emit("take_off", at)
+		"slide":
+			if state != "slide":
+				speed.y = maxf(speed.y, 9.0)
+				_heading = turn
+				_path = 0.3
+				_go("slide")
+				rides = null
+				happened.emit("take_off", at)
+		"swing":
+			if state == "wall":
+				speed = wall * 12.0 + Vector3.UP * 15.0
+				turn = atan2(wall.x, wall.z)
+				_go("air")
+				_free = 0.25
+				happened.emit("swoop", at)
+			elif state in ["ground", "swim"]:
+				speed.y = 17.0
+				_go("air")
+				_free = 0.22
+				rides = null
+				happened.emit("swoop", at)
+			elif state == "air":
+				# one more pull in the air takes it higher
+				speed.y = maxf(speed.y, 0.0) + 9.0
+				_rope()
+
+
+## The button with the power. target = something in front worth hitting, or INF.
+func power(aim: Vector3, look: Vector3) -> bool:
+	if rest > 0.0:
+		return false
+	var toward := (aim - at - Vector3(0, 0.8, 0)) if aim != Vector3.INF else look
+	match way():
+		"fly":
+			rest = 0.9
+			speed = toward.normalized() * 78.0
+			if state in ["ground", "swim"] and speed.y < 2.0:
+				speed.y = 2.0
+			_face(speed)
+			rides = null
+			_go("dash")
+			happened.emit("dash", at)
+		"swing":
+			rest = 0.7
+			if aim == Vector3.INF:
+				var eye := at + Vector3(0, 1.2, 0)
+				var hit := city.ray(eye, eye + look * 95.0)
+				aim = eye + look * (95.0 * float(hit[0]) if hit else 38.0)
+				aim.y = maxf(aim.y, city.ground(aim.x, aim.z, aim.y + 3.0))
+			target = aim
+			rides = null
+			_face(target - at)
+			_go("zip")
+			happened.emit("zip", target)
+		"slide":
+			rest = 1.0
+			_face(toward)
+			happened.emit("frost", at + Vector3(toward.x, 0, toward.z).normalized() * 9.0)
+	return true
+
+
+func _face(to: Vector3) -> void:
+	if Vector2(to.x, to.z).length() > 0.1:
+		turn = atan2(to.x, to.z)
+		_heading = turn
+
+
+func step(delta: float) -> void:
+	time += delta
+	rest = maxf(0.0, rest - delta)
+	_free = maxf(0.0, _free - delta)
+	_before = speed
+	var want := wish.length()
+	_eager = _eager + delta if want > 0.5 else maxf(0.0, _eager - delta * 3.0)
+	match state:
+		"ground": _walk(delta)
+		"air": _fall(delta)
+		"fly": _fly(delta)
+		"slide": _slide(delta)
+		"swing": _swing(delta)
+		"wall": _climb(delta)
+		"swim": _swim(delta)
+		"dash": _dash(delta)
+		"zip": _zip(delta)
+	_fans(delta)
+	_edges(delta)
+	lean = lerpf(lean, clampf(_bend, -1.0, 1.0), 1.0 - exp(-7.0 * delta))
+
+
+func _turn_to(angle: float, rate: float, delta: float) -> void:
+	var off := wrapf(angle - turn, -PI, PI)
+	var by := clampf(off, -rate * delta, rate * delta)
+	turn = wrapf(turn + by, -PI, PI)
+	_bend = -clampf(off * 1.3, -1.0, 1.0)
+
+
+func _ground_under(top: float) -> float:
+	return city.ground(at.x, at.z, top)
+
+
+func _wet() -> bool:
+	return at.z > HeroCity.SHORE - 1.0 and city.ground(at.x, at.z, at.y + 1.0) < HeroCity.SEA
+
+
+# --- on the ground ---
+
+func _walk(delta: float) -> void:
+	if rides:
+		if rides in traffic.cars:
+			at += rides.moved
+			var off := (at - rides.at).rotated(Vector3.UP, rides.turned)
+			at = rides.at + off
+			turn += rides.turned
+	var icy := way() == "slide"
+	var flat := Vector2(speed.x, speed.z)
+	var goal := wish * (HeroBook.WALK + (4.0 if icy else 0.0))
+	flat = flat.move_toward(goal, (26.0 if icy else 70.0) * delta)
+	if wish.length() > 0.1:
+		_turn_to(atan2(wish.x, wish.y), 11.0, delta)
+	else:
+		_bend = 0.0
+	speed = Vector3(flat.x, 0, flat.y)
+	at += speed * delta
+	_walls(delta)
+	_settle()
+
+
+func _settle() -> void:
+	var car := traffic.under(at, at.y + EDGE)
+	var floor_ := _ground_under(at.y + EDGE)
+	if car and float(HeroTraffic.KINDS[car.kind].tall) >= floor_:
+		if rides != car:
+			rides = car
+		at.y = HeroTraffic.KINDS[car.kind].tall
+		return
+	rides = null
+	if floor_ < HeroCity.SEA:
+		if at.y > HeroCity.SEA + 1.0:
+			_go("air")
+		elif way() == "slide":
+			at.y = HeroCity.SEA + 0.12  # the water freezes under the feet
+		else:
+			_into_water()
+		return
+	if at.y - floor_ > EDGE:
+		_go("air")
+		_free = 0.1
+		speed.y = 0.0
+		return
+	at.y = floor_
+
+
+func _into_water() -> void:
+	happened.emit("splash", at)
+	at.y = HeroCity.SEA
+	speed.y = 0.0
+	rides = null
+	_go("swim")
+
+
+func _swim(delta: float) -> void:
+	var flat := Vector2(speed.x, speed.z).move_toward(wish * HeroBook.SWIM, 26.0 * delta)
+	if wish.length() > 0.1:
+		_turn_to(atan2(wish.x, wish.y), 6.0, delta)
+	else:
+		_bend = 0.0
+	speed = Vector3(flat.x, 0, flat.y)
+	at += speed * delta
+	at.y = HeroCity.SEA + 0.05 * sin(time * 2.0)
+	var floor_ := _ground_under(HeroCity.SEA + 2.4)
+	if floor_ > HeroCity.SEA + 0.05:  # a hop onto the shore
+		at.y = floor_ + 0.1
+		speed.y = 7.0
+		_go("air")
+		_free = 0.3
+		happened.emit("splash", at)
+		return
+	_walls(delta)
+
+
+# --- in the air ---
+
+func _fall(delta: float) -> void:
+	var flat := Vector2(speed.x, speed.z)
+	if wish.length() > 0.1:
+		flat = flat.move_toward(wish * maxf(HeroBook.WALK + 3.0, flat.length()), 34.0 * delta)
+		_turn_to(atan2(wish.x, wish.y), 7.0, delta)
+	else:
+		flat = flat.move_toward(Vector2.ZERO, 7.0 * delta)
+		_bend = 0.0
+	speed = Vector3(flat.x, maxf(speed.y - HeroBook.FALL * delta, -52.0), flat.y)
+	at += speed * delta
+	_walls(delta)
+	if state != "air":
+		return
+	if _touch_down():
+		return
+	if way() == "swing" and hold and _free <= 0.0:
+		# high up it falls a while before the next rope, so it stays among the roofs
+		var low := at.y - maxf(_ground_under(at.y), HeroCity.SEA)
+		if speed.y < clampf(4.0 - (low - 9.0) * 0.75, -32.0, 4.0):
+			_rope()
+
+
+## Comes down on something: true if it stands now.
+func _touch_down() -> bool:
+	if speed.y > 0.5:
+		return false
+	var car := traffic.under(at, at.y + EDGE + maxf(0.0, -speed.y * 0.03))
+	var floor_ := _ground_under(at.y + EDGE)
+	if car:
+		floor_ = maxf(floor_, HeroTraffic.KINDS[car.kind].tall)
+	if floor_ < HeroCity.SEA:
+		if at.y > HeroCity.SEA:
+			return false
+		if way() != "slide":
+			_into_water()
+			return true
+		floor_ = HeroCity.SEA + 0.12
+	if at.y > floor_ + 0.05:
+		return false
+	for pad in city.trampolines:
+		if absf(pad.x - at.x) < 2.6 and absf(pad.z - at.z) < 2.6 and absf(pad.y - at.y) < 2.5:
+			speed.y = 34.0
+			at.y = pad.y + 1.2
+			_go("air")
+			_free = 0.5
+			happened.emit("bounce", pad)
+			return true
+	at.y = floor_
+	if car:
+		car.squash = 1.0
+	happened.emit("land", -speed.y)
+	speed.y = 0.0
+	_go("ground")
+	return true
+
+
+func _fly(delta: float) -> void:
+	var want := wish.length()
+	var full := lerpf(25.0, 42.0, smoothstep(0.5, 2.2, _eager))
+	if hold or down:
+		full += 8.0
+	var goal := Vector3(wish.x, 0, wish.y) * full
+	goal.y = (24.0 if hold else 0.0) - (30.0 if down else 0.0)
+	if want < 0.1 and not hold and not down:
+		goal.y = sin(time * 1.6) * 0.35  # hangs in the air
+	speed = speed.lerp(goal, 1.0 - exp(-(3.4 if want > 0.1 else 2.6) * delta))
+	if want > 0.1:
+		_turn_to(atan2(wish.x, wish.y), 5.5, delta)
+	else:
+		_bend = 0.0
+	at += speed * delta
+	_walls(delta)
+	_low(down)
+
+
+## Close to the ground: who comes down lands, who flies along stays a little over it.
+func _low(lands: bool) -> void:
+	var floor_ := _ground_under(at.y + EDGE + 0.5)
+	var car := traffic.under(at, at.y + EDGE + 0.5)
+	if car:
+		floor_ = maxf(floor_, HeroTraffic.KINDS[car.kind].tall)
+	var sea := floor_ < HeroCity.SEA
+	if sea:
+		floor_ = HeroCity.SEA + (0.12 if way() == "slide" else 0.6)
+	if lands and not sea and at.y < floor_ + 0.5:
+		at.y = minf(at.y, floor_)
+		speed.y = minf(speed.y, 0.0)
+		if not _touch_down():
+			at.y = floor_
+			_touch_down()
+	elif at.y < floor_ + 0.15:
+		at.y = floor_ + 0.15
+		speed.y = maxf(speed.y, 0.0)
+		if sea and fast() > 20.0:
+			happened.emit("spray", at)
+
+
+## On a road of ice that grows under the feet.
+func _slide(delta: float) -> void:
+	var want := wish.length()
+	if want > 0.1:
+		var off := wrapf(atan2(wish.x, wish.y) - _heading, -PI, PI)
+		_heading = wrapf(_heading + clampf(off, -2.9 * delta, 2.9 * delta), -PI, PI)
+		_bend = lerpf(_bend, -clampf(off * 1.5, -1.0, 1.0), 1.0 - exp(-6.0 * delta))
+	else:
+		_bend = lerpf(_bend, 0.0, 1.0 - exp(-6.0 * delta))
+	turn = _heading
+	var goal := (0.50 if hold else 0.0) - (0.48 if down else 0.0)
+	_path = lerpf(_path, goal, 1.0 - exp(-4.0 * delta))
+	var full := (lerpf(24.0, 38.0, smoothstep(0.5, 2.4, _eager)) if want > 0.1 else 20.0 if hold or down else 0.0) + (12.0 if down else 0.0)
+	var now := lerpf(fast(), full, 1.0 - exp(-(2.2 if full > 1.0 else 3.2) * delta))
+	speed = Vector3(sin(_heading) * cos(_path), sin(_path), cos(_heading) * cos(_path)) * now
+	at += speed * delta
+	_walls(delta)
+	_low(down)
+
+
+# --- on the rope ---
+
+func _rope() -> void:
+	var dir := Vector3(wish.x, 0, wish.y) if wish.length() > 0.2 else front()
+	_face(dir)
+	dir = front()
+	# the picture of the rope goes to a house near by, the swing itself is always the same good one
+	var eye := at + Vector3(0, 1.5, 0)
+	anchor = eye + dir * 20.0 + Vector3.UP * 27.0
+	var best := -1.0
+	for side: float in [-0.5, 0.5, -0.9, 0.9, 0.0, -1.3, 1.3]:
+		for high: float in [0.75, 1.05]:
+			var look := (dir.rotated(Vector3.UP, side) * cos(high) + Vector3.UP * sin(high)) * 62.0
+			var hit := city.ray(eye, eye + look)
+			if hit:
+				var far: float = 62.0 * float(hit[0])
+				var good := 1.0 - absf(far - 28.0) / 40.0 - absf(side) * 0.2
+				if far > 9.0 and good > best:
+					best = good
+					anchor = eye + look * float(hit[0])
+	if best < 0.0:
+		anchor.y = maxf(anchor.y, at.y + 24.0)
+	var flat := Vector2(speed.x, speed.z).length()
+	_path = clampf(atan2(speed.y, maxf(flat, 12.0)), -0.95, -0.15)
+	speed = (dir * cos(_path) + Vector3.UP * sin(_path)) * clampf(maxf(fast(), 28.0), 28.0, 48.0)
+	_go("swing")
+	happened.emit("rope", anchor)
+
+
+func _swing(delta: float) -> void:
+	if wish.length() > 0.15:
+		_turn_to(atan2(wish.x, wish.y), 2.6, delta)
+		_heading = turn
+	else:
+		_bend = 0.0
+	var now := fast()
+	now = clampf(now - 15.0 * sin(_path) * delta + (37.0 - now) * 0.8 * delta, 26.0, 48.0)
+	_path += now / ROPE * delta
+	var low := at.y - maxf(city.ground(at.x, at.z, at.y + 1.0), HeroCity.SEA)
+	if _path < 0.0:  # never through the ground
+		var need := ROPE * (1.0 - cos(_path)) + 1.6
+		if low < need:
+			_path = move_toward(_path, 0.0, 3.5 * delta * clampf(need / maxf(low, 0.3), 1.0, 5.0))
+	speed = (front() * cos(_path) + Vector3.UP * sin(_path)) * now
+	at += speed * delta
+	_walls(delta)
+	if state != "swing":
+		return
+	if at.y < maxf(city.ground(at.x, at.z, at.y + EDGE), HeroCity.SEA) + 0.3:
+		at.y = maxf(city.ground(at.x, at.z, at.y + EDGE), HeroCity.SEA) + 0.3
+		_path = maxf(_path, 0.05)
+	# near the ground it swings higher, high up it lets go early: so one stays among the roofs
+	var top := clampf(lerpf(0.85, 0.42, (low - 8.0) / 40.0), 0.42, 0.85)
+	if not hold or _path > top:
+		if not hold:
+			speed.y = maxf(speed.y, 0.0) + 7.0
+		speed.y = maxf(speed.y, 8.0)
+		var flat := Vector2(speed.x, speed.z)
+		flat = flat.normalized() * maxf(flat.length(), 27.0)
+		speed = Vector3(flat.x, speed.y, flat.y)
+		_go("air")
+		_free = 0.28
+		happened.emit("unrope", at)
+
+
+func _climb(delta: float) -> void:
+	var into := -wall
+	var push_ := Vector3(wish.x, 0, wish.y)
+	var up := push_.dot(into)
+	var side := push_ - into * up
+	speed = side * 9.0 + Vector3.UP * (19.0 * clampf(up * 1.5, -1.0, 1.0) if absf(up) > 0.2 else -0.6)
+	turn = atan2(into.x, into.z)
+	_bend = 0.0
+	at += speed * delta
+	# is the wall still there?
+	var probe := city.push(at + into * 0.5, R, TALL, 0.0)
+	var still: Vector3 = probe[1]
+	if still == Vector3.ZERO or still.y != 0.0:
+		if speed.y > 0.0 or up > 0.2:  # over the edge
+			at += into * 0.9 + Vector3.UP * 0.5
+			speed = into * 9.0 + Vector3.UP * 10.0
+			happened.emit("over", at)
+		_go("air")
+		_free = 0.35
+		return
+	wall = still
+	at = probe[0]
+	var floor_ := _ground_under(at.y + 0.3)
+	if at.y <= floor_ + 0.05 and speed.y <= 0.0:
+		at.y = floor_
+		_go("ground")
+
+
+func _dash(delta: float) -> void:
+	at += speed * delta
+	_walls(delta)
+	if state != "dash":
+		return
+	var floor_ := maxf(_ground_under(at.y + 2.0), HeroCity.SEA)
+	if at.y < floor_ + 0.1:
+		at.y = floor_ + 0.1
+		speed.y = maxf(speed.y, 0.0)
+	if time > 0.42:
+		speed = speed.normalized() * 34.0
+		_eager = 2.0
+		_go("fly")
+		_low(false)
+
+
+func _zip(delta: float) -> void:
+	var to := target - at - Vector3(0, 0.6, 0)
+	var far := to.length()
+	speed = to.normalized() * 82.0
+	var by := minf(far, 82.0 * delta)
+	at += to.normalized() * by
+	if far > 2.2 and time < 1.6:
+		return
+	# has it come to a wall, a roof, or nowhere?
+	var into := Vector3(speed.x, 0, speed.z).normalized()
+	var roof := city.ground(target.x + into.x * 1.5, target.z + into.z * 1.5, target.y + 13.0)
+	happened.emit("unrope", at)
+	if roof > target.y + 0.5:  # up the last bit and onto the roof
+		at.y = roof + 0.3
+		at += into * 1.6
+		speed = into * 5.0 + Vector3.UP * 9.0
+		_go("air")
+		_free = 0.4
+		happened.emit("over", at)
+		return
+	var pushed := city.push(at, R, TALL, EDGE)
+	at = pushed[0]
+	speed = into * 14.0 + Vector3.UP * 11.0
+	_go("air")
+	_free = 0.35
+	if (pushed[1] as Vector3).length() > 0.5 and (pushed[1] as Vector3).y == 0.0:
+		wall = pushed[1]
+		speed = Vector3.ZERO
+		_go("wall")
+		happened.emit("wall", at)
+
+
+# --- walls, wind, the end of the world ---
+
+func _walls(delta: float) -> void:
+	at = traffic.push(at, R, EDGE) if at.y < 6.0 else at
+	var out := city.push(at, R, TALL, EDGE if state in ["ground", "air", "swim"] else 0.3)
+	var normal: Vector3 = out[1]
+	at = out[0]
+	if normal == Vector3.ZERO:
+		_stuck = 0.0
+		return
+	if normal == Vector3.DOWN:
+		speed.y = minf(speed.y, 0.0)
+		_path = minf(_path, 0.0)
+		return
+	var into := -speed.dot(normal)
+	if into <= 0.0:
+		return
+	if way() == "swing" and state in ["swing", "air", "ground", "swim"] and (state != "ground" or wish.length() > 0.5) and (state != "air" or _free <= 0.0 or into > 8.0):
+		if Vector2(wish.x, wish.y).dot(Vector2(normal.x, normal.z)) < -0.35 or state == "swing":
+			wall = normal
+			speed = Vector3.ZERO
+			rides = null
+			_go("wall")
+			happened.emit("wall", at)
+			return
+	speed += normal * into
+	match state:
+		"fly", "slide", "dash":  # up along the wall: no house stops a hero
+			_stuck += delta
+			if not down:
+				var lift := clampf(into * 0.9, 12.0, 34.0)
+				at.y += lift * delta
+				speed.y = maxf(speed.y, lift * 0.7)
+			if state == "dash":
+				_go("fly")
+				happened.emit("bump", at)
+		"air":
+			_bend = 0.0
+
+
+func _fans(delta: float) -> void:
+	if state == "ground" or state == "zip" or state == "dash":
+		if state == "ground":
+			for fan in city.fans:
+				if absf(fan.x - at.x) < 1.9 and absf(fan.z - at.z) < 1.9 and absf(at.y - fan.y) < 1.6:
+					speed.y = 20.0
+					at.y += 0.4
+					_go("air")
+					_free = 0.8
+					happened.emit("wind", fan)
+		return
+	for fan in city.fans:
+		if absf(fan.x - at.x) < 2.3 and absf(fan.z - at.z) < 2.3 and at.y > fan.y and at.y < fan.y + 24.0:
+			speed.y = minf(speed.y + 90.0 * delta, 30.0)
+			if state == "air" and way() == "swing":
+				_free = 0.3
+			if time > 0.2 and speed.y > 12.0 and _before.y < 12.0:
+				happened.emit("wind", fan)
+
+
+func _edges(delta: float) -> void:
+	var out := Vector3.ZERO
+	out.x = -signf(at.x) * maxf(0.0, absf(at.x) - 335.0)
+	out.z = -maxf(0.0, at.z - 585.0) + maxf(0.0, -335.0 - at.z)
+	if out != Vector3.ZERO:
+		at += out * minf(1.0, delta * 3.0)
+	if at.y > HeroBook.ROOF:
+		at.y = HeroBook.ROOF
+		speed.y = minf(speed.y, 0.0)
+	var land := HeroCity.land(at.x, at.z)
+	if at.y < land - 0.02 and land > HeroCity.SEA:
+		at.y = land
+		if state in ["air", "swing", "dash"] and speed.y < 0.0:
+			_touch_down()

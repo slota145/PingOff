@@ -64,6 +64,8 @@ var factory: Dictionary = _known_factory(null)
 ## The penguin crowd: {best: the biggest crowd at the finish, runs, seen}.
 var flock: Dictionary = _known_flock(null)
 var hugs: Dictionary = _known_hugs(null)
+## The superheroes: see _known_hero.
+var hero: Dictionary = _known_hero(null)
 var site: Dictionary = _known_site(null)
 ## Today: {day, tasks: [{kind, goal, done, taken}], bonus (taken), treasure (dug out)}.
 var daily: Dictionary = {}
@@ -401,7 +403,7 @@ func save_game() -> void:
 	if file == null:
 		push_warning("Cannot write the save")
 		return
-	file.store_string(JSON.stringify({"version": VERSION, "battle": battle, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "flock": flock, "hugs": hugs, "site": site, "coins": coins, "love": love,
+	file.store_string(JSON.stringify({"version": VERSION, "battle": battle, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "flock": flock, "hugs": hugs, "hero": hero, "site": site, "coins": coins, "love": love,
 		"penguins": penguins, "out": out, "again": again, "things": things, "away_things": away_things, "dress": dress, "plain": plain, "eggs": eggs, "dry": dry, "records": records, "bay": bay, "toys": toys, "powers": powers, "slide": slide, "finds": finds, "daily": daily, "ride": ride, "sorry": sorry, "seen": seen,
 		"house": {"rooms": rooms, "furniture": furniture, "patterns": patterns, "looks": looks, "now": room_now}}))
 	file.close()
@@ -496,6 +498,7 @@ func load_game() -> void:
 	factory = _known_factory(data.get("factory"))
 	flock = _known_flock(data.get("flock"))
 	hugs = _known_hugs(data.get("hugs"))
+	hero = _known_hero(data.get("hero"))
 	site = _known_site(data.get("site"))
 	coins_changed.emit(coins)
 
@@ -1043,6 +1046,25 @@ static func _known_hugs(saved: Variant) -> Dictionary:
 	if data.get("parts") is Dictionary:
 		for what: String in Catalog.HUGS_PARTS:
 			out_.parts[what] = clampi(int(_number(data.parts.get(what))), 0, Catalog.HUGS_PARTS[what].size())
+	return out_
+
+
+# --- the superheroes ---
+
+## found = names of the golden fish (HeroBook.FISH), hero = the suit worn last, stars = course: best number of stars.
+static func _known_hero(saved: Variant) -> Dictionary:
+	var data: Dictionary = saved if saved is Dictionary else {}
+	var out_ := {"found": [], "hero": "captain", "stars": {}}
+	if data.get("found") is Array:
+		for one: Variant in data.found:
+			if one is String and HeroBook.FISH.has(one) and not one in out_.found:
+				out_.found.append(one)
+	if data.get("hero") is String and HeroBook.HEROES.has(data.hero) and HeroBook.open(data.hero, out_.found.size()):
+		out_.hero = data.hero
+	if data.get("stars") is Dictionary:
+		for course in HeroBook.COURSES:
+			if data.stars.has(course.id):
+				out_.stars[course.id] = clampi(int(_number(data.stars[course.id])), 0, 3)
 	return out_
 
 
@@ -1899,6 +1921,8 @@ func game_score(id: String) -> int:
 		return int(flock.best)
 	if id == "hugs":
 		return int(hugs.best)
+	if id == "hero":
+		return hero.found.size()
 	if id == "site":
 		return int(site.down)
 	return int(records.get(id, 0))

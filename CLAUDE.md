@@ -255,6 +255,11 @@ tools/build.sh                          # APK i paczka aktualizacji -> build/
   miasteczka do zburzenia (`Save.site.mode` = `town`, plik `user://town.dat`): układ `site_towns.gd`, wybór trybu `scripts/ui/site_modes.gd`, zrzuty `town:<nr> flat:<ile domów zostaje> modes card`,
   „Moje miasto” (`own`): kopia z `SiteGame.own_town()` (`site.dat`, a gdy tam nic nie zbudowano, `mytown.dat`), nigdy jej nie zapisuj; zrzut: `own` po `house:...`,
   ile trwa burzenie: `tools/site/balance.gd -- [maszyna ...]`, test `tests/test_site.gd`.
+- Pingwini superbohaterowie: `scenes/hero.tscn`, `scripts/world/hero.gd` (palce, kamera, dźwięki), `scripts/world/hero/` (zasady bez grafiki: miasto `hero_city.gd`, ruch bohatera `hero_body.gd`, auta `hero_traffic.gd`, rybki, kółka i moce `hero_game.gd`,
+  liczby i bohaterowie `hero_book.gd`; obraz: miasto zlane w kwartały `hero_town.gd`, reszta `hero_view.gd`, bohater `hero_actor.gd`, stroje na każdego pingwina `hero_suit.gd`), `scripts/ui/hero_{pad,hud}.gd`, `Save.hero`, ikonki `tools/ui/make_ui.py hero`.
+  Modele `tools/blender/city_{houses,street}.py` (wspólne `city_kit.py`), korona i lód na ramionach `hero_wear.py`, malowane stroje `tools/ui/make_suits.py`, portrety `tools/hero/pictures.gd`. Nowy bohater: wpisy w `HeroBook` i `HeroSuit.SUITS`, stan ruchu w `hero_body.gd`, poza w `hero_actor.gd`,
+  `HERO_<ID>`, strój `suit_<id>.png`. Podgląd (wszystko pod Vulkanem) `tools/hero/sheet.gd`, `town_sheet.gd`, `suit_sheet.gd -- <plik.png> <bohater...> <gatunek...>`, `folk_sheet.gd`, zrzuty `tools/hero/shots.gd -- <folder> choose card:<bohater> <bohater>:<klatki>[:x,y,z,kąt][:hold,fast,swing,row,side,weigh...]`,
+  ile rysuje każda rzecz `tools/hero/weigh.gd` (cel: do ok. 260 tys. trójkątów), materiały `tools/hero/keys.gd`, test `tests/test_hero.gd`.
 - Zimny start: silnik potrafi stanąć na zawsze, gdy nowy rodzaj materiału pojawia się zaraz po wczytaniu modeli. `ShaderWarm.run()` (`scripts/core/shader_warm.gd`)
   szykuje shadery przed modelami; nowy rodzaj materiału w piłce dopisz w `KINDS` (`tools/football/keys.gd` je wypisze).
 - Płynność: `scripts/core/smooth.gd` (`Game.smooth`) sam zmniejsza ostrość 3D, gdy telefon nie nadąża. Licznik klatek: hasło „klatki” w tym samym polu co tajne hasło autora.

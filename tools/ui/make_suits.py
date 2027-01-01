@@ -1,0 +1,143 @@
+"""Paints the suits of the heroes that are wrapped round the body of any penguin (scripts/world/hero/hero_suit.gd): assets/ui/suit_<id>.png.
+The middle of the picture is the front, the left and right edges meet on the back; the top is the neck. Usage: python3 tools/ui/make_suits.py"""
+import math
+import os
+
+from PIL import Image, ImageDraw, ImageFilter
+
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "assets", "ui")
+W, H, K = 1024, 384, 2
+
+
+def start(color, low=None):
+    im = Image.new("RGB", (W * K, H * K), color)
+    if low:
+        d = ImageDraw.Draw(im)
+        a, b = [tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) for c in (color, low)]
+        for y in range(H * K):
+            t = y / (H * K)
+            d.line([(0, y), (W * K, y)], tuple(int(p + (q - p) * t) for p, q in zip(a, b)))
+    return im, ImageDraw.Draw(im)
+
+
+def pt(*xy):
+    return [(x * K, y * K) for x, y in xy]
+
+
+def line(d, points, color, wide):
+    d.line(pt(*points), color, int(wide * K), joint="curve")
+    for x, y in (points[0], points[-1]):
+        r = wide / 2
+        d.ellipse([(x - r) * K, (y - r) * K, (x + r) * K, (y + r) * K], color)
+
+
+def ellipse(d, x, y, a, b, color, edge=None, wide=0):
+    d.ellipse([(x - a) * K, (y - b) * K, (x + a) * K, (y + b) * K], color, edge, int(wide * K))
+
+
+def save(im, name):
+    im.resize((W, H), Image.LANCZOS).save(os.path.join(OUT, "suit_%s.png" % name), optimize=True)
+
+
+def fish(d, x, y, k, body, dark, light):
+    edge = dark
+    d.polygon(pt((x + 40 * k, y), (x + 82 * k, y - 34 * k), (x + 74 * k, y), (x + 82 * k, y + 34 * k)), edge)
+    d.polygon(pt((x + 48 * k, y), (x + 76 * k, y - 23 * k), (x + 67 * k, y), (x + 76 * k, y + 23 * k)), body)
+    d.polygon(pt((x - 18 * k, y - 28 * k), (x + 6 * k, y - 58 * k), (x + 30 * k, y - 24 * k)), edge)
+    d.polygon(pt((x - 10 * k, y - 30 * k), (x + 6 * k, y - 48 * k), (x + 22 * k, y - 26 * k)), body)
+    ellipse(d, x, y, 58 * k, 38 * k, edge)
+    ellipse(d, x, y, 52 * k, 32 * k, body)
+    ellipse(d, x - 2 * k, y + 13 * k, 36 * k, 15 * k, light)
+    line(d, [(x - 12 * k, y - 20 * k), (x - 5 * k, y), (x - 12 * k, y + 20 * k)], edge, 4 * k)
+    ellipse(d, x - 30 * k, y - 8 * k, 8 * k, 8 * k, "#ffffff")
+    ellipse(d, x - 31 * k, y - 8 * k, 5 * k, 5 * k, "#22304f")
+    line(d, [(x + 6 * k, y + 2 * k), (x + 18 * k, y + 8 * k), (x + 10 * k, y + 14 * k)], edge, 4 * k)
+
+
+def captain():
+    im, d = start("#3f8fe6", "#2a6cc4")
+    d.rectangle([0, 0, W * K, 20 * K], "#f5872a")
+    # orange trunks: deep in front and behind, high at the sides
+    for c in (0, W / 2, W):
+        edge = [(c - 190, 262)] + [(c - 190 + 380 * t / 24, 262 + 96 * math.sin(math.pi * t / 24) ** 0.7) for t in range(25)] + [(c + 190, 262)]
+        d.polygon(pt(*edge), "#f5872a")
+    d.rectangle([0, 226 * K, W * K, 268 * K], "#c98a1e")
+    d.rectangle([0, 230 * K, W * K, 264 * K], "#ffcc3e")
+    d.rectangle([0, 234 * K, W * K, 243 * K], "#ffe488")
+    for c in range(0, 9):
+        x = 64 + 128 * c
+        d.rounded_rectangle([(x - 8) * K, 222 * K, (x + 8) * K, 272 * K], 5 * K, "#f5872a")
+    d.rounded_rectangle([(512 - 42) * K, 218 * K, (512 + 42) * K, 276 * K], 10 * K, "#c98a1e")
+    d.rounded_rectangle([(512 - 36) * K, 224 * K, (512 + 36) * K, 270 * K], 8 * K, "#ffdc62")
+    fish(d, 505, 126, 1.12, "#ff9d33", "#c45a12", "#ffc678")
+    save(im, "captain")
+
+
+def rope():
+    im, d = start("#9a5fdc", "#6f3fae")
+    d.rectangle([0, 0, W * K, 26 * K], "#7cc930")
+    d.rectangle([0, 20 * K, W * K, 26 * K], "#4f9320")
+    for s in (-1, 1):
+        for c in (512 + s * 205,):
+            shape = [(c - s * 24, 60), (c + s * 46, 60), (c + s * 58, 330), (c - s * 20, 330), (c - s * 46, 290), (c - s * 46, 130)]
+            d.polygon(pt(*shape), "#4f9320")
+            inner = [(c - s * 18, 68), (c + s * 40, 68), (c + s * 50, 322), (c - s * 16, 322), (c - s * 38, 286), (c - s * 38, 134)]
+            d.polygon(pt(*inner), "#86d637")
+    line(d, [(512, 26), (512, 300)], "#4f9320", 13)
+    line(d, [(512, 26), (512, 300)], "#a5ec4c", 7)
+    # the rope: round the waist and over one shoulder
+    def cord(points, wide=25):
+        line(d, points, "#7a4d22", wide + 6)
+        line(d, points, "#c9935a", wide)
+        for (x0, y0), (x1, y1) in zip(points, points[1:]):
+            long = math.hypot(x1 - x0, y1 - y0)
+            ux, uy = (x1 - x0) / long, (y1 - y0) / long
+            for k in range(int(long / 13) + 1):
+                x, y = x0 + ux * 13 * k, y0 + uy * 13 * k
+                a = wide * 0.44
+                line(d, [(x - uy * a - ux * 5, y + ux * a - uy * 5), (x + uy * a + ux * 5, y - ux * a + uy * 5)], "#8f5f2e", 3.2)
+                line(d, [(x - uy * a * .8 - ux * 1, y + ux * a * .8 - uy * 1), (x + uy * a * .6 + ux * 7, y - ux * a * .6 + uy * 7)], "#e3b67e", 2.4)
+    cord([(0, 262), (200, 262), (330, 268), (430, 244), (560, 180), (640, 110), (690, 20), (700, 0)])
+    cord([(0, 288), (200, 288), (340, 296), (452, 266), (560, 214), (640, 250), (740, 284), (W, 288)])
+    cord([(730, 264), (880, 262), (W, 262)])
+    ellipse(d, 556, 196, 34, 30, "#7a4d22")
+    ellipse(d, 556, 196, 29, 25, "#d9a468")
+    line(d, [(536, 206), (556, 186), (578, 192)], "#8f5f2e", 5)
+    line(d, [(540, 190), (560, 206), (574, 204)], "#8f5f2e", 4)
+    save(im, "rope")
+
+
+def flake(d, x, y, r, color, wide):
+    for k in range(6):
+        a = math.pi * k / 3 + math.pi / 6
+        ux, uy = math.cos(a), math.sin(a)
+        line(d, [(x, y), (x + ux * r, y + uy * r)], color, wide)
+        for t in (0.5, 0.78):
+            for s in (-1, 1):
+                b = a + s * 0.95
+                q = r * (0.34 if t < 0.6 else 0.24)
+                line(d, [(x + ux * r * t, y + uy * r * t), (x + ux * r * t + math.cos(b) * q, y + uy * r * t + math.sin(b) * q)], color, wide * 0.8)
+
+
+def ice():
+    im, d = start("#f7fcff", "#cfeaf8")
+    for s in (-1, 1):
+        c = 512 + s * 214
+        d.polygon(pt((c - s * 52, 40), (c + s * 60, 20), (c + s * 70, 350), (c - s * 20, 350), (c - s * 62, 250)), "#a9dcf3")
+        d.polygon(pt((c - s * 30, 60), (c + s * 20, 46), (c - s * 8, 190)), "#d4f0fb")
+        d.polygon(pt((c - s * 100, 214), (c - s * 20, 236), (c - s * 44, 300), (c - s * 84, 262)), "#6fc0e8")
+        d.polygon(pt((c - s * 92, 220), (c - s * 34, 237), (c - s * 50, 286), (c - s * 80, 256)), "#c5ecfb")
+    for x, y, r in ((400, 110, 15), (640, 170, 13), (420, 240, 12), (600, 288, 12), (100, 100, 20), (900, 180, 22), (210, 250, 16), (820, 300, 15), (960, 60, 14), (60, 300, 16)):
+        flake(d, x, y, r, "#8fd0ee", 2.6)
+    line(d, [(512, 150), (512, 300)], "#9fd4ec", 5)
+    d.rectangle([0, 0, W * K, 30 * K], "#8ed3f2")
+    d.rectangle([0, 24 * K, W * K, 30 * K], "#5fb2de")
+    flake(d, 512, 98, 54, "#4fa9da", 13)
+    flake(d, 512, 98, 52, "#bfeafd", 7)
+    d.rectangle([0, 318 * K, W * K, 326 * K], "#8ed3f2")
+    save(im, "ice")
+
+
+captain()
+rope()
+ice()

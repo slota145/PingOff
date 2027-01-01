@@ -1,0 +1,202 @@
+class_name HeroPad
+extends Control
+## The thumbs of the hero: a stick on the left; on the right a big button for getting about (held), one for the power, one down while in the air, and the suits one can
+## change into. A finger dragged anywhere else on the right turns the view.
+
+signal turned(by: Vector2)
+signal move_pressed
+signal power_pressed
+signal hero_pressed(hero: String)
+
+const STICK := 92.0
+const MOVE := 108.0
+const POWER := 76.0
+const DOWN := 60.0
+const FACE := 50.0
+
+var stick := Vector2.ZERO
+var holding := false
+var down := false
+## The view has been moved by hand (seconds ago).
+var idle := 99.0
+var hero := "captain"
+var open: Array[String] = []
+## Is the hero in the air by itself: shows the arrow down.
+var high := false
+## How much of the rest of the power is still to come, 0..1, and whether it would hit something.
+var rest := 0.0
+var aimed := false
+## Seconds the big button asks to be touched.
+var ask := 0.0
+var _art: Dictionary[String, Texture2D] = {}
+var _faces: Dictionary[String, Texture2D] = {}
+var _stick_finger := -1
+var _stick_from := Vector2.ZERO
+var _look_finger := -1
+var _move_finger := -1
+var _down_finger := -1
+var _press := 0.0
+var _hit := 0.0
+var _time := 0.0
+var _arrow: Texture2D = load("res://assets/ui/hero_down.png")
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	for id in HeroBook.ORDER:
+		_faces[id] = load("res://assets/ui/hero_face_%s.png" % id)
+
+
+func move_at() -> Vector2:
+	return size - Vector2(150, 150)
+
+
+func power_at() -> Vector2:
+	return size - Vector2(352, 104)
+
+
+func down_at() -> Vector2:
+	return size - Vector2(322, 266)
+
+
+func face_at(k: int) -> Vector2:
+	return Vector2(size.x - 172 - 114 * (open.size() - 1 - k), 54)
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	idle = 0.0 if _look_finger >= 0 else idle + delta
+	_press = move_toward(_press, 1.0 if holding else 0.0, delta * 9.0)
+	_hit = maxf(0.0, _hit - delta * 5.0)
+	queue_redraw()
+
+
+func let_go() -> void:
+	_stick_finger = -1
+	_look_finger = -1
+	_move_finger = -1
+	_down_finger = -1
+	stick = Vector2.ZERO
+	holding = false
+	down = false
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree() or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		let_go()
+
+
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
+	var touch := event as InputEventScreenTouch
+	if touch:
+		if touch.pressed:
+			_touch(touch.index, get_global_transform_with_canvas().affine_inverse() * touch.position)
+		else:
+			_release(touch.index)
+		return
+	var drag := event as InputEventScreenDrag
+	if not drag:
+		return
+	if drag.index == _stick_finger:
+		var at := get_global_transform_with_canvas().affine_inverse() * drag.position
+		var way := (at - _stick_from) / STICK
+		if way.length() > 1.0:
+			_stick_from = at - way.normalized() * STICK
+			way = way.normalized()
+		stick = way if way.length() > 0.14 else Vector2.ZERO
+	elif drag.index == _look_finger or drag.index == _move_finger:
+		idle = 0.0
+		turned.emit(drag.relative / maxf(1.0, get_viewport_rect().size.y))
+
+
+func _touch(finger: int, at: Vector2) -> void:
+	if open.size() > 1:
+		for k in open.size():
+			if at.distance_to(face_at(k)) < FACE * 1.2:
+				hero_pressed.emit(open[k])
+				return
+	if at.y < size.y * 0.16 and at.x > size.x * 0.86:
+		return  # the home button
+	if at.x < size.x * 0.44:
+		if _stick_finger < 0 and at.y > size.y * 0.16:
+			_stick_finger = finger
+			_stick_from = at.clamp(Vector2(STICK, STICK), size - Vector2(STICK, STICK))
+			stick = Vector2.ZERO
+	elif high and at.distance_to(down_at()) < DOWN * 1.25:
+		_down_finger = finger
+		down = true
+	elif at.distance_to(power_at()) < POWER * 1.3:
+		_hit = 1.0
+		power_pressed.emit()
+		if _look_finger < 0:
+			_look_finger = finger
+	elif at.distance_to(move_at()) < MOVE * 1.4 and _move_finger < 0:
+		_move_finger = finger
+		holding = true
+		ask = 0.0
+		move_pressed.emit()
+	elif _look_finger < 0:
+		_look_finger = finger
+
+
+func _release(finger: int) -> void:
+	if finger == _stick_finger:
+		_stick_finger = -1
+		stick = Vector2.ZERO
+	if finger == _look_finger:
+		_look_finger = -1
+	if finger == _move_finger:
+		_move_finger = -1
+		holding = false
+	if finger == _down_finger:
+		_down_finger = -1
+		down = false
+
+
+func _draw() -> void:
+	var from := _stick_from if _stick_finger >= 0 else Vector2(170, size.y - 160)
+	var strong := 1.0 if _stick_finger >= 0 else 0.55
+	draw_circle(from, STICK, Color(0.10, 0.30, 0.55, 0.20 * strong), true, -1.0, true)
+	draw_arc(from, STICK, 0, TAU, 48, Color(1, 1, 1, 0.75 * strong), 7.0, true)
+	draw_circle(from + stick * STICK * 0.72, 42.0, Color(1, 1, 1, 0.92 * strong), true, -1.0, true)
+	draw_arc(from + stick * STICK * 0.72, 42.0, 0, TAU, 32, Color(0.18, 0.44, 0.72, 0.6 * strong), 5.0, true)
+	var book: Dictionary = HeroBook.HEROES[hero]
+	var color: Color = book.color
+	var middle := move_at()
+	if ask > 0.0:  # touch me!
+		var t := fposmod(_time * 1.1, 1.0)
+		draw_arc(middle, MOVE + 6.0 + 44.0 * t, 0, TAU, 48, Color(1, 0.9, 0.3, 1.0 - t), 12.0, true)
+	var r := MOVE * (1.0 - 0.07 * _press)
+	draw_circle(middle, r + 10.0, Color(0.10, 0.27, 0.48, 0.30), true, -1.0, true)
+	draw_circle(middle, r, color if _press < 0.5 else color.lightened(0.25), true, -1.0, true)
+	draw_arc(middle, r, 0, TAU, 48, Color.WHITE, 8.0, true)
+	_put("res://assets/ui/%s.png" % book.move, middle, r * 1.78, Color.WHITE)
+	middle = power_at()
+	r = POWER * (1.0 - 0.12 * _hit)
+	draw_circle(middle, r + 9.0, Color("#ffd23c") if aimed and rest <= 0.0 else Color(0.10, 0.27, 0.48, 0.30), true, -1.0, true)
+	_put("res://assets/ui/%s.png" % book.power, middle, r * 2.1, Color.WHITE if rest <= 0.0 else Color(0.72, 0.80, 0.9))
+	if rest > 0.0:
+		draw_arc(middle, r, -PI / 2.0, -PI / 2.0 + TAU * (1.0 - rest), 40, Color.WHITE, 9.0, true)
+	if high:
+		middle = down_at()
+		r = DOWN * (0.9 if down else 1.0)
+		draw_circle(middle, r + 7.0, Color(0.10, 0.27, 0.48, 0.30), true, -1.0, true)
+		draw_texture_rect(_arrow, Rect2(middle - Vector2.ONE * r * 1.06, Vector2.ONE * r * 2.12), false)
+	if open.size() > 1:
+		for k in open.size():
+			var at := face_at(k)
+			var mine := open[k] == hero
+			var wide := FACE * (1.0 if mine else 0.88)
+			draw_circle(at, wide + 7.0, Color("#ffd23c") if mine else Color(0.10, 0.27, 0.48, 0.35), true, -1.0, true)
+			draw_circle(at, wide, (HeroBook.HEROES[open[k]].color as Color).lightened(0.35), true, -1.0, true)
+			draw_texture_rect(_faces[open[k]], Rect2(at - Vector2.ONE * wide, Vector2.ONE * wide * 2.0), false, Color.WHITE if mine else Color(0.92, 0.95, 1.0))
+
+
+
+func _put(file: String, middle: Vector2, wide: float, color: Color) -> void:
+	if not _art.has(file):
+		_art[file] = load(file)
+	draw_texture_rect(_art[file], Rect2(middle - Vector2.ONE * wide / 2.0, Vector2.ONE * wide), false, color)

@@ -25,6 +25,8 @@ QUIET |= {"hugs_tick": 0.12, "hugs_stop": 0.17, "hugs_throw": 0.13, "hugs_chest_
 LOOPS |= {"sea_storm_loop": 1.5}
 QUIET |= {"sea_storm_loop": 0.08, "sea_thunder": 0.14, "sea_surf": 0.11, "sea_rainbow": 0.15}
 QUIET |= {"sea_swing": 0.15, "sea_arrr": 0.15, "sea_board": 0.16, "sea_overboard": 0.14}
+LOOPS |= {"hero_wind_loop": 1.0, "hero_ice_loop": 0.8, "hero_city_loop": 1.5}
+QUIET |= {"hero_wind_loop": 0.09, "hero_ice_loop": 0.07, "hero_city_loop": 0.06, "hero_ring": 0.13}
 # Blows have to come at once: [seconds of the clip that stay (from, to), how much of the same played so many times faster on top (small speakers have no bass)]
 BLOWS = {"floe_kick": [0.10, 0.40, 1.3, 5], "floe_splat": [0.055, 0.45, 0.0, 2], "floe_splat_big": [0.095, 0.55, 1.2, 4], "floe_land": [0.09, 0.45, 1.0, 3],
          "floe_hop": [0.10, 0.45, 0.0, 2], "floe_slide_go": [0.36, 1.0, 0.6, 2], "floe_cube": [0.80, 1.58, 0.0, 2],

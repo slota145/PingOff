@@ -10,7 +10,12 @@ static func fits(species: String, id: String) -> bool:
 
 
 static func _on_head(id: String) -> bool:
-	return Catalog.THINGS[id].slot in ["face", "head"]
+	return slot(id) in ["face", "head"]
+
+
+## Where a thing is worn; what is in no egg (the crown of a hero) sits on the head.
+static func slot(id: String) -> String:
+	return Catalog.THINGS[id].slot if Catalog.THINGS.has(id) else "head"
 
 
 ## Puts exactly these things on (and takes off the rest). The penguin must be in the scene already.

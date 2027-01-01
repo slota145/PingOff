@@ -1330,6 +1330,35 @@ def hugs():
     hugs_chests()
 
 
+def hero():
+    """The superheroes: thirty round medals (hero_icons.jpg) and the card of the game."""
+    art = reference("hero_icons")
+    names = ("cape rope slide wings wave shoe paw jet bat portal up down glove knot frost bees water bolt snowball rocket boomerang crystal beetle bubble "
+             "kitten flame ring fish masked cave").split()
+    ready = ("cape", "rope", "slide", "down", "glove", "knot", "frost", "fish")  # the others wait for their heroes
+    r = 150
+    for i, name in enumerate(names):
+        if name not in ready:
+            continue
+        x, y = round((278 + i % 6 * 331.3) * 1.0416), round((226 + i // 6 * 302.3) * 1.0416)
+        part = art[y - r:y + r, x - r:x + r]
+        ys, xs = np.mgrid[0:2 * r, 0:2 * r]
+        mask = np.clip(145.5 - np.hypot(xs - r, ys - r), 0, 1).astype(np.float32)
+        save("hero_" + name, np.dstack([cv2.resize(part, (208, 208), interpolation=cv2.INTER_AREA), (cv2.resize(mask, (208, 208), interpolation=cv2.INTER_AREA) * 255).astype(np.uint8)]))
+    cards = [cv2.imread(os.path.join(OUT, "game_%s.jpg" % name)) for name in ("slide", "battle", "fishing")]
+    frame = np.median(cards, axis=0)
+    h, w = frame.shape[:2]
+    ys, xs = np.mgrid[0:h, 0:w]
+    dx, dy = (np.maximum(np.abs(v - (n - 1) / 2) - (n / 2 - 62.5), 0) for v, n in ((xs, w), (ys, h)))
+    a = np.clip(60 - np.hypot(dx, dy) + 0.5, 0, 1)[..., None]
+    art = reference("hero_scene")
+    tall = 1080
+    wide = tall * w // h
+    left = 1090 - wide // 2
+    picture = cv2.resize(art[330:330 + tall, left:left + wide], (w, h), interpolation=cv2.INTER_AREA)
+    cv2.imwrite(os.path.join(OUT, "game_hero.jpg"), (frame * (1 - a) + picture * a).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 93])
+
+
 def hugs_chests():
     """Two chests of the hug game, shut and open (hug_things.jpg). There is no open golden one in the picture: it is the wooden one in other colours."""
     art = reference("hug_things")
@@ -1368,8 +1397,8 @@ def hugs_chests():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] in (["hugs"], ["house"], ["ice"], ["battle"], ["medals"], ["gadgets"], ["race"], ["floe"], ["football"], ["kart"], ["sea"], ["yard"], ["factory"], ["flock"], ["site"], ["trail"], ["career"], ["looks"], ["balloons"], ["season"], ["battle_season"], ["slide"]):
-        {"hugs": hugs, "house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "gadgets": gadgets, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "yard": yard, "factory": factory, "trail": trail, "flock": flock, "site": site, "career": career, "looks": looks, "balloons": balloons, "season": season, "battle_season": battle_season, "slide": slide}[sys.argv[1]]()
+    if sys.argv[1:] in (["hugs"], ["hero"], ["house"], ["ice"], ["battle"], ["medals"], ["gadgets"], ["race"], ["floe"], ["football"], ["kart"], ["sea"], ["yard"], ["factory"], ["flock"], ["site"], ["trail"], ["career"], ["looks"], ["balloons"], ["season"], ["battle_season"], ["slide"]):
+        {"hugs": hugs, "hero": hero, "house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "gadgets": gadgets, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "yard": yard, "factory": factory, "trail": trail, "flock": flock, "site": site, "career": career, "looks": looks, "balloons": balloons, "season": season, "battle_season": battle_season, "slide": slide}[sys.argv[1]]()
         sys.exit()
     battle_pictures()
     medals()

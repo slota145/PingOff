@@ -1,0 +1,447 @@
+extends Node3D
+## The penguin superheroes (docs/references/hero_scene.jpg): an open city where one flies, swings and surfs on ice. The rules are in hero/hero_game.gd and hero_body.gd,
+## the city in hero_city.gd, everything drawn in hero_town.gd and hero_view.gd. Nothing can be lost, what has been found is saved at once.
+
+const FAR := 8.2
+
+static var favourite := "kaniek"
+
+@onready var camera: Camera3D = %Camera
+@onready var hud: HeroHud = %Hud
+
+## choose, play, card (a new hero is shown)
+var state := "choose"
+var game: HeroGame
+var town: HeroTown
+var view: HeroView
+## The view: round the hero and up and down.
+var around := 0.0
+var steep := 0.16
+var _near := FAR
+var _focus := Vector3.ZERO
+var _wind: AudioStreamPlayer
+var _ice: AudioStreamPlayer
+var _bank := 0
+var _bank_time := 0.0
+var _calm: Dictionary[String, float] = {}
+var _quick := false
+var _tune := 0
+var _tune_time := 0.0
+var _new := ""
+var _steps := 0.0
+var _rest := 1.0
+
+
+func _ready() -> void:
+	ShaderWarm.run()
+	Game.music.play("hero_song")
+	Game.quality_changed.connect(_on_quality_changed)
+	hud.back_pressed.connect(go_back)
+	hud.go_pressed.connect(start)
+	hud.chosen.connect(_change)
+	hud.hero_chosen.connect(_pick_hero)
+	hud.card_closed.connect(_on_card_closed)
+	hud.pad.move_pressed.connect(func() -> void:
+		if state == "play":
+			game.body.tap())
+	hud.pad.power_pressed.connect(_power)
+	hud.pad.hero_pressed.connect(change_hero)
+	hud.pad.turned.connect(_turn_view)
+	if not favourite in Save.penguins:
+		favourite = Save.penguins[0] if not Save.penguins.is_empty() else "kaniek"
+	game = HeroGame.new(Save.hero.found, randi())
+	game.body.hero = Save.hero.hero
+	town = HeroTown.new()
+	add_child(town)
+	town.build(game.city)
+	view = HeroView.new()
+	add_child(view)
+	view.build(game, favourite)
+	_wind = Sounds.loop(self, "hero_wind_loop", -60.0)
+	_ice = Sounds.loop(self, "hero_ice_loop", -60.0)
+	var street := Sounds.loop(self, "hero_city_loop", -19.0)
+	for loop: AudioStreamPlayer in [_wind, _ice, street]:
+		loop.play()
+	_listen()
+	hud.show_runner(favourite, Save.penguins.size() > 1)
+	hud.show_heroes(game.body.hero, game.found.size())
+	around = PI + 0.5
+	_see(1.0)
+	view.show_at(0.016, camera.global_position)
+
+
+func _on_quality_changed() -> void:
+	if is_instance_valid(town) and town.sun:
+		town.sun.shadow_enabled = Game.shadows()
+
+
+# --- choosing ---
+
+func _change(species: String) -> void:
+	if state != "choose" or not species in Save.penguins:
+		return
+	favourite = species
+	view.actor.dress(game.body.hero, species)
+	hud.show_runner(species, true)
+	Sounds.play(self, "quack_1", -8.0, Catalog.PITCH.get(species, 1.0))
+
+
+func _pick_hero(hero: String) -> void:
+	if state != "choose":
+		return
+	if not HeroBook.open(hero, game.found.size()):
+		hud.refuse(hero)
+		return
+	change_hero(hero)
+	hud.show_heroes(hero, game.found.size())
+
+
+func start() -> void:
+	if state != "choose":
+		return
+	state = "play"
+	view.rings = true
+	hud.set_running()
+	hud.pad.hero = game.body.hero
+	hud.pad.open = _open()
+	hud.pad.ask = 1.0
+	around = game.body.turn
+	Sounds.play(self, "race_go", -9.0)
+
+
+func _open() -> Array[String]:
+	return HeroBook.ORDER.filter(func(hero: String) -> bool: return HeroBook.open(hero, game.found.size()))
+
+
+## Another suit, also in the middle of a flight.
+func change_hero(hero: String) -> void:
+	if state == "card" or hero == game.body.hero or not HeroBook.open(hero, game.found.size()):
+		return
+	game.body.change(hero)
+	view.actor.dress(hero)
+	view.actor.whirl()
+	hud.pad.hero = hero
+	Save.hero.hero = hero
+	Save.save_game()
+	var color: Color = HeroBook.HEROES[hero].color
+	view.puff(view.actor.middle(), 22, 7.0, color.lightened(0.3), 0.20, 0.6, 180.0)
+	view.puff(view.actor.middle(), 12, 5.0, Color.WHITE, 0.22, 0.5, 180.0)
+	view.wave(view.actor.middle(), Vector3.UP, color.lightened(0.4), 4.0, 0.4)
+	Sounds.play(self, "hero_change", -6.0)
+	Buzz.go(20)
+	if state == "play":
+		hud.shout("HERO_" + hero.to_upper(), color.lightened(0.55))
+
+
+func _on_card_closed() -> void:
+	if state != "card":
+		return
+	state = "play"
+	hud.pad.open = _open()
+	if _new != "":
+		change_hero(_new)
+		_new = ""
+
+
+# --- what happens ---
+
+## A sound that may come many times at once: only every so often.
+func _say(clip: String, loud: float, pitch := 1.0, pause := 0.06) -> void:
+	if _calm.get(clip, 0.0) > 0.0:
+		return
+	_calm[clip] = pause
+	Sounds.play(self, clip, loud, pitch)
+
+
+func _screen(at: Vector3) -> Vector2:
+	if camera.is_position_behind(at):
+		return hud.pad.get_viewport_rect().size * Vector2(0.5, 0.5)
+	return camera.unproject_position(at)
+
+
+func _earn(count: int, at: Vector3) -> void:
+	hud.coins_from(_screen(at), count)
+	_bank += count
+
+
+func bank() -> void:
+	if _bank > 0:
+		Save.add_coins(_bank)
+		_bank = 0
+		Save.save_game()
+	_bank_time = 0.0
+
+
+func _listen() -> void:
+	game.coin.connect(func(number: int) -> void:
+		_tune = _tune + 1 if _tune_time > 0.0 else 0
+		_tune_time = 1.2
+		_say("coin", -7.0, pow(2.0, [0, 2, 4, 7, 9, 12, 14, 16][mini(_tune, 7)] / 12.0), 0.03)
+		view.puff(game.coins[number], 6, 4.0, HeroView.GOLD, 0.10, 0.4)
+		_earn(1, game.coins[number]))
+	game.fish_found.connect(_on_fish)
+	game.smashed.connect(func(at: Vector3, how: String) -> void:
+		var hard := how in ["dash", "zip"]
+		view.puff(at + Vector3(0, 1.2, 0), 30 if hard else 18, 11.0 if hard else 7.0, Color.WHITE, 0.24, 0.9)
+		view.puff(at + Vector3(0, 1.8, 0), 6, 9.0, Color("#ff8a2a"), 0.13, 0.9)
+		view.wave(at + Vector3(0, 0.4, 0), Vector3.UP, Color.WHITE, 6.0 if hard else 4.0, 0.4)
+		_say("hero_smash" if hard else "snow_pop", -3.0 if hard else -5.0, randf_range(0.94, 1.08), 0.08)
+		Buzz.go(35 if hard else 15)
+		_earn(HeroBook.SNOWMAN_COINS, at + Vector3(0, 1.5, 0)))
+	game.snowman_came.connect(func(number: int) -> void:
+		if game.snowmen[number].at.distance_to(game.body.at) < 50.0:
+			_say("plop", -12.0))
+	game.course_started.connect(func(_course: int) -> void:
+		Sounds.play(self, "race_go", -6.0)
+		hud.shout("HERO_RINGS", HeroView.GOLD)
+		_ring_shine(0))
+	game.ring_passed.connect(func(course: int, number: int) -> void:
+		_ring_shine(number)
+		_say("hero_ring", -4.0, pow(2.0, [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19][mini(number, 11)] / 12.0), 0.02)
+		_earn(1, game.rings[course][number][0])
+		Buzz.go(15))
+	game.course_over.connect(_on_course_over)
+	game.froze.connect(func(_car: HeroTraffic.Car) -> void: _say("ice_freeze", -8.0, 1.0, 0.3))
+	game.body.happened.connect(_on_body)
+
+
+func _ring_shine(number: int) -> void:
+	var course := game.course
+	if course < 0:
+		return
+	var at: Array = game.rings[course][number]
+	view.wave(at[0], at[1], Color("#fff0a0"), 11.0, 0.4, 0.1)
+
+
+func _on_fish(name: String) -> void:
+	view.fish_taken(name)
+	Save.hero.found.append(name)
+	_earn(HeroBook.FISH_COINS, game.fish[name])
+	Sounds.play(self, "hero_fish", -4.0)
+	Buzz.go(40)
+	var found := game.found.size()
+	hud.show_fish(found)
+	hud.shout("HERO_FISH", HeroView.GOLD)
+	for hero in HeroBook.ORDER:
+		if int(HeroBook.HEROES[hero].fish) == found:
+			_new = hero
+			_rest = 1.1
+	if found == HeroBook.FISH.size():
+		hud.shout("HERO_ALL", HeroView.GOLD)
+		Sounds.play(self, "hero_new", -4.0)
+		_earn(200, game.fish[name])
+	bank()
+
+
+func _on_course_over(course: int, stars: int, _seconds: float) -> void:
+	if stars == 0:
+		return
+	var id: String = HeroBook.COURSES[course].id
+	hud.show_stars(stars)
+	Sounds.play(self, "fanfare" if stars == 3 else "success", -6.0)
+	_earn(HeroBook.RING_COINS[stars - 1], view.actor.middle())
+	Save.hero.stars[id] = maxi(int(Save.hero.stars.get(id, 0)), stars)
+	view.puff(view.actor.middle(), 30, 10.0, HeroView.GOLD, 0.16, 1.0, 180.0)
+	bank()
+
+
+func _on_body(what: String, data: Variant) -> void:
+	var body := game.body
+	var middle := view.actor.middle()
+	var color: Color = HeroBook.HEROES[body.hero].trail
+	match what:
+		"take_off":
+			Sounds.play(self, "hero_up", -5.0, 1.0 if body.hero == "captain" else 1.2)
+			view.puff(body.at, 20, 7.0, Color.WHITE, 0.20, 0.7)
+			view.wave(body.at + Vector3(0, 0.3, 0), Vector3.UP, Color.WHITE, 6.0)
+			Buzz.go(20)
+		"swoop":
+			_say("hero_up", -9.0, 1.35)
+			view.puff(body.at, 12, 5.0, Color.WHITE, 0.16, 0.5)
+		"land":
+			var hard := float(data)
+			view.actor.land(hard)
+			if hard > 9.0:
+				_say("hero_land", clampf(-16.0 + hard * 0.35, -14.0, -3.0), randf_range(0.95, 1.08), 0.15)
+				view.puff(body.at, int(clampf(hard * 0.8, 8.0, 30.0)), 4.0 + hard * 0.12, Color.WHITE, 0.18, 0.7)
+				if hard > 20.0:
+					view.wave(body.at + Vector3(0, 0.25, 0), Vector3.UP, Color.WHITE, clampf(hard * 0.25, 5.0, 11.0))
+					Buzz.go(30)
+		"bounce":
+			_say("boing", -4.0)
+			view.wave(body.at + Vector3(0, 0.6, 0), Vector3.UP, Color("#ffd23c"), 6.0)
+		"splash":
+			_say("splash", -5.0)
+			view.puff(body.at, 26, 9.0, Color("#bfeaff"), 0.20, 0.9, 50.0)
+			view.wave(Vector3(body.at.x, HeroCity.SEA + 0.15, body.at.z), Vector3.UP, Color.WHITE, 8.0, 0.7)
+		"spray":
+			view.puff(Vector3(body.at.x, HeroCity.SEA + 0.1, body.at.z), 7, 6.0, Color("#d5f2ff"), 0.15, 0.5)
+		"rope":
+			_say("hero_rope", -5.0, randf_range(0.95, 1.12), 0.1)
+			Buzz.go(12)
+		"unrope":
+			_say("hero_up", -13.0, 1.5)
+			view.actor.flash(1.0)
+		"dash":
+			Sounds.play(self, "hero_boom", -6.0, 1.15)
+			view.wave(middle, body.speed, color, 7.0, 0.4)
+			Buzz.go(25)
+		"zip":
+			Sounds.play(self, "hero_rope", -3.0, 0.9)
+			view.wave(middle, body.speed, color, 4.0, 0.35)
+			Buzz.go(20)
+		"frost":
+			Sounds.play(self, "hero_frost", -4.0)
+			var to: Vector3 = data
+			view.breath(game.aim if game.aim != Vector3.INF else to)
+			Buzz.go(25)
+		"wall":
+			_say("snow_step", -6.0, 1.0, 0.2)
+			view.puff(middle + body.wall * -0.6, 8, 4.0, Color.WHITE, 0.13, 0.4)
+		"bump":
+			_say("snow_step", -8.0, 0.8, 0.2)
+		"wind":
+			_say("rise", -9.0, 1.0, 1.0)
+
+
+func _power() -> void:
+	if state != "play" or not game.body.rest <= 0.0:
+		return
+	game.power(_look())
+
+
+# --- every frame ---
+
+func _look() -> Vector3:
+	# a little higher than the line of the camera: one looks over the hero
+	return (-camera.global_basis.z + Vector3(0, 0.10, 0)).normalized()
+
+
+func _turn_view(by: Vector2) -> void:
+	around = wrapf(around - by.x * 3.4, -PI, PI)
+	steep = clampf(steep + by.y * 2.2, -0.75, 1.2)
+
+
+func _process(delta: float) -> void:
+	delta = minf(delta, 0.05)
+	for clip in _calm:
+		_calm[clip] = maxf(0.0, _calm[clip] - delta)
+	_tune_time = maxf(0.0, _tune_time - delta)
+	if state != "card":
+		_play(delta)
+	_see(delta)
+	view.show_at(delta, camera.global_position)
+	view.actor.seen_from(camera.global_position)
+	town.follow(camera.global_position)
+	_sound(delta)
+	if state == "play":
+		_screen_things(delta)
+
+
+func _play(delta: float) -> void:
+	var body := game.body
+	var pad := hud.pad
+	if state == "play":
+		# up on the stick = away from the eye
+		var way := Vector2(sin(around), cos(around))
+		var right := Vector2(-way.y, way.x)
+		body.wish = (way * -pad.stick.y + right * pad.stick.x).limit_length(1.0)
+		body.hold = pad.holding
+		body.down = pad.down
+	game.step(delta)
+	if state == "play":
+		if body.state == "ground" and body.fast() > 6.0:
+			_steps += body.fast() * delta
+			if _steps > 2.7:
+				_steps = 0.0
+				_say("snow_step", -17.0, randf_range(0.9, 1.2))
+		for car in game.traffic.beeps:
+			if car.at.distance_to(body.at) < 40.0:
+				_say("hero_beep", -9.0, 0.7 if car.kind in ["bus", "tram", "firetruck"] else randf_range(0.95, 1.15), 0.5)
+		if _new != "" and state == "play":
+			_rest -= delta
+			if _rest <= 0.0:
+				state = "card"
+				body.wish = Vector2.ZERO
+				body.hold = false
+				hud.show_new(_new)
+				Sounds.play(self, "hero_new", -3.0)
+				Buzz.go(60)
+
+
+func _see(delta: float) -> void:
+	var body := game.body
+	var fast := body.fast()
+	if state == "choose":
+		around = lerp_angle(around, body.turn + PI + 0.42, 1.0 - exp(-3.0 * delta))
+		steep = 0.10
+	elif hud.pad.idle > 1.3 and state == "play":
+		var follow := clampf(fast / 22.0, 0.0, 1.0) * (0.5 if body.state == "wall" else 1.0)
+		if body.state != "wall":
+			around = lerp_angle(around, body.turn, 1.0 - exp(-2.3 * follow * delta))
+		var want := 0.17
+		if body.in_air() and fast > 8.0:
+			want = clampf(0.17 - body.speed.y / maxf(fast, 1.0) * 0.42, -0.25, 0.55)
+		steep = lerpf(steep, want, 1.0 - exp(-1.9 * maxf(follow, 0.25) * delta))
+	var dir := Vector3(sin(around) * cos(steep), -sin(steep), cos(around) * cos(steep))
+	var far := FAR if state != "choose" else 4.6
+	far += smoothstep(24.0, 60.0, fast) * 1.8
+	var focus := body.at + Vector3(0, 1.75 if state != "choose" else 1.05, 0)
+	_focus = focus if delta >= 0.5 or _focus.distance_to(focus) > 30.0 else Vector3(focus.x, lerpf(_focus.y, focus.y, 1.0 - exp(-16.0 * delta)), focus.z)
+	var hit := game.city.ray(_focus, _focus - dir * (far + 0.6))
+	var room := far
+	if hit:
+		room = maxf(1.6, (far + 0.6) * float(hit[0]) - 0.6)
+	_near = minf(room, lerpf(_near, room, 1.0 - exp(-4.0 * delta)))
+	var eye := _focus - dir * _near
+	var low := maxf(game.city.ground(eye.x, eye.z, eye.y + 2.0), HeroCity.SEA) + 0.45
+	eye.y = maxf(eye.y, low)
+	camera.global_position = eye
+	camera.look_at(_focus + dir * 5.0 + Vector3(0, 0.25, 0))
+	var wide := lerpf(62.0, 82.0, smoothstep(12.0, 62.0, fast)) if state != "choose" else 46.0
+	camera.fov = lerpf(camera.fov, wide, 1.0 - exp(-5.0 * delta))
+	hud.rush(clampf((fast - 34.0) / 26.0, 0.0, 1.0) if state == "play" else 0.0)
+
+
+func _sound(delta: float) -> void:
+	var fast := game.body.fast() if state == "play" and game.body.in_air() else 0.0
+	_wind.volume_db = lerpf(_wind.volume_db, lerpf(-44.0, -12.0, smoothstep(6.0, 55.0, fast)), 1.0 - exp(-6.0 * delta))
+	_wind.pitch_scale = lerpf(0.8, 1.35, smoothstep(10.0, 70.0, fast))
+	_ice.volume_db = lerpf(_ice.volume_db, -11.0 if game.body.state == "slide" and state == "play" else -60.0, 1.0 - exp(-7.0 * delta))
+	var quick := game.body.state == "fly" and fast > 50.0
+	if quick and not _quick:
+		_say("hero_boom", -5.0, 1.0, 1.5)
+		view.wave(view.actor.middle(), game.body.speed, Color.WHITE, 9.0, 0.5)
+		Buzz.go(30)
+	if quick or fast < 44.0:
+		_quick = quick
+
+
+func _screen_things(delta: float) -> void:
+	game.look_for(_look())
+	var pad := hud.pad
+	pad.rest = clampf(game.body.rest, 0.0, 1.0)
+	pad.aimed = game.aim != Vector3.INF
+	pad.high = game.body.state in ["fly", "slide"]
+	if not pad.high:
+		pad.down = false
+	hud.show_arrow(camera, game.nearest_fish() if game.course < 0 else Vector3.INF)
+	if game.course >= 0:
+		hud.show_clock(true, "%d/%d" % [game.ring, game.rings[game.course].size()], HeroGame.stars(game.course, game.clock))
+	else:
+		hud.show_clock(false)
+	_bank_time += delta
+	if _bank_time > 8.0:
+		bank()
+
+
+func go_back() -> void:
+	bank()
+	Game.go(Game.ENCLOSURE)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and not hud.close_window():
+		go_back()
+	elif what == NOTIFICATION_APPLICATION_PAUSED and state != "choose":
+		bank()

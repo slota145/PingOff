@@ -779,11 +779,16 @@ Reszta to propozycje, tak jak są w grze od 0.57.0:
 - Po czterech zleceniach można jechać na nowy plac albo zostać. Doły, kupki i domy zapisują się same.
 - Płynność: ziemia to jedna siatka wysokości, a klocki domów mają własną, lekką fizykę (rusza się najwyżej 110 naraz).
 
-### Pingwini superbohaterowie (nowa gra, w planie)
+### Pingwini superbohaterowie (etap 1 gotowy: 0.88.0)
+
+**Gotowe:** miasto 10 na 10 kwartałów z parkiem, zatoką i mostem, auta i przechodnie, trzech bohaterów (Kapitan Płetwa, Pingwin-Lina, Mrozik), 38 złotych rybek
+(za rybki otwierają się stroje), trasy z kółek na gwiazdki, monety i bałwanki do rozbijania. Nic nie można przegrać, wszystko zapisuje się od razu.
 
 **Ustalone z autorem:** otwarte pingwinie miasto widziane zza pleców bohatera, bardzo szybkie i zwinne poruszanie się, kilka rodzajów
 bohaterów do odblokowania i wybrania (każdy rusza się inaczej i umie co innego), cele w mieście i walki ze złoczyńcami.
 Muszą być bohaterowie od **wody**, **owadów** i **lodu**. Wszyscy są nasi własni, nie z cudzych filmów i gier.
+**Pojazdy superbohaterów** to roboty, które się przekształcają. Jest ich pięć, a zebrane wszystkie łączą się w jednego naprawdę wielkiego mecha, który staje
+do walki z naprawdę wielkimi przeciwnikami. Pierwszy: **robo-pająk**, który chodzi po ścianach i zmienia się w **myśliwiec**.
 
 **Propozycje:**
 - Każdy pingwin z albumu może założyć każdy strój. Zmiana bohatera w locie jednym przyciskiem.
@@ -793,7 +798,9 @@ Muszą być bohaterowie od **wody**, **owadów** i **lodu**. Wszyscy są nasi w�
 - Moce łączą się: woda i mróz robią ślizgawkę, świetliki oświetlają ciemne miejsca.
 - Cele: pomaganie (kociak, balonik, pożar), pierścienie, złote rybki, sława miasta bez końca, tajna baza.
 - Złoczyńcy śmieszni: małe łobuzy, Doktor Mors, Baron Mróz, Królowa Mew. Nikt nie ginie, przegrać się nie da.
-- Etapy: 1. miasto i radość z ruchu (Kapitan, Lina, Mrozik), 2. owady i woda, pomaganie i małe łobuzy, 3. baza i reszta bohaterów, 4. bossowie i sława.
+- Wielki mech to **MEGA-PINGWIN**: każdy pojazd jest inną jego częścią (nogi, skrzydła, ręce, głowa). Przed modelowaniem autor dostanie prompty.
+- Etapy: 1. miasto i radość z ruchu (Kapitan, Lina, Mrozik), 2. owady i woda, pomaganie i małe łobuzy, 3. pojazdy-roboty (najpierw robo-pająk) i baza, 4. reszta bohaterów,
+  5. wielcy bossowie i MEGA-PINGWIN, sława bez końca.
 
 ## Wygląd
 

@@ -1,5 +1,15 @@
 # Co nowego
 
+## 0.88.0 – Pingwini superbohaterowie!
+
+- **NOWA GRA** 🦸🐧: wielkie pingwinie miasto i TY jesteś superbohaterem! Rób, co chcesz!
+- **Kapitan Płetwa** lata w pelerynie nad wieżowcami! 🏙️
+- **Pingwin-Lina** buja się na linie i wspina po ścianach! 🪢
+- **Mrozik** jeździ po lodowej drodze w powietrzu i zamraża auta! ❄️
+- Szukaj **złotych rybek**! Za rybki dostaniesz nowe stroje. 🐟
+- Leć **przez kółka** po gwiazdki! ⭐
+- Każdy Twój pingwin może założyć każdy strój!
+
 ## 0.87.0 – Piracka sława!
 
 - **Piracki galeon** 🏴‍☠️: za każdą przygodę na morzu lecą **gwiazdki sławy**! Uzbieraj na medal! 🎖️

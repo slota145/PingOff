@@ -290,7 +290,7 @@ static func _bend_all(species: String, id: String, cloth: Node3D, ring := false)
 	var key := species + "/" + id + ("+" if ring else "")
 	if _bent.has(key):
 		return _bent[key]
-	var slot: String = Catalog.THINGS[id].slot
+	var slot: String = Wear.slot(id)
 	var body := _body(species, slots(id)[0])
 	var fix: Dictionary = FIX.get(species, {}).get(slot, {}).merged(FIX.get(species, {}).get(id, {}), true)
 	var size: float = (body.back if slot == "back" and id != "cape" else body.round if slot == "belly" else body.neck) * float(fix.get("size", 1.0)) * float(SIZE.get(id, 1.0))
@@ -411,7 +411,7 @@ const HOODS: Array[String] = ["dino", "astronaut", "knight"]
 
 ## Where a thing needs room, the main place first.
 static func slots(id: String) -> Array:
-	return ["cape", "back", "neck"] if id == "cape" else [Catalog.THINGS[id].slot]
+	return ["cape", "back", "neck"] if id == "cape" else [Wear.slot(id)]
 
 
 static func own(species: String, slot: String) -> Dictionary:

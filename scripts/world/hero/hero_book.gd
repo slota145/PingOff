@@ -1,0 +1,63 @@
+class_name HeroBook
+extends RefCounted
+## The heroes of the city and all their numbers.
+
+## way = how one gets about; fish = so many golden fish open the suit; color, trail = of its buttons and of what flies behind.
+const HEROES: Dictionary[String, Dictionary] = {
+	"captain": {"way": "fly", "fish": 0, "color": Color("#2f7fe0"), "trail": Color("#ffb347"), "move": "hero_cape", "power": "hero_glove"},
+	"rope": {"way": "swing", "fish": 4, "color": Color("#8a4fd0"), "trail": Color("#b8f04a"), "move": "hero_rope", "power": "hero_knot"},
+	"ice": {"way": "slide", "fish": 10, "color": Color("#45b6ea"), "trail": Color("#d8f6ff"), "move": "hero_slide", "power": "hero_frost"},
+}
+const ORDER: Array[String] = ["captain", "rope", "ice"]
+
+const WALK := 12.0
+const SWIM := 14.0
+const FALL := 34.0
+## How high one may fly.
+const ROOF := 210.0
+const SNOWMAN_COINS := 3
+const FISH_COINS := 10
+const RING_COINS: Array[int] = [10, 20, 30]
+## Seconds for a snowman and a coin to come back.
+const AGAIN := 45.0
+
+## Golden fish: name: [x, z, how high over what stands there], or with a fourth number the height itself. Names are kept in the saved game: never change them, only add.
+const FISH: Dictionary[String, Array] = {
+	# the park
+	"fountain": [0, 0, 2.2], "kiosk": [-20, 24, 1.8], "pond": [27, -24, 1.6], "bounce": [20, 22, 0, 15.0],
+	# tops of towers
+	"star": [-28, -84, 3.0], "twist": [-84, -84, 2.2], "round": [-140, -84, 2.2], "bridge_house": [28, -84, 2.0], "fish_tower": [-83, -28, 2.5], "lilac": [76.5, 84, 3.0], "mint": [132.5, -84, 3.0],
+	"yellow": [188.5, 84, 3.0], "twin": [-41, 84, 3.0], "round_2": [28, -140, 2.2],
+	# places
+	"arch": [28, -84, 0, 27.0], "station": [-140, -252, 2.0], "bell": [-183.5, 143.5, 2.0], "dino": [97.5, 39.5, 8.0], "hospital": [-251, -26, 1.8], "bank": [-84, 26, 1.8], "cinema": [18.5, 261, 1.8],
+	"yard_1": [-196, -252, 1.5], "yard_2": [140, -196, 1.5], "yard_3": [196, -28, 1.5], "yard_4": [-140, 196, 1.5], "yard_5": [28, 196, 1.5],
+	"square_1": [-252, -140, 1.6], "square_2": [252, 252, 1.6],
+	# the bay and the mountains
+	"lighthouse": [-150, 415, 2.0], "red_tower": [64.2, 350, 2.0], "under_bridge": [56, 415, 0, 3.2], "red_gate": [56, 480, 0, 37.5], "far_shore": [50, 560, 1.6], "floe": [-76, 350, 3.0],
+	"lookout_east": [322, -110, 2.0], "lookout_west": [-322, 70, 2.0], "north": [60, -324, 2.0], "cloud": [0, -30, 0, 158.0],
+}
+## Courses of rings: points [x, y, z] from the start to the end, and the seconds for three stars.
+const COURSES: Array[Dictionary] = [
+	{"id": "park", "par": 16.0, "way": [[0, 9, 56], [34, 11, 56], [56, 14, 34], [56, 18, 0], [56, 22, -34], [34, 24, -56], [0, 24, -56], [-34, 22, -56], [-56, 17, -34], [-56, 12, 4]]},
+	{"id": "towers", "par": 20.0, "way": [[-56, 24, -66], [-56, 34, -96], [-34, 42, -112], [0, 46, -112], [28, 36, -112], [28, 26, -84], [30, 24, -56], [56, 32, -66], [56, 44, -98], [62, 56, -126], [56, 66, -166]]},
+	{"id": "bay", "par": 24.0, "way": [[0, 8, 300], [28, 9, 330], [56, 3.9, 372], [70, 8, 420], [30, 16, 452], [-20, 24, 446], [-76, 28, 438], [-122, 27, 432], [-170, 27, 436], [-184, 20, 404], [-160, 12, 362], [-118, 8, 326]]},
+	{"id": "avenue", "par": 18.0, "way": [[-112, 7, 150], [-112, 10, 112], [-112, 16, 70], [-112, 22, 30], [-112, 18, -10], [-112, 12, -50], [-112, 16, -92], [-112, 26, -134], [-112, 36, -176], [-118, 40, -216]]},
+	{"id": "roofs", "par": 22.0, "way": [[168, 26, 224], [168, 30, 184], [190, 34, 168], [224, 34, 160], [226, 30, 120], [224, 28, 78], [216, 28, 40], [224, 30, 0], [212, 34, -40], [180, 40, -56], [168, 42, -92], [168, 34, -130]]},
+	{"id": "sky", "par": 26.0, "way": [[-56, 60, 60], [-60, 78, 20], [-44, 96, -20], [-10, 112, -46], [30, 124, -40], [64, 132, -6], [66, 134, 40], [34, 130, 78], [-10, 120, 96], [-54, 104, 88], [-70, 84, 52]]},
+]
+
+
+static func move_art(hero: String) -> String:
+	return HEROES[hero].move
+
+
+static func open(hero: String, fish: int) -> bool:
+	return fish >= int(HEROES[hero].fish)
+
+
+## Who comes next, or "".
+static func next(fish: int) -> String:
+	for hero in ORDER:
+		if not open(hero, fish):
+			return hero
+	return ""

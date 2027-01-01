@@ -468,6 +468,7 @@ const GAMES: Dictionary[String, Dictionary] = {
 	"flock": {"scene": "res://scenes/flock.tscn", "mark": "flock_three", "unit": "", "frozen": false},
 	"site": {"scene": "res://scenes/site.tscn", "mark": "site_house", "unit": "", "frozen": false},
 	"hugs": {"scene": "res://scenes/hugs.tscn", "mark": "hugs_hug", "unit": "", "frozen": false},
+	"hero": {"scene": "res://scenes/hero.tscn", "mark": "hero_fish", "unit": "", "frozen": false},
 	"hockey": {"scene": "", "mark": "", "unit": "", "frozen": true},
 	"fishing": {"scene": "", "mark": "", "unit": "", "frozen": true},
 }

@@ -5,7 +5,7 @@ extends Node
 ## with them the thread of the sound crashed once in a test.
 
 ## Loudness of every song.
-const SONGS: Dictionary[String, float] = {"menu_song": -15.0, "island_song": -20.0, "slide_song": -18.0, "race_song": -18.0, "floe_song": -19.0, "boss_song": -19.0, "football_song": -20.0, "kart_song": -20.0, "sea_song": -20.0, "factory_song": -21.0, "flock_song": -20.0, "hugs_song": -20.0, "site_song": -21.0, "sea_battle_song": -18.0, "kraken_song": -17.0, "home_song": -22.0, "lobby_song": -19.0, "trail_song": -19.0, "battle_song": -17.0}
+const SONGS: Dictionary[String, float] = {"menu_song": -15.0, "island_song": -20.0, "slide_song": -18.0, "race_song": -18.0, "floe_song": -19.0, "boss_song": -19.0, "football_song": -20.0, "kart_song": -20.0, "sea_song": -20.0, "factory_song": -21.0, "flock_song": -20.0, "hugs_song": -20.0, "hero_song": -20.0, "site_song": -21.0, "sea_battle_song": -18.0, "kraken_song": -17.0, "home_song": -22.0, "lobby_song": -19.0, "trail_song": -19.0, "battle_song": -17.0}
 ## Sounds in the world that are music themselves.
 const TUNES: Array[String] = ["radio", "carousel", "band", "ukulele"]
 const TUNE_GROUP := &"tunes"
