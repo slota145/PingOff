@@ -394,7 +394,7 @@ class Rival(Ship):
         one.update(more)
         order = ["rival_" + k for k in SHIPS]
         with open(book, "w") as f:
-            f.write("{\n" + ",\n".join("%s: %s" % (json.dumps(k), json.dumps(data[k], separators=(",", ":"))) for k in sorted(data, key=order.index)) + "\n}\n")
+            f.write("{\n" + ",\n".join("%s: %s" % (json.dumps(k), json.dumps(data[k], separators=(",", ":"))) for k in sorted(data, key=lambda k: order.index(k) if k in order else 99)) + "\n}\n")
 
 
 def begin(name, hull, colors, main, back, wall, front, back_rail=0.55, stairs=(1.35,), many=13, stem="trim", steps_long=1.5, gap=0.9):

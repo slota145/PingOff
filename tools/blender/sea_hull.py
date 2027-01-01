@@ -390,8 +390,14 @@ class Hull:
 # --- the ship ---
 
 class Ship:
+    ## The player's ships can be painted and get another figure at the bow (the shipyard of the game): sea_ships.py sets these to "Planks" and "Figure".
+    planks = "Hull"
+    figures = "Hull"
+
     def __init__(self, name, hull, colors=None, seed=5):
         reset()
+        self.cloths = {}  # Sail* -> [top, bottom, width at the top, width at the bottom] of every square sail in it, from the node
+        self.figure = None
         self.name, self.hull = name, hull
         self.colors = {**COLORS, **(colors or {})}
         self.nodes = {}  # name -> [(kind, Mesh)]
@@ -506,7 +512,7 @@ class Ship:
                         p, n = h.skin(z, lo + 0.03)
                         q, _ = h.skin(h.z(s, hi), hi - 0.02)
                         w = A((0, 0, 0.022))
-                        self.add("Hull", Mesh([p + n * 0.045 - w, p + n * 0.045 + w, q + n * 0.022 + w, q + n * 0.022 - w], [(0, 1, 2, 3)], self.color("seam")), both_sides=True)
+                        self.add(self.planks, Mesh([p + n * 0.045 - w, p + n * 0.045 + w, q + n * 0.022 + w, q + n * 0.022 - w], [(0, 1, 2, 3)], self.color("seam")), both_sides=True)
                 low = smooth(0.35, -0.5, lo)
                 tone = shade * (1 - low) + lin(self.color("hull_low")) * low
                 seam = min(0.045, (hi - lo) * 0.5)
@@ -523,7 +529,7 @@ class Ship:
                     if np.linalg.norm(A(v[a]) - v[a + 1]) + np.linalg.norm(A(v[b]) - v[b + 1]) > 0.02:
                         f.append((a, a + 1, b + 1, b))
             m = Mesh(v, f, c)
-            self.add("Hull", m, both_sides=True)
+            self.add(self.planks, m, both_sides=True)
             # the stern
             lo, hi = rows[r][0], rows[r + 1][0]
             if hi - lo > 0.02:
@@ -534,7 +540,7 @@ class Ship:
                     for x in (-1, 1):
                         v.append((x * (h.at(0, y) + 0.01), y, h.z(0, y) - out))
                         c.append(q)
-                self.add("Hull", Mesh(v, [(0, 2, 3, 1), (2, 4, 5, 3)], c))
+                self.add(self.planks, Mesh(v, [(0, 2, 3, 1), (2, 4, 5, 3)], c))
         for x in (-1, 1):  # posts at the corners of the stern
             ys = [h.keel + 0.3] + [q[0] for q in rows[2::2]] + [h.top(h.back)]
             self.add("Hull", tube([(x * h.at(0, y), y, h.z(0, y)) for y in ys], 0.13, self.color("trim"), 4, False))
@@ -838,6 +844,8 @@ class Ship:
         color: f(panel, u, v) -> colour or None; emblem: size of the fish bones or None; border: colour of a line along the edge."""
         if name not in self.origins:
             self.origin(name, (0, top, z))
+        high, low = self.up((wide_top / 2, top, z)), self.up((wide_bottom / 2, bottom, z))
+        self.cloths.setdefault(name, []).append([round(float(q), 3) for q in (high[1] - self.origins[name][1], low[1] - self.origins[name][1], high[0] * 2, low[0] * 2)])
         o, soft, e = A((0, top, z)), self.cloth(top, bottom, wide_top, wide_bottom, deep), 0.025
         us = sorted({round(q, 5) for p in range(panels + 1) for q in (-1 + 2 * p / panels - e, -1 + 2 * p / panels, -1 + 2 * p / panels + e) if -1.001 < q < 1.001})
 
@@ -1195,8 +1203,15 @@ class Ship:
         top = slab([(0.35, 0.60), (0.10, 0.95), (-0.25, 0.92), (-0.60, 0.72), (-0.62, 0.45), (0.1, 0.5)], 0.10, light, dark)
         top.v = np.stack([top.v[:, 2], top.v[:, 1], top.v[:, 0]], 1)
         m.append(top)
+        self.bow_figure(at, size * 0.8)
         for q in m:
-            self.add("Hull", q.move(at, size=size))
+            self.add(self.figures, q.move(at, size=size))
+
+    def bow_figure(self, at, size=1.0):
+        """Here stands the figure of the bow (node self.figures); size 1 = about 1.6 m high."""
+        if self.figures != "Hull":
+            self.origin(self.figures, at)
+        self.figure = [round(float(q), 3) for q in (*at, size)]
 
     def crystal(self, at, size=0.4, color="#4fd8e8", kind="glow"):
         """A standing gem with painted facets (node Glow)."""
@@ -1363,7 +1378,7 @@ class Ship:
 
     def _corners(self, heaps, strength=0.5, far=1.1):
         """Soft shadows: how much of the sky every corner sees nearby."""
-        tree = self._tree([n for n in self.nodes if n == "Hull" or n.startswith("Gun")])
+        tree = self._tree([n for n in self.nodes if n in ("Hull", self.planks) or n.startswith("Gun")])
         rays = []
         for i in range(14):
             y = 1 - (i + 0.5) / 14
@@ -1402,7 +1417,7 @@ class Ship:
     def walk(self, start, step=0.25):
         """Heights of the floor where a penguin has room, by rays from above; only what can be reached from `start` (x, z)."""
         h = self.hull
-        tree = self._tree([n for n in self.nodes if n == "Hull" or n.startswith("Gun")], True)
+        tree = self._tree([n for n in self.nodes if n in ("Hull", self.planks) or n.startswith("Gun")], True)
         high = max(d[0] for d in self.decks)
         low = min(d[0] for d in self.decks)
         x0 = -math.ceil(h.beam / 2 / step) * step
@@ -1487,7 +1502,9 @@ class Ship:
         path = os.path.join(FOLDER, (file or "ship_" + self.name) + ".glb")
         bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_apply=True, export_yup=True, export_attributes=False, export_colors=True, export_animations=False)
         top = max(m.v[:, 1].max() for _, m in self.nodes["Hull"])
-        data = {"length": h.length, "beam": h.beam, "height": round(float(top), 2), "eye": min(d[0] for d in self.decks), "walk": walk, "spots": {k: tidy(v) for k, v in spots.items()},
+        if self.figure:
+            spots["figure"] = [self.figure]
+        data = {"cloths": self.cloths, "length": h.length, "beam": h.beam, "height": round(float(top), 2), "eye": min(d[0] for d in self.decks), "walk": walk, "spots": {k: tidy(v) for k, v in spots.items()},
                 "ports_l": tidy(self.ports[1]), "ports_r": tidy(self.ports[-1]), "wake": [round(h.half(q * h.length / 2, 0.0), 2) for q in (0.62, 0.0, -0.80)]}
         book = os.path.join(FOLDER, book)
         old = json.load(open(book)) if os.path.exists(book) else {}

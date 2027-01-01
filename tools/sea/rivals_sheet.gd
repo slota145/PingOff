@@ -5,7 +5,8 @@ extends SceneTree
 ## "front" = like "each", seen from straight ahead, "near" = the bow and the deck of one ship from near,
 ## "ships" = ships with their crews on board, "snow" = the same under all their snow, "back" = ships from behind.
 
-const CREW := {"rival_gull": "gull", "rival_walrus": "walrus", "rival_crab": "crab", "rival_fox": "fox", "rival_bear": "bear", "rival_octopus": "gull"}
+const CREW := {"rival_gull": "gull", "rival_walrus": "walrus", "rival_crab": "crab", "rival_fox": "fox", "rival_bear": "bear", "rival_octopus": "gull",
+	"rival_ghost": "ghost", "rival_cake": "mouse", "rival_turtle": "frog", "rival_tub": "hippo", "rival_pumpkin": "raccoon", "rival_shark": "mole"}
 
 
 func _initialize() -> void:

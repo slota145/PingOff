@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.85.0 – Stocznia i nowe okręty!
+
+- **Piracki galeon** 🏴‍☠️: otwieramy **STOCZNIĘ**! Stuknij młotek przed rejsem! 🔨
+- Żagle z dinozaurem, tęczą albo czaszką, smok na dziobie, flaga i farba. Zrób statek **po swojemu**! 🎨
+- Lepsze żagle, armaty i kadłub działają na **wszystkich** statkach.
+- Cztery nowe okręty: smocza łódź, parowiec, **lodołamacz**, który rozbija góry lodowe, i **LATAJĄCY STATEK**! 🎈
+- Sześć nowych załóg na morzu: duchy, myszy na **torcie**, żaby na **żółwiu**, hipcie w **wannie**, szopy w dyni i krety w rekinie! 🛁
+
 ## 0.84.0 – Abordaż!
 
 - **Piracki galeon** 🏴‍☠️: wskocz na wrogi statek! Lecisz na linie albo **Z ARMATY**! 💥

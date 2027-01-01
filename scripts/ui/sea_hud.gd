@@ -7,6 +7,7 @@ signal go_pressed
 signal ship_chosen(id: String)
 signal sailor_chosen(slot: int, species: String)
 signal map_opened
+signal yard_opened
 signal course_chosen(mark: Dictionary)
 
 var _word: Label
@@ -83,24 +84,26 @@ func _make_choice() -> void:
 	_crew.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_crew.position.x += 70
 	_choose.add_child(_crew)
-	var row := HBoxContainer.new()
+	var row := GridContainer.new()
+	row.columns = 4
 	row.name = "Ships"
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 12)
+	row.add_theme_constant_override("h_separation", 8)
+	row.add_theme_constant_override("v_separation", 8)
 	row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	row.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_choose.add_child(row)
 	for id: String in Catalog.SHIPS:
 		var card := Button.new()
 		card.name = id
-		card.custom_minimum_size = Vector2(164, 132)
+		card.custom_minimum_size = Vector2(140, 108)
 		card.pressed.connect(ship_chosen.emit.bind(id))
 		row.add_child(card)
 		_cards[id] = card
 	_name = Label.new()
 	Hud.outlined(_name, 54)
 	_name.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	_name.position = Vector2(8, -224)
+	_name.position = Vector2(8, -302)
 	_choose.add_child(_name)
 	_go = Button.new()
 	_go.name = "Go"
@@ -113,6 +116,12 @@ func _make_choice() -> void:
 	_go.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_go.pressed.connect(go_pressed.emit)
 	_choose.add_child(_go)
+	var yard := Hud.button_of("sea_yard", 150)
+	yard.name = "Yard"
+	yard.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	yard.position = Vector2(-230, -280)
+	yard.pressed.connect(yard_opened.emit)
+	_choose.add_child(yard)
 
 
 # --- choosing ---
@@ -127,13 +136,13 @@ func show_choice(ship: String, crew: Array) -> void:
 		_clear(card)
 		Ice.card(card, Color("#ffe48a") if id == ship else Ice.PAPER, Ice.ORANGE if id == ship else Color.TRANSPARENT)
 		var file := Hud.ART % ("sea_ship_" + id)
-		var picture := Hud.picture_of(load(file if ResourceLoader.exists(file) else Hud.ART % "sea_ship"), 104)
+		var picture := Hud.picture_of(load(file if ResourceLoader.exists(file) else Hud.ART % "sea_ship"), 86)
 		picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
 		card.add_child(picture)
 		if not Save.has_ship(id):
-			var lock := Hud.picture_of(load("res://assets/ui/lock.png"), 54)
-			lock.size = Vector2(54, 54)
-			lock.position = Vector2(102, 70)
+			var lock := Hud.picture_of(load("res://assets/ui/lock.png"), 46)
+			lock.size = Vector2(46, 46)
+			lock.position = Vector2(88, 56)
 			card.add_child(lock)
 	_clear(_crew)
 	for i in crew.size():
@@ -247,6 +256,20 @@ func open_map(all: Array[Dictionary], here: Vector2, yaw: float, course: Vector2
 	_window = map
 	_root.add_child(map)
 	pad.let_go()
+
+
+## done(ship) is called when it closes.
+func open_yard(ship: String, captain: String, done: Callable) -> void:
+	if is_instance_valid(_window):
+		return
+	var yard := SeaYard.new()
+	yard.ship = ship
+	yard.captain = captain
+	_window = yard
+	yard.tree_exited.connect(func() -> void:
+		if is_inside_tree() and not is_queued_for_deletion():
+			done.call(yard.ship))
+	_root.add_child(yard)
 
 
 func window_open() -> bool:

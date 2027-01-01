@@ -47,9 +47,14 @@ var _furl := 0.0
 var _heap: Node3D
 var _under := 0.0
 var _pops: Dictionary[Node3D, float] = {}
+## Paddle wheels, propellers: node -> axis; smoke from a funnel; gone for a moment (a ghost, a submarine).
+var _spins: Dictionary[Node3D, Vector3] = {}
+var _smoke: CPUParticles3D
+var _gone := 0.0
 
 
-func set_up(one: SeaShip, sea: SeaWorld) -> void:
+## look: what it wears (sea_look.gd), only for the player's.
+func set_up(one: SeaShip, sea: SeaWorld, look := {}) -> void:
 	ship = one
 	world = sea
 	var own := one.human
@@ -60,7 +65,9 @@ func set_up(one: SeaShip, sea: SeaWorld) -> void:
 		deck = SeaDeck.new(written.get("walk", {}))
 	for node: Node3D in model.find_children("*", "Node3D", true, false):
 		var what := str(node.name)
-		if what.begins_with("Sail"):
+		if what.begins_with("Spin"):
+			_spins[node] = Vector3.RIGHT if what.begins_with("SpinX") else Vector3.BACK if what.begins_with("SpinZ") else Vector3.UP
+		elif what.begins_with("Sail"):
 			_sails.append(node)
 			_sail_rest.append(node.scale)
 			(node as GeometryInstance3D).material_override = world.cloth
@@ -78,10 +85,18 @@ func set_up(one: SeaShip, sea: SeaWorld) -> void:
 			_wheel_rest = node.basis
 		elif what == "Rudder":
 			_rudder = node
-		elif what.begins_with("Claw") or what.begins_with("Leg") or what.begins_with("Arm") or what.begins_with("Oar") or what == "Head" or what == "Captain" or what == "Crab" or what == "Crew":
+		elif what.begins_with("Claw") or what.begins_with("Leg") or what.begins_with("Arm") or what.begins_with("Oar") or what.begins_with("Flipper") or what.begins_with("Wing") or what.begins_with("Ghost") or what.begins_with("Flame") or what == "Duck" or what == "Head" or what == "Captain" or what == "Crab" or what == "Crew":
 			_others[node] = node.transform
 		if node is GeometryInstance3D and (what.begins_with("Snow") or what.begins_with("Sail") or what.begins_with("Flag") or what.begins_with("Glow") or not own and what != "Hull"):
 			(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not look.is_empty():
+		var made := SeaLook.dress(model, written, look)
+		world.cloths.assign(made.cloth)
+		for flag: ShaderMaterial in made.flag:
+			world._flags.append(flag)
+	if not spots("smoke").is_empty():
+		_smoke = _funnel(spots("smoke")[0])
+		model.add_child(_smoke)
 	_ribbon = MeshInstance3D.new()
 	_mesh = ArrayMesh.new()
 	_ribbon.mesh = _mesh
@@ -90,6 +105,39 @@ func set_up(one: SeaShip, sea: SeaWorld) -> void:
 	_ribbon.top_level = true
 	_ribbon.custom_aabb = AABB(Vector3(-900, -9, -900), Vector3(1800, 18, 1800))
 	add_child(_ribbon)
+
+
+## Little white clouds from the funnel.
+static func _funnel(at: Array) -> CPUParticles3D:
+	var smoke := CPUParticles3D.new()
+	var ball := SphereMesh.new()
+	ball.radius = 0.5
+	ball.height = 1.0
+	ball.radial_segments = 14
+	ball.rings = 7
+	var look := StandardMaterial3D.new()
+	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	look.albedo_color = Color("#f4f8ff")
+	ball.material = look
+	smoke.mesh = ball
+	smoke.amount = 20
+	smoke.lifetime = 2.2
+	smoke.local_coords = false
+	smoke.direction = Vector3.UP
+	smoke.spread = 9.0
+	smoke.initial_velocity_min = 2.2
+	smoke.initial_velocity_max = 3.0
+	smoke.gravity = Vector3(0, 0.3, 0)
+	smoke.scale_amount_min = 0.5
+	smoke.scale_amount_max = 0.85
+	var grow := Curve.new()
+	grow.add_point(Vector2(0, 0.35))
+	grow.add_point(Vector2(0.45, 1.0))
+	grow.add_point(Vector2(1, 0.0))
+	smoke.scale_amount_curve = grow
+	smoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	smoke.position = Vector3(at[0], at[1], at[2])
+	return smoke
 
 
 ## Sailors of a rival at their places.
@@ -360,6 +408,8 @@ func cheer(what := "hop") -> void:
 
 func pose(delta: float, near: bool) -> void:
 	_time += delta
+	_gone = move_toward(_gone, 1.0 if ship.hidden > 0.0 else 0.0, delta * 2.6)
+	near = near and (_gone < 0.99 or ship.kind == "shark")
 	visible = near
 	if not near:
 		_trail.clear()
@@ -384,10 +434,23 @@ func pose(delta: float, near: bool) -> void:
 	_snow_hill(delta)
 	_furl = move_toward(_furl, 1.0 if furled or ship.state == "beaten" else 0.0, delta * 1.8)
 	position = Vector3(ship.at.x, _tilt.x if is_nan(ship.high) else ship.high, ship.at.y)
+	if ship.lift > 0.0:  # in the air: no waves
+		var high := smoothstep(0.0, 4.0, ship.lift)
+		position.y = lerpf(position.y, 0.0, high) + ship.lift + 0.35 * sin(_time * 0.9) * high
+		_tilt.y *= 1.0 - high * 0.9
+		_tilt.z *= 1.0 - high * 0.9
+	if ship.kind == "shark":
+		position.y -= 11.0 * smoothstep(0.0, 1.0, _gone)
 	position.y += _lift + (3.4 * sin(_hop / 1.25 * PI) if _hop < 1.25 else 0.0)
 	var pitch := _tilt.y * (0.8 + 0.25 * rough) - 0.012 * ship.speed / ship.top
 	var roll := _tilt.z * 0.8 + _turn * 0.05 * ship.speed / ship.top + _bump * 0.07 * sin(_time * 17.0) + _rock
 	basis = Basis(Vector3.UP, ship.yaw) * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, roll)
+	if _gone > 0.0 and ship.kind != "shark":
+		basis = basis.scaled_local(Vector3.ONE * maxf(0.02, 1.0 - smoothstep(0.0, 1.0, _gone)))
+	for node: Node3D in _spins:
+		node.rotate_object_local(_spins[node], delta * (0.8 + 7.0 * ship.speed / ship.top if _spins[node] != Vector3.UP else 1.4))
+	if _smoke:
+		_smoke.emitting = ship.sail > 0.1
 	var wind := clampf(0.22 + 0.78 * ship.speed / ship.top, 0.2, 1.05) + 0.18 * rough
 	for i in _sails.size():
 		var rest := _sail_rest[i]
@@ -423,6 +486,17 @@ func _move_part(node: Node3D, rest: Transform3D) -> void:
 	var k := node.get_index() * 1.7
 	if what.begins_with("Oar"):
 		node.transform = rest.rotated_local(Vector3.UP, 0.4 * sin(_time * 2.4)).rotated_local(Vector3.BACK, 0.2 * cos(_time * 2.4))
+	elif what.begins_with("Flipper"):  # the turtle swims
+		var left := 1.0 if rest.origin.x > 0.0 else -1.0
+		node.transform = rest.rotated_local(Vector3.BACK, left * 0.38 * sin(_time * 2.0 + (1.2 if what.begins_with("FlipperB") else 0.0))).rotated_local(Vector3.UP, left * 0.22 * cos(_time * 2.0))
+	elif what.begins_with("Wing"):
+		node.transform = rest.rotated_local(Vector3.BACK, (1.0 if rest.origin.x > 0.0 else -1.0) * (0.10 + 0.24 * sin(_time * (1.2 + 1.8 * ship.speed / ship.top))))
+	elif what.begins_with("Ghost"):
+		node.transform = rest.translated_local(Vector3(0.6 * sin(_time * 0.8 + k), 0.7 * sin(_time * 1.3 + k * 2.0), 0.0)).rotated_local(Vector3.UP, 0.4 * sin(_time * 0.7 + k))
+	elif what.begins_with("Flame"):
+		node.scale = rest.basis.get_scale() * Vector3(1.0 + 0.12 * sin(_time * 11.0 + k), 1.0 + 0.2 * sin(_time * 9.0 + k * 1.7), 1.0 + 0.12 * cos(_time * 12.0 + k))
+	elif what == "Duck":
+		node.transform = rest.translated_local(Vector3.UP * 0.10 * sin(_time * 2.2)).rotated_local(Vector3.BACK, 0.12 * sin(_time * 1.9) + 0.3 * _bump * sin(_time * 15.0)).rotated_local(Vector3.UP, 0.25 * sin(_time * 0.6))
 	elif what.begins_with("Leg"):
 		node.transform = rest.rotated_local(Vector3.BACK, 0.22 * sin(_time * 3.2 + k)).rotated_local(Vector3.UP, 0.2 * cos(_time * 3.2 + k))
 	elif what.begins_with("Claw"):
@@ -455,7 +529,7 @@ func _draw_trail() -> void:
 		_trail.push_front(here)
 		if _trail.size() > TRAIL:
 			_trail.pop_back()
-	var strength := clampf(ship.rush() / 7.0, 0.0, 1.0) * (0.35 if ship.air > 0.08 else 1.0)
+	var strength := clampf(1.0 - ship.lift / 2.0, 0.0, 1.0) * (1.0 - _gone) * clampf(ship.rush() / 7.0, 0.0, 1.0) * (0.35 if ship.air > 0.08 else 1.0)
 	_ribbon.visible = strength > 0.05 and _trail.size() > 2
 	if not _ribbon.visible:
 		return

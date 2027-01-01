@@ -17,7 +17,7 @@ func _go() -> void:
 	var save := root.get_node("Save")
 	save.path = "user://screenshot_sea_%s.json" % ship
 	save.penguins.assign(["pirate", "kaniek", "chef", "blue", "viking", "propeller", "rainbow", "robot", "king"])
-	save.sea.ships = ["sloop", "galleon", "royal"]
+	save.sea.ships = ["sloop", "galleon", "royal", ship]
 	save.sea.ship = ship
 	save.sea.crew = ["pirate", "kaniek", "chef", "blue", "viking", "propeller"]
 	seed(int(args[3]) if args.size() > 3 else 4)
@@ -221,6 +221,22 @@ func _go() -> void:
 					break
 			game._farewell() if game.state == "shake" else null
 			game.robot = false
+	for word in what.split(" "):  # one of the others from near by, in the battle and with its captain on our deck
+		if word.begins_with("show:"):
+			var who := word.get_slice(":", 1)
+			_meet(game, who, 22.0)
+			game._look = Vector2(0.7, 0.1)
+			await _shot("25_%s" % who, 40)
+			game._look = Vector2(-0.9, -0.2)
+			await _shot("25_%s_b" % who, 40)
+			var rival: RefCounted = game.voyage.foe
+			if rival:
+				rival.hidden = 0.0
+				rival.snow = rival.holds - 1.0
+				game.voyage._snowed(rival, me)
+				await _shot("26_%s_shake" % who, 75)
+				game._farewell()
+				await process_frame
 	if "fight" in what:
 		var i := 0
 		for rival: RefCounted in game.voyage.rivals:

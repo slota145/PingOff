@@ -201,6 +201,10 @@ func _on_screen() -> void:
 	await process_frame
 	var game := current_scene
 	check(game.voyage != null, "the sea opens")
+	for rival: SeaShip in game.voyage.rivals:  # nobody comes across by chance
+		if rival.at.distance_to(game.voyage.me.at) < 160.0:
+			rival.home += Vector2(330, 0)
+			rival.at = rival.home
 	game.start()
 	game.voyage.storm.waits = 9999.0
 	for i in 5:

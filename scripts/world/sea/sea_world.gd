@@ -32,6 +32,8 @@ var sea: ShaderMaterial
 var wake: ShaderMaterial
 ## The same for all sails.
 var cloth: ShaderMaterial
+## More of it with pictures (sea_look.gd).
+var cloths: Array[ShaderMaterial] = []
 ## Rain, lightning and the dark cloud of a storm.
 var gale: SeaGale
 var _gloom := 0.0
@@ -111,6 +113,11 @@ static func _net() -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
+
+
+## The ship is taken away with its cloth.
+func forget_cloths() -> void:
+	cloths.clear()
 
 
 func _place_all() -> void:
@@ -240,6 +247,9 @@ func move(delta: float, eye: Vector3) -> void:
 		look.set_shader_parameter("storm_way", SeaWaves.way)
 	cloth.set_shader_parameter("time", clock)
 	cloth.set_shader_parameter("gale", _gloom)
+	for one in cloths:
+		one.set_shader_parameter("time", clock)
+		one.set_shader_parameter("gale", _gloom)
 	gale.move(delta, eye, clock, _gloom, now.haze)
 	_air.set_shader_parameter("flash", gale.flash)
 	for flag in _flags:

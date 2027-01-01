@@ -6,7 +6,8 @@ extends RefCounted
 const WIDE := 8.0
 const HALF := 4.0
 ## Bigger ships have more rooms; everybody has the hold with the gold and the ladder.
-const ROOMS: Dictionary[String, Array] = {"boat": ["hold"], "sloop": ["galley", "crew", "hold"], "galleon": ["cabin", "galley", "crew", "hold"], "royal": ["cabin", "galley", "crew", "hold"]}
+const ROOMS: Dictionary[String, Array] = {"boat": ["hold"], "sloop": ["galley", "crew", "hold"], "galleon": ["cabin", "galley", "crew", "hold"], "royal": ["cabin", "galley", "crew", "hold"],
+	"viking": ["crew", "hold"], "steamer": ["galley", "crew", "hold"], "icebreaker": ["cabin", "galley", "crew", "hold"], "airship": ["cabin", "galley", "crew", "hold"]}
 const STEP := 0.25
 const BODY := 0.34
 const NEAR := 1.05
@@ -16,7 +17,8 @@ const TREAT := 5
 ## So many treasures for every size of the heap of gold.
 const HEAPS: Array[int] = [0, 3, 8, 16, 30]
 ## Where the hatch is on each deck: x, z and the direction (of its ladder).
-const HATCH: Dictionary[String, Vector3] = {"boat": Vector3(0.0, 2.3, PI), "sloop": Vector3(0.0, 3.05, PI), "galleon": Vector3(-1.3, 0.95, PI), "royal": Vector3(-1.6, 1.0, PI)}
+const HATCH: Dictionary[String, Vector3] = {"boat": Vector3(0.0, 2.3, PI), "sloop": Vector3(0.0, 3.05, PI), "galleon": Vector3(-1.3, 0.95, PI), "royal": Vector3(-1.6, 1.0, PI),
+	"viking": Vector3(0.0, 2.2, PI), "steamer": Vector3(0.0, 3.45, 0.0), "icebreaker": Vector3(0.0, 3.75, 0.0), "airship": Vector3(0.0, 0.95, PI)}
 
 var kind := "boat"
 var rooms: Array[String] = []

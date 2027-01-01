@@ -1153,6 +1153,78 @@ def sea():
     cv2.imwrite(os.path.join(OUT, "game_sea.jpg"), (frame * (1 - a) + picture * a).astype(np.uint8), [cv2.IMWRITE_JPEG_QUALITY, 93])
 
 
+def _alone(part, tight=4):
+    """Cut out of the calm grey of a sheet: the grey is filled from the edges, the biggest piece stays."""
+    h, w = part.shape[:2]
+    mask = np.zeros((h + 2, w + 2), np.uint8)
+    for at in [(x, y) for x in range(0, w, 12) for y in (0, h - 1)] + [(x, y) for y in range(0, h, 12) for x in (0, w - 1)]:
+        if mask[at[1] + 1, at[0] + 1] == 0:
+            cv2.floodFill(part.copy(), mask, at, 0, (tight,) * 3, (tight,) * 3, cv2.FLOODFILL_MASK_ONLY | (255 << 8))
+    solid = np.where(mask[1:-1, 1:-1] > 0, 0, 255).astype(np.uint8)
+    solid = cv2.morphologyEx(solid, cv2.MORPH_OPEN, np.ones((7, 7), np.uint8))
+    _, labels, stats, _ = cv2.connectedComponentsWithStats(solid)
+    solid = np.where(labels == 1 + np.argmax(stats[1:, cv2.CC_STAT_AREA]), 255, 0).astype(np.uint8)
+    full = cut_out(part, cv2.GaussianBlur(cv2.erode(solid, np.ones((3, 3), np.uint8)), (3, 3), 0) / 255.0)
+    ys, xs = np.nonzero(solid)
+    return full[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+
+
+def yard():
+    """The shipyard: its hall (sea_new_shipyard.jpg), sails, figures and flags (sea_new_looks.jpg: cards, and cloths for the ships), round buttons (sea_new_badges.jpg)."""
+    cv2.imwrite(os.path.join(OUT, "sea_dock.jpg"), cv2.resize(reference("sea_new_shipyard"), (1600, 900), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 88])
+    k = 2304 / 2000
+    art = reference("sea_new_badges")
+    r, size = round(155 * k), 208
+    names = "ammo_ball ammo_triple ammo_giant ammo_rocket ammo_bubble part_sail part_guns part_hull yard paint storm kraken whirl dolphin rainbow rank_0 rank_1 rank_2 rank_3 rank_4".split()
+    for i, name in enumerate(names):
+        x, y = round((271 + i % 5 * 364.6) * k), round((244 + i // 5 * 338.6) * k)
+        save("sea_" + name, cv2.resize(_square(_alone(art[y - r:y + r, x - r:x + r])), (size, size), interpolation=cv2.INTER_AREA))
+    art = reference("sea_new_looks")
+    for i, name in enumerate("bones rainbow stars heart dino pirate fire frost crown checks".split()):
+        x, y = (260 + i % 5 * 369.7) * k, (243 + i // 5 * 357.5) * k
+        save("sea_sail_" + name, cv2.resize(_square(_alone(art[round(y - 158 * k):round(y + 158 * k), round(x - 165 * k):round(x + 165 * k)])), (180, 180), interpolation=cv2.INTER_AREA))
+        part = art[round(y - 74 * k):round(y + 108 * k), round(x - 118 * k):round(x + 118 * k)]  # only cloth, without its hem
+        cv2.imwrite(os.path.join(ROOT, "assets/models/sea/cloth_%s.jpg" % name), cv2.resize(part, (256, 256), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 92])
+    for i, name in enumerate("penguin dragon unicorn shark catfish".split()):
+        x, y = (265 + i % 5 * 369.7) * k, 952 * k
+        save("sea_figure_" + name, cv2.resize(_square(_alone(art[round(y - 160 * k):round(y + 160 * k), round(x - 165 * k):round(x + 165 * k)])), (180, 180), interpolation=cv2.INTER_AREA))
+    for i, name in enumerate("bones star heart bolt sun".split()):
+        x, y = (265 + i % 5 * 369.7) * k, 1290 * k
+        whole = _alone(art[round(y - 145 * k):round(y + 145 * k), round(x - 150 * k):round(x + 150 * k)])
+        save("sea_flag_" + name, cv2.resize(_square(whole), (180, 180), interpolation=cv2.INTER_AREA))
+        # only the cloth, without its pole, for the ship
+        x0, y0 = round((158 + i * 369.7) * k), round(1172 * k)
+        part = _alone_cloth(art[y0:round(1362 * k), x0:round((408 + i * 369.7) * k)], k)
+        tall = round(256 * part.shape[0] / part.shape[1])
+        cv2.imwrite(os.path.join(ROOT, "assets/models/sea/flag_%s.png" % name), cv2.resize(part, (256, tall), interpolation=cv2.INTER_AREA))
+
+
+def _alone_cloth(part, k):
+    """A flag without its pole, which leans: everything left of its edge goes away."""
+    full = np.dstack([part, np.full(part.shape[:2], 255, np.uint8)])
+    grey = part[2, part.shape[1] // 2].astype(int)
+    far = np.abs(part.astype(int) - grey).max(2)
+    solid = (far > 26).astype(np.uint8) * 255
+    ys, xs = np.mgrid[0:part.shape[0], 0:part.shape[1]]
+    solid[xs < 20 * k + ys * 0.112] = 0
+    solid = cv2.morphologyEx(solid, cv2.MORPH_OPEN, np.ones((9, 9), np.uint8))
+    _, labels, stats, _ = cv2.connectedComponentsWithStats(solid)
+    solid = np.where(labels == 1 + np.argmax(stats[1:, cv2.CC_STAT_AREA]), 255, 0).astype(np.uint8)
+    edges, _ = cv2.findContours(solid, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    solid = cv2.drawContours(np.zeros_like(solid), edges, -1, 255, -1)
+    full[..., 3] = cv2.GaussianBlur(solid, (3, 3), 0)
+    ys, xs = np.nonzero(solid)
+    return full[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+
+
+def _square(cut):
+    h, w = cut.shape[:2]
+    n = max(h, w)
+    out = np.zeros((n, n, 4), np.uint8)
+    out[(n - h) // 2:(n - h) // 2 + h, (n - w) // 2:(n - w) // 2 + w] = cut
+    return out
+
+
 def slide():
     """The new powers of the belly slide and what comes next: round buttons of slide_icons.jpg."""
     art = reference("slide_icons")
@@ -1292,8 +1364,8 @@ def hugs_chests():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] in (["hugs"], ["house"], ["ice"], ["battle"], ["medals"], ["gadgets"], ["race"], ["floe"], ["football"], ["kart"], ["sea"], ["factory"], ["flock"], ["site"], ["trail"], ["career"], ["looks"], ["balloons"], ["season"], ["battle_season"], ["slide"]):
-        {"hugs": hugs, "house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "gadgets": gadgets, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "factory": factory, "trail": trail, "flock": flock, "site": site, "career": career, "looks": looks, "balloons": balloons, "season": season, "battle_season": battle_season, "slide": slide}[sys.argv[1]]()
+    if sys.argv[1:] in (["hugs"], ["house"], ["ice"], ["battle"], ["medals"], ["gadgets"], ["race"], ["floe"], ["football"], ["kart"], ["sea"], ["yard"], ["factory"], ["flock"], ["site"], ["trail"], ["career"], ["looks"], ["balloons"], ["season"], ["battle_season"], ["slide"]):
+        {"hugs": hugs, "house": house_buttons, "ice": ice, "battle": battle_pictures, "medals": medals, "gadgets": gadgets, "race": race, "floe": floe, "football": football, "kart": kart, "sea": sea, "yard": yard, "factory": factory, "trail": trail, "flock": flock, "site": site, "career": career, "looks": looks, "balloons": balloons, "season": season, "battle_season": battle_season, "slide": slide}[sys.argv[1]]()
         sys.exit()
     battle_pictures()
     medals()

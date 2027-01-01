@@ -26,7 +26,7 @@ const FLY := 0.38
 const MATE := 2.0
 const CAPTAIN := 8.0
 ## So many climb back on board after a bath, after so many seconds.
-const AGAIN: Dictionary[String, int] = {"gull": 1, "crab": 2, "walrus": 3, "bear": 3, "fox": 5, "octopus": 7}
+const AGAIN: Dictionary[String, int] = {"gull": 1, "crab": 2, "walrus": 3, "bear": 3, "fox": 5, "octopus": 7, "cake": 2, "tub": 3, "pumpkin": 4, "turtle": 4, "ghost": 5, "shark": 4}
 const SWIM := 2.6
 ## Sitting after a blow, and how long nobody strikes the player after that.
 const DOWN := 0.9

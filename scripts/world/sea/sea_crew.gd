@@ -26,6 +26,6 @@ static func count(crew: Array, what: String) -> int:
 
 ## The ship with this crew on board.
 static func man(ship: SeaShip, crew: Array) -> void:
-	ship.load_time = 1.9 * pow(0.88, count(crew, "gun"))
-	ship.top = float(ship.numbers.top) * (1.0 + 0.05 * count(crew, "wind"))
-	ship.holds = float(ship.numbers.holds) + 2.0 * count(crew, "cook")
+	ship.load_time = 1.9 * (1.0 - float(ship.parts.get("guns", 0.0))) * pow(0.88, count(crew, "gun"))
+	ship.top = (float(ship.numbers.top) + float(ship.parts.get("sail", 0.0))) * (1.0 + 0.05 * count(crew, "wind"))
+	ship.holds = roundf(float(ship.numbers.holds) * (1.0 + float(ship.parts.get("hull", 0.0)))) + 2.0 * count(crew, "cook")

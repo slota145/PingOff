@@ -9,6 +9,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sea_hull import BUNTING, TAU, A, Hull, Mesh, Ship, ball, block, box, lathe, lin, mix, slab, sweep, torus, tube, unit  # noqa: E402,F401
 
+Ship.planks, Ship.figures = "Planks", "Figure"
 RIGHT = math.pi / 2  # looking to port (+x)
 
 
@@ -271,8 +272,8 @@ def royal():
     tip = A((0, 5.4, 12.9))
     s.add("Hull", tube([(0, 3.5, 8.0), (0, 4.1, 9.5), tip], [0.24, 0.21, 0.12], s.color("mast"), 8), ball(0.19, tip, s.color("trim"), 7, 5))
     s.spars.append((A((0, 4.3, 9.8)), A((0, 5.3, 12.6)), 0.15))
-    s.jib("Jib", (0, 9.2, 7.0), (0, 5.55, 12.4), (0, 5.2, 9.2), border="emblem", still=True)
-    s.jib("Jib", (0, 7.7, 6.9), (0, 5.0, 11.0), (0, 4.9, 8.2), border="emblem", still=True)
+    s.jib("Sail3", (0, 9.2, 7.0), (0, 5.55, 12.4), (0, 5.2, 9.2), border="emblem")
+    s.jib("Sail3", (0, 7.7, 6.9), (0, 5.0, 11.0), (0, 4.9, 8.2), border="emblem")
     s.rope((0, 11.6, y + 0.1), tip)
     s.rope((0, 5.2, 9.2), (0, 3.9, 8.6))
     s.bunting((0, 11.7, y), (0, 13.5, z), 0.6, 7, 0.45)
@@ -357,8 +358,9 @@ def dragon(s, at, size=1.0):
         c = slab([(0.18, -0.1), (0.05, h), (-0.28, h * 0.6), (-0.2, -0.15)], 0.10, light, gold)
         c.v = np.stack([c.v[:, 2], c.v[:, 1], c.v[:, 0]], 1)
         m.append(c.move((0, y, z), pitch=-0.35 * k))
+    s.bow_figure(at, size)
     for q in m:
-        s.add("Hull", q.move(at, size=size))
+        s.add(s.figures, q.move(at, size=size))
 
 
 SHIPS = {"boat": boat, "sloop": sloop, "galleon": galleon, "royal": royal}

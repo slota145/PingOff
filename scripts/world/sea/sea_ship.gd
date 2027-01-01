@@ -8,7 +8,12 @@ const OWN: Dictionary[String, Dictionary] = {
 	"sloop": {"long": 12.0, "wide": 5.0, "top": 12.0, "turn": 0.58, "holds": 14, "guns": 2, "crew": 4},
 	"galleon": {"long": 16.0, "wide": 6.5, "top": 13.0, "turn": 0.54, "holds": 19, "guns": 3, "crew": 5},
 	"royal": {"long": 19.0, "wide": 7.5, "top": 14.0, "turn": 0.52, "holds": 25, "guns": 4, "crew": 6},
+	"viking": {"long": 14.0, "wide": 5.5, "top": 16.0, "turn": 0.60, "holds": 18, "guns": 2, "crew": 5, "rams": 2.5},
+	"steamer": {"long": 15.0, "wide": 6.5, "top": 14.5, "turn": 0.80, "holds": 22, "guns": 3, "crew": 5, "steam": true},
+	"icebreaker": {"long": 18.0, "wide": 7.5, "top": 13.5, "turn": 0.52, "holds": 34, "guns": 4, "crew": 6, "breaks": true, "steam": true},
+	"airship": {"long": 17.0, "wide": 6.5, "top": 16.5, "turn": 0.62, "holds": 26, "guns": 4, "crew": 6, "flies": true},
 }
+## What is special: rams = its bow pushes so much harder, steam = waves of a storm do not slow it, breaks = goes right through icebergs, flies = over everything.
 ## The others: also seconds between two shots, metres they miss by, gold for a win.
 const RIVALS: Dictionary[String, Dictionary] = {
 	"gull": {"long": 13.0, "wide": 5.5, "top": 7.0, "turn": 0.40, "holds": 6, "guns": 1, "load": 3.6, "miss": 4.4, "gold": 30},
@@ -17,10 +22,17 @@ const RIVALS: Dictionary[String, Dictionary] = {
 	"bear": {"long": 14.0, "wide": 7.5, "top": 6.5, "turn": 0.36, "holds": 16, "guns": 2, "load": 3.3, "miss": 3.6, "gold": 65},
 	"fox": {"long": 16.0, "wide": 6.0, "top": 9.0, "turn": 0.46, "holds": 18, "guns": 3, "load": 3.6, "miss": 3.4, "gold": 80},
 	"octopus": {"long": 20.0, "wide": 8.0, "top": 7.0, "turn": 0.36, "holds": 32, "guns": 4, "load": 3.4, "miss": 3.4, "gold": 180},
+	"cake": {"long": 14.0, "wide": 10.0, "top": 6.0, "turn": 0.38, "holds": 12, "guns": 2, "load": 3.4, "miss": 4.0, "gold": 60},
+	"tub": {"long": 15.0, "wide": 7.5, "top": 6.5, "turn": 0.42, "holds": 13, "guns": 2, "load": 3.3, "miss": 3.8, "gold": 65},
+	"pumpkin": {"long": 14.0, "wide": 8.0, "top": 7.0, "turn": 0.42, "holds": 17, "guns": 3, "load": 3.5, "miss": 3.6, "gold": 85},
+	"turtle": {"long": 18.0, "wide": 11.0, "top": 6.0, "turn": 0.36, "holds": 22, "guns": 2, "load": 3.2, "miss": 3.6, "gold": 100},
+	"ghost": {"long": 18.0, "wide": 6.5, "top": 8.5, "turn": 0.46, "holds": 19, "guns": 3, "load": 3.5, "miss": 3.5, "gold": 110, "hides": 13.0},
+	"shark": {"long": 18.0, "wide": 6.5, "top": 9.0, "turn": 0.50, "holds": 20, "guns": 3, "load": 3.5, "miss": 3.5, "gold": 120, "hides": 15.0},
 	"gull_boat": {"long": 5.0, "wide": 2.6, "top": 5.0, "turn": 0.6, "holds": 2, "guns": 0, "load": 9.0, "miss": 5.0, "gold": 8, "small": true},
 	"walrus_raft": {"long": 5.0, "wide": 3.4, "top": 3.5, "turn": 0.5, "holds": 3, "guns": 0, "load": 9.0, "miss": 5.0, "gold": 10, "small": true},
 	"crab_barrel": {"long": 3.0, "wide": 2.4, "top": 3.5, "turn": 0.7, "holds": 1, "guns": 0, "load": 9.0, "miss": 5.0, "gold": 6, "small": true},
 }
+## hides: every so many seconds of a battle it is gone for a moment (a ghost vanishes, a submarine dives) and comes back at another side.
 ## A shot flies so far.
 const RANGE := 62.0
 
@@ -65,6 +77,13 @@ var surf := 0.0
 var high := NAN
 var air := 0.0
 var id := 0
+## Metres over the water (the airship).
+var lift := 0.0
+## Seconds it is still hidden, and until it hides the next time.
+var hidden := 0.0
+var hides := 0.0
+## From the shipyard: how much better the sails (metres per second), the guns (part of the time to load) and the hull (part of the snow) are.
+var parts: Dictionary = {}
 ## Without the player: where it was a while ago and how long it still gets away from a shore.
 var was := Vector2.ZERO
 var tries := 0.0
@@ -80,6 +99,12 @@ func _init(what: String, own := false) -> void:
 	guns = numbers.guns
 	loaded = 1.0 if own else 0.0
 	load_time = 1.9 if own else float(numbers.load)
+	hides = float(numbers.get("hides", 0.0)) * 0.6
+
+
+## High enough to sail over islands and other ships.
+func aloft() -> bool:
+	return lift > 5.0
 
 
 func small() -> bool:

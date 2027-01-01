@@ -1,5 +1,5 @@
 extends SceneTree
-## Battles at sea played by the computer: how often and how quickly the player wins. godot --headless --path . -s res://tools/sea/balance.gd [-- skill 0..1]
+## Battles at sea played by the computer: how often and how quickly the player wins. godot --headless --path . -s res://tools/sea/balance.gd [-- skill 0..1 [kind,kind...]]
 ## A small child fires seldom (0.3), a good player as soon as the guns are loaded (1).
 
 
@@ -11,7 +11,7 @@ func _go() -> void:
 	var args := OS.get_cmdline_user_args()
 	for skill: float in ([float(args[0])] if not args.is_empty() else [0.3, 1.0]):
 		for pair: Array in [["boat", ["kaniek", "chick", "blue"]], ["galleon", ["pirate", "viking", "chef", "gentoo", "propeller"]], ["royal", ["pirate", "viking", "chef", "gentoo", "propeller", "bee"]]]:
-			for kind: String in ["gull", "crab", "walrus", "bear", "fox", "octopus"]:
+			for kind: String in (args[1].split(",") if args.size() > 1 else PackedStringArray(["gull", "crab", "walrus", "bear", "fox", "octopus"])):
 				for level: float in [0.0, 0.5, 1.0]:
 					var wins := 0
 					var time := 0.0

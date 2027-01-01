@@ -8,6 +8,8 @@ class Land:
 	var line := PackedVector2Array()
 	var middle := Vector2.ZERO
 	var far := 0.0
+	## A broken iceberg: nothing is there.
+	var gone := false
 
 
 var lands: Array[Land] = []
@@ -43,7 +45,7 @@ func off(here: Vector2, within := 60.0) -> Dictionary:
 	var way := Vector2.ZERO
 	var id := ""
 	for land in lands:
-		if here.distance_to(land.middle) > land.far + best:
+		if land.gone or here.distance_to(land.middle) > land.far + best:
 			continue
 		var near := INF
 		var point := Vector2.ZERO
@@ -64,10 +66,17 @@ func off(here: Vector2, within := 60.0) -> Dictionary:
 	return {"far": best, "way": way, "id": id}
 
 
+## An iceberg in pieces (or whole again).
+func crack(id: String, gone := true) -> void:
+	for land in lands:
+		if land.id == id:
+			land.gone = gone
+
+
 ## Is the straight way free for a ship so wide?
 func open(from: Vector2, to: Vector2, wide: float) -> bool:
 	for land in lands:
-		if Geometry2D.get_closest_point_to_segment(land.middle, from, to).distance_to(land.middle) > land.far + wide:
+		if land.gone or Geometry2D.get_closest_point_to_segment(land.middle, from, to).distance_to(land.middle) > land.far + wide:
 			continue
 		if Geometry2D.is_point_in_polygon(from, land.line) or Geometry2D.is_point_in_polygon(to, land.line):
 			return false

@@ -18,6 +18,7 @@ const FILES: Array[String] = [
 	"res://assets/shaders/sea_sky.gdshader",
 	"res://assets/shaders/sea_window.gdshader",
 	"res://assets/shaders/sea_sail.gdshader",
+	"res://assets/shaders/sea_flag.gdshader",
 	"res://assets/shaders/sea_rain.gdshader",
 	"res://assets/shaders/sea_squall.gdshader",
 	"res://assets/shaders/bow.gdshader",

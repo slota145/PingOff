@@ -675,7 +675,17 @@ gdy może robić, co chce. **Szczegóły to propozycje:**
 - Pokonany statek siedzi pod górą śniegu z białą flagą, a po podaniu dłoni płynie z nami około czterech minut i strzela do następnego wroga (najwyżej dwa naraz).
 - Nikt nie atakuje pierwszy, a przegrana nic nie kosztuje. Tak jak dotąd.
 
-**Dalej (propozycje):** w stoczni ulepszenia i ozdoby statku.
+**Nowe okręty i stocznia (0.85.0). Ustalone z autorem:** więcej modeli okrętów, stocznia z ulepszeniami i wyglądem. **Szczegóły to propozycje:**
+
+- Cztery nowe statki gracza, każdy potrafi coś swojego: smocza łódź (800 monet) pływa szybko i mocno uderza dziobem, parowca (1600) nie zwalniają fale sztormu, lodołamacz (2200) ma twardy kadłub
+  i przebija góry lodowe na wylot (15 monet, góra odrasta po dwóch minutach), latający statek (3500) pod żaglami unosi się nad morzem, przelatuje nad wyspami i innymi statkami,
+  a na kotwicy i przed abordażem siada na wodzie.
+- Sześć nowych statków do spotkania z własnymi załogami i flagami (razem dwanaście flag do zebrania): duchy, myszy na torcie, żaby na żółwiu z fortem, hipcie w wannie, szopy w dyni i krety w okręcie podwodnym.
+  Duchy co jakiś czas znikają, a rekin nurkuje. Po chwili wracają z drugiej strony. Jak dotąd nikt nie atakuje pierwszy.
+- Stocznia (młotek przy wyborze statku): trzy ulepszenia po pięć gwiazdek, wspólne dla wszystkich statków (żagle = prędkość, armaty = szybsze ładowanie, kadłub = więcej śniegu się zmieści),
+  oraz wygląd: 10 żagli, 5 figur na dziób, 5 flag i 10 farb. Stuknięcie przymierza, kupiona rzecz pasuje na każdy statek, a każdy statek pamięta swój strój. Statki na parę nie mają żagli.
+
+**Dalej:** Kraken, a potem piracka sława bez końca i morskie niespodzianki.
 
 ### Fabryka wynalazków
 

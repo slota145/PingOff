@@ -5,7 +5,8 @@ extends Node3D
 const NOTE := 8.0
 const SEE := 330.0
 const ROD := Vector3(-0.1, 1.0, 1.05)
-const FRIENDS: Dictionary[String, String] = {"gull": "gull", "walrus": "walrus", "crab": "crab", "fox": "fox", "bear": "bear", "octopus": "gull"}
+const FRIENDS: Dictionary[String, String] = {"gull": "gull", "walrus": "walrus", "crab": "crab", "fox": "fox", "bear": "bear", "octopus": "gull",
+	"cake": "mouse", "tub": "hippo", "pumpkin": "raccoon", "turtle": "frog", "ghost": "ghost", "shark": "mole"}
 
 @onready var camera: Camera3D = %Camera
 @onready var hud: SeaHud = %Hud
@@ -77,6 +78,7 @@ func _ready() -> void:
 	hud.go_pressed.connect(start)
 	hud.ship_chosen.connect(choose_ship)
 	hud.sailor_chosen.connect(choose_sailor)
+	hud.yard_opened.connect(open_yard)
 	hud.map_opened.connect(open_map)
 	hud.course_chosen.connect(set_course)
 	hud.pad.pressed.connect(press)
@@ -136,6 +138,10 @@ func _launch() -> void:
 	for actor: SeaShipActor in actors.values():
 		actor.queue_free()
 	actors.clear()
+	world.forget_cloths()
+	for id: String in SeaChart.PLACES:  # broken ice is whole again
+		if id.begins_with("berg") and world.has_node(id):
+			world.get_node(id).show()
 	for nodes: Dictionary in [_things, _crosses, _floes, _balls]:
 		for node: Node in nodes.values():
 			node.queue_free()
@@ -146,7 +152,7 @@ func _launch() -> void:
 	for node: Node3D in [_bobber, _line]:
 		if is_instance_valid(node):
 			node.queue_free()
-	voyage = SeaVoyage.new(ship, crew, memory, 0, Save.sea.stars)
+	voyage = SeaVoyage.new(ship, crew, memory, 0, Save.sea.stars, Save.sea_parts())
 	voyage.fired.connect(_on_fired)
 	voyage.fell.connect(_on_fell)
 	voyage.fight_began.connect(_on_fight_began)
@@ -168,6 +174,11 @@ func _launch() -> void:
 	voyage.boomed.connect(_on_boomed)
 	voyage.popped.connect(_on_popped)
 	voyage.joined.connect(_on_joined)
+	voyage.cracked.connect(_on_cracked)
+	voyage.healed.connect(func(id: String) -> void: world.get_node(id).show())
+	voyage.hid.connect(_on_hid)
+	voyage.shown.connect(_on_shown)
+	voyage.rose.connect(_on_rose)
 	voyage.parted.connect(_on_parted)
 	voyage.me.ammo = Save.sea.ammo
 	voyage.storm.seen.connect(_on_storm_seen)
@@ -200,9 +211,19 @@ func _launch() -> void:
 func _actor(one: SeaShip) -> SeaShipActor:
 	var actor := SeaShipActor.new()
 	add_child(actor)
-	actor.set_up(one, world)
+	actor.set_up(one, world, Save.sea.wear.get(ship, {}) if one.human else {})
 	actors[one] = actor
 	return actor
+
+
+func open_yard() -> void:
+	if state == "choose":
+		Sounds.play(self, "click", -6.0)
+		hud.open_yard(ship if Save.has_ship(ship) else Save.sea.ship, crew[0], func(id: String) -> void:
+			ship = id
+			Save.sea.ship = id
+			Save.save_game()
+			_launch())
 
 
 func choose_ship(id: String) -> void:
@@ -523,6 +544,45 @@ func _on_rammed(rival: SeaShip) -> void:
 	Puff.burst(_blasts, there, 40, 80.0, 10.0, Color("#f7fcff"), 0.34, 1.1)
 	_blasts.wave(there, 9.0, Color("#ffe9a8"))
 	hud.shout("SEA_RAM", Color("#ffb347"), true, 0.4)
+
+
+## The icebreaker goes straight through an iceberg.
+func _on_cracked(id: String, at: Vector2) -> void:
+	var there := Vector3(at.x, 3.0, at.y)
+	world.get_node(id).hide()
+	Sounds.play(self, "sea_ice_crack", -2.0)
+	Sounds.play(self, "sea_ram", -7.0)
+	Buzz.go(80, 0.8)
+	mine.hit(0.5)
+	mine.cheer("hop")
+	_splash(at, 60)
+	Puff.burst(_blasts, there, 50, 80.0, 15.0, Color("#dff4ff"), 0.55, 1.5)
+	Puff.burst(_blasts, there + Vector3.UP * 4.0, 40, 70.0, 11.0, Color("#9fdcff"), 0.8, 1.6)
+	_blasts.wave(there, 14.0, Color("#bff0ff"))
+	hud.shout("SEA_CRACK", Color("#a8ecff"), true, 0.5)
+
+
+func _on_hid(rival: SeaShip) -> void:
+	var there := Vector3(rival.at.x, 3.0, rival.at.y)
+	if rival.kind == "shark":
+		Sounds.play(self, "sea_dive", -4.0)
+		_splash(rival.at, 60)
+	else:
+		Sounds.play(self, "slide_ghost", -5.0)
+		Puff.burst(_blasts, there, 40, 80.0, 7.0, Color("#aef0e4"), 0.5, 1.2)
+
+
+func _on_shown(rival: SeaShip) -> void:
+	_on_hid(rival)
+	actors[rival].hop()
+
+
+func _on_rose(up: bool) -> void:
+	Sounds.play(self, "sea_balloon" if up else "splash", -6.0)
+	if up:
+		mine.cheer("wave")
+	else:
+		_splash(voyage.me.at, 30)
 
 
 func _on_boomed(at: Vector2, hop: bool) -> void:
@@ -1160,8 +1220,9 @@ func _camera(delta: float) -> void:
 	match state:
 		"choose":
 			var turn := me.yaw + 0.75 + 0.10 * sin(_age * 0.3)
-			eye = at + Vector3(sin(turn), 0, cos(turn)) * (long * 0.95 + 7.5) + Vector3(0, tall * 0.45 + 1.2, 0)
-			aim = at + Vector3(0, tall * 0.38, 0)
+			var aside := Vector3(cos(turn), 0, -sin(turn)) * -long * 0.13  # the cards are on the left side
+			eye = at + aside + Vector3(sin(turn), 0, cos(turn)) * (maxf(long, tall) * 1.02 + 7.5) + Vector3(0, tall * 0.45 + 1.2, 0)
+			aim = at + aside + Vector3(0, tall * 0.45, 0)
 			camera.fov = 50.0
 		"sail":
 			var to := 0.0
@@ -1179,6 +1240,10 @@ func _camera(delta: float) -> void:
 			if voyage.foe:  # between both ships, and closer with the eye: one sees who is hit
 				aim = aim.lerp(Vector3((at.x + voyage.foe.at.x) * 0.5, 2.5, (at.z + voyage.foe.at.y) * 0.5), 0.5 * _near)
 			var land := float(voyage.shore.off(Vector2(eye.x, eye.z), 9.0).far)
+			eye.y += me.lift * 0.75
+			aim.y += me.lift * 0.8
+			if me.aloft():
+				land = 99.0
 			eye.y += clampf(9.0 - land, 0.0, 12.0) * 0.9  # over the trees of an island
 			if me.rough > 0.01:  # never into a wave
 				eye.y = maxf(eye.y, SeaWaves.height(Vector2(eye.x, eye.z), world.clock) + 3.5)
@@ -1190,6 +1255,9 @@ func _camera(delta: float) -> void:
 			var way := Vector3(sin(turn), 0, cos(turn))
 			var from := local - way * 5.2 + Vector3(0, 2.9 + _look.y * 3.0, 0)
 			from.y = maxf(from.y, mine.deck.height(Vector2(from.x, from.z)) + 2.4)  # over the stairs
+			if me.kind == "viking" and from.z < -5.5:  # beside the curl of the stern
+				from += Vector3(1.1, 1.7, 1.2)
+			from = _past_houses(local + Vector3(0, 1.3, 0), from)
 			eye = mine.global_transform * from
 			aim = mine.global_transform * (local + way * 2.0 + Vector3(0, 0.9, 0))
 			camera.fov = 62.0
@@ -1251,6 +1319,22 @@ func _camera(delta: float) -> void:
 		quick = 1.0 - exp(-5.0 * delta)
 	# the ship itself moves on: only what changes besides is softened
 	_set_eye(eye, aim, 1.0 if delta == 0.0 else quick, 0.0 if hud.window_open() or voyage.paused or state in ["below", "fly"] else me.rush() * delta)
+
+
+## The camera on deck stays on the captain's side of a cabin: nearer and higher.
+func _past_houses(who: Vector3, from: Vector3) -> Vector3:
+	var free := 1.0
+	for house: Array in mine.written.get("houses", []):
+		for i in range(1, 21):
+			var p := who.lerp(from, i / 20.0)
+			if absf(p.x) < float(house[0]) + 0.3 and p.z > float(house[1]) - 0.3 and p.z < float(house[2]) + 0.3 and p.y < float(house[3]) + 0.3:
+				free = minf(free, (i - 1) / 20.0)
+				break
+	if free == 1.0:
+		return from
+	var near := who.lerp(from, maxf(free, 0.12))
+	near.y += 2.3 * (1.0 - free)
+	return near
 
 
 func _set_eye(eye: Vector3, aim: Vector3, quick: float, moved: float) -> void:
@@ -1556,6 +1640,8 @@ func _on_small_won(rival: SeaShip) -> void:
 func _on_picked(thing: Dictionary) -> void:
 	var at := Vector3(thing.at.x, 1.0, thing.at.y)
 	match thing.kind:
+		"ice":
+			at.y = 6.0
 		"nut":
 			at.y = 5.0
 			Sounds.play(self, "success", -10.0, 1.2)

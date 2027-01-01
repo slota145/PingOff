@@ -562,7 +562,20 @@ const KART_COINS: Array[int] = [60, 50, 42, 36, 32, 29, 27, 25]
 const KART_LEVEL: Array[float] = [0.10, 0.04, 0.0, -0.03, -0.05, -0.07, -0.09, -0.10]
 
 ## The open sea (sea.gd): price of every ship; they come one after another.
-const SHIPS: Dictionary[String, int] = {"boat": 0, "sloop": 200, "galleon": 500, "royal": 1200}
+const SHIPS: Dictionary[String, int] = {"boat": 0, "sloop": 200, "galleon": 500, "viking": 800, "royal": 1200, "steamer": 1600, "icebreaker": 2200, "airship": 3500}
+## The shipyard (sea_yard.gd). Parts are for all ships: sail = metres per second more, guns = part of the loading time less, hull = part of the snow more.
+const SEA_PARTS: Dictionary[String, Dictionary] = {
+	"sail": {"prices": [80, 160, 300, 500, 800], "gives": [0.8, 1.6, 2.5, 3.4, 4.4]},
+	"guns": {"prices": [80, 160, 300, 500, 800], "gives": [0.08, 0.16, 0.24, 0.32, 0.40]},
+	"hull": {"prices": [80, 160, 300, 500, 800], "gives": [0.15, 0.30, 0.50, 0.75, 1.0]},
+}
+## What a ship can wear: bought once, every ship may have it.
+const SEA_LOOKS: Dictionary[String, Dictionary] = {
+	"sail": {"bones": 50, "checks": 60, "heart": 80, "frost": 100, "rainbow": 120, "stars": 140, "dino": 160, "fire": 200, "pirate": 250, "crown": 400},
+	"figure": {"shark": 150, "dragon": 200, "unicorn": 250, "catfish": 300, "penguin": 500},
+	"flag": {"star": 40, "heart": 40, "sun": 60, "bolt": 60, "bones": 80},
+	"paint": {"red": 50, "orange": 50, "yellow": 50, "green": 50, "teal": 50, "blue": 50, "purple": 80, "pink": 80, "white": 100, "black": 120},
+}
 
 ## The building site (site.gd): every machine and its price, 0 = there from the start.
 const SITE_MACHINES: Dictionary[String, int] = {"excavator": 0, "dozer": 0, "truck": 0, "roller": 120, "crane": 200, "mixer": 250, "drill": 300, "magnet": 350, "jaws": 400, "firetruck": 450, "snowball": 500, "vacuum": 550, "tank": 600, "monster": 700, "robot": 800}

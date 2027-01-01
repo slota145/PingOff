@@ -128,6 +128,8 @@ func _lay(trip: SeaVoyage, delta: float) -> void:
 ## Gravity: down a wave the ship gets faster, over a top it flies.
 func _ride(me: SeaShip, delta: float) -> void:
 	var rough := SeaWaves.rough(me.at)
+	if me.aloft():  # far over the waves
+		rough = 0.0
 	me.rough = rough
 	_fast -= delta
 	if rough < 0.03 or delta <= 0.0:
@@ -139,7 +141,7 @@ func _ride(me: SeaShip, delta: float) -> void:
 	var ahead := me.ahead() * 6.0
 	var slope := (SeaWaves.height(me.at + ahead, clock) - SeaWaves.height(me.at - ahead, clock)) / 12.0
 	if me.sail > 0.1:
-		me.surf += -slope * (24.0 if slope < 0.0 else 7.0) * delta  # up hardly slower, down much faster
+		me.surf += -slope * (24.0 if slope < 0.0 else 0.0 if me.numbers.has("steam") else 7.0) * delta  # up hardly slower, down much faster
 	me.surf = clampf(me.surf - me.surf * 0.38 * delta, -1.5, 11.0)
 	if me.surf > 5.5 and _fast <= 0.0:
 		_fast = 5.0

@@ -29,6 +29,14 @@ signal popped(rival: SeaShip)
 signal joined(rival: SeaShip)
 signal parted(rival: SeaShip)
 signal arrived
+## The bow goes right through an iceberg: everything flies apart; healed: it has grown again.
+signal cracked(id: String, at: Vector2)
+signal healed(id: String)
+## A ghost vanishes or a submarine dives / it is back.
+signal hid(rival: SeaShip)
+signal shown(rival: SeaShip)
+## The airship leaves the water / comes down on it.
+signal rose(up: bool)
 
 const STAY := 30.0
 const FIGHT_END := 95.0
@@ -51,6 +59,11 @@ const BOOM_FAR := 17.0
 const BOOM_SNOW := 3.0
 const BOOM_COINS := 5
 const RAM := 3.0
+const ICE_COINS := 15
+const ICE_BACK := 120.0
+## How long a hidden ship is gone, and how high the airship flies over the water and over the highest thing below it.
+const HIDES := 1.7
+const SOARS := 9.0
 ## Beaten ones come along for so many seconds, at most so many at once.
 const FRIENDS := 2
 const FRIEND_TIME := 260.0
@@ -59,7 +72,8 @@ const STRONG := 150.0
 ## Where the others live: kind and place.
 const HOMES: Array[Array] = [["gull", Vector2(-292, -192)], ["gull", Vector2(-40, 96)], ["crab", Vector2(-98, -152)], ["crab", Vector2(-420, 20)], ["walrus", Vector2(200, -290)],
 	["bear", Vector2(330, -110)], ["fox", Vector2(-400, 220)], ["octopus", Vector2(250, 262)], ["gull_boat", Vector2(-240, 178)], ["gull_boat", Vector2(-300, -10)],
-	["walrus_raft", Vector2(120, -110)], ["crab_barrel", Vector2(-130, 40)], ["crab_barrel", Vector2(-480, -180)], ["walrus_raft", Vector2(420, 90)]]
+	["walrus_raft", Vector2(120, -110)], ["crab_barrel", Vector2(-130, 40)], ["crab_barrel", Vector2(-480, -180)], ["walrus_raft", Vector2(420, 90)],
+	["cake", Vector2(-60, -235)], ["tub", Vector2(70, 170)], ["pumpkin", Vector2(-560, 290)], ["turtle", Vector2(-590, 10)], ["ghost", Vector2(520, 200)], ["shark", Vector2(610, 20)]]
 ## Places for treasures: at which island and at which angle round it.
 const TREASURES: Array[Array] = [["harbor", 0.4], ["palm_a", 3.0], ["palm_c", 1.0], ["palm_e", 4.0], ["palm_b", 0.3], ["mushroom", 5.0], ["palm_d", 1.4], ["volcano", 5.5], ["igloo", 2.0],
 	["rocks_a", 1.0], ["temple", 4.4], ["rocks_b", 5.0], ["volcano", 1.0], ["night_a", 3.4], ["arch", 2.8], ["night_b", 4.0], ["berg_b", 2.0], ["ghost", 3.6], ["rocks_d", 0.0], ["berg_c", 5.0]]
@@ -111,14 +125,18 @@ var _bump := 0.0
 var _fishing := 25.0
 var _fuses: Array[Dictionary] = []
 var _nuts: Dictionary[String, float] = {}
+## Broken icebergs and when they come back.
+var _ice: Dictionary[String, float] = {}
+var _aloft := false
 
 
-func _init(ship: String, crew_: Array, state: Dictionary, seed_ := 0, stars_ := {}) -> void:
+func _init(ship: String, crew_: Array, state: Dictionary, seed_ := 0, stars_ := {}, parts := {}) -> void:
 	stars = stars_
 	random.seed = seed_ if seed_ != 0 else randi()
 	shore = SeaShore.new()
 	me = SeaShip.new(ship, true)
 	crew.assign(crew_)
+	me.parts = parts
 	SeaCrew.man(me, crew)
 	var here: Array = state.get("at", [SeaChart.START.x, SeaChart.START.y, SeaChart.START.z])
 	me.at = Vector2(here[0], here[1])
@@ -455,6 +473,7 @@ func _seek(delta: float, arm: float) -> void:
 
 func step(delta: float) -> void:
 	time += delta
+	_soar(delta)
 	if paused:
 		whale_waits -= delta
 		me.speed = move_toward(me.speed, 0.0, delta * 8.0)
@@ -467,6 +486,7 @@ func step(delta: float) -> void:
 		_mate_steers(delta)
 	storm.step(self, delta)
 	me.move(delta)
+	_break_ice()
 	_keep_off(me, delta)
 	_bump -= delta
 	if me.calm > 4.0 and me.snow > 0.0:
@@ -478,9 +498,48 @@ func step(delta: float) -> void:
 	_pick_up(delta)
 
 
+## The airship: up with full sails, higher over islands; at anchor it comes down where there is water.
+func _soar(delta: float) -> void:
+	if not me.numbers.has("flies"):
+		return
+	var goal := 0.0
+	if not paused or me.aloft():
+		var near := shore.off(me.at, 46.0)
+		if near.id != "" and not (paused and float(near.far) > 2.0):
+			var high := float(SeaChart.shape(SeaChart.PLACES[near.id].model).get("height", 20.0))
+			goal = (high + 5.0) * smoothstep(40.0, 8.0, float(near.far))
+			if me.sail < 0.1 and float(near.far) > float(me.numbers.wide) * 0.5 + 4.0:
+				goal = 0.0
+		if me.sail > 0.1 and not paused and (me.speed > me.top * 0.3 or me.aloft()):
+			goal = maxf(goal, SOARS + 8.0 * SeaWaves.rough(me.at))
+	me.lift = lerpf(me.lift, goal, 1.0 - exp(-(1.1 if goal > me.lift else 0.9 if not paused else 3.0) * delta))
+	if goal == 0.0 and me.lift < 0.05:
+		me.lift = 0.0
+	if me.aloft() != _aloft:
+		_aloft = me.aloft()
+		rose.emit(_aloft)
+
+
+func _break_ice() -> void:
+	for id: String in _ice.keys():
+		if time > _ice[id] and me.at.distance_to(SeaChart.at(id)) > 170.0:
+			_ice.erase(id)
+			shore.crack(id, false)
+			healed.emit(id)
+	if not me.numbers.has("breaks") or me.speed < 4.0:
+		return
+	var bow := me.at + me.ahead() * float(me.numbers.long) * 0.42
+	var near := shore.off(bow, float(me.numbers.wide) * 0.5 + 2.0)
+	if str(near.id).begins_with("berg"):
+		_ice[near.id] = time + ICE_BACK
+		shore.crack(near.id)
+		cracked.emit(near.id, bow)
+		picked.emit({"kind": "ice", "at": bow, "coins": ICE_COINS})
+
+
 func _keep_off(ship: SeaShip, delta: float) -> void:
 	var room := float(ship.numbers.wide) * 0.5 + 1.0
-	for end: float in [0.36, -0.30]:
+	for end: float in [0.36, -0.30] if not ship.aloft() else []:
 		var point := ship.at + ship.ahead() * float(ship.numbers.long) * end
 		var near := shore.off(point, room + 0.1)
 		if near.far < room:
@@ -562,6 +621,18 @@ func _rival(ship: SeaShip, delta: float) -> void:
 			if ship.state == "fight":
 				_snowed(ship, me, SeaAmmo.DROPS)
 		return
+	if ship.hidden > 0.0:  # nobody can see or hit it
+		ship.hidden -= delta
+		ship.speed = move_toward(ship.speed, 0.0, delta * 8.0)
+		if ship.hidden <= 0.0:
+			ship.hides = float(ship.numbers.get("hides", 0.0)) * random.randf_range(0.8, 1.2)
+			if ship.state == "fight":  # back at the other side
+				var there := _open_water(me.at + (me.at - ship.at).normalized().rotated(random.randf_range(-0.7, 0.7)) * random.randf_range(32.0, 40.0), 10.0)
+				if there.distance_to(me.at) > 24.0 and there.distance_to(me.at) < 60.0:
+					ship.at = there
+				ship.yaw = me.yaw + random.randf_range(-0.4, 0.4)
+			shown.emit(ship)
+		return
 	match ship.state:
 		"sail":
 			if ship.at.distance_to(me.at) > 330.0:
@@ -592,12 +663,12 @@ func _rival(ship: SeaShip, delta: float) -> void:
 	# ships never go through each other: the other one gives way, the player is not pushed
 	var room := (float(ship.numbers.long) + float(me.numbers.long)) * 0.36
 	var off := ship.at - me.at
-	if off.length() < room:
-		if me.rush() > 7.0 and ship.bruised <= 0.0 and ship.state in ["sail", "fight"] and me.ahead().dot(off.normalized()) > 0.62:
+	if off.length() < room and not me.aloft() and ship.hidden <= 0.0:
+		if not mate and me.rush() > 7.0 and ship.bruised <= 0.0 and ship.state in ["sail", "fight"] and me.ahead().dot(off.normalized()) > 0.62:
 			ship.bruised = 2.5
-			ship.shove = off.normalized() * 15.0
+			ship.shove = off.normalized() * 15.0 * minf(1.6, float(me.numbers.get("rams", 1.0)))
 			rammed.emit(ship)
-			_snowed(ship, me, ship.holds if ship.small() else RAM)
+			_snowed(ship, me, ship.holds if ship.small() else RAM * float(me.numbers.get("rams", 1.0)))
 		ship.at += off.normalized() * minf(room - off.length(), 9.0 * delta)
 
 
@@ -611,6 +682,12 @@ func _fight(ship: SeaShip, delta: float) -> void:
 			foe = null
 		fight_over.emit(ship)
 		return
+	if ship.hides > 0.0:
+		ship.hides -= delta
+		if ship.hides <= 0.0 and ship.bubble <= 0.0:
+			ship.hidden = HIDES
+			hid.emit(ship)
+			return
 	ship.ammo = SeaAmmo.RIVALS.get(ship.kind, "ball")
 	ship.sail = 1.0 if far > 45.0 else 0.6
 	# round the player at some distance, the side towards the player
@@ -801,7 +878,7 @@ func _fly(delta: float) -> void:
 		var wide: float = SeaAmmo.KINDS[shot.ammo].wide
 		if from.human or from.state == "friend":
 			for rival in rivals:
-				if rival.state in ["sail", "fight"] and (from.human or rival == foe) and rival.touches(shot.to, wide):
+				if rival.state in ["sail", "fight"] and rival.hidden <= 0.0 and (from.human or rival == foe) and rival.touches(shot.to, wide):
 					hit = rival
 		elif me.touches(shot.to, 0.4 if shot.ammo != "giant" else 1.2) and not me.full():
 			hit = me
@@ -883,7 +960,7 @@ func _beat(ship: SeaShip) -> void:
 
 ## Near enough for a jump to the other deck?
 func can_board() -> bool:
-	return foe != null and not paused and foe.state == "fight" and not foe.small() and foe.bubble <= 0.0 and me.at.distance_to(foe.at) < SeaShip.RANGE
+	return foe != null and not paused and foe.state == "fight" and foe.hidden <= 0.0 and not foe.small() and foe.bubble <= 0.0 and me.at.distance_to(foe.at) < SeaShip.RANGE
 
 
 ## The captain is on the way: everything else waits.

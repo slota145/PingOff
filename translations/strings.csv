@@ -487,6 +487,14 @@ SHIP_BOAT,Łódka,Boat
 SHIP_SLOOP,Żaglówka,Sailboat
 SHIP_GALLEON,Galeon,Galleon
 SHIP_ROYAL,Złoty okręt,Golden ship
+SHIP_VIKING,Smocza łódź,Dragon boat
+SHIP_STEAMER,Parowiec,Steamboat
+SHIP_ICEBREAKER,Lodołamacz,Icebreaker
+SHIP_AIRSHIP,Latający statek,Flying ship
+SEA_PART_SAIL,Żagle,Sails
+SEA_PART_GUNS,Armaty,Cannons
+SEA_PART_HULL,Kadłub,Hull
+SEA_CRACK,Trach!,Crack!
 SEA_FIGHT,Bitwa!,Battle!
 SEA_WON,Wygrana!,You won!
 SEA_LOST,Brawo oni!,Well played!

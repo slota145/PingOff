@@ -13,7 +13,8 @@ const KINDS: Dictionary[String, Dictionary] = {
 	"bubble": {"load": 2.0, "balls": 0, "snow": 0.5, "wide": 5.0, "slow": 1.6, "high": 0.8, "spread": 0.0, "size": 3.0},
 }
 ## What the others like to throw.
-const RIVALS: Dictionary[String, String] = {"gull": "ball", "crab": "ball", "walrus": "ball", "bear": "giant", "fox": "triple", "octopus": "ball"}
+const RIVALS: Dictionary[String, String] = {"gull": "ball", "crab": "ball", "walrus": "ball", "bear": "giant", "fox": "triple", "octopus": "ball",
+	"cake": "triple", "tub": "ball", "pumpkin": "giant", "turtle": "giant", "ghost": "ball", "shark": "triple"}
 ## A ship hangs in its bubble so long, and so much snow shakes off the masts when it drops back.
 const FLOATS := 5.0
 const DROPS := 1.5

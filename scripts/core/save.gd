@@ -1186,7 +1186,7 @@ func kart_over(id: String, place: int, found: int) -> Dictionary:
 
 static func _known_sea(saved: Variant) -> Dictionary:
 	var data: Dictionary = saved if saved is Dictionary else {}
-	var out_ := {"ships": [], "ship": "boat", "crew": [], "voyage": {}, "wins": maxi(0, int(_number(data.get("wins")))), "seen": data.get("seen") is bool and data.seen, "stars": {}, "flags": [], "ammo": "ball"}
+	var out_ := {"ships": [], "ship": "boat", "crew": [], "voyage": {}, "wins": maxi(0, int(_number(data.get("wins")))), "seen": data.get("seen") is bool and data.seen, "stars": {}, "flags": [], "ammo": "ball", "parts": {}, "looks": [], "wear": {}}
 	var stars_: Variant = data.get("stars")
 	if stars_ is Dictionary:
 		for id: Variant in stars_:
@@ -1202,6 +1202,23 @@ static func _known_sea(saved: Variant) -> Dictionary:
 		for id: Variant in data.flags:
 			if id is String and SeaShip.RIVALS.has(id) and not id in out_.flags:
 				out_.flags.append(id)
+	var parts_: Variant = data.get("parts")
+	if parts_ is Dictionary:
+		for what: String in Catalog.SEA_PARTS:
+			out_.parts[what] = clampi(int(_number(parts_.get(what))), 0, (Catalog.SEA_PARTS[what].prices as Array).size())
+	if data.get("looks") is Array:  # kind_id
+		for id: Variant in data.looks:
+			if id is String and _is_sea_look(id.get_slice("_", 0), id.get_slice("_", 1)) and not id in out_.looks:
+				out_.looks.append(id)
+	if data.get("wear") is Dictionary:
+		for one: Variant in data.wear:
+			if Catalog.SHIPS.has(one) and data.wear[one] is Dictionary:
+				var on := {}
+				for kind: String in Catalog.SEA_LOOKS:
+					var id: Variant = data.wear[one].get(kind)
+					if id is String and "%s_%s" % [kind, id] in out_.looks:
+						on[kind] = id
+				out_.wear[one] = on
 	if data.get("ammo") is String and SeaAmmo.KINDS.has(data.ammo):
 		out_.ammo = data.ammo
 	var ship: Variant = data.get("ship")
@@ -1240,6 +1257,61 @@ static func _known_sea(saved: Variant) -> Dictionary:
 		if asks is Dictionary and _is_island(asks.get("island")) and asks.get("kind") in SeaLand.LOST:
 			keep.help = {"island": asks.island, "kind": asks.kind}
 	return out_
+
+
+static func _is_sea_look(kind: String, id: String) -> bool:
+	return Catalog.SEA_LOOKS.has(kind) and (Catalog.SEA_LOOKS[kind] as Dictionary).has(id)
+
+
+## Price of the next level of a part of the ships; 0 = it cannot get any better.
+func sea_part_price(what: String) -> int:
+	var prices: Array = Catalog.SEA_PARTS[what].prices
+	var level_: int = sea.parts.get(what, 0)
+	return prices[level_] if level_ < prices.size() else 0
+
+
+func buy_sea_part(what: String) -> bool:
+	var price := sea_part_price(what)
+	if price == 0 or coins < price:
+		return false
+	add_coins(-price)
+	sea.parts[what] = int(sea.parts.get(what, 0)) + 1
+	save_game()
+	return true
+
+
+## What all parts give now (SeaShip.parts).
+func sea_parts() -> Dictionary:
+	var out_ := {}
+	for what: String in Catalog.SEA_PARTS:
+		var level_: int = sea.parts.get(what, 0)
+		if level_ > 0:
+			out_[what] = float(Catalog.SEA_PARTS[what].gives[level_ - 1])
+	return out_
+
+
+func has_sea_look(kind: String, id: String) -> bool:
+	return id == "" or "%s_%s" % [kind, id] in sea.looks
+
+
+## Bought and put on this ship at once.
+func buy_sea_look(ship: String, kind: String, id: String) -> bool:
+	if has_sea_look(kind, id) or coins < int(Catalog.SEA_LOOKS[kind][id]):
+		return false
+	add_coins(-int(Catalog.SEA_LOOKS[kind][id]))
+	sea.looks.append("%s_%s" % [kind, id])
+	wear_sea_look(ship, kind, id)
+	return true
+
+
+## "" = as the ship was built.
+func wear_sea_look(ship: String, kind: String, id: String) -> void:
+	if not has_sea_look(kind, id):
+		return
+	if not sea.wear.has(ship):
+		sea.wear[ship] = {}
+	sea.wear[ship][kind] = id
+	save_game()
 
 
 static func _is_island(id: Variant) -> bool:
