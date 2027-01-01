@@ -1,5 +1,14 @@
 # Co nowego
 
+## 0.84.0 – Abordaż!
+
+- **Piracki galeon** 🏴‍☠️: wskocz na wrogi statek! Lecisz na linie albo **Z ARMATY**! 💥
+- Drewniany miecz w skrzydło i do zabawy! Piraci robią CHLUP do wody. Zdobądź skarb i **flagę**! ⚔️
+- Pięć rodzajów strzałów: kule, potrójne, **WIELKA KULA**, fajerwerki i **BAŃKA**, która unosi cały statek! 🫧
+- Podejdź do armaty i celuj sam. Możesz też wystrzelić… kapitana! 🐧
+- Strzelaj w beczki z gwiazdką. Ale huk! 🎆
+- Pokonany statek płynie **razem z tobą** i pomaga!
+
 ## 0.83.0 – Sztorm na morzu!
 
 - **Piracki galeon** 🏴‍☠️: uwaga, idzie **SZTORM**! Fale są wielkie jak góry! 🌊

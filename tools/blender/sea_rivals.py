@@ -369,7 +369,9 @@ class Rival(Ship):
 
     def walk(self, start, step=0.25):
         self.ground = self._tree(["Hull"])
-        return {}
+        grid = Ship.walk(self, start, step)  # for the boarding party
+        print("model   room for feet: %d places" % (self.grid > -90).sum())
+        return grid
 
     def _report(self, walk):
         pass
@@ -388,7 +390,6 @@ class Rival(Ship):
         book = os.path.join(FOLDER, BOOK)
         data = json.load(open(book))
         one = data[self.name]
-        one.pop("walk", None)
         one["beam"] = round(self.wide, 2)
         one.update(more)
         order = ["rival_" + k for k in SHIPS]

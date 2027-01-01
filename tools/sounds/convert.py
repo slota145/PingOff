@@ -24,6 +24,7 @@ QUIET |= {"site_vacuum": 0.10, "site_step": 0.12, "site_gulp": 0.15, "site_turn"
 QUIET |= {"hugs_tick": 0.12, "hugs_stop": 0.17, "hugs_throw": 0.13, "hugs_chest_shake": 0.13}
 LOOPS |= {"sea_storm_loop": 1.5}
 QUIET |= {"sea_storm_loop": 0.08, "sea_thunder": 0.14, "sea_surf": 0.11, "sea_rainbow": 0.15}
+QUIET |= {"sea_swing": 0.15, "sea_arrr": 0.15, "sea_board": 0.16, "sea_overboard": 0.14}
 # Blows have to come at once: [seconds of the clip that stay (from, to), how much of the same played so many times faster on top (small speakers have no bass)]
 BLOWS = {"floe_kick": [0.10, 0.40, 1.3, 5], "floe_splat": [0.055, 0.45, 0.0, 2], "floe_splat_big": [0.095, 0.55, 1.2, 4], "floe_land": [0.09, 0.45, 1.0, 3],
          "floe_hop": [0.10, 0.45, 0.0, 2], "floe_slide_go": [0.36, 1.0, 0.6, 2], "floe_cube": [0.80, 1.58, 0.0, 2],
@@ -35,6 +36,7 @@ BLOWS = {"floe_kick": [0.10, 0.40, 1.3, 5], "floe_splat": [0.055, 0.45, 0.0, 2],
          "site_spring": [0.0, 0.95, 0.0, 2], "site_magnet": [0.42, 0.9, 0.5, 3], "site_slam": [0.0, 2.2, 0.7, 4],
          "slide_turbo": [0.045, 1.5, 0.5, 3], "slide_ring": [0.0, 0.75, 0.0, 2],
          "slide_fuse": [0.32, 1.30, 0.0, 2], "slide_swallow": [0.19, 0.95, 0.4, 3], "slide_popup": [0.095, 0.5, 0.0, 2], "slide_sonic": [0.12, 1.9, 0.7, 4],
+         "sea_cannon": [0.055, 1.35, 0.8, 4], "sea_smash": [0.045, 1.9, 0.6, 3], "sea_ram": [0.095, 1.7, 0.5, 3], "sea_clack": [0.0, 0.3, 0.0, 2],
          "floe_bump": [0.145, 0.95, 0.8, 2], "floe_ice_kick": [0.19, 1.15, 0.7, 2]}
 
 

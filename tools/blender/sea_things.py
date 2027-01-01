@@ -418,8 +418,114 @@ def crate():
     save("crate", Crate=h)
 
 
+# --- battles ---
+
+def sword():
+    """A wooden toy sword, 1.15 m: origin in the hand, the blade goes up."""
+    h = Heap()
+    v, c = [], []
+    outline = [(0.085, 0.14), (0.10, 0.60), (0.085, 0.84), (0.0, 1.0), (-0.085, 0.84), (-0.10, 0.60), (-0.085, 0.14)]
+    for z, k in ((0.028, 0.0), (-0.028, 0.35)):
+        for x, y in outline:
+            v.append((x, y, z))
+            c.append(mix("#ffe3a8", "#d69a55", k + 0.3 * (y < 0.3)))
+    m = len(outline)
+    f = [tuple(range(m)), tuple(range(2 * m - 1, m - 1, -1))] + [(i, m + i, m + (i + 1) % m, (i + 1) % m) for i in range(m)]
+    put(h, v, f, A(c), flat=True, shade=0.3)
+    box((0.40, 0.085, 0.12), (0, 0.12, 0), RED, h=h, bevel=0.02)
+    post((0, -0.15, 0), (0, 0.10, 0), 0.052, "#3c8fd0", 8, h=h, foot=True)
+    h.set(lump((0.085, 0.085, 0.085), GOLD, GOLD_DARK, 1, 8, 4, 0, low=-1), (0, -0.18, 0))
+    save("sword", Sword=h)
+
+
+def boom():
+    """A barrel full of fireworks: red, a big star on it, rockets look out. A third under water."""
+    h = Heap()
+    prof = [(0.56, 0.0), (0.68, 0.20), (0.76, 0.50), (0.78, 0.92), (0.76, 1.34), (0.68, 1.62), (0.60, 1.80)]
+    h.set(lathe(prof, staves(16, "#f0514a", "#b52a30"), 18), (0, 0, 0))
+    h.set(lathe([(0.60, 1.80), (0.50, 1.81), (0.49, 1.62), (0.0, 1.62)], ["#ffb35c", "#ffb35c", "#7a2a22", "#5a2018"], 18), (0, 0, 0))
+    h.set(lathe([(0.0, 0.0), (0.56, 0.0)], [WOOD_DARK, WOOD_DARK], 14), (0, 0, 0))
+    for y0, y1, r0, r1 in ((0.18, 0.38, 0.67, 0.735), (1.42, 1.62, 0.735, 0.675)):
+        h.set(lathe([(r0 - 0.03, y0 - 0.01), (r0 + 0.04, y0), (r1 + 0.04, y1), (r1 - 0.03, y1 + 0.01)], [GOLD_DARK, GOLD_LIGHT, GOLD, GOLD_DARK], 18), (0, 0, 0))
+    for side in range(3):  # a yellow star on three sides
+        r = rot(TAU * side / 3)
+        star = [(0.34 * (1.0 if i % 2 == 0 else 0.46) * math.sin(TAU * i / 10), 0.90 + 0.34 * (1.0 if i % 2 == 0 else 0.46) * math.cos(TAU * i / 10), 0) for i in range(10)]
+        pts = [(x, y, math.sqrt(0.84 ** 2 - x * x)) for x, y, _ in star] + [(0, 0.90, 0.88)]
+        put(h, A(pts) @ r.T, [(i, (i + 1) % 10, 10) for i in range(10)] + [((i + 1) % 10, i, 10) for i in range(10)], A([lin("#ffd23c")] * 10 + [lin("#fff2b0")]), flat=True, shade=0.1)
+    for x, z, top, color in ((0.20, 0.12, 2.45, "#49b6f0"), (-0.22, 0.06, 2.60, "#ffd23c"), (0.02, -0.24, 2.38, "#7bdc62")):
+        post((x, 1.5, z), (x * 1.3, top - 0.35, z * 1.3), 0.11, color, 8, h=h)
+        post((x * 1.3, top - 0.35, z * 1.3), (x * 1.38, top, z * 1.38), 0.17, "#ff5f6d", 8, r2=0.01, h=h)
+    final = Heap().set(h, (0, -0.5, 0))
+    save("boom", Boom=final)
+
+
+def heap():
+    """A hill of snow over a whole ship: 1 m long (z), 1 m wide, 1 m high; the game stretches it. Bottom open."""
+    h = Heap()
+    v, f = [], []
+    n, m = 26, 9
+    for k in range(m + 1):
+        t = k / m
+        for i in range(n):
+            a = TAU * i / n
+            r = 0.5 * math.cos(t * math.pi / 2) ** 0.62 * (1 + 0.10 * math.sin(3 * a + 4 * t) + 0.07 * math.sin(5 * a - 3 * t + 1))
+            y = math.sin(t * math.pi / 2) ** 1.15 * (0.94 + 0.10 * math.sin(2 * a + 1.3)) - 0.06 * (1 - t) * math.sin(4 * a)
+            v.append((r * math.sin(a), max(-0.02, y), r * math.cos(a)))
+    for k in range(m):
+        for i in range(n):
+            f.append((k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i))
+    put(h, v, f, A([mix(SNOW, "#b9d6f2", 0.45 * max(0, 1 - p[1] * 2.2) + 0.10 * (math.sin(p[0] * 23) * math.sin(p[2] * 19) > 0.3)) for p in v]), shade=0.35)
+    save("heap", Heap=h)
+
+
+def banner(h, color, dark, border=None, wide=1.5, tall=1.0, pole=2.3):
+    """A pole with a cloth that waves (along +z), seen from both sides."""
+    post((0, 0, 0), (0, pole, 0), 0.05, "#a5693a", 7, h=h, foot=True)
+    h.set(lump((0.10, 0.10, 0.10), GOLD, GOLD_DARK, 1, 7, 4, 0, low=-1), (0, pole + 0.05, 0))
+    n, m = 12, 4
+    pts, c, f = [], [], []
+    for j in range(m + 1):
+        for i in range(n + 1):
+            t = i / n
+            pts.append((0.10 * math.sin(t * 6.2) * t, pole - 0.10 - tall * j / m - 0.06 * t, 0.04 + wide * t - 0.22 * (i == n) * (j == m // 2)))
+            c.append(lin(border) if border and (j in (0, m) or i == n) else mix(color, dark, 0.45 * (math.sin(t * 6.2 + 0.8) < -0.2)))
+    for j in range(m):
+        for i in range(n):
+            a = j * (n + 1) + i
+            f += [(a, a + 1, a + n + 2, a + n + 1), (a + n + 1, a + n + 2, a + 1, a)]
+    put(h, pts, f, A(c), shade=0.1)
+
+
+def white():
+    h = Heap()
+    banner(h, "#ffffff", "#cfe0f2", None, 1.7, 1.15, 2.6)
+    save("white", White=h)
+
+
+def trophy(kind):
+    """The flag of a beaten ship with its picture, made of soft flat drops on both sides."""
+    color, dark, rim, drops = {
+        # (along, up, half width, half height, roll, colour): 0, 0 = the middle of the cloth
+        "gull": ("#3f9be8", "#2a72c4", "#ffffff", [(-0.20, 0.06, 0.27, 0.085, 0.55, "w"), (0.20, 0.06, 0.27, 0.085, -0.55, "w"), (0.0, -0.06, 0.12, 0.15, 0, "w"), (0.0, 0.06, 0.05, 0.05, 0, "#ffb02e")]),
+        "crab": ("#ffc23c", "#e89a1e", "#e8483f", [(0, -0.10, 0.24, 0.16, 0, "#e8483f"), (-0.30, 0.14, 0.12, 0.15, 0.4, "#e8483f"), (0.30, 0.14, 0.12, 0.15, -0.4, "#e8483f"), (-0.09, 0.10, 0.05, 0.08, 0, "w"), (0.09, 0.10, 0.05, 0.08, 0, "w")]),
+        "walrus": ("#2fa59a", "#1f7f78", "#fff2c8", [(0, 0.14, 0.24, 0.16, 0, "#8a5a3c"), (-0.11, 0.03, 0.14, 0.10, 0, "#d9a67c"), (0.11, 0.03, 0.14, 0.10, 0, "#d9a67c"), (-0.11, -0.19, 0.045, 0.17, 0.1, "w"), (0.11, -0.19, 0.045, 0.17, -0.1, "w"), (0, 0.11, 0.06, 0.04, 0, "k")]),
+        "bear": ("#e8574f", "#b93a3c", "#ffe08a", [(0, -0.10, 0.20, 0.16, 0, "w"), (-0.25, 0.10, 0.07, 0.10, 0.4, "w"), (-0.09, 0.21, 0.07, 0.10, 0.1, "w"), (0.09, 0.21, 0.07, 0.10, -0.1, "w"), (0.25, 0.10, 0.07, 0.10, -0.4, "w")]),
+        "fox": ("#3b4a8c", "#283466", "#ffb02e", [(0, -0.02, 0.25, 0.19, 0, "#ff8a3c"), (-0.19, 0.19, 0.08, 0.14, 0.35, "#ff8a3c"), (0.19, 0.19, 0.08, 0.14, -0.35, "#ff8a3c"), (-0.11, -0.09, 0.11, 0.09, 0, "w"), (0.11, -0.09, 0.11, 0.09, 0, "w"), (0, -0.13, 0.05, 0.045, 0, "k")]),
+        "octopus": ("#a45be0", "#7a3cb4", "#ffd23c", [(0, 0.12, 0.20, 0.20, 0, "#ffd0f0"), (-0.27, -0.12, 0.06, 0.19, 0.9, "#ffd0f0"), (-0.10, -0.19, 0.06, 0.17, 0.3, "#ffd0f0"), (0.10, -0.19, 0.06, 0.17, -0.3, "#ffd0f0"), (0.27, -0.12, 0.06, 0.19, -0.9, "#ffd0f0"), (-0.07, 0.12, 0.035, 0.05, 0, "k"), (0.07, 0.12, 0.035, 0.05, 0, "k")]),
+    }[kind]
+    h = Heap()
+    banner(h, color, dark, rim)
+    for k, (along, up, a, b, roll, tone) in enumerate(drops):
+        tone = {"w": "#ffffff", "k": "#26304a"}.get(tone, tone)
+        t = (0.75 + along * 1.15) / 1.5
+        small = lump((0.075 + 0.012 * k, b * 1.1, a * 1.1), tone, tone, 1, 10, 4, 0, low=-1)
+        h.set(small, (0.10 * math.sin(t * 6.2) * t, 2.3 - 0.60 + up * 1.15, 0.04 + 1.5 * t), tilt=roll)
+    save("trophy_" + kind, Trophy=h)
+
+
 ALL = {"barrel": barrel, "chest": chest, "bottle": bottle, "snowball": snowball, "ring": ring, "buoy": buoy, "pier": pier_piece, "cross": cross, "wind_swirl": wind_swirl,
-       "floe": floe, "parcel": parcel, "shovel": shovel, "net": net, "crate": crate}
+       "floe": floe, "parcel": parcel, "shovel": shovel, "net": net, "crate": crate, "sword": sword, "boom": boom, "heap": heap, "white": white,
+       **{"trophy_" + k: (lambda k=k: trophy(k)) for k in ("gull", "crab", "walrus", "bear", "fox", "octopus")}}
 
 if __name__ == "__main__":
     os.makedirs(os.path.join(sea_land.OUT, "sea"), exist_ok=True)

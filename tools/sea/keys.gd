@@ -11,7 +11,7 @@ func _go() -> void:
 	var seen := {}
 	var plain := StandardMaterial3D.new()
 	for id: String in ["sea"]:
-		current_scene.start(); current_scene.voyage.fire(); current_scene._leave_wheel(); current_scene._rod(); current_scene._stop_fishing(); current_scene.state = "deck"; current_scene.voyage.shots.clear(); current_scene.voyage.foe = null; current_scene._go_below(); current_scene._below._confetti(Vector3.ZERO); current_scene._below._food(0); current_scene.state = "sail"; current_scene.voyage.help = {"island": "harbor", "kind": "teddy"}; current_scene.voyage.buried.assign([{"island": "harbor", "spot": 0}]); current_scene._go_ashore()
+		current_scene.start(); current_scene.voyage.fire(); _battle(); current_scene._leave_wheel(); current_scene._rod(); current_scene._stop_fishing(); current_scene.state = "deck"; current_scene.voyage.shots.clear(); current_scene.voyage.foe = null; current_scene._go_below(); current_scene._below._confetti(Vector3.ZERO); current_scene._below._food(0); current_scene.state = "sail"; current_scene.voyage.help = {"island": "harbor", "kind": "teddy"}; current_scene.voyage.buried.assign([{"island": "harbor", "spot": 0}]); current_scene._go_ashore()
 		await process_frame
 		for g: GeometryInstance3D in current_scene.find_children("*", "GeometryInstance3D", true, false):
 			var mats: Array = [g.material_override, g.material_overlay]
@@ -30,3 +30,18 @@ func _go() -> void:
 					seen[str(key)] = str(id, " ", g.name)
 	for k in seen: print(k, "   <- ", seen[k])
 	quit()
+
+
+## Every shot, the ring of a gun and the deck of another ship.
+func _battle() -> void:
+	var game := current_scene
+	for kind: String in ["ball", "triple", "giant", "rocket", "bubble"]:
+		game._blasts.add_child(game._blasts.ball(kind).duplicate())
+		game._blasts.hits(Vector3.ZERO, kind, true)
+	game._blasts.show_aim(Vector3.ZERO, Vector3(20, 0, 0), true, 1.0)
+	for what: String in ["boom", "heap", "white", "trophy_fox", "sword"]:
+		game.add_child(load("res://scripts/world/sea/sea_kit.gd").light(what))
+	for actor: Node3D in game.actors.values():
+		if actor.ship.kind == "fox":
+			actor.ship.bubble = 1.0
+			actor._float(0.1)

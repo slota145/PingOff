@@ -661,7 +661,21 @@ i mocniejsze bitwy, 2) nowe okręty i stocznia, 3) Kraken, 4) piracka sława bez
 - Fale mają do kilkunastu metrów od dołka do czubka. Pod górę statek prawie nie zwalnia, z góry pędzi, a z czubka leci i robi wielki plusk (2 monety).
 - Na falach leżą monety i skrzynki. Na koniec jest tęcza i 60 monet. Sztorm niczego nie zabiera, a przy wyspach woda zostaje spokojna.
 
-**Dalej (propozycje):** salwa z całej burty, nowa amunicja, pokonany statek pod górą śniegu; w stoczni ulepszenia i ozdoby statku.
+**Mocniejsze bitwy (0.84.0). Ustalone z autorem:** młody ma się poczuć jak w wielkiej pirackiej przygodzie i mieć dużo do roboty, bo najbardziej cieszy się,
+gdy może robić, co chce. **Szczegóły to propozycje:**
+
+- Pięć rodzajów strzałów, wszystkie za darmo i bez końca, zmieniane jednym przyciskiem: kule z całej burty, potrójne, wielka kula (rozbujany i odepchnięty statek),
+  fajerwerki (same lecą za wrogiem) i bańka (statek wisi 5 sekund nad wodą i nie strzela, potem spada z pluskiem). Mocniejszy strzał dłużej się ładuje.
+- Można strzelać zawsze i do wszystkiego: bez wroga jest salut na obie burty, beczki i skrzynki dają monety, a z palmy coś spada.
+- Przy armacie na pokładzie celuje się palcem: czerwony pierścień pokazuje, gdzie spadną kule. Kapitana też można wystrzelić. Chlupnie do wody i wróci na linie. Z bocianiego gniazda się skacze.
+- Abordaż: w bitwie obok większego statku świeci się kapitan z mieczem. Z bliska leci się na linie, z daleka z armaty, z dwoma kolegami. Załoga wroga po dwóch trafieniach
+  wpada do wody w kółku do pływania, kilku wraca. Na końcu kapitan, skrzynia i flaga, która potem wisi na naszej rufie (sześć do zebrania). Trafiony gracz tylko siada na chwilę,
+  a wrócić na swój statek można w każdym momencie.
+- Beczki z fajerwerkami wybuchają od strzału i od siebie nawzajem. Statek gracza tylko śmiesznie podskakuje. Można też stuknąć wroga dziobem.
+- Pokonany statek siedzi pod górą śniegu z białą flagą, a po podaniu dłoni płynie z nami około czterech minut i strzela do następnego wroga (najwyżej dwa naraz).
+- Nikt nie atakuje pierwszy, a przegrana nic nie kosztuje. Tak jak dotąd.
+
+**Dalej (propozycje):** w stoczni ulepszenia i ozdoby statku.
 
 ### Fabryka wynalazków
 

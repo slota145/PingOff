@@ -498,6 +498,16 @@ SEA_DONE,Dziękujemy!,Thank you!
 SEA_FISH,Złapana!,Got it!
 SEA_ISLAND,Wyspa odkryta!,Island explored!
 SEA_SOUP,Mniam!,Yummy!
+SEA_AMMO_BALL,Kule!,Cannonballs!
+SEA_AMMO_TRIPLE,Potrójne!,Triple shots!
+SEA_AMMO_GIANT,Wielka kula!,Giant ball!
+SEA_AMMO_ROCKET,Fajerwerki!,Fireworks!
+SEA_AMMO_BUBBLE,Bańka!,Bubble!
+SEA_RAM,Bum!,Bump!
+SEA_FRIEND,Płyną z nami!,They join us!
+SEA_BOARD,Abordaż!,Aboard!
+SEA_CAPTAIN,Kapitan!,The captain!
+SEA_FLAG,Mamy flagę!,We got the flag!
 SEA_STORM_NEAR,Idzie sztorm!,A storm is coming!
 SEA_STORM,Sztorm!,Storm!
 SEA_RAINBOW,Brawo! Tęcza!,Hooray! A rainbow!

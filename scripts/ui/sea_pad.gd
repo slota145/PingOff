@@ -10,7 +10,7 @@ signal turned(by: Vector2)
 const WHEEL := 118.0
 const STICK := 92.0
 ## Where buttons are (from the lower right corner) and how big.
-const PLACES: Array[Vector3] = [Vector3(150, 150, 104), Vector3(352, 104, 72), Vector3(118, 352, 66), Vector3(330, 286, 72)]
+const PLACES: Array[Vector3] = [Vector3(150, 150, 104), Vector3(352, 104, 72), Vector3(118, 352, 66), Vector3(330, 286, 72), Vector3(520, 92, 62)]
 
 var steer := 0.0
 var stick := Vector2.ZERO
@@ -27,7 +27,7 @@ var idle := 99.0
 ## The big button is held.
 var held := ""
 ## What is on the buttons now: "" = nothing; the ring round the first one 0..1.
-var buttons: Array[String] = ["", "", "", ""]
+var buttons: Array[String] = ["", "", "", "", ""]
 var ring := 1.0
 ## This button calls: look here!
 var calls := ""
@@ -37,7 +37,7 @@ var _look := -1
 var _hold := -1
 var _turn := 0.0
 var _time := 0.0
-var _down: Array[float] = [0.0, 0.0, 0.0, 0.0]
+var _down: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
 var _art: Dictionary[String, Texture2D] = {}
 
 
@@ -74,7 +74,9 @@ func _process(delta: float) -> void:
 	_time += delta
 	idle = 0.0 if _look >= 0 else idle + delta
 	_turn = lerpf(_turn, steer, 1.0 - exp(-12.0 * delta))
-	for i in 4:
+	while buttons.size() < 5:
+		buttons.append("")
+	for i in 5:
 		_down[i] = maxf(0.0, _down[i] - delta * 5.0)
 	if _hold >= 0:
 		held = buttons[0]
@@ -113,7 +115,7 @@ func _input(event: InputEvent) -> void:
 func _press(finger: int, where: Vector2) -> void:
 	if where.y < size.y * 0.2 and (where.x > size.x * 0.76 or where.x < 300.0):
 		return  # home, map and coins
-	for i in 4:
+	for i in mini(5, buttons.size()):
 		if buttons[i] != "" and where.distance_to(at(i)) < PLACES[i].z * 1.2:
 			_down[i] = 1.0
 			if i == 0:
@@ -165,7 +167,7 @@ func _draw() -> void:
 		draw_circle(here, STICK, Color(0.10, 0.30, 0.55, 0.28 * strong), true, -1.0, true)
 		draw_arc(here, STICK, 0, TAU, 48, Color(1, 1, 1, 0.8 * strong), 7.0, true)
 		draw_circle(here + stick * STICK * 0.72, 42.0, Color(1, 1, 1, 0.95 * strong), true, -1.0, true)
-	for i in 4:
+	for i in mini(5, buttons.size()):
 		if buttons[i] == "":
 			continue
 		var r := PLACES[i].z * (1.0 - 0.10 * _down[i])

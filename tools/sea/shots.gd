@@ -147,6 +147,80 @@ func _go() -> void:
 		_put(game, game.voyage.treasure_at(game.voyage.crosses[0]) + Vector2(-20, -20), PI / 4.0, 30)
 		await _shot("13_chest", 12)
 		await _shot("13_chest_2", 50)
+	if "ammo" in what:  # every kind of shot at a ship, a battle each
+		for kind: String in ["triple", "giant", "rocket", "bubble", "ball"]:
+			var foe := _meet(game, "bear" if kind != "bubble" else "walrus", 34.0)
+			me.ammo = kind
+			me.loaded = 1.0
+			game.voyage.fire()
+			await _shot("70_%s_1" % kind, 7)
+			await _shot("70_%s_2" % kind, 22)
+			await _shot("70_%s_3" % kind, {"ball": 10, "triple": 12, "giant": 24, "rocket": 20, "bubble": 48}[kind])
+			await _shot("70_%s_4" % kind, 8 if kind != "bubble" else 30)
+			foe.bubble = 0.0
+			game.voyage.peace(foe)
+	if "gun" in what:
+		var foe := _meet(game, "fox", 36.0)
+		game.state = "deck"
+		game._take_gun()
+		await _shot("71_gun", 40)
+		game._fire_gun()
+		await _shot("71_gun_fires", 12)
+		game._turn_gun(0.5, -8.0)
+		await _shot("71_gun_turned", 10)
+		game.voyage.peace(foe)
+		game.press("fly")
+		await _shot("72_fly", 25)
+		await _shot("72_swim", 50)
+		await _shot("72_home", 28)
+		for i in 60:
+			await process_frame
+	if "boom" in what:
+		_meet(game, "crab", 40.0)
+		for i in 3:
+			game.voyage.things.append({"kind": "boom", "at": me.at + me.left() * (22.0 + 8.0 * i) + me.ahead() * (14.0 - 5.0 * i), "coins": 5, "id": 90000 + i})
+		await _shot("73_barrels", 30)
+		game._look.x = 0.5
+		game.voyage._burst(me.at + me.left() * 22.0 + me.ahead() * 14.0)
+		game.voyage.things.pop_back()
+		await _shot("73_boom_1", 5)
+		await _shot("73_boom_2", 14)
+		await _shot("73_boom_3", 16)
+	if "beaten" in what:
+		var foe := _meet(game, "bear", 30.0)
+		foe.snow = foe.holds - 0.5
+		game.voyage._snowed(foe, me)
+		await _shot("74_beaten_1", 20)
+		await _shot("74_beaten_2", 22)
+		await _shot("74_shake", 30)
+		game._farewell()
+		await _shot("74_friend", 200)
+		game._look.x = 2.6
+		game.hud.pad.idle = 0.0
+		print("friend: ", foe.state, " ", foe.at - me.at, " ", me.left(), " seen ", game.actors[foe].visible)
+		await _shot("74_friend_2", 10)
+		game.mine.show_trophies(["gull", "crab", "walrus", "bear", "fox", "octopus"])
+		game._look.x = 0.0
+		await _shot("74_trophies", 70)
+		game.press("steps")
+		game._look.x = 3.0
+		await _shot("74_trophies_2", 40)
+	for word: String in what.split(" "):  # board:<who>[:far] = on that ship, the computer plays
+		if word.begins_with("board"):
+			var bits := word.split(":")
+			var who := bits[1] if bits.size() > 1 else "fox"
+			_meet(game, who, 52.0 if bits.size() > 2 else 24.0)
+			await _shot("75_%s_0" % who, 20)
+			game.press("board")
+			for i in 5:
+				await _shot("75_%s_%d" % [who, i + 1], 9)
+			game._board.robot = true
+			for i in 14:
+				await _shot("76_%s_%02d" % [who, i], 34 if i > 0 else 20)
+				if game.state != "board":
+					break
+			game._farewell() if game.state == "shake" else null
+			game.robot = false
 	if "fight" in what:
 		var i := 0
 		for rival: RefCounted in game.voyage.rivals:
@@ -235,6 +309,29 @@ func _wait_way(land: RefCounted) -> void:
 	print("ERROR: the way was too long")
 
 
+## A battle with that one right now, abeam on the left.
+func _meet(game: Node, kind: String, far: float) -> RefCounted:
+	var trip: RefCounted = game.voyage
+	if trip.foe:
+		trip.peace(trip.foe)
+	game.state = "sail"
+	game.course = Vector2.INF
+	_put(game, Vector2(40, 150), 0.6, 0)
+	for rival: RefCounted in trip.rivals:
+		if rival.kind != kind and rival.at.distance_to(trip.me.at) < 130.0:
+			rival.at = trip.me.at + Vector2(-260, 90)
+	for rival: RefCounted in trip.rivals:
+		if rival.kind == kind:
+			rival.state = "sail"
+			rival.snow = 0.0
+			rival.at = trip.me.at + trip.me.left() * far
+			rival.yaw = trip.me.yaw
+			rival.speed = 6.0
+			trip._snowed(rival, trip.me)
+			return rival
+	return null
+
+
 func _put(game: Node, at: Vector2, yaw: float, _frames: int) -> void:
 	game.voyage.me.at = at
 	game.voyage.me.yaw = yaw
@@ -250,3 +347,5 @@ func _shot(name: String, frames: int) -> void:
 	for i in 2:
 		await process_frame
 	root.get_texture().get_image().save_png("%s/%s.png" % [_out, name])
+	if "weigh" in OS.get_cmdline_user_args()[2]:
+		print("%s: %d thousand triangles, %d draws" % [name, Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])

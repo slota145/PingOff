@@ -1186,7 +1186,7 @@ func kart_over(id: String, place: int, found: int) -> Dictionary:
 
 static func _known_sea(saved: Variant) -> Dictionary:
 	var data: Dictionary = saved if saved is Dictionary else {}
-	var out_ := {"ships": [], "ship": "boat", "crew": [], "voyage": {}, "wins": maxi(0, int(_number(data.get("wins")))), "seen": data.get("seen") is bool and data.seen, "stars": {}}
+	var out_ := {"ships": [], "ship": "boat", "crew": [], "voyage": {}, "wins": maxi(0, int(_number(data.get("wins")))), "seen": data.get("seen") is bool and data.seen, "stars": {}, "flags": [], "ammo": "ball"}
 	var stars_: Variant = data.get("stars")
 	if stars_ is Dictionary:
 		for id: Variant in stars_:
@@ -1198,6 +1198,12 @@ static func _known_sea(saved: Variant) -> Dictionary:
 			for id: Variant in some:
 				if id is String and (list[1] as Dictionary).has(id) and not id in out_[list[0]]:
 					out_[list[0]].append(id)
+	if data.get("flags") is Array:  # of ships that were boarded
+		for id: Variant in data.flags:
+			if id is String and SeaShip.RIVALS.has(id) and not id in out_.flags:
+				out_.flags.append(id)
+	if data.get("ammo") is String and SeaAmmo.KINDS.has(data.ammo):
+		out_.ammo = data.ammo
 	var ship: Variant = data.get("ship")
 	if ship is String and Catalog.SHIPS.has(ship) and (Catalog.SHIPS[ship] == 0 or ship in out_.ships):
 		out_.ship = ship

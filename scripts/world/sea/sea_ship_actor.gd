@@ -33,6 +33,19 @@ var _time := randf() * 20.0
 ## Arms up in a storm: 0..1
 var _hands := 0.0
 var _snows := -1
+## The ship rocks after a hit or its own guns; a hop over fireworks; up in a bubble; sails rolled up; a hill of snow on a beaten one.
+var _rock := 0.0
+var _rocks := 0.0
+var _hop := 9.0
+var _lift := 0.0
+var _ball: MeshInstance3D
+var furled := false
+## The great octopus hops off its ship to one side (1 = left) and looks on from the water.
+var aside := 0.0
+var _aside := 0.0
+var _furl := 0.0
+var _heap: Node3D
+var _under := 0.0
 var _pops: Dictionary[Node3D, float] = {}
 
 
@@ -237,8 +250,99 @@ func shoot(gun: int, left: bool) -> void:
 	_bump = maxf(_bump, 0.5)
 
 
-func hit() -> void:
-	_bump = 1.0
+## side: where the push comes from, 1 = left.
+func rock(side: float, strong: float) -> void:
+	_rocks += side * strong
+
+
+func hop() -> void:
+	_hop = 0.0
+
+
+## Under a hill of snow, with a white flag.
+func bury() -> void:
+	if _heap:
+		return
+	_heap = SeaKit.light("heap")
+	model.add_child(_heap)
+	var flag := SeaKit.light("white")
+	flag.name = "White"
+	model.add_child(flag)
+	_under = 0.0
+	for one in mates:
+		one.act("joy")
+
+
+func _snow_hill(delta: float) -> void:
+	if _heap == null:
+		return
+	_under = move_toward(_under, 1.0 if ship.state == "beaten" else 0.0, delta * (1.5 if ship.state == "beaten" else 0.7))
+	var grown := 1.0 - pow(1.0 - _under, 3.0)
+	var eye := float(written.get("eye", 2.0))
+	_heap.position.y = eye * 0.62
+	_heap.scale = Vector3(float(ship.numbers.wide) * (0.7 + 0.35 * grown), maxf(0.05, (eye * 0.38 + 2.9) * grown), float(ship.numbers.long) * (0.6 + 0.24 * grown))
+	var flag := model.get_node_or_null("White") as Node3D
+	if flag:
+		flag.position = Vector3(0.0, (eye + 1.9) * grown, float(ship.numbers.long) * 0.12)
+		flag.scale = Vector3.ONE * maxf(0.05, 2.0 * grown)
+		flag.rotation = Vector3(0, 0.5 * sin(_time * 1.3) + 1.2, 0.12 * sin(_time * 4.0))
+	for i in mates.size():  # they look out of it
+		var spot: Array = spots("crew")[i]
+		mates[i].set_meta("floor", float(spot[1]) + grown * (0.9 if absf(float(spot[2])) < float(ship.numbers.long) * 0.3 else 0.3))
+	if _under <= 0.0 and ship.state != "beaten":
+		_heap.queue_free()
+		_heap = null
+		if flag:
+			flag.queue_free()
+
+
+func _float(delta: float) -> void:
+	var high := 6.0 + 0.35 * sin(_time * 1.6) if ship.bubble > 0.0 else 0.0
+	_lift = lerpf(_lift, high, 1.0 - exp(-(2.2 if high > _lift else 7.0) * delta))
+	if _ball == null and ship.bubble > 0.0:
+		_ball = MeshInstance3D.new()
+		_ball.mesh = SeaBlasts.bubble()
+		_ball.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		model.add_child(_ball)
+	if _ball:
+		_ball.visible = ship.bubble > 0.0
+		var wide := float(ship.numbers.long) * 0.66 * (1.0 + 0.02 * sin(_time * 5.0))
+		_ball.scale = Vector3(wide * 0.9, wide * 0.95, wide)
+		_ball.position.y = float(written.get("height", 12.0)) * 0.34
+
+
+## Flags of ships that were boarded, on both sides of the stern.
+func show_trophies(flags: Array) -> void:
+	for old in model.find_children("Trophy_*", "Node3D", false, false):
+		old.queue_free()
+	if deck == null:
+		return
+	var rows: Array[Vector3] = []  # how far one can walk to the side, from the stern on
+	for y in deck.size.y:
+		var z := deck.from.y + y * deck.step
+		var wide := -1.0
+		var high := 0.0
+		for x in deck.size.x:
+			var h := deck.height_of(Vector2i(x, y))
+			if h > SeaDeck.NO:
+				wide = maxf(wide, deck.from.x + x * deck.step)
+				high = h
+		if wide > 0.4:
+			rows.append(Vector3(wide, high, z))
+	if rows.is_empty():
+		return
+	for i in flags.size():
+		var row := rows[mini(1 + (i >> 1) * 5, rows.size() - 1)]
+		var side := 1.0 if i % 2 == 0 else -1.0
+		var flag := SeaKit.light("trophy_" + str(flags[i]))
+		flag.name = "Trophy_" + str(flags[i])
+		model.add_child(flag)
+		flag.position = Vector3(side * (row.x + 0.42), row.y + 0.5, row.z)
+		flag.rotation = Vector3(0, PI + side * 0.35, -side * 0.18)
+
+
+func hit(strong := 1.0) -> void:
+	_bump = maxf(_bump, minf(1.6, strong))
 	for one in mates:
 		if one.mood == "idle":
 			one.act("idle")
@@ -273,14 +377,22 @@ func pose(delta: float, near: bool) -> void:
 	var quick := 1.0 - exp(-(5.0 + 9.0 * rough) * delta) if delta > 0.0 else 1.0
 	_turn = lerpf(_turn, ship.steer, 1.0 - exp(-3.0 * delta))
 	_tilt = _tilt.lerp(lie, quick)
+	_rocks += (-_rock * 30.0 - _rocks * 3.2) * delta
+	_rock = clampf(_rock + _rocks * delta, -0.34, 0.34)
+	_hop += delta
+	_float(delta)
+	_snow_hill(delta)
+	_furl = move_toward(_furl, 1.0 if furled or ship.state == "beaten" else 0.0, delta * 1.8)
 	position = Vector3(ship.at.x, _tilt.x if is_nan(ship.high) else ship.high, ship.at.y)
+	position.y += _lift + (3.4 * sin(_hop / 1.25 * PI) if _hop < 1.25 else 0.0)
 	var pitch := _tilt.y * (0.8 + 0.25 * rough) - 0.012 * ship.speed / ship.top
-	var roll := _tilt.z * 0.8 + _turn * 0.05 * ship.speed / ship.top + _bump * 0.07 * sin(_time * 17.0)
+	var roll := _tilt.z * 0.8 + _turn * 0.05 * ship.speed / ship.top + _bump * 0.07 * sin(_time * 17.0) + _rock
 	basis = Basis(Vector3.UP, ship.yaw) * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, roll)
 	var wind := clampf(0.22 + 0.78 * ship.speed / ship.top, 0.2, 1.05) + 0.18 * rough
 	for i in _sails.size():
 		var rest := _sail_rest[i]
-		_sails[i].scale = Vector3(rest.x, rest.y, rest.z * (wind + 0.05 * sin(_time * 2.3 + i)))
+		_sails[i].visible = _furl < 0.98
+		_sails[i].scale = Vector3(rest.x, rest.y * (1.0 - 0.93 * smoothstep(0.0, 1.0, _furl)), rest.z * (wind + 0.05 * sin(_time * 2.3 + i) + 0.35 * _bump * sin(_time * 21.0 + i)))
 	if _wheel:
 		_wheel.basis = _wheel_rest * Basis(Vector3.BACK, _turn * 2.4)
 	if _rudder:
@@ -294,8 +406,12 @@ func pose(delta: float, near: bool) -> void:
 		_pops[gun] = left
 		if left <= 0.0:
 			_pops.erase(gun)
+	_aside = move_toward(_aside, aside, delta * 0.9)
 	for node: Node3D in _others:
 		_move_part(node, _others[node])
+		if _aside != 0.0 and ship.kind == "octopus" and (str(node.name).begins_with("Arm") or str(node.name) == "Head"):
+			var t := absf(_aside)
+			node.position += Vector3(_aside * (float(ship.numbers.wide) * 0.5 + 8.0), -2.7 * t + 5.0 * sin(t * PI), 0.0)
 	_show_snow()
 	if ship.human and not crew.is_empty():
 		_crew_lives(delta)

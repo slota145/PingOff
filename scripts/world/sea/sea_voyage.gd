@@ -19,6 +19,15 @@ signal marks_changed
 signal quest_step(quest: Dictionary, what: String)
 signal whale_met(at: Vector2)
 signal bumped
+## The bow of the player hits another ship.
+signal rammed(rival: SeaShip)
+## A barrel of fireworks goes off; the player's ship is so near that it hops.
+signal boomed(at: Vector2, hop: bool)
+## The bubble round a ship bursts.
+signal popped(rival: SeaShip)
+## A friend sails along from now on / goes home.
+signal joined(rival: SeaShip)
+signal parted(rival: SeaShip)
 signal arrived
 
 const STAY := 30.0
@@ -36,6 +45,15 @@ const BURIED := 2
 const GROWS := 120.0
 const LAND_COINS := 50
 const PICK := 4.5
+## Barrels of fireworks that float about, how far they reach and the snow they leave.
+const BOOMS := 5
+const BOOM_FAR := 17.0
+const BOOM_SNOW := 3.0
+const BOOM_COINS := 5
+const RAM := 3.0
+## Beaten ones come along for so many seconds, at most so many at once.
+const FRIENDS := 2
+const FRIEND_TIME := 260.0
 ## After hot soup from the galley everybody is strong for so many seconds.
 const STRONG := 150.0
 ## Where the others live: kind and place.
@@ -91,6 +109,8 @@ var _way := 0.0
 var _next := 1
 var _bump := 0.0
 var _fishing := 25.0
+var _fuses: Array[Dictionary] = []
+var _nuts: Dictionary[String, float] = {}
 
 
 func _init(ship: String, crew_: Array, state: Dictionary, seed_ := 0, stars_ := {}) -> void:
@@ -122,6 +142,8 @@ func _init(ship: String, crew_: Array, state: Dictionary, seed_ := 0, stars_ := 
 	whale = WHALES[random.randi() % WHALES.size()]
 	for i in BARRELS:
 		_float_barrel(35.0)
+	for i in BOOMS:
+		_float_barrel(35.0, "boom")
 
 
 ## What has to be kept for the next time.
@@ -335,10 +357,14 @@ func marks() -> Array[Dictionary]:
 	return out
 
 
-func _float_barrel(least := 60.0) -> void:
+func _float_barrel(least := 60.0, kind := "barrel") -> void:
 	for i in 12:
 		var there := me.at + Vector2.from_angle(random.randf() * TAU) * random.randf_range(least, 150.0)
 		if SeaChart.EDGE.grow(-10.0).has_point(there) and shore.off(there, 9.0).far >= 8.0:
+			if kind == "boom":
+				things.append({"kind": kind, "at": there, "coins": BOOM_COINS, "id": _next})
+				_next += 1
+				return
 			var bottle := rich < 0 and random.randf() < 0.05
 			things.append({"kind": "bottle" if bottle else "barrel", "at": there, "coins": 0 if bottle else BARREL_COINS, "id": _next})
 			_next += 1
@@ -355,21 +381,36 @@ func drop(kind: String, there: Vector2, coins: int) -> void:
 func _pick_up(delta: float) -> void:
 	var arm := PICK + 1.6 * SeaCrew.count(crew, "look")
 	for thing in things.duplicate():
+		if not thing in things:
+			continue  # gone with another one
 		var far := me.at.distance_to(thing.at)
 		if far > 210.0:
 			things.erase(thing)
-		elif me.touches(thing.at, arm):
-			things.erase(thing)
-			if thing.kind == "bottle":
-				var free_: Array = range(TREASURES.size()).filter(func(one: int) -> bool: return not one in crosses)
-				rich = free_[random.randi() % free_.size()]
-				crosses.append(rich)
-				marks_changed.emit()
-			picked.emit(thing)
+		elif thing.kind != "lit" and me.touches(thing.at, arm if thing.kind != "boom" else 1.0):
+			_take(thing)
 	_barrels -= delta
-	if _barrels <= 0.0 and things.size() < BARRELS:
+	if _barrels <= 0.0 and things.size() < BARRELS + BOOMS:
 		_barrels = 1.5
-		_float_barrel()
+		var booms := things.filter(func(one: Dictionary) -> bool: return one.kind == "boom").size()
+		_float_barrel(60.0, "boom" if booms < BOOMS else "barrel")
+	_seek(delta, arm)
+
+
+## On board, by sailing over it or by a good shot.
+func _take(thing: Dictionary) -> void:
+	things.erase(thing)
+	if thing.kind == "boom":
+		_burst(thing.at)
+		return
+	if thing.kind == "bottle":
+		var free_: Array = range(TREASURES.size()).filter(func(one: int) -> bool: return not one in crosses)
+		rich = free_[random.randi() % free_.size()]
+		crosses.append(rich)
+		marks_changed.emit()
+	picked.emit(thing)
+
+
+func _seek(delta: float, arm: float) -> void:
 	for one: int in crosses.duplicate():
 		var there := treasure_at(one)
 		if me.touches(there, arm):
@@ -433,6 +474,7 @@ func step(delta: float) -> void:
 	for rival in rivals:
 		_rival(rival, delta)
 	_fly(delta)
+	_burn(delta)
 	_pick_up(delta)
 
 
@@ -512,6 +554,14 @@ func steer_to(ship: SeaShip, goal: Vector2, delta: float) -> void:
 
 func _rival(ship: SeaShip, delta: float) -> void:
 	ship.waits -= delta
+	if ship.bubble > 0.0:  # it hangs in the air and can do nothing
+		ship.bubble -= delta
+		ship.speed = move_toward(ship.speed, 0.0, delta * 8.0)
+		if ship.bubble <= 0.0:
+			popped.emit(ship)
+			if ship.state == "fight":
+				_snowed(ship, me, SeaAmmo.DROPS)
+		return
 	match ship.state:
 		"sail":
 			if ship.at.distance_to(me.at) > 330.0:
@@ -523,6 +573,8 @@ func _rival(ship: SeaShip, delta: float) -> void:
 			steer_to(ship, ship.goal, delta)
 		"fight":
 			_fight(ship, delta)
+		"friend":
+			_help(ship, delta)
 		"beaten", "proud":
 			ship.sail = 0.0
 			ship.steer = 0.0
@@ -541,6 +593,11 @@ func _rival(ship: SeaShip, delta: float) -> void:
 	var room := (float(ship.numbers.long) + float(me.numbers.long)) * 0.36
 	var off := ship.at - me.at
 	if off.length() < room:
+		if me.rush() > 7.0 and ship.bruised <= 0.0 and ship.state in ["sail", "fight"] and me.ahead().dot(off.normalized()) > 0.62:
+			ship.bruised = 2.5
+			ship.shove = off.normalized() * 15.0
+			rammed.emit(ship)
+			_snowed(ship, me, ship.holds if ship.small() else RAM)
 		ship.at += off.normalized() * minf(room - off.length(), 9.0 * delta)
 
 
@@ -554,6 +611,7 @@ func _fight(ship: SeaShip, delta: float) -> void:
 			foe = null
 		fight_over.emit(ship)
 		return
+	ship.ammo = SeaAmmo.RIVALS.get(ship.kind, "ball")
 	ship.sail = 1.0 if far > 45.0 else 0.6
 	# round the player at some distance, the side towards the player
 	var ring := off.normalized().rotated(PI / 2.0 * ship.round_)
@@ -562,6 +620,68 @@ func _fight(ship: SeaShip, delta: float) -> void:
 	if ship.loaded >= 1.0 and far < 50.0 and not me.full():
 		_shoot(ship, me, lerpf(1.25, 0.6, level) * float(ship.numbers.miss))
 		ship.loaded = random.randf_range(-0.25, 0.0) - 0.35 * (1.0 - level)
+
+
+## A friend: beside the player's stern; its guns look at the same one.
+func _help(ship: SeaShip, delta: float) -> void:
+	var place := me.at + me.ahead() * 6.0 + me.left() * ship.side * (float(me.numbers.wide) * 0.5 + 19.0)
+	var far := ship.at.distance_to(place)
+	ship.top = maxf(float(ship.numbers.top), me.top * 1.6)
+	ship.sail = clampf(0.55 + (place - ship.at).dot(me.ahead()) / 30.0, 0.0, 1.0) if far < 40.0 else 1.0
+	if far > 260.0:  # it knows a short cut
+		ship.at = _open_water(place, 8.0)
+		ship.yaw = me.yaw
+	steer_to(ship, place + me.ahead() * (22.0 if far < 40.0 else 6.0), delta)
+	ship.load_time = 4.5
+	ship.ammo = "ball"
+	if foe and ship.loaded >= 1.0 and ship.at.distance_to(foe.at) < 58.0 and foe.bubble <= 0.0:
+		_shoot(ship, foe, 3.0, 1)
+		ship.loaded = random.randf_range(-0.3, 0.0)
+	if ship.waits <= 0.0 and foe == null:
+		_part(ship)
+
+
+func friends() -> Array[SeaShip]:
+	return rivals.filter(func(one: SeaShip) -> bool: return one.state == "friend")
+
+
+func _part(ship: SeaShip) -> void:
+	ship.state = "away"
+	ship.top = ship.numbers.top
+	ship.load_time = ship.numbers.load
+	ship.waits = REST
+	parted.emit(ship)
+
+
+# --- fireworks in barrels ---
+
+func _burst(at: Vector2) -> void:
+	var near := me.at.distance_to(at) < BOOM_FAR * 0.75
+	boomed.emit(at, near)
+	picked.emit({"kind": "sparks", "at": at, "coins": BOOM_COINS})
+	for rival in rivals:
+		if rival.state in ["sail", "fight"] and rival.at.distance_to(at) < BOOM_FAR and not paused:
+			rival.shove = (rival.at - at).normalized() * 9.0
+			_snowed(rival, me, BOOM_SNOW)
+	for thing in things.duplicate():
+		if (thing.at as Vector2).distance_to(at) < BOOM_FAR * 1.25:
+			if thing.kind == "boom":  # one lights the other
+				things.erase(thing)
+				things.append({"kind": "lit", "at": thing.at, "coins": 0, "id": thing.id})
+				_fuses.append({"id": thing.id, "at": thing.at, "time": 0.22 + 0.02 * float(at.distance_to(thing.at))})
+			elif thing.kind != "lit":
+				_take(thing)
+
+
+func _burn(delta: float) -> void:
+	for fuse in _fuses.duplicate():
+		fuse.time -= delta
+		if fuse.time <= 0.0:
+			_fuses.erase(fuse)
+			for thing in things.duplicate():
+				if thing.id == fuse.id:
+					things.erase(thing)
+			_burst(fuse.at)
 
 
 # --- snowballs ---
@@ -594,36 +714,74 @@ func surprise() -> Vector2:
 	return all[random.randi() % all.size()].at if not all.is_empty() else Vector2.INF
 
 
-## The player's button. Always does something nice.
-func fire() -> bool:
+## The nearest barrel of fireworks a shot can reach, or INF.
+func spark() -> Vector2:
+	var best := Vector2.INF
+	for thing in things:
+		if thing.kind == "boom" and me.at.distance_to(thing.at) < minf(48.0, me.at.distance_to(best) if best != Vector2.INF else 48.0):
+			best = thing.at
+	return best
+
+
+## Next kind of shot.
+func change_ammo() -> String:
+	me.ammo = SeaAmmo.after(me.ammo)
+	return me.ammo
+
+
+## The player's button. Always does something nice. there: a place chosen by hand.
+func fire(there := Vector2.INF) -> bool:
 	if me.loaded < 1.0 or paused:
 		return false
 	me.loaded = 0.0
+	if there != Vector2.INF:
+		_salvo(me, there, 0.0, me.guns, null)
+		return true
 	var who := target()
-	if who == null:
-		var side := me.left() if random.randf() < 0.5 else -me.left()
-		for i in me.guns:
-			_throw(me, me.at + side * 34.0 + me.ahead() * (i - (me.guns - 1) * 0.5) * 4.0 + me.ahead() * me.speed * 1.2, i, side.dot(me.left()) > 0.0)
+	if who == null and spark() != Vector2.INF:
+		_salvo(me, spark(), 0.5, me.guns, null)
+		return true
+	if who == null:  # a salute: all guns on both sides
+		for side: float in [1.0, -1.0]:
+			_salvo(me, me.at + me.left() * side * 34.0 + me.ahead() * me.speed * 1.2, 0.0, me.guns, null, 5.0)
 		return true
 	_shoot(me, who, 1.1 + maxf(0.0, who.at.distance_to(me.at) - 20.0) * 0.045)
 	return true
 
 
-func _shoot(from: SeaShip, to: SeaShip, miss: float) -> void:
-	var side := (to.at - from.at).dot(from.left()) > 0.0
-	for i in maxi(1, from.guns):
-		var time_ := _flight(from.at.distance_to(to.at))
-		var there := to.at + to.ahead() * to.speed * time_ + to.ahead() * (i - (from.guns - 1) * 0.5) * 2.0
-		_throw(from, there + Vector2.from_angle(random.randf() * TAU) * miss * sqrt(random.randf()), i, side)
+func _shoot(from: SeaShip, to: SeaShip, miss: float, guns := 0) -> void:
+	var time_ := _flight(from.at.distance_to(to.at)) * float(SeaAmmo.KINDS[from.ammo].slow)
+	_salvo(from, to.at + to.ahead() * to.speed * time_, miss, maxi(1, from.guns if guns == 0 else guns), to)
+
+
+## All guns of the side that looks there, one after the other.
+func _salvo(from: SeaShip, there: Vector2, miss: float, guns: int, to: SeaShip, apart := 2.0) -> void:
+	var kind := from.ammo
+	var ammo := SeaAmmo.KINDS[kind]
+	var side := (there - from.at).dot(from.left()) > 0.0
+	var along := to.ahead() if to else from.ahead()
+	var many: int = ammo.balls
+	var much := SeaAmmo.snow(kind, guns)
+	if not from.human:  # the others are never stronger than with plain balls
+		much = 1.0 / many if many > 0 else float(guns)
+	for gun in (guns if many > 0 else 1):
+		for k in maxi(1, many):
+			var at := there + along * (gun - (guns - 1) * 0.5) * apart * float(many > 0)
+			if many > 1:
+				at += Vector2.from_angle(TAU * k / many + gun) * float(ammo.spread) * 0.5
+			at += Vector2.from_angle(random.randf() * TAU) * miss * sqrt(random.randf())
+			_throw(from, at, gun, side, kind, much, to if kind == "rocket" and from.human else null, 0.03 * k)
 
 
 static func _flight(far: float) -> float:
 	return 0.45 + far / 38.0
 
 
-func _throw(from: SeaShip, there: Vector2, gun: int, side: bool) -> void:
+func _throw(from: SeaShip, there: Vector2, gun: int, side: bool, kind := "ball", snow := 1.0, to: SeaShip = null, later := 0.0) -> void:
 	var start := from.at + from.left() * (float(from.numbers.wide) * 0.5 * (1.0 if side else -1.0)) + from.ahead() * (gun - (from.guns - 1) * 0.5) * 2.4
-	var shot := {"from": start, "to": there, "time": -0.09 * gun, "long": _flight(start.distance_to(there)), "who": from, "gun": gun, "left": side, "id": _next}
+	var shot := {"from": start, "to": there, "time": -0.13 * gun - later, "long": _flight(start.distance_to(there)) * float(SeaAmmo.KINDS[kind].slow), "who": from, "ammo": kind, "snow": snow, "after": to, "gun": gun, "left": side, "id": _next}
+	if later > 0.0:  # of a gun that has already made its noise
+		shot.echo = true
 	_next += 1
 	shots.append(shot)
 	fired.emit(shot)
@@ -632,24 +790,61 @@ func _throw(from: SeaShip, there: Vector2, gun: int, side: bool) -> void:
 func _fly(delta: float) -> void:
 	for shot in shots.duplicate():
 		shot.time += delta
+		var goal: SeaShip = shot.after
+		if goal and goal.state in ["sail", "fight"]:  # a rocket follows
+			shot.to = (shot.to as Vector2).move_toward(goal.at, delta * 30.0)
 		if shot.time < shot.long:
 			continue
 		shots.erase(shot)
 		var from: SeaShip = shot.who
 		var hit: SeaShip = null
-		if from.human:
+		var wide: float = SeaAmmo.KINDS[shot.ammo].wide
+		if from.human or from.state == "friend":
 			for rival in rivals:
-				if rival.state in ["sail", "fight"] and rival.touches(shot.to, 1.6):
+				if rival.state in ["sail", "fight"] and (from.human or rival == foe) and rival.touches(shot.to, wide):
 					hit = rival
-		elif me.touches(shot.to, 0.4) and not me.full():
+		elif me.touches(shot.to, 0.4 if shot.ammo != "giant" else 1.2) and not me.full():
 			hit = me
+		if hit == null and from.human and _lands(shot, wide):
+			continue
 		fell.emit(shot, "ship" if hit else "water", hit)
 		if hit:
-			_snowed(hit, from)
+			if from.human and shot.ammo == "bubble" and hit.bubble <= 0.0:
+				hit.bubble = SeaAmmo.FLOATS
+			_snowed(hit, from, shot.snow)
 
 
-func _snowed(ship: SeaShip, by: SeaShip) -> void:
-	ship.snow = minf(ship.holds, ship.snow + 1.0)
+## The captain comes down in the water there.
+func land_on(at: Vector2) -> void:
+	_lands({"to": at, "who": me, "ammo": "ball", "time": 0.0, "long": 1.0}, 3.0)
+
+
+## Seconds a shot of the player is on its way to that ship.
+func time_to(ship: SeaShip) -> float:
+	return _flight(me.at.distance_to(ship.at)) * float(SeaAmmo.KINDS[me.ammo].slow)
+
+
+## No ship there: perhaps something that floats, or an island.
+func _lands(shot: Dictionary, wide: float) -> bool:
+	for thing in things.duplicate():
+		if thing in things and thing.kind != "lit" and (thing.at as Vector2).distance_to(shot.to) < wide + 1.8:
+			fell.emit(shot, "thing", null)
+			_take(thing)
+			return true
+	var ground := shore.off(shot.to, 1.0)
+	if float(ground.far) < -1.0:
+		fell.emit(shot, "land", null)
+		if time > _nuts.get(ground.id, 0.0):  # something falls from a palm
+			_nuts[ground.id] = time + 40.0
+			picked.emit({"kind": "nut", "at": shot.to, "coins": BARREL_COINS})
+		return true
+	return false
+
+
+func _snowed(ship: SeaShip, by: SeaShip, much := 1.0) -> void:
+	if ship.state in ["beaten", "away", "friend", "proud"]:
+		return
+	ship.snow = minf(ship.holds, ship.snow + much)
 	ship.calm = 0.0
 	if ship == me:
 		if me.full() and by.state == "fight":
@@ -671,22 +866,64 @@ func _snowed(ship: SeaShip, by: SeaShip) -> void:
 		fight_began.emit(ship)
 	foe = ship
 	if ship.full():
-		ship.state = "beaten"
-		level = clampf(level + 0.07, 0.0, 1.0)
-		foe = null
-		for other in rivals:  # one battle is enough
-			if other != ship and other.state == "fight":
-				other.state = "sail"
-				fight_over.emit(other)
-		won.emit(ship)
+		_beat(ship)
 
 
-## After the handshake everybody goes on.
-func peace(rival: SeaShip) -> void:
+func _beat(ship: SeaShip) -> void:
+	ship.state = "beaten"
+	ship.bubble = 0.0
+	level = clampf(level + 0.07, 0.0, 1.0)
+	foe = null
+	for other in rivals:  # one battle is enough
+		if other != ship and other.state == "fight":
+			other.state = "sail"
+			fight_over.emit(other)
+	won.emit(ship)
+
+
+## Near enough for a jump to the other deck?
+func can_board() -> bool:
+	return foe != null and not paused and foe.state == "fight" and not foe.small() and foe.bubble <= 0.0 and me.at.distance_to(foe.at) < SeaShip.RANGE
+
+
+## The captain is on the way: everything else waits.
+func board() -> SeaBoarding:
+	paused = true
+	shots.clear()
+	me.high = NAN
+	me.air = 0.0
+	me.steer = 0.0
+	return SeaBoarding.new(foe, mini(2, crew.size() - 1), level, random.randi())
+
+
+## Back again. won = their flag is ours.
+func unboard(rival: SeaShip, won_: bool) -> void:
+	paused = false
+	if won_:
+		rival.snow = 0.0
+		_beat(rival)
+	else:
+		rival.shove = (rival.at - me.at).normalized() * 9.0
+		rival.loaded = -0.6
+
+
+## After the handshake everybody goes on. friend = it comes along.
+func peace(rival: SeaShip, friend := false) -> void:
 	paused = false
 	me.snow = 0.0
 	rival.state = "away"
 	rival.waits = REST
+	if friend and not rival.small():
+		for old in friends():
+			if friends().size() >= FRIENDS:
+				_part(old)
+		rival.side = 1.0 if (rival.at - me.at).dot(me.left()) > 0.0 else -1.0
+		for other in friends():
+			rival.side = -other.side
+		rival.state = "friend"
+		rival.snow = 0.0
+		rival.waits = FRIEND_TIME
+		joined.emit(rival)
 	for other in rivals:
 		if other.state == "fight":
 			other.state = "sail"

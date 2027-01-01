@@ -42,7 +42,18 @@ var guns := 1
 ## Seconds since it was hit last.
 var calm := 99.0
 var human := false
-## Sails with the player: sail, fight, beaten (covered in snow), proud (it has won), away (goes home, the snow falls off)
+## What is in the guns (sea_ammo.gd).
+var ammo := "ball"
+## Seconds in a bubble over the water.
+var bubble := 0.0
+## A friend keeps to this side of the player, 1 = left.
+var side := 1.0
+## Pushed away after a bump, metres per second.
+var shove := Vector2.ZERO
+## Rests from being rammed.
+var bruised := 0.0
+## Sails with the player: sail, fight, beaten (covered in snow), proud (it has won), away (goes home, the snow falls off),
+## friend (sails along and helps)
 var state := "sail"
 var home := Vector2.ZERO
 var goal := Vector2.ZERO
@@ -108,8 +119,10 @@ func move(delta: float) -> void:
 	var goal_speed := top * sail
 	speed = move_toward(speed, goal_speed, (3.4 if goal_speed > speed else 5.0) * delta)
 	yaw = wrapf(yaw - steer * float(numbers.turn) * (0.45 + 0.55 * clampf(speed / top, 0.0, 1.0)) * delta, -PI, PI)
-	at += ahead() * rush() * delta
-	loaded = minf(1.0, loaded + delta / load_time)
+	at += (ahead() * rush() + shove) * delta
+	shove = shove.move_toward(Vector2.ZERO, delta * (4.0 + shove.length() * 1.5))
+	bruised -= delta
+	loaded = minf(1.0, loaded + delta / (load_time * float(SeaAmmo.KINDS[ammo].load)))
 	calm += delta
 
 
