@@ -25,10 +25,10 @@ QUIET |= {"hugs_tick": 0.12, "hugs_stop": 0.17, "hugs_throw": 0.13, "hugs_chest_
 LOOPS |= {"sea_storm_loop": 1.5}
 QUIET |= {"sea_storm_loop": 0.08, "sea_thunder": 0.14, "sea_surf": 0.11, "sea_rainbow": 0.15}
 QUIET |= {"sea_swing": 0.15, "sea_arrr": 0.15, "sea_board": 0.16, "sea_overboard": 0.14}
-LOOPS |= {"robot_tank_loop": 1.0, "robot_drill_loop": 0.8, "robot_truck_loop": 1.0, "robot_jet_loop": 1.0, "hero_wind_loop": 1.0, "hero_buzz_loop": 0.5, "hero_wave_loop": 0.9, "hero_ice_loop": 0.8, "hero_city_loop": 1.5}
-QUIET |= {"robot_tank_loop": 0.10, "robot_drill_loop": 0.10, "robot_truck_loop": 0.10, "robot_hop": 0.12, "robot_jet_loop": 0.10, "robot_call": 0.12, "robot_step": 0.12, "hero_wind_loop": 0.09, "hero_buzz_loop": 0.09, "hero_wave_loop": 0.09, "hero_bees": 0.13, "hero_jet": 0.13, "hero_meow": 0.13, "hero_hiss": 0.12, "hero_ice_loop": 0.07, "hero_city_loop": 0.06, "hero_ring": 0.13}
+LOOPS |= {"robot_hover_loop": 1.0, "robot_tank_loop": 1.0, "robot_drill_loop": 0.8, "robot_truck_loop": 1.0, "robot_jet_loop": 1.0, "hero_wind_loop": 1.0, "hero_buzz_loop": 0.5, "hero_wave_loop": 0.9, "hero_ice_loop": 0.8, "hero_city_loop": 1.5}
+QUIET |= {"robot_hover_loop": 0.09, "robot_tank_loop": 0.10, "robot_drill_loop": 0.10, "robot_truck_loop": 0.10, "robot_hop": 0.12, "robot_jet_loop": 0.10, "robot_call": 0.12, "robot_step": 0.12, "hero_wind_loop": 0.09, "hero_buzz_loop": 0.09, "hero_wave_loop": 0.09, "hero_bees": 0.13, "hero_jet": 0.13, "hero_meow": 0.13, "hero_hiss": 0.12, "hero_ice_loop": 0.07, "hero_city_loop": 0.06, "hero_ring": 0.13}
 # Blows have to come at once: [seconds of the clip that stay (from, to), how much of the same played so many times faster on top (small speakers have no bass)]
-BLOWS = {"robot_drill_loop": [0.7, 4.5, 0.0, 2], "robot_cannon": [0.0, 1.1, 0.8, 4], "robot_erupt": [0.0, 1.5, 0.6, 3], "robot_ram": [0.0, 1.0, 0.7, 3], "robot_snort": [0.08, 1.4, 0.4, 3],
+BLOWS = {"robot_drill_loop": [0.7, 4.5, 0.0, 2], "robot_cannon": [0.0, 1.1, 0.8, 4], "robot_chomp": [0.0, 0.9, 0.6, 3], "robot_cushion": [0.0, 1.0, 0.5, 3], "robot_erupt": [0.0, 1.5, 0.6, 3], "robot_ram": [0.0, 1.0, 0.7, 3], "robot_snort": [0.08, 1.4, 0.4, 3],
          "floe_kick": [0.10, 0.40, 1.3, 5], "floe_splat": [0.055, 0.45, 0.0, 2], "floe_splat_big": [0.095, 0.55, 1.2, 4], "floe_land": [0.09, 0.45, 1.0, 3],
          "floe_hop": [0.10, 0.45, 0.0, 2], "floe_slide_go": [0.36, 1.0, 0.6, 2], "floe_cube": [0.80, 1.58, 0.0, 2],
          "site_crash": [0.0, 1.3, 0.8, 3], "site_block": [0.0, 0.5, 0.6, 3], "site_boom": [0.0, 2.3, 0.7, 4],

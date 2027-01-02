@@ -16,6 +16,8 @@ signal splat(at: Vector3)
 signal cracked(at: Vector3, last: bool)
 ## The shell of the tank goes off.
 signal boomed(at: Vector3)
+## The wave of the hovercraft is here now.
+signal rolled(at: Vector3, way: Vector3, last: bool)
 signal car_tossed(car: HeroTraffic.Car)
 signal smashed(at: Vector3, how: String)
 signal snowman_came(number: int)
@@ -74,6 +76,8 @@ class Quake:
 	var wait := 0.16
 	var gone := 0.0
 	var time := 0.0
+	## A wave of water from the hovercraft.
+	var water := false
 	## It was sent to somebody: they get it even on a roof.
 	var aim := Vector3.INF
 
@@ -281,9 +285,12 @@ func _fire_shell(way: Vector3) -> void:
 	rockets.append(shell)
 
 
-func _stamp(toward: Vector3) -> void:
+func _stamp(toward: Vector3, water := false) -> void:
 	var quake := Quake.new()
 	quake.from = body.at
+	quake.water = water
+	if water:
+		quake.wait = 0.02
 	var flat := Vector3(toward.x, 0, toward.z)
 	if aim != Vector3.INF:
 		quake.aim = aim
@@ -302,7 +309,7 @@ func _shake(delta: float) -> void:
 		if quake.time < quake.wait:
 			continue
 		if quake.gone == 0.0:
-			_blast(body.at + Vector3(0, 1.2, 0), 7.0, "robot")
+			_blast(body.at + Vector3(0, 1.2, 0), 7.0, "water" if quake.water else "robot")
 			quake.gone = 2.5
 		var way := Vector3(quake.to.x - quake.from.x, 0, quake.to.z - quake.from.z)
 		var far := way.length()
@@ -314,16 +321,22 @@ func _shake(delta: float) -> void:
 			at.y = city.ground(at.x, at.z, maxf(quake.from.y, 0.0) + 2.5)
 			if at.y < HeroCity.SEA:
 				at.y = HeroCity.SEA
-			_blast(at + Vector3(0, 1.2, 0), 4.6, "rocket")
+			_blast(at + Vector3(0, 1.2, 0), 5.5 if quake.water else 4.6, "water" if quake.water else "rocket")
 			if at.y < 3.0:
-				traffic.toss(at, 2.6)
-			cracked.emit(at, false)
+				traffic.toss(at, 3.4 if quake.water else 2.6)
+			if quake.water:
+				rolled.emit(at, way, false)
+			else:
+				cracked.emit(at, false)
 		if quake.gone >= far:
 			var end := quake.to
 			end.y = city.ground(end.x, end.z, (quake.aim.y if quake.aim != Vector3.INF else quake.from.y) + 2.0)
 			end.y = maxf(end.y, HeroCity.SEA)
 			_blast(quake.aim if quake.aim != Vector3.INF else end + Vector3(0, 1.2, 0), 7.5, "rocket")
-			cracked.emit(end, true)
+			if quake.water:
+				rolled.emit(end, way, true)
+			else:
+				cracked.emit(end, true)
 			quakes.erase(quake)
 
 
@@ -569,6 +582,12 @@ func _on_body(what: String, data: Variant) -> void:
 		"snowballs": _launch(data, true)
 		"cannon": _fire_shell(data)
 		"stamp": _stamp(data)
+		"tide": _stamp(data, true)
+		"bite": _blast(body.at + Vector3(0, 0.8, 0) + body.front() * 1.5, 7.5, "robot")
+		"cushion":
+			_blast(body.at + Vector3(0, 1.0, 0), 9.0, "robot")
+			if body.at.y < 6.0:
+				traffic.toss(body.at, 7.0, body.rides)
 		"charge": traffic.toss(body.at + body.front() * 2.0, 4.0)
 		"ram", "erupt":
 			_blast(body.at + Vector3(0, 1.5, 0), 9.0, "robot")

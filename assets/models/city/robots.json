@@ -1,10 +1,12 @@
 {
 	"bot_brute": {"triangles": 3884, "size": [1.43, 1.51, 2.05]},
+	"bot_fin": {"triangles": 2456, "size": [8.0, 3.95, 5.46]},
 	"bot_gorilla": {"triangles": 5104, "size": [3.24, 3.22, 7.74]},
 	"bot_hoof": {"triangles": 1610, "size": [5.24, 1.46, 6.14]},
 	"bot_leg": {"triangles": 752, "size": [0.5, 0.64, 1.82]},
 	"bot_rhino": {"triangles": 4805, "size": [3.86, 3.73, 7.12]},
 	"bot_rocket": {"triangles": 106, "size": [0.53, 0.46, 0.96]},
+	"bot_shark": {"triangles": 5016, "size": [4.53, 3.52, 7.16]},
 	"bot_spider": {"triangles": 4256, "size": [8.68, 3.03, 8.45]},
 	"crystal": {"triangles": 24, "size": [0.92, 2.05, 0.8]}
 }

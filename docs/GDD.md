@@ -819,6 +819,10 @@ Roboty i mech mają być **cool, a nie słodkie**, mech **nie wygląda jak pingw
 - **Robo-Nosorożec (0.92.0):** budzi się przy 15 kryształach (5 nowych). Duży przycisk to szarża (trzymany trwa dalej): auta przeskakują nad nim, o dom uderza rogiem i wbiega po ścianie. Mały przycisk: tupnięcie, fala połamanej ulicy
   biegnie do celu (dosięga go też na dachu). Czołg: duży przycisk wkopuje go pod ulicę, jedzie pod autami, drzewami i domami (widać kopiec, wieżyczkę i antenę), drugi klik albo chwila bez trzymania i wyskakuje w górę.
   Nigdy nie wychodzi we wnętrzu domu, a przed morzem wyskakuje sam. W powietrzu klik = nurkowanie prosto w ziemię. Mały przycisk: armata z jednym wielkim wybuchem, wieżyczka patrzy tam, gdzie kamera. Pływa jak ciężarówka.
+- **Robo-Rekin (0.93.0):** budzi się przy 20 kryształach (5 nowych). Pływa w powietrzu nad ulicą, po ścianach i dachach, a w morzu jest najszybszy. Duży przycisk: skok jak delfin i drugi w powietrzu (trzymany: długo szybuje). Mały przycisk:
+  rekin sam leci do celu i gryzie (dosięga też na dachu). Druga postać to **poduszkowiec** (decyzja autora, łódź podwodna była zbyt podobna do rekina): ta sama jazda po lądzie i po wodzie, w zakręcie się ślizga. Duży przycisk: poduszka wystrzeliwuje
+  go w górę i podrzuca auta, trzymany dalej opada powoli. Mały przycisk: wielka fala, która biegnie do celu.
+- **Jedna duża paczka (decyzja autora):** rekin, tygrys i mech wychodzą razem, dopiero gdy wszystkie są gotowe.
 - Etapy: 1. miasto i radość z ruchu (Kapitan, Lina, Mrozik), 2. owady i woda, pomaganie i małe łobuzy, 3. pojazdy-roboty (najpierw robo-pająk) i baza, 4. reszta bohaterów,
   5. wielcy bossowie i wielki mech, sława bez końca.
 

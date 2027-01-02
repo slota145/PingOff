@@ -29,6 +29,7 @@ var _jet: AudioStreamPlayer
 var _truck: AudioStreamPlayer
 var _tank: AudioStreamPlayer
 var _drill: AudioStreamPlayer
+var _hover: AudioStreamPlayer
 var _bank := 0
 var _bank_time := 0.0
 var _calm: Dictionary[String, float] = {}
@@ -78,8 +79,9 @@ func _ready() -> void:
 	_truck = Sounds.loop(self, "robot_truck_loop", -60.0)
 	_tank = Sounds.loop(self, "robot_tank_loop", -60.0)
 	_drill = Sounds.loop(self, "robot_drill_loop", -60.0)
+	_hover = Sounds.loop(self, "robot_hover_loop", -60.0)
 	var street := Sounds.loop(self, "hero_city_loop", -19.0)
-	for loop: AudioStreamPlayer in [_wind, _ice, _buzz, _water, _jet, _truck, street]:
+	for loop: AudioStreamPlayer in [_wind, _ice, _buzz, _water, _jet, _truck, _tank, _drill, _hover, street]:
 		loop.play()
 	_listen()
 	hud.show_runner(favourite, Save.penguins.size() > 1)
@@ -196,6 +198,13 @@ func _listen_robots() -> void:
 		if last:
 			_say("robot_stomp", -4.0, 1.15, 0.05)
 			view.wave(at + Vector3(0, 0.4, 0), Vector3.UP, Color("#ffb35c"), 8.0, 0.4))
+	game.rolled.connect(func(at: Vector3, way: Vector3, last: bool) -> void:
+		view.puff(at + Vector3(0, 1.6, 0) + way * 1.5, 14 if last else 4, 9.0, Color.WHITE, 0.24, 0.6)
+		view.puff(at + Vector3(0, 1.0, 0), 16 if last else 3, 10.0, Color("#7fd0ff"), 0.22, 0.7)
+		if last:
+			_say("splash", -3.0, 0.8, 0.05)
+			view.puff(at + Vector3(0, 1.0, 0), 26, 14.0, Color("#bfeaff"), 0.3, 0.9, 80.0)
+			view.wave(at + Vector3(0, 0.4, 0), Vector3.UP, Color("#8fdcff"), 11.0, 0.5))
 	game.boomed.connect(func(at: Vector3) -> void:
 		_say("robot_pop", -1.0, 0.72, 0.05)
 		for k in 3:
@@ -226,6 +235,8 @@ func _listen_robots() -> void:
 			Sounds.play(self, "robot_roar", -5.0)
 		elif game.body.way() == "charge":
 			Sounds.play(self, "robot_snort", -3.0)
+		elif game.body.way() == "glide":
+			Sounds.play(self, "robot_shark", -3.0)
 		view.puff(at, 34, 11.0, Color.WHITE, 0.3, 0.9, 85.0)
 		view.puff(at, 14, 9.0, Color("#6fe6ff"), 0.16, 0.7, 80.0)
 		view.wave(at + Vector3(0, 0.4, 0), Vector3.UP, Color.WHITE, 13.0, 0.5)
@@ -502,6 +513,47 @@ func _on_body(what: String, data: Variant) -> void:
 			view.puff(middle + body.front() * 1.4, 14, 13.0, Color("#ffd23c"), 0.14, 0.5, 180.0)
 			view.wave(middle + body.front() * 1.2, body.front(), Color("#fff0b0"), 11.0, 0.4)
 			Buzz.go(70)
+		"breach":
+			if view.actor.robot:
+				view.actor.robot.call("twirl" if not data and body.time > 0.0 and randf() < 0.5 else "roar")
+			Sounds.play(self, "hero_up", -6.0, 0.85)
+			_say("robot_shark", -8.0, randf_range(1.0, 1.15), 1.2)
+			if data:
+				_say("splash", -3.0, 0.85)
+				view.puff(body.at, 40, 14.0, Color("#bfeaff"), 0.28, 1.0, 55.0)
+			view.puff(body.at, 18, 9.0, Color("#bfeaff") if data else Color.WHITE, 0.26, 0.7)
+			view.wave(body.at + Vector3(0, 0.3, 0), Vector3.UP, Color("#8ff0ea"), 9.0, 0.45)
+			Buzz.go(25)
+		"lunge":
+			Sounds.play(self, "robot_shark", -4.0, randf_range(1.05, 1.2))
+			view.puff(middle - body.front() * 2.0, 18, 9.0, Color.WHITE, 0.26, 0.5, 180.0)
+			view.wave(middle, body.speed if body.speed.length() > 1.0 else body.front(), Color("#8ff0ea"), 8.0, 0.35)
+			Buzz.go(20)
+		"bite":
+			if view.actor.robot:
+				view.actor.robot.call("bite")
+			Sounds.play(self, "robot_chomp", -1.0, randf_range(0.95, 1.08))
+			var teeth := middle + body.front() * 3.0
+			view.puff(teeth, 22, 13.0, Color.WHITE, 0.3, 0.6, 180.0)
+			view.puff(teeth, 12, 13.0, Color("#ffd23c"), 0.14, 0.5, 180.0)
+			view.wave(teeth, camera.global_position - teeth, Color("#fff0b0"), 8.0, 0.3)
+			Buzz.go(55)
+		"cushion":
+			if view.actor.robot:
+				view.actor.robot.call("land", 14.0)
+			Sounds.play(self, "robot_cushion", -2.0, randf_range(0.95, 1.06))
+			var under: Vector3 = data
+			view.puff(under, 36, 15.0, Color("#bfeaff") if under.y < HeroCity.SEA + 0.5 else Color.WHITE, 0.32, 0.8, 85.0)
+			view.wave(under + Vector3(0, 0.4, 0), Vector3.UP, Color.WHITE, 13.0, 0.5)
+			view.wave(under + Vector3(0, 0.7, 0), Vector3.UP, Color("#8ff0ea"), 9.0, 0.4)
+			Buzz.go(45)
+		"tide":
+			if view.actor.robot:
+				view.actor.robot.fire()
+			Sounds.play(self, "robot_surge", -1.0, randf_range(0.95, 1.06))
+			view.puff(body.at + body.front() * 3.5 + Vector3(0, 0.6, 0), 30, 13.0, Color("#bfeaff"), 0.3, 0.8, 70.0)
+			view.wave(body.at + Vector3(0, 0.5, 0), Vector3.UP, Color("#8fdcff"), 10.0, 0.45)
+			Buzz.go(45)
 		"stamp":
 			if view.actor.robot:
 				view.actor.robot.call("stamp")
@@ -569,7 +621,8 @@ func _on_body(what: String, data: Variant) -> void:
 			view.actor.land(hard)
 			if body.robot != "" and view.actor.robot and hard > 6.0:
 				view.actor.robot.call("land", hard)
-				_say("robot_step", -3.0, 0.7, 0.2)
+				if not body.way() in ["glide", "hover"]:
+					_say("robot_step", -3.0, 0.7, 0.2)
 				if hard > 20.0:
 					_say("robot_land", -7.0, 1.1, 0.4)
 			if hard > 9.0:
@@ -674,7 +727,9 @@ func _play(delta: float) -> void:
 			_steps += body.fast() * delta if body.state in ["ground", "wall"] else 0.0
 			if _steps > (3.6 if body.way() in ["stomp", "charge"] else 2.6):
 				_steps = 0.0
-				if body.way() in ["stomp", "charge"]:
+				if body.way() == "glide":  # it touches nothing: only the snow flies
+					view.puff(body.at + Vector3(0, 0.3, 0), 3, 3.0, Color.WHITE, 0.18, 0.5)
+				elif body.way() in ["stomp", "charge"]:
 					_say("robot_step", -8.0, randf_range(0.62, 0.78), 0.05)
 					view.puff(body.at, 5, 4.0, Color.WHITE, 0.2, 0.5)
 				else:
@@ -684,7 +739,11 @@ func _play(delta: float) -> void:
 			if _steps > 2.4:  # snow from under the wheels, a cloud of it in a bend
 				_steps = 0.0
 				var back := body.at - body.front() * 3.0
-				view.puff(back, 4 + int(absf(body.lean) * 8.0), 3.0 + body.fast() * 0.05, Color.WHITE, 0.24, 0.6, 60.0)
+				var wet := body.at.y < HeroCity.SEA + 0.5
+				view.puff(back, (8 if wet else 4) + int(absf(body.lean) * 8.0), (5.0 if wet else 3.0) + body.fast() * 0.05, Color("#d5f2ff") if wet else Color.WHITE, 0.24, 0.6, 60.0)
+				if wet:
+					for side: float in [-1.0, 1.0]:
+						view.puff(body.at + body.front() * 2.0 + body.front().cross(Vector3.UP) * side * 2.0, 3, 6.0, Color.WHITE, 0.2, 0.5, 40.0, body.front().cross(Vector3.UP) * side + Vector3.UP * 0.6)
 		elif body.state == "ground" and body.fast() > 6.0:
 			_steps += body.fast() * delta
 			if _steps > (3.6 if body.hero == "bugs" else 2.7):
@@ -782,6 +841,9 @@ func _sound(delta: float) -> void:
 	var drills := state == "play" and (me.state == "dig" or me.charging() or me.way() == "drill" and (me.hold or me.pound))
 	_drill.volume_db = lerpf(_drill.volume_db, (-5.0 if me.state == "dig" else -13.0) if drills else -60.0, 1.0 - exp(-(10.0 if drills else 4.0) * delta))
 	_drill.pitch_scale = 0.9 if me.state == "dig" else 1.2
+	var floats := state == "play" and me.way() == "hover"
+	_hover.volume_db = lerpf(_hover.volume_db, lerpf(-15.0, -8.0, smoothstep(2.0, 60.0, me.fast())) if floats else -60.0, 1.0 - exp(-(7.0 if floats else 4.0) * delta))
+	_hover.pitch_scale = lerpf(0.8, 1.4, smoothstep(0.0, 76.0, me.fast()))
 	var drives := state == "play" and me.way() == "drive"
 	_truck.volume_db = lerpf(_truck.volume_db, lerpf(-16.0, -8.0, smoothstep(2.0, 60.0, me.fast())) if drives else -60.0, 1.0 - exp(-(7.0 if drives else 4.0) * delta))
 	_truck.pitch_scale = lerpf(0.7, 1.7, smoothstep(0.0, 80.0, me.fast()))

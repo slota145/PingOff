@@ -23,6 +23,8 @@ func run() -> void:
 	_test_gorilla()
 	_test_rhino()
 	_test_tank()
+	_test_shark()
+	_test_hovercraft()
 	_test_truck()
 	_test_anywhere()
 	await _test_scene()
@@ -32,7 +34,7 @@ func _test_crystals() -> void:
 	var game := _game(0)
 	for name in game.crystals:
 		check(not game.city.inside(game.crystals[name], 1.0), "crystal %s is free: %s" % [name, game.crystals[name]])
-	check(HeroBook.robots(4).is_empty() and HeroBook.robots(9) == ["spider"] and HeroBook.robots(14) == ["spider", "gorilla"] and HeroBook.robots(15) == ["spider", "gorilla", "rhino"], "five crystals wake the spider, ten the gorilla, fifteen the rhino")
+	check(HeroBook.robots(4).is_empty() and HeroBook.robots(9) == ["spider"] and HeroBook.robots(14) == ["spider", "gorilla"] and HeroBook.robots(15) == ["spider", "gorilla", "rhino"] and HeroBook.robots(19).size() == 3 and HeroBook.robots(20).back() == "shark", "five crystals wake the spider, ten the gorilla, fifteen the rhino, twenty the shark")
 	game.call_robot("spider")
 	check(game.calling == "", "nobody comes without crystals")
 	var seen := [0]
@@ -435,6 +437,125 @@ func _test_truck() -> void:
 
 
 ## Random fingers for a long time: never in a wall, never under the ground, never stuck in a shape.
+## It swims along the street and up the houses, leaps, bites also what is high up, and is quick in the sea.
+func _test_shark() -> void:
+	var game := _game(20)
+	var body := game.body
+	body.at = Vector3(0, 0, 200)
+	_ride(game, false, "shark")
+	var seen := []
+	body.happened.connect(func(what: String, _data: Variant) -> void: seen.append(what))
+	for k in 30:
+		game.step(STEP)
+	check(body.state == "ground" and body.way() == "glide", "it is there: %s" % body.state)
+	body.turn = PI
+	var from := body.at
+	var high := 0.0
+	body.tap()
+	for k in 20:
+		game.step(STEP)
+		high = maxf(high, body.at.y)
+	body.tap()
+	body.tap()
+	for k in 120:
+		game.step(STEP)
+		high = maxf(high, body.at.y)
+	check(high > 15.0 and seen.count("breach") == 2 and from.distance_to(body.at) > 50.0 and body.at.y < 1.0, "two leaps, not three: %.0f m high, %d, %.0f m far" % [high, seen.count("breach"), from.distance_to(body.at)])
+	body.at = Vector3(84, 0, 0)
+	body.speed = Vector3.ZERO
+	body.turn = 0.0
+	body._go("ground")
+	high = 0.0
+	for k in 200:
+		body.wish = Vector2(0, 1)
+		game.step(STEP)
+		high = maxf(high, body.at.y)
+	check(high > 15.0, "up the house: %.1f" % high)
+	body.wish = Vector2.ZERO
+	for man in game.snowmen:
+		man.away = 99.0
+	for place: Vector3 in [Vector3(3, 0, 50), Vector3(4, 16, 55), Vector3(0, 0, 84)]:
+		body.at = Vector3(0, 0, 90)
+		body.speed = Vector3.ZERO
+		body.turn = PI
+		body._go("ground")
+		body.rest = 0.0
+		game.snowmen[1].away = 0.0
+		game.snowmen[1].at = place
+		game.look_for(Vector3(0, 0, -1))
+		check(game.power(Vector3(0, 0, -1)) and body.biting(), "it shoots off")
+		for k in 60:
+			game.step(STEP)
+		check(game.snowmen[1].away > 0.0 and not body.biting() and body.at.distance_to(place) < 25.0, "the bite reaches %s: %s" % [place, body.at])
+	body.at = Vector3(0, HeroCity.SEA, 360)
+	body.speed = Vector3.ZERO
+	body._go("swim")
+	from = body.at
+	for k in 30:
+		body.wish = Vector2(1, 0)
+		game.step(STEP)
+	check(body.state == "swim" and from.distance_to(body.at) > 24.0, "quick in the sea: %.0f" % from.distance_to(body.at))
+	body.tap()
+	for k in 8:
+		game.step(STEP)
+	check(body.state == "air" and body.at.y > HeroCity.SEA + 4.0, "out of the sea like a dolphin: %.1f" % body.at.y)
+
+
+## Over the land, over the shore, over the sea without stopping; the cushion throws it up; its wave finds its goal.
+func _test_hovercraft() -> void:
+	var game := _game(20)
+	var body := game.body
+	body.at = Vector3(0, 0, 200)
+	_ride(game, true, "shark")
+	var seen := []
+	body.happened.connect(func(what: String, _data: Variant) -> void: seen.append(what))
+	for k in 30:
+		game.step(STEP)
+	check(body.machine and body.state == "ground" and body.way() == "hover", "it floats: %s" % body.state)
+	body.turn = 0.0
+	body.hold = true
+	for k in 150:
+		body.wish = Vector2(0, 1)
+		game.step(STEP)
+		if body.at.z > 350.0:
+			break
+	check(body.at.z > 350.0 and not "splash" in seen and body.fast() > 40.0 and body.at.y < HeroCity.SEA + 0.5, "straight out to sea: %s %.0f m/s %s" % [body.at, body.fast(), body.state])
+	body.tap()
+	var high := 0.0
+	for k in 60:
+		game.step(STEP)
+		high = maxf(high, body.at.y)
+	check("cushion" in seen and high > 6.0, "a hop: %.1f" % high)
+	body.hold = false
+	body.wish = Vector2.ZERO
+	for man in game.snowmen:
+		man.away = 99.0
+	for place: Vector3 in [Vector3(3, 0, 50), Vector3(4, 9, 55)]:
+		body.at = Vector3(0, 0, 90)
+		body.turn = PI
+		body.speed = Vector3.ZERO
+		body._go("ground")
+		body.rest = 0.0
+		game.snowmen[1].away = 0.0
+		game.snowmen[1].at = place
+		game.look_for(Vector3(0, 0, -1))
+		game.power(Vector3(0, 0, -1))
+		for k in 40:
+			game.step(STEP)
+		check(game.snowmen[1].away > 0.0, "the great wave reaches %s" % place)
+	check(game.quakes.is_empty(), "the sea is calm again")
+	body.at = Vector3(0, HeroCity.SEA + 0.1, 360)
+	body._go("ground")
+	body.shift()
+	for k in 20:
+		game.step(STEP)
+	check(body.state == "swim" and not body.machine, "as a shark it dips in: %s" % body.state)
+	body.shift()
+	for k in 60:
+		game.step(STEP)
+	check(body.state == "ground" and body.machine, "and up on the cushion again: %s" % body.state)
+
+
 func _test_anywhere() -> void:
 	for seed_ in 12:
 		var luck := RandomNumberGenerator.new()
@@ -442,7 +563,7 @@ func _test_anywhere() -> void:
 		var game := _game()
 		var body := game.body
 		body.at = Vector3(0, 30, 0)
-		_ride(game, seed_ % 2 == 0, ["spider", "gorilla", "rhino"][seed_ % 3])
+		_ride(game, seed_ % 2 == 0, ["shark", "gorilla", "rhino", "shark", "spider", "shark"][seed_ % 6])
 		var bad := 0
 		var deep := 0
 		var far := 0.0

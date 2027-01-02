@@ -1350,7 +1350,7 @@ def hero():
     r = round(150 * big)
     names = "spider gorilla rhino shark tiger jet truck tank submarine bike shift rocket fist crystal mech".split()
     for i, name in enumerate(names):
-        if name not in ("spider", "jet", "gorilla", "truck", "rhino", "tank", "fist", "shift", "rocket", "crystal"):  # the others wait for their robots
+        if name not in ("spider", "jet", "gorilla", "truck", "rhino", "tank", "shark", "fist", "shift", "rocket", "crystal"):  # the others wait for their robots
             continue
         x, y = round((271 + i % 5 * 364.5) * big), round((284, 732, 1202)[i // 5] * big)
         part = art[y - r:y + r, x - r:x + r]
@@ -1374,6 +1374,27 @@ def hero():
             for a in (-2.75, -2.35, -0.8, -0.4):
                 p, q = ((int((size / 2 + np.cos(a) * size * d) * 16), int((size * 0.66 + np.sin(a) * size * d * 0.8) * 16)) for d in (0.235, 0.315))
                 cv2.line(picture, p, q, (40, 120, 250), 7, cv2.LINE_AA, 4)
+        icon = ring.copy()
+        icon[..., :3] = ring[..., :3] * (1 - inner) + picture * inner
+        save("robot_" + name, np.clip(icon, 0, 255).astype(np.uint8))
+    # the hovercraft has a picture of its own; the teeth, the fan and the leap of the shark come from its sheet
+    art = reference("robot_hovercraft_icon")
+    k = art.shape[1] / 500
+    r = round(186 * k)
+    x, y = round(252 * k), round(252 * k)
+    ys, xs = np.mgrid[0:2 * r, 0:2 * r]
+    mask = np.clip(r - 1.5 * k - np.hypot(xs - r, ys - r), 0, 1).astype(np.float32)
+    save("robot_hovercraft", np.dstack([cv2.resize(art[y - r:y + r, x - r:x + r], (208, 208), interpolation=cv2.INTER_AREA), (cv2.resize(mask, (208, 208), interpolation=cv2.INTER_AREA) * 255).astype(np.uint8)]))
+    sheet_ = reference("robot_shark")
+    k = sheet_.shape[1] / 1300
+    for name, (x, y, half, turn) in {"bite": (108, 215, 84, 0), "cushion": (1202, 126, 68, 0), "breach": (222, 186, 226, 38)}.items():
+        whole = np.full((round(2 * half * k), round(2 * half * k), 3), (222, 218, 214), np.float32)
+        y0, x0, n = round((y - half) * k), round((x - half) * k), len(whole)
+        a0, b0, a1, b1 = max(0, -y0), max(0, -x0), min(n, round(360 * k) - y0), min(n, (round(430 * k) if x < 430 else sheet_.shape[1]) - x0)
+        whole[a0:a1, b0:b1] = sheet_[y0 + a0:y0 + a1, x0 + b0:x0 + b1]
+        if turn:
+            whole = cv2.warpAffine(whole, cv2.getRotationMatrix2D((n / 2, n / 2), -turn, 1.0), (n, n), flags=cv2.INTER_LINEAR, borderValue=(222, 218, 214))
+        picture = ice * np.clip(cv2.resize(whole, (size, size), interpolation=cv2.INTER_AREA) / np.array([222, 218, 214], np.float32), 0, 1)
         icon = ring.copy()
         icon[..., :3] = ring[..., :3] * (1 - inner) + picture * inner
         save("robot_" + name, np.clip(icon, 0, 255).astype(np.uint8))

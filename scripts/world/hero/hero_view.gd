@@ -166,6 +166,7 @@ func _make_gems() -> void:
 	_balls = _many_of(CityKit.mesh("bot_brute", "Snow"), 9, false)
 	_heaps = _many_of(CityKit.mesh("bot_hoof", "Mound"), HEAPS, false)
 	_shells = _many_of(_shell(), 4, false)
+	_tides = _many_of(CityKit.mesh("bot_fin", "Crest"), 6, false)
 	var beam := (_beams.mesh as CylinderMesh).duplicate() as CylinderMesh
 	var look := (beam.material as StandardMaterial3D).duplicate() as StandardMaterial3D
 	look.albedo_color = Color(0.35, 0.92, 1.0, 0.30)
@@ -188,6 +189,8 @@ static func _shell() -> Mesh:
 
 ## Broken street that jumps up and sinks back.
 const HEAPS := 40
+## The great waves of the hovercraft.
+var _tides: MultiMesh
 var _heaps: MultiMesh
 var _shells: MultiMesh
 ## [where, turned, age, size, seconds it lasts]
@@ -213,6 +216,22 @@ func _show_heaps(delta: float) -> void:
 		n += 1
 	_heaps.visible_instance_count = n
 	_broken = _broken.filter(func(one: Array) -> bool: return one[2] < one[4])
+
+
+func _show_tides() -> void:
+	var n := 0
+	for quake in game.quakes:
+		if not quake.water or quake.gone <= 0.0 or n >= 6:
+			continue
+		var way := Vector3(quake.to.x - quake.from.x, 0, quake.to.z - quake.from.z)
+		if way.length() < 0.5:
+			continue
+		var at := quake.from + way.normalized() * quake.gone
+		at.y = maxf(game.city.ground(at.x, at.z, maxf(quake.from.y, 0.0) + 2.5), HeroCity.SEA) - 0.1
+		var size := smoothstep(0.0, 14.0, quake.gone) * 0.55 + 0.65
+		_tides.set_instance_transform(n, Transform3D(Basis(Vector3.UP, atan2(way.x, way.z)).scaled_local(Vector3(size, size * (1.15 + 0.06 * sin(_time * 30.0)), size)), at))
+		n += 1
+	_tides.visible_instance_count = n
 
 
 func _show_gems() -> void:
@@ -685,6 +704,7 @@ func show_at(delta: float, from: Vector3) -> void:
 	_show_gems()
 	_show_rockets(delta)
 	_show_heaps(delta)
+	_show_tides()
 	_show_men()
 	_show_rings()
 	_show_mark()

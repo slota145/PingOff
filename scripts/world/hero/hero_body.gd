@@ -46,6 +46,9 @@ var _aimed := 0.0
 var _push := 0.0
 ## How long the rhino still charges.
 var _charge := 0.0
+## How long the shark still shoots at what it wants to bite, and which way.
+var _bite := 0.0
+var _dart := Vector3.ZERO
 var rest := 0.0
 ## For how long it has been pushing forward.
 var _eager := 0.0
@@ -72,7 +75,7 @@ func _init(city_: HeroCity, traffic_: HeroTraffic) -> void:
 
 ## How much room it takes.
 func wide() -> float:
-	return R if robot == "" else {"jet": 2.0, "drive": 1.9, "drill": 1.95, "stomp": 1.35, "charge": 1.35}.get(way(), 1.25)
+	return R if robot == "" else {"jet": 2.0, "drive": 1.9, "drill": 1.95, "hover": 2.0, "glide": 1.3, "stomp": 1.35, "charge": 1.35}.get(way(), 1.25)
 
 
 func high() -> float:
@@ -90,9 +93,19 @@ func beast() -> bool:
 	return robot != "" and not machine
 
 
-## A vehicle on wheels or tracks.
+## A vehicle on wheels or tracks or on a cushion of air.
 func rolls() -> bool:
-	return robot != "" and way() in ["drive", "drill"]
+	return robot != "" and way() in ["drive", "drill", "hover"]
+
+
+## The water carries it like a street.
+func floats() -> bool:
+	return way() in ["slide", "hover"]
+
+
+## The shark on its way to a bite.
+func biting() -> bool:
+	return _bite > 0.0 and way() == "glide"
 
 
 ## The rhino runs with its horn down: nothing stops it.
@@ -145,6 +158,7 @@ func board(id: String) -> void:
 	machine = winged() and (at.y - floor_ > 9.0 or _ground_under(at.y + 1.0) < HeroCity.SEA)
 	pound = false
 	_charge = 0.0
+	_bite = 0.0
 	wall = Vector3.ZERO
 	at = city.push(at, wide(), high(), EDGE)[0]
 	if machine:
@@ -162,6 +176,7 @@ func leave() -> void:
 	machine = false
 	pound = false
 	_charge = 0.0
+	_bite = 0.0
 	rest = 0.0
 	speed = speed.limit_length(26.0)
 	if state == "wall":
@@ -177,6 +192,7 @@ func shift() -> void:
 		return
 	pound = false
 	_charge = 0.0
+	_bite = 0.0
 	_out_of_houses()
 	if not winged():
 		_shift_wheels()
@@ -316,6 +332,30 @@ func tap() -> void:
 				_go("air")
 				_free = 0.3
 				happened.emit("erupt", at)
+		"glide":  # a great leap like a dolphin, and one more in the air
+			if state == "air" and _hopped:
+				return
+			_hopped = state == "air"
+			if state == "wall":
+				speed = wall * 24.0 + Vector3.UP * 20.0
+				turn = atan2(wall.x, wall.z)
+			else:
+				if wish.length() > 0.2:
+					_face(Vector3(wish.x, 0, wish.y))
+				speed = front() * clampf(Vector2(speed.x, speed.z).length() + 8.0, 40.0, 58.0) + Vector3.UP * (27.0 if state != "air" else 22.0)
+			var wet := state == "swim"
+			_go("air")
+			_free = 0.3
+			rides = null
+			happened.emit("breach", wet)
+		"hover":  # the cushion throws it up
+			if state == "air" and _hopped:
+				return
+			_hopped = state == "air"
+			speed = Vector3(speed.x, 0, speed.z) + front() * 8.0 + Vector3.UP * (26.0 if state != "air" else 20.0)
+			_go("air")
+			_free = 0.3
+			happened.emit("cushion", at)
 		"fly", "buzz":
 			if state in ["ground", "swim", "air", "wall"]:
 				if state == "wall":
@@ -361,6 +401,8 @@ func tap() -> void:
 
 # --- under the streets ---
 
+const BITE := 78.0
+const GLIDE := 33.0
 const CHARGE := 60.0
 const DIG := 58.0
 
@@ -456,6 +498,23 @@ func power(aim: Vector3, look: Vector3) -> bool:
 			if state == "dig":
 				_erupt()
 			happened.emit("cannon", toward.normalized())
+		"glide":
+			rest = 0.8
+			if state == "wall":
+				at += wall * 0.5
+			elif state == "swim":
+				at.y += 0.6
+			var to := toward if aim != Vector3.INF else Vector3(look.x, maxf(look.y, 0.06), look.z)
+			_dart = to.normalized() * BITE
+			_bite = clampf(toward.length() / BITE, 0.08, 1.6) if aim != Vector3.INF else 0.34
+			_face(to)
+			rides = null
+			_hopped = true
+			_go("air")
+			happened.emit("lunge", at)
+		"hover":
+			rest = 1.0
+			happened.emit("tide", toward)
 		"charge":
 			rest = 0.9
 			if state == "ground":
@@ -599,7 +658,7 @@ func _walk(delta: float) -> void:
 	var flat := Vector2(speed.x, speed.z)
 	var gallop := way() == "buzz"
 	var crawl := beast()
-	var goal := wish * (HeroBook.CRAWL if crawl else HeroBook.GALLOP if gallop else HeroBook.WALK + (4.0 if icy else 0.0))
+	var goal := wish * (GLIDE if way() == "glide" else HeroBook.CRAWL if crawl else HeroBook.GALLOP if gallop else HeroBook.WALK + (4.0 if icy else 0.0))
 	if charging():
 		goal = (wish.normalized() if wish.length() > 0.1 else Vector2(sin(turn), cos(turn))) * CHARGE
 		traffic.toss(at + front() * 2.0, 3.0)
@@ -633,7 +692,7 @@ func _drive(delta: float) -> void:
 	now = move_toward(now, goal, (46.0 if hold else 30.0) * delta if goal > now else (26.0 if want > 0.1 else 34.0) * delta)
 	var nose := Vector2(sin(turn), cos(turn))
 	var dir := flat.normalized() if flat.length() > 1.0 else nose
-	dir = dir.lerp(nose, 1.0 - exp(-6.5 * delta))
+	dir = dir.lerp(nose, 1.0 - exp(-(2.9 if way() == "hover" else 6.5) * delta))  # on air it slides round the corner
 	flat = (dir.normalized() if dir.length() > 0.05 else nose) * now
 	speed = Vector3(flat.x, 0, flat.y)
 	at += speed * delta
@@ -653,7 +712,7 @@ func _settle() -> void:
 	if floor_ < HeroCity.SEA:
 		if at.y > HeroCity.SEA + 1.0:
 			_go("air")
-		elif way() == "slide":
+		elif floats():
 			at.y = HeroCity.SEA + 0.12  # the water freezes under the feet
 		else:
 			_into_water()
@@ -712,8 +771,9 @@ func _into_water() -> void:
 
 func _swim(delta: float) -> void:
 	var boat := rolls()
-	var flat := Vector2(speed.x, speed.z).move_toward(wish * HeroBook.SWIM * (1.9 if way() == "surf" else 2.9 if boat and hold else 1.9 if boat else 1.0), 30.0 * delta)
-	if boat and flat.length() > 12.0 and fmod(time, 0.16) < delta:
+	var fin := way() == "glide"
+	var flat := Vector2(speed.x, speed.z).move_toward(wish * HeroBook.SWIM * (3.3 if fin and hold else 2.9 if fin else 1.9 if way() == "surf" else 2.9 if boat and hold else 1.9 if boat else 1.0), (60.0 if fin else 30.0) * delta)
+	if (boat or fin) and flat.length() > 12.0 and fmod(time, 0.16) < delta:
 		happened.emit("spray", at)
 	if wish.length() > 0.1:
 		_turn_to(atan2(wish.x, wish.y), 6.0, delta)
@@ -737,6 +797,19 @@ func _swim(delta: float) -> void:
 # --- in the air ---
 
 func _fall(delta: float) -> void:
+	if biting():
+		_bite -= delta
+		speed = _dart
+		at += speed * delta
+		_walls(delta)
+		var floor_ := maxf(_ground_under(at.y + 2.0), HeroCity.SEA)
+		at.y = maxf(at.y, floor_ + 0.15)
+		if _bite <= 0.0 or state != "air":
+			_bite = 0.0
+			speed = Vector3(_dart.x, 0, _dart.z) * 0.22 + Vector3.UP * 10.0 if state == "air" else Vector3.ZERO
+			_free = 0.3
+			happened.emit("bite", at)
+		return
 	var flat := Vector2(speed.x, speed.z)
 	if pound and _aimed > 0.0:
 		_bend = 0.0  # it flies where it has aimed
@@ -746,7 +819,11 @@ func _fall(delta: float) -> void:
 	else:
 		flat = flat.move_toward(Vector2.ZERO, 7.0 * delta)
 		_bend = 0.0
-	speed = Vector3(flat.x, maxf(speed.y - HeroBook.FALL * delta, -52.0), flat.y)
+	# the shark swims on the air and the cushion carries as long as the button is down
+	var soft := hold and way() in ["glide", "hover"] and speed.y < 0.0
+	speed = Vector3(flat.x, maxf(speed.y - HeroBook.FALL * (0.35 if soft else 1.0) * delta, -52.0), flat.y)
+	if soft:
+		speed.y = move_toward(speed.y, maxf(speed.y, -7.0), 80.0 * delta)
 	at += speed * delta
 	_walls(delta)
 	if state != "air":
@@ -773,7 +850,7 @@ func _touch_down() -> bool:
 	if floor_ < HeroCity.SEA:
 		if at.y > HeroCity.SEA:
 			return false
-		if way() != "slide":
+		if not floats():
 			_into_water()
 			return true
 		floor_ = HeroCity.SEA + 0.12

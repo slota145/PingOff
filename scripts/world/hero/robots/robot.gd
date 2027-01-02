@@ -101,6 +101,17 @@ func _place(name: String, k: float, at: Vector3, turned: Vector3, size := 1.0, b
 	_parts[name].transform = Transform3D(Basis.from_euler(turned * (1.0 - k)).scaled_local(Vector3.ONE * lerpf(size, 1.0, k)), at.lerp(_rest[name], k) + bow * sin(PI * k))
 
 
+## k of the way from a place of the animal to the place in the tank.
+func _blend(name: String, k: float, from: Transform3D, size: float, bow := Vector3.ZERO, at := Vector3.INF, small := 1.0) -> void:
+	var to := _rest[name] if at == Vector3.INF else at
+	var turned := Basis(from.basis.get_rotation_quaternion().slerp(Quaternion.IDENTITY, k))
+	_parts[name].transform = Transform3D(turned.scaled_local(Vector3.ONE * lerpf(size, small, k)), from.origin.lerp(to, k) + bow * sin(PI * k))
+
+
+static func _at(x: float, y: float, z: float, a := 0.0, b := 0.0, c := 0.0) -> Transform3D:
+	return Transform3D(Basis.from_euler(Vector3(a, b, c)), Vector3(x, y, z))
+
+
 ## As it looks when nobody sits in it; hanging = in the air.
 func pose(k: float, _hanging := false) -> void:
 	shape = k
@@ -122,6 +133,11 @@ func land(_hard: float) -> void:
 
 ## A roll in the air, if it can.
 func twirl() -> void:
+	pass
+
+
+## It snaps.
+func bite() -> void:
 	pass
 
 

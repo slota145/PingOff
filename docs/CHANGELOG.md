@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.93.0 – Wielka drużyna robotów!
+
+- **Robo-Rekin!** Znajdź 5 nowych kryształów (razem 20) i płyń po mieście jak po morzu!
+- Wpływa po ścianach na dachy, skacze jak delfin i robi fikołki w powietrzu.
+- **CHAPS!** Mały przycisk i rekin sam leci do łobuza.
+- **Koło zębate i jest poduszkowiec!** Jedzie po ulicy i po morzu, bez zatrzymywania.
+- Wielki wiatrak podrzuca go w górę razem z autami, a fala zmywa łobuzów.
+
 ## 0.92.0 – Robo-Nosorożec!
 
 - **Trzeci robot!** Znajdź 5 nowych kryształów (razem 15) i wsiadaj do Robo-Nosorożca!

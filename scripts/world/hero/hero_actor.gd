@@ -172,7 +172,7 @@ func _show_pilot(delta: float) -> void:
 		_pivot.global_position = robot.global_position
 	_rope.hide()
 	_hook.hide()
-	_strong = move_toward(_strong, smoothstep(40.0, 70.0, body.fast()) if body.machine else smoothstep(28.0, 50.0, body.fast()) if body.in_air() and body.way() == "stomp" or body.charging() else 0.0, delta * 3.0)
+	_strong = move_toward(_strong, smoothstep(40.0, 70.0, body.fast()) if body.machine else smoothstep(28.0, 50.0, body.fast()) if body.in_air() and body.way() == "stomp" or body.charging() or body.biting() else 0.0, delta * 3.0)
 	_draw_trail(robot.global_position - robot.global_basis.z * 1.6, robot.global_basis.x, 4.2 if body.winged() else 2.6, Color("#9fe8ff") if body.winged() else Color("#ffb35c"))
 	_show_shadow()
 
