@@ -1335,7 +1335,7 @@ def hero():
     art = reference("hero_icons")
     names = ("cape rope slide wings wave shoe paw jet bat portal up down glove knot frost bees water bolt snowball rocket boomerang crystal beetle bubble "
              "kitten flame ring fish masked cave").split()
-    ready = ("cape", "rope", "slide", "down", "glove", "knot", "frost", "fish", "wave", "bees", "water", "kitten", "flame", "masked", "beetle")  # the others wait for their heroes
+    ready = ("cape", "rope", "slide", "down", "glove", "knot", "frost", "fish", "wave", "bees", "water", "kitten", "flame", "masked", "beetle", "up")  # the others wait for their heroes
     r = 150
     for i, name in enumerate(names):
         if name not in ready:
@@ -1345,6 +1345,18 @@ def hero():
         ys, xs = np.mgrid[0:2 * r, 0:2 * r]
         mask = np.clip(145.5 - np.hypot(xs - r, ys - r), 0, 1).astype(np.float32)
         save("hero_" + name, np.dstack([cv2.resize(part, (208, 208), interpolation=cv2.INTER_AREA), (cv2.resize(mask, (208, 208), interpolation=cv2.INTER_AREA) * 255).astype(np.uint8)]))
+    art = reference("robot_icons")
+    big = art.shape[1] / 2000
+    r = round(150 * big)
+    names = "spider gorilla rhino shark tiger jet truck tank submarine bike shift rocket fist crystal mech".split()
+    for i, name in enumerate(names):
+        if name not in ("spider", "jet", "shift", "rocket", "crystal"):  # the others wait for their robots
+            continue
+        x, y = round((271 + i % 5 * 364.5) * big), round((284, 732, 1202)[i // 5] * big)
+        part = art[y - r:y + r, x - r:x + r]
+        ys, xs = np.mgrid[0:2 * r, 0:2 * r]
+        mask = np.clip(r - 1.5 * big - np.hypot(xs - r, ys - r), 0, 1).astype(np.float32)
+        save("robot_" + name, np.dstack([cv2.resize(part, (208, 208), interpolation=cv2.INTER_AREA), (cv2.resize(mask, (208, 208), interpolation=cv2.INTER_AREA) * 255).astype(np.uint8)]))
     cards = [cv2.imread(os.path.join(OUT, "game_%s.jpg" % name)) for name in ("slide", "battle", "fishing")]
     frame = np.median(cards, axis=0)
     h, w = frame.shape[:2]

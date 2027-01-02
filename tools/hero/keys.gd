@@ -4,6 +4,7 @@ func _initialize() -> void: _go.call_deferred()
 func _go() -> void:
 	var save := root.get_node("Save")
 	save.path = "user://hero_keys.json"
+	save.hero.gems = ["c_park", "c_street"]
 	save.hero.found = (load("res://scripts/world/hero/hero_book.gd").get_script_constant_map()["FISH"] as Dictionary).keys().slice(0, 12)
 	change_scene_to_file("res://scenes/hero.tscn")
 	await process_frame
@@ -11,9 +12,14 @@ func _go() -> void:
 	var seen := {}
 	var plain := StandardMaterial3D.new()
 	current_scene.start()
-	for id: String in ["rope", "ice", "captain"]:
-		current_scene.change_hero(id)
-		current_scene.game.body.tap()
+	for id: String in ["rope", "ice", "captain", "robot"]:
+		if id == "robot":
+			current_scene.view.actor.summon("spider", 0.1)
+			current_scene.game.body.board("spider")
+			current_scene.view.actor.boarded()
+		else:
+			current_scene.change_hero(id)
+			current_scene.game.body.tap()
 		current_scene.view.breath(Vector3(0, 1, 20))
 		await process_frame
 		for g: GeometryInstance3D in current_scene.find_children("*", "GeometryInstance3D", true, false):

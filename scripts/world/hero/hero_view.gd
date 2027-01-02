@@ -37,6 +37,10 @@ var _ice_look: StandardMaterial3D
 var _last_ice := Vector3.INF
 var _spray := 0.0
 var folk: HeroFolk
+var _gems: MultiMesh
+var _gem_beams: MultiMesh
+var _rockets: MultiMesh
+var _smoke := 0.0
 var surf: HeroWave
 
 
@@ -48,6 +52,7 @@ func build(from: HeroGame, species: String) -> void:
 	_far_coins = _many_of(_plain_coin(), COINS, false)
 	_fish = _many("goldfish", HeroBook.FISH.size(), true)
 	_make_beams()
+	_make_gems()
 	_make_rings()
 	_make_mark()
 	_make_people(species)
@@ -147,6 +152,44 @@ func _settle_fish() -> void:
 		_beams.set_instance_transform(n, Transform3D(Basis.from_scale(Vector3(1, 26, 1)), game.fish[name] + Vector3(0, 13.4, 0)))
 		n += 1
 	_beams.visible_instance_count = n
+
+
+func _make_gems() -> void:
+	_gems = _many("crystal", HeroBook.CRYSTALS.size(), false)
+	_rockets = _many("bot_rocket", 12, false)
+	var beam := (_beams.mesh as CylinderMesh).duplicate() as CylinderMesh
+	var look := (beam.material as StandardMaterial3D).duplicate() as StandardMaterial3D
+	look.albedo_color = Color(0.35, 0.92, 1.0, 0.30)
+	beam.material = look
+	_gem_beams = _many_of(beam, HeroBook.CRYSTALS.size(), false)
+
+
+func _show_gems() -> void:
+	var n := 0
+	for name: String in game.crystals:
+		if name in game.gems:
+			continue
+		var at := game.crystals[name]
+		_gem_beams.set_instance_transform(n, Transform3D(Basis.from_scale(Vector3(1.2, 40, 1.2)), at + Vector3(0, 20.0, 0)))
+		_gems.set_instance_transform(n, Transform3D(Basis(Vector3.UP, _time * 1.3 + n) * Basis(Vector3.BACK, 0.16 * sin(_time * 1.7 + n)) * Basis.from_scale(Vector3.ONE * (1.5 + 0.08 * sin(_time * 5.0 + n))), at + Vector3(0, 0.3 * sin(_time * 2.0 + n), 0)))
+		n += 1
+	_gems.visible_instance_count = n
+	_gem_beams.visible_instance_count = n
+
+
+func _show_rockets(delta: float) -> void:
+	_smoke += delta
+	var puffs := _smoke > 0.045
+	if puffs:
+		_smoke = 0.0
+	var n := 0
+	for rocket: HeroGame.Rocket in game.rockets.slice(0, 12):
+		var way := rocket.speed.normalized()
+		_rockets.set_instance_transform(n, Transform3D(Basis.looking_at(-way, Vector3.UP if absf(way.y) < 0.95 else Vector3.RIGHT) * Basis(Vector3.BACK, _time * 9.0) * Basis.from_scale(Vector3.ONE * 1.5), rocket.at))
+		n += 1
+		if puffs:
+			puff(rocket.at - way * 0.8, 2, 1.2, Color("#fff3df"), 0.26, 0.45, 180.0)
+	_rockets.visible_instance_count = n
 
 
 func _show_fish() -> void:
@@ -563,6 +606,8 @@ func show_at(delta: float, from: Vector3) -> void:
 	_show_cars()
 	_show_coins()
 	_show_fish()
+	_show_gems()
+	_show_rockets(delta)
 	_show_men()
 	_show_rings()
 	_show_mark()

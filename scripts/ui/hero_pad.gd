@@ -7,12 +7,16 @@ signal turned(by: Vector2)
 signal move_pressed
 signal power_pressed
 signal hero_pressed(hero: String)
+## Call the robot, or change its shape; and out of it.
+signal robot_pressed
+signal leave_pressed
 
 const STICK := 92.0
 const MOVE := 108.0
 const POWER := 76.0
 const DOWN := 60.0
 const FACE := 50.0
+const ROBOT := 64.0
 
 var stick := Vector2.ZERO
 var holding := false
@@ -21,6 +25,13 @@ var down := false
 var idle := 99.0
 var hero := "captain"
 var open: Array[String] = []
+## The robot one can call ("" = none yet), whether one sits in it, and as a vehicle.
+var robot := ""
+var inside := false
+var machine := false
+## Seconds the button of the robot asks to be touched.
+var ask_robot := 0.0
+var _robot_hit := 0.0
 ## Many suits are folded away behind the one that is worn; a touch unfolds them for a while.
 var unfolded := 0.0
 ## Is the hero in the air by itself: shows the arrow down.
@@ -64,6 +75,10 @@ func down_at() -> Vector2:
 	return size - Vector2(322, 266)
 
 
+func robot_at() -> Vector2:
+	return size - Vector2(150, 346)
+
+
 func folds() -> bool:
 	return open.size() > 3
 
@@ -82,6 +97,7 @@ func _process(delta: float) -> void:
 	idle = 0.0 if _look_finger >= 0 else idle + delta
 	_press = move_toward(_press, 1.0 if holding else 0.0, delta * 9.0)
 	_hit = maxf(0.0, _hit - delta * 5.0)
+	_robot_hit = maxf(0.0, _robot_hit - delta * 4.0)
 	queue_redraw()
 
 
@@ -126,10 +142,14 @@ func _input(event: InputEvent) -> void:
 
 
 func _touch(finger: int, at: Vector2) -> void:
-	if folds() and at.distance_to(fold_at()) < FACE * 1.3:
+	if inside:  # only the face of the hero: out of the robot
+		if at.distance_to(fold_at()) < FACE * 1.35:
+			leave_pressed.emit()
+			return
+	elif folds() and at.distance_to(fold_at()) < FACE * 1.3:
 		unfolded = 0.0 if unfolded > 0.0 else 5.0
 		return
-	if open.size() > 1 and (unfolded > 0.0 or not folds()):
+	if not inside and open.size() > 1 and (unfolded > 0.0 or not folds()):
 		for k in open.size():
 			if at.distance_to(face_at(k)) < FACE * 1.2:
 				unfolded = 0.0
@@ -145,6 +165,12 @@ func _touch(finger: int, at: Vector2) -> void:
 	elif high and at.distance_to(down_at()) < DOWN * 1.25:
 		_down_finger = finger
 		down = true
+	elif robot != "" and at.distance_to(robot_at()) < ROBOT * 1.2:
+		_robot_hit = 1.0
+		ask_robot = 0.0
+		robot_pressed.emit()
+		if _look_finger < 0:
+			_look_finger = finger
 	elif at.distance_to(power_at()) < POWER * 1.3:
 		_hit = 1.0
 		power_pressed.emit()
@@ -186,6 +212,13 @@ func _draw() -> void:
 	draw_arc(from + stick * STICK * 0.72, 42.0, 0, TAU, 32, Color(0.18, 0.44, 0.72, 0.6 * strong), 5.0, true)
 	var book: Dictionary = HeroBook.HEROES[hero]
 	var color: Color = book.color
+	var move: String = book.move
+	var strike: String = book.power
+	if inside:
+		var kind: Dictionary = HeroBook.ROBOTS[robot]
+		color = kind.color
+		move = kind.machine_move if machine else kind.beast_move
+		strike = "robot_rocket"
 	var middle := move_at()
 	if ask > 0.0:  # touch me!
 		var t := fposmod(_time * 1.1, 1.0)
@@ -194,18 +227,29 @@ func _draw() -> void:
 	draw_circle(middle, r + 10.0, Color(0.10, 0.27, 0.48, 0.30), true, -1.0, true)
 	draw_circle(middle, r, color if _press < 0.5 else color.lightened(0.25), true, -1.0, true)
 	draw_arc(middle, r, 0, TAU, 48, Color.WHITE, 8.0, true)
-	_put("res://assets/ui/%s.png" % book.move, middle, r * 1.78, Color.WHITE)
+	_put("res://assets/ui/%s.png" % move, middle, r * 1.78, Color.WHITE)
 	middle = power_at()
 	r = POWER * (1.0 - 0.12 * _hit)
 	draw_circle(middle, r + 9.0, Color("#ffd23c") if aimed and rest <= 0.0 else Color(0.10, 0.27, 0.48, 0.30), true, -1.0, true)
-	_put("res://assets/ui/%s.png" % book.power, middle, r * 2.1, Color.WHITE if rest <= 0.0 else Color(0.72, 0.80, 0.9))
+	_put("res://assets/ui/%s.png" % strike, middle, r * 2.1, Color.WHITE if rest <= 0.0 else Color(0.72, 0.80, 0.9))
 	if rest > 0.0:
 		draw_arc(middle, r, -PI / 2.0, -PI / 2.0 + TAU * (1.0 - rest), 40, Color.WHITE, 9.0, true)
+	if robot != "":
+		middle = robot_at()
+		if ask_robot > 0.0:
+			var t := fposmod(_time * 1.1, 1.0)
+			draw_arc(middle, ROBOT + 6.0 + 40.0 * t, 0, TAU, 48, Color(1, 0.9, 0.3, 1.0 - t), 12.0, true)
+		r = ROBOT * (1.0 - 0.14 * _robot_hit)
+		draw_circle(middle, r + 8.0, Color("#ffd23c"), true, -1.0, true)
+		_put("res://assets/ui/%s.png" % ("robot_shift" if inside else HeroBook.ROBOTS[robot].beast as String), middle, r * 2.1, Color.WHITE)
 	if high:
 		middle = down_at()
 		r = DOWN * (0.9 if down else 1.0)
 		draw_circle(middle, r + 7.0, Color(0.10, 0.27, 0.48, 0.30), true, -1.0, true)
 		draw_texture_rect(_arrow, Rect2(middle - Vector2.ONE * r * 1.06, Vector2.ONE * r * 2.12), false)
+	if inside:
+		_face_out()
+		return
 	if folds():
 		var t := 0.5 + 0.5 * sin(_time * 4.0)
 		draw_circle(fold_at(), FACE + 7.0, Color("#ffd23c"), true, -1.0, true)
@@ -223,6 +267,16 @@ func _draw() -> void:
 			draw_circle(at, wide, (HeroBook.HEROES[open[k]].color as Color).lightened(0.35), true, -1.0, true)
 			draw_texture_rect(_faces[open[k]], Rect2(at - Vector2.ONE * wide, Vector2.ONE * wide * 2.0), false, Color.WHITE if mine else Color(0.92, 0.95, 1.0))
 
+
+
+## The hero with an arrow that jumps out.
+func _face_out() -> void:
+	var at := fold_at()
+	draw_circle(at, FACE + 7.0, Color("#ffd23c"), true, -1.0, true)
+	draw_circle(at, FACE, (HeroBook.HEROES[hero].color as Color).lightened(0.35), true, -1.0, true)
+	draw_texture_rect(_faces[hero], Rect2(at - Vector2.ONE * FACE, Vector2.ONE * FACE * 2.0), false)
+	var tip := at + Vector2(0, FACE + 22.0 + 4.0 * sin(_time * 4.0))
+	draw_colored_polygon(PackedVector2Array([tip + Vector2(-19, 12), tip + Vector2(0, -13), tip + Vector2(19, 12)]), Color("#ffd23c"))
 
 
 func _put(file: String, middle: Vector2, wide: float, color: Color) -> void:

@@ -27,6 +27,9 @@ var _clock: PanelContainer
 var _clock_text: Label
 var _clock_stars: Array[TextureRect] = []
 var _arrow: HeroMark
+var _gem: HeroMark
+var _gems_row: HBoxContainer
+var _gems: Label
 var _calls: Array[HeroMark] = []
 var _arts: Dictionary[String, Texture2D] = {}
 var _heart: Texture2D = load("res://assets/ui/hugs_heart.png")
@@ -60,6 +63,10 @@ func _ready() -> void:
 	_arrow = HeroMark.new()
 	_arrow.art = _fish
 	_root.add_child(_arrow)
+	_gem = HeroMark.new()
+	_gem.color = Color("#43d8f2")
+	_gem.art = load("res://assets/ui/robot_crystal.png")
+	_root.add_child(_gem)
 	var safe := SafeArea.new()
 	safe.set_anchors_preset(Control.PRESET_FULL_RECT)
 	safe.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -90,6 +97,16 @@ func _ready() -> void:
 	_helps = Label.new()
 	Hud.outlined(_helps, 50)
 	_helps_row.add_child(_helps)
+	_gems_row = HBoxContainer.new()
+	_gems_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_gems_row.position = Vector2(8, 296)
+	_gems_row.add_theme_constant_override("separation", 8)
+	_gems_row.hide()
+	_area.add_child(_gems_row)
+	_gems_row.add_child(Hud.picture_of(_gem.art, 78))
+	_gems = Label.new()
+	Hud.outlined(_gems, 50)
+	_gems_row.add_child(_gems)
 	var home := Hud.button_of("button_home", 104)
 	home.name = "Home"
 	home.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -215,6 +232,21 @@ func show_fish(found: int) -> void:
 	_number.text = "%d/%d" % [found, HeroBook.FISH.size()]
 
 
+## Crystals for the next robot; nothing when all robots are awake.
+func show_gems(gems: int) -> void:
+	for id in HeroBook.ROBOT_ORDER:
+		if gems < int(HeroBook.ROBOTS[id].crystals):
+			_gems.text = "%d/%d" % [gems, HeroBook.ROBOTS[id].crystals]
+			_gems_row.show()
+			if gems > 0 and pad.visible:
+				_gems_row.pivot_offset = Vector2(40, 40)
+				var pop := _gems_row.create_tween()
+				pop.tween_property(_gems_row, "scale", Vector2.ONE * 1.45, 0.14)
+				pop.tween_property(_gems_row, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			return
+	_gems_row.hide()
+
+
 ## Good deeds; until the next hero comes also how many it takes.
 func show_helps(helps: int) -> void:
 	var goal := 0
@@ -268,7 +300,7 @@ func show_clock(on: bool, rings := "", stars := 0) -> void:
 
 
 ## The golden fish, everybody who calls for help (the one to go to also from the edge of the screen), or the way home of who sits on the back.
-func show_marks(camera: Camera3D, fish: Vector3, deeds: HeroDeeds) -> void:
+func show_marks(camera: Camera3D, fish: Vector3, deeds: HeroDeeds, gem := Vector3.INF) -> void:
 	var nearest := deeds.nearest()
 	var n := 0
 	for deed in deeds.deeds:
@@ -286,8 +318,11 @@ func show_marks(camera: Camera3D, fish: Vector3, deeds: HeroDeeds) -> void:
 	for k in range(n, _calls.size()):
 		_calls[k].hide()
 	_arrow.point(camera, fish + Vector3(0, 3, 0) if fish != Vector3.INF else fish, _root.size, true)
+	_gem.point(camera, gem + Vector3(0, 2, 0) if gem != Vector3.INF else gem, _root.size, true)
 	for k in n:
 		_arrow.keep_off(_calls[k])
+		_gem.keep_off(_calls[k])
+	_gem.keep_off(_arrow)
 
 
 ## Bright lines rush past when it is really fast.
@@ -355,8 +390,10 @@ func show_stars(stars: int) -> void:
 		pop.tween_callback(star.queue_free)
 
 
-## A new hero: a big card in the middle, everything waits.
+## A new hero or a robot: a big card in the middle, everything waits.
 func show_new(hero: String) -> void:
+	var metal := HeroBook.ROBOTS.has(hero)
+	var shine: Color = (HeroBook.ROBOTS[hero] if metal else HeroBook.HEROES[hero]).color
 	pad.let_go()
 	pad.hide()
 	_card = Control.new()
@@ -373,13 +410,13 @@ func show_new(hero: String) -> void:
 		var middle := rays.size * Vector2(0.5, 0.46)
 		for k in 14:
 			var a := TAU * k / 14.0 + _time * 0.35
-			rays.draw_colored_polygon(PackedVector2Array([middle, middle + Vector2.from_angle(a) * 900.0, middle + Vector2.from_angle(a + 0.2) * 900.0]), Color((HeroBook.HEROES[hero].color as Color).lightened(0.5), 0.30)))
+			rays.draw_colored_polygon(PackedVector2Array([middle, middle + Vector2.from_angle(a) * 900.0, middle + Vector2.from_angle(a + 0.2) * 900.0]), Color(shine.lightened(0.5), 0.30)))
 	_card.add_child(rays)
 	var beat := rays.create_tween().set_loops()
 	beat.tween_callback(rays.queue_redraw)
 	beat.tween_interval(0.03)
-	var art := Hud.picture_of(load("res://assets/ui/hero_full_%s.png" % hero), 400)
-	art.size = Vector2(420, 420)
+	var art := Hud.picture_of(load("res://assets/ui/%s_full_%s.png" % ["robot" if metal else "hero", hero]), 400)
+	art.size = Vector2(560, 560) if metal else Vector2(420, 420)
 	art.pivot_offset = art.size / 2.0
 	art.position = _root.size * Vector2(0.5, 0.45) - art.size / 2.0
 	art.scale = Vector2.ZERO
@@ -388,7 +425,7 @@ func show_new(hero: String) -> void:
 	pop.tween_property(art, "scale", Vector2.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	for k in 2:
 		var word := Label.new()
-		word.text = ["HERO_NEW", "HERO_" + hero.to_upper()][k]
+		word.text = (["ROBOT_NEW", "ROBOT_" + hero.to_upper()] if metal else ["HERO_NEW", "HERO_" + hero.to_upper()])[k]
 		word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		Hud.outlined(word, [60, 76][k])
 		word.add_theme_constant_override("outline_size", 24)
@@ -396,7 +433,7 @@ func show_new(hero: String) -> void:
 		word.size = Vector2(1100, 110)
 		word.position = Vector2(_root.size.x / 2.0 - 550.0, [14.0, _root.size.y * 0.5 + 158.0][k])
 		_card.add_child(word)
-	var on := SlideHud._big_button("HERO_TRY", "res://assets/icons/play.svg")
+	var on := SlideHud._big_button("ROBOT_TRY" if metal else "HERO_TRY", "res://assets/icons/play.svg")
 	on.name = "On"
 	_card.add_child(on)
 	on.size = Vector2(300, 104)

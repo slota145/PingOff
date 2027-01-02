@@ -4,7 +4,12 @@ extends RefCounted
 
 signal coin(number: int)
 signal fish_found(name: String)
-## how: bump, dash, zip, frost, bees, water
+## how: bump, dash, zip, frost, bees, water, rocket, robot
+signal crystal_found(name: String)
+## A robot is on its way, has landed, its rocket bursts.
+signal robot_called(id: String)
+signal robot_came(id: String)
+signal burst(at: Vector3)
 signal smashed(at: Vector3, how: String)
 signal snowman_came(number: int)
 signal course_started(course: int)
@@ -22,6 +27,8 @@ const RING := 7.0
 const BEES := 6
 const BEE_FAST := 46.0
 const WATER := 46.0
+## Seconds a robot needs to fall from the sky.
+const CALL := 0.65
 
 
 class Snowman:
@@ -42,11 +49,26 @@ class Bee:
 	var time := 0.0
 
 
+class Rocket:
+	var at: Vector3
+	var speed: Vector3
+	## As in _foes(), or empty: it flies straight on.
+	var goal: Array = []
+	var time := 0.0
+
+
 var city := HeroCity.new()
 var traffic := HeroTraffic.new()
 var body: HeroBody
 var found: Array[String] = []
 var fish: Dictionary[String, Vector3] = {}
+var gems: Array[String] = []
+var crystals: Dictionary[String, Vector3] = {}
+## The robot that is falling down now and how long it still takes.
+var calling := ""
+var call_time := 0.0
+var rockets: Array[Rocket] = []
+var _side := 1.0
 var coins: Array[Vector3] = []
 var coin_away := PackedFloat32Array()
 var snowmen: Array[Snowman] = []
@@ -66,13 +88,17 @@ var _beat := 0
 var _luck := RandomNumberGenerator.new()
 
 
-func _init(found_: Array = [], seed_ := 1, helps := 0) -> void:
+func _init(found_: Array = [], seed_ := 1, helps := 0, gems_: Array = []) -> void:
 	_luck.seed = seed_
 	found.assign(found_)
+	gems.assign(gems_)
 	body = HeroBody.new(city, traffic)
 	for name: String in HeroBook.FISH:
 		var one: Array = HeroBook.FISH[name]
 		fish[name] = Vector3(one[0], float(one[3]) if one.size() > 3 else maxf(HeroCity.SEA, city.ground(one[0], one[1], 400.0)) + float(one[2]), one[1])
+	for name: String in HeroBook.CRYSTALS:
+		var one: Array = HeroBook.CRYSTALS[name]
+		crystals[name] = Vector3(one[0], maxf(HeroCity.SEA, city.ground(one[0], one[1], 400.0)) + float(one[2]), one[1])
 	_lay_coins()
 	for k in SNOWMEN:
 		var man := Snowman.new()
@@ -124,10 +150,15 @@ func step(delta: float) -> void:
 		if body.state == "dash":
 			body.speed = (to - body.at - Vector3(0, 0.8, 0)).normalized() * 78.0
 	body.step(delta)
+	if calling != "":
+		call_time -= delta
+		if call_time <= 0.0:
+			_arrive()
 	traffic.step(delta, body.at, body.rides)
 	_beat += 1
 	var me := body.at + Vector3(0, 1.0, 0)
-	var reach := 3.4 + body.fast() * 0.03
+	var big := body.robot != ""
+	var reach := (5.0 if big else 3.4) + body.fast() * 0.03
 	for k in range(_beat % 3, coins.size(), 3):
 		if coin_away[k] > 0.0:
 			coin_away[k] -= delta * 3.0
@@ -138,6 +169,10 @@ func step(delta: float) -> void:
 		if not name in found and fish[name].distance_squared_to(me) < 22.0:
 			found.append(name)
 			fish_found.emit(name)
+	for name in crystals:
+		if not name in gems and crystals[name].distance_squared_to(me) < (36.0 if big else 24.0):
+			gems.append(name)
+			crystal_found.emit(name)
 	for k in snowmen.size():
 		var man := snowmen[k]
 		man.age += delta
@@ -146,12 +181,99 @@ func step(delta: float) -> void:
 			if man.away <= 0.0:
 				_settle(k)
 			continue
-		var near := 3.6 if body.state in ["dash", "zip"] else 1.9
+		var near := 3.6 if big or body.state in ["dash", "zip"] else 1.9
 		if (man.at + Vector3(0, 1.2, 0)).distance_squared_to(me) < near * near:
-			smash(k, body.state if body.state in ["dash", "zip"] else "bump")
+			smash(k, "robot" if big else body.state if body.state in ["dash", "zip"] else "bump")
 	_rings(delta, me)
 	deeds.step(delta, me)
 	_buzz(delta)
+	_fly_rockets(delta)
+
+
+# --- robots ---
+
+func call_robot(id: String) -> void:
+	if calling != "" or body.robot != "" or not id in HeroBook.robots(gems.size()):
+		return
+	calling = id
+	call_time = CALL
+	robot_called.emit(id)
+
+
+func _arrive() -> void:
+	var id := calling
+	calling = ""
+	body.board(id)
+	_blast(body.at + Vector3(0, 1, 0), 9.0, "robot")
+	robot_came.emit(id)
+
+
+func _blast(at: Vector3, r: float, how: String) -> void:
+	deeds.strike(at, r, how)
+	for k in snowmen.size():
+		if snowmen[k].away <= 0.0 and snowmen[k].at.distance_to(at) < r:
+			smash(k, how)
+
+
+## Two rockets, each for somebody of its own.
+func _launch(way: Vector3) -> void:
+	var from := body.at + Vector3(0, 2.0, 0)
+	var goals: Array[Array] = []
+	for one in _foes():
+		var to: Vector3 = one[0] - from
+		if to.length() < 130.0 and to.normalized().dot(way) > 0.55:
+			goals.append([to.length() * (2.0 - to.normalized().dot(way)) * (1.5 if one[1] == "snowman" else 1.0), one])
+	goals.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var side := way.cross(Vector3.UP).normalized() if absf(way.y) < 0.95 else Vector3.RIGHT
+	for k in 2:
+		var rocket := Rocket.new()
+		_side = -_side
+		rocket.at = from + side * _side * 0.7
+		rocket.speed = (way + side * _side * 0.22 + Vector3.UP * 0.12).normalized() * ROCKET_START + body.speed * 0.5
+		if not goals.is_empty():
+			rocket.goal = goals[mini(k, goals.size() - 1)][1]
+		rockets.append(rocket)
+
+
+const ROCKET_START := 55.0
+
+
+func _still_there(goal: Array) -> bool:
+	match goal[1]:
+		"snowman": return snowmen[goal[2]].away <= 0.0
+		"rascal": return (goal[2] as HeroDeeds.Rascal).state == "busy"
+		"flame": return (goal[2][0] as HeroDeeds.Deed).heat[goal[2][1]] >= 1.0
+	return false
+
+
+func _fly_rockets(delta: float) -> void:
+	for rocket: Rocket in rockets.duplicate():
+		rocket.time += delta
+		var to := Vector3.INF
+		if not rocket.goal.is_empty():
+			if _still_there(rocket.goal):
+				to = (rocket.goal[2] as HeroDeeds.Rascal).middle() if rocket.goal[1] == "rascal" else rocket.goal[0]
+			else:
+				rocket.goal = []
+		var fast := minf(rocket.speed.length() + 160.0 * delta, HeroBook.ROCKET + body.fast() * 0.3)
+		var way := rocket.speed.normalized()
+		if to != Vector3.INF:
+			way = way.slerp((to - rocket.at).normalized(), 1.0 - exp(-(4.0 + rocket.time * 22.0) * delta)) if way.dot(to - rocket.at) > -0.9 * rocket.at.distance_to(to) else (to - rocket.at).normalized()
+		rocket.speed = way * fast
+		var next := rocket.at + rocket.speed * delta
+		var hit := to != Vector3.INF and Geometry3D.get_closest_point_to_segment(to, rocket.at, next).distance_to(to) < 2.5
+		if not hit:
+			var wall := city.ray(rocket.at, next)
+			if wall and rocket.time > 0.1:
+				next = rocket.at.lerp(next, float(wall[0]))
+				hit = true
+			elif next.y < maxf(city.ground(next.x, next.z, next.y + 2.0), HeroCity.SEA) + 0.2:
+				hit = true
+		rocket.at = to if hit and to != Vector3.INF and next.distance_to(to) < 6.0 else next
+		if hit or rocket.time > (1.1 if to == Vector3.INF else 3.0):
+			rockets.erase(rocket)
+			_blast(rocket.at, HeroBook.BLAST, "rocket")
+			burst.emit(rocket.at)
 
 
 func _settle(k: int) -> void:
@@ -224,10 +346,10 @@ func look_for(look: Vector3) -> void:
 	for one in _foes():
 		var to: Vector3 = one[0] - eye
 		var far := to.length()
-		if far > 60.0 or far < 0.5:
+		if far > (110.0 if body.robot != "" else 60.0) or far < 0.5:
 			continue
 		var straight := maxf(to.dot(look) / far, to.dot(body.front()) / far if far < 30.0 else -1.0)
-		var good := straight * 1.5 - far / 60.0 + (0.0 if one[1] == "snowman" else 0.35)
+		var good := straight * 1.5 - far / (110.0 if body.robot != "" else 60.0) + (0.0 if one[1] == "snowman" else 0.35)
 		if straight > 0.80 and (aim == Vector3.INF or good > best) and city.ray(eye, one[0] + Vector3(0, 0.3, 0)).is_empty():
 			best = good
 			aim = one[0]
@@ -341,6 +463,7 @@ func _on_body(what: String, data: Variant) -> void:
 	match what:
 		"bees": _swarm(data)
 		"water": _pour(data)
+		"rockets": _launch(data)
 	if what != "frost":
 		return
 	var middle: Vector3 = data
@@ -355,6 +478,15 @@ func _on_body(what: String, data: Variant) -> void:
 		if car.at.distance_to(middle) < 16.0:
 			car.frozen = 5.0
 			froze.emit(car)
+
+
+## The nearest crystal that is still missing, or INF.
+func nearest_crystal() -> Vector3:
+	var out := Vector3.INF
+	for name in crystals:
+		if not name in gems and (out == Vector3.INF or crystals[name].distance_to(body.at) < out.distance_to(body.at)):
+			out = crystals[name]
+	return out
 
 
 ## The nearest golden fish that is still missing, or INF.

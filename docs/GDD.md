@@ -810,6 +810,9 @@ Roboty i mech mają być **cool, a nie słodkie**, mech **nie wygląda jak pingw
 - Cele: pomaganie (kociak, balonik, pożar), pierścienie, złote rybki, sława miasta bez końca, tajna baza.
 - Złoczyńcy śmieszni: małe łobuzy, Doktor Mors, Baron Mróz, Królowa Mew. Nikt nie ginie, przegrać się nie da.
 - Każdy pojazd jest inną częścią wielkiego mecha (nogi, skrzydła, ręce, głowa). Piątka: Robo-Pająk i myśliwiec (plecy, skrzydła), Robo-Goryl i ciężarówka (ramiona), Robo-Nosorożec i czołg ze świdrem (noga), Robo-Rekin (noga; na obrazku łódź podwodna, ale autorowi za bardzo przypomina rekina: propozycja to szeroki **poduszkowiec**, po wodzie i po ulicach), Robo-Tygrys i motocykl (głowa, miecz ze światła). Robocza nazwa mecha: **Gromotron**. Prompty: `docs/PROMPTY.md`, część 50.
+- **Roboty w grze (0.90.0):** pięć kryształów energii w mieście budzi robota. Od tej pory jest na własnym przycisku: spada z nieba tam, gdzie stoi bohater (i rozrzuca łobuzy), a koło zębate zmienia jego kształt.
+  Nie ma paliwa ani czasu, nie da się go zepsuć. Wysiada się buzią bohatera, robot sam odlatuje. Robo-Pająk: chodzi po ulicach, ścianach i dachach, duży przycisk to wielki skok. Myśliwiec: leci tam, gdzie patrzy kamera, duży przycisk to beczka i dopalacz;
+  gdy dotknie ziemi, sam staje na nogi. Mały przycisk w obu: dwie rakiety, które same szukają celu. Kolejne roboty mogą się budzić za następne kryształy.
 - Etapy: 1. miasto i radość z ruchu (Kapitan, Lina, Mrozik), 2. owady i woda, pomaganie i małe łobuzy, 3. pojazdy-roboty (najpierw robo-pająk) i baza, 4. reszta bohaterów,
   5. wielcy bossowie i wielki mech, sława bez końca.
 

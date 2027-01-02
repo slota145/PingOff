@@ -42,8 +42,12 @@ func point(camera: Camera3D, to: Vector3, view: Vector2, edge: bool) -> void:
 		_way = way
 	if at.x > view.x - 480.0 and at.y > view.y - 410.0:  # not under the buttons
 		at.y = view.y - 410.0
+	if at.x > view.x - 270.0 and at.y > view.y - 466.0:  # nor under the robot
+		at.y = view.y - 466.0
+	if at.x < 250.0 and at.y < 425.0:  # nor under the counters
+		at.y = 425.0
 	position = at if seen else position.lerp(at, 0.25)
-	modulate.a = 0.95 if far > 12.0 else 0.0
+	modulate.a = 0.95 if far > 17.0 else 0.0
 	_time += 1.0 / 60.0
 	queue_redraw()
 
@@ -51,7 +55,8 @@ func point(camera: Camera3D, to: Vector3, view: Vector2, edge: bool) -> void:
 ## Two marks never lie on each other.
 func keep_off(other: HeroMark) -> void:
 	if visible and other.visible and position.distance_to(other.position) < 96.0:
-		position.y = other.position.y + (98.0 if position.y >= other.position.y and other.position.y + 98.0 < get_viewport_rect().size.y - 230.0 else -98.0)
+		var below := position.y >= other.position.y and other.position.y + 98.0 < get_viewport_rect().size.y - 230.0
+		position.y = other.position.y + (98.0 if below or other.position.y < 340.0 else -98.0)
 
 
 func _draw() -> void:

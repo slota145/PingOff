@@ -3,7 +3,7 @@ extends RefCounted
 ## How the hero moves through the city: walking, flying, swinging on a rope, sliding on a road of ice, climbing walls, swimming. No nodes; the picture is made by
 ## hero_view.gd. Nothing ever hurts, nobody gets stuck: who bumps into a house runs up its wall.
 
-## what: step, take_off, land (data = how hard), bounce, splash, rope (the anchor), unrope, dash, zip, frost, wall, over, swoop, bees (the way), water (the way)
+## what (robots): jump, roll, shift (is it a vehicle now), rockets (the way). what: step, take_off, land (data = how hard), bounce, splash, rope (the anchor), unrope, dash, zip, frost, wall, over, swoop, bees (the way), water (the way)
 signal happened(what: String, data: Variant)
 
 const R := 0.75
@@ -36,6 +36,9 @@ var wall := Vector3.ZERO
 var anchor := Vector3.ZERO
 var rides: HeroTraffic.Car
 var target := Vector3.INF
+## The robot one sits in ("" = none), and whether it is a vehicle now instead of an animal.
+var robot := ""
+var machine := false
 var rest := 0.0
 ## For how long it has been pushing forward.
 var _eager := 0.0
@@ -60,7 +63,18 @@ func _init(city_: HeroCity, traffic_: HeroTraffic) -> void:
 	traffic = traffic_
 
 
+## How much room it takes.
+func wide() -> float:
+	return R if robot == "" else 2.0 if machine else 1.25
+
+
+func high() -> float:
+	return TALL if robot == "" else 2.3
+
+
 func way() -> String:
+	if robot != "":
+		return "jet" if machine else "crawl"
 	return HeroBook.HEROES[hero].way
 
 
@@ -92,6 +106,60 @@ func ahead() -> Vector3:
 	return Vector3(sin(view) * cos(rise), sin(rise), cos(view) * cos(rise))
 
 
+# --- robots ---
+
+## Gets into a robot: high up and over the sea it comes as a vehicle.
+func board(id: String) -> void:
+	var floor_ := maxf(_ground_under(at.y + 1.0), HeroCity.SEA)
+	robot = id
+	rest = 0.0
+	rides = null
+	_hopped = false
+	machine = at.y - floor_ > 9.0 or _ground_under(at.y + 1.0) < HeroCity.SEA
+	wall = Vector3.ZERO
+	at = city.push(at, wide(), high(), EDGE)[0]
+	if machine:
+		speed.y = maxf(speed.y, 4.0)
+		_launch = 0.4
+	_go("fly" if machine else "air")
+
+
+## Out of it again, with a hop.
+func leave() -> void:
+	if robot == "":
+		return
+	robot = ""
+	machine = false
+	rest = 0.0
+	speed = speed.limit_length(26.0)
+	if state == "wall":
+		speed = wall * 8.0
+	speed.y = 15.0
+	_go("fly" if way() in ["fly", "buzz"] and at.y - maxf(_ground_under(at.y), HeroCity.SEA) > 6.0 else "air")
+	_free = 0.5
+
+
+## From the animal into the vehicle and back, wherever it is.
+func shift() -> void:
+	if robot == "":
+		return
+	if machine:
+		machine = false
+		speed = speed.limit_length(34.0)
+		_hopped = false
+		_go("air")
+	else:
+		if state == "wall":
+			at += wall * (1.0 + R)
+			speed = wall * 18.0
+		machine = true
+		speed.y = maxf(speed.y, 17.0)
+		_launch = 0.6
+		_go("fly")
+	at = city.push(at, wide(), high(), EDGE)[0]
+	happened.emit("shift", machine)
+
+
 func change(to: String) -> void:
 	hero = to
 	rest = 0.0
@@ -115,6 +183,25 @@ func tap() -> void:
 		return
 	_free = 0.0
 	match way():
+		"jet":
+			speed += ahead() * 14.0
+			happened.emit("roll", at)
+		"crawl":
+			var on := Vector3(wish.x, 0, wish.y) if wish.length() > 0.2 else Vector3.ZERO
+			if state == "air" and _hopped:
+				return
+			_hopped = state == "air"
+			if state == "wall":
+				speed = wall * 18.0 + Vector3.UP * 15.0
+				turn = atan2(wall.x, wall.z)
+			else:
+				var flat := Vector3(speed.x, 0, speed.z)
+				speed = on * maxf(flat.length(), 24.0) if on != Vector3.ZERO else flat
+				speed.y = 25.0 if state != "air" else 21.0
+			_go("air")
+			_free = 0.3
+			rides = null
+			happened.emit("jump", at)
 		"fly", "buzz":
 			if state in ["ground", "swim", "air", "wall"]:
 				if state == "wall":
@@ -164,6 +251,9 @@ func power(aim: Vector3, look: Vector3) -> bool:
 		return false
 	var toward := (aim - at - Vector3(0, 0.8, 0)) if aim != Vector3.INF else look
 	match way():
+		"jet", "crawl":
+			rest = 0.75
+			happened.emit("rockets", toward.normalized())
 		"fly":
 			rest = 0.9
 			speed = toward.normalized() * 78.0
@@ -228,6 +318,12 @@ func step(delta: float) -> void:
 		"swim": _swim(delta)
 		"dash": _dash(delta)
 		"zip": _zip(delta)
+	if robot != "" and machine and not state in ["fly", "air"]:  # a plane does not stand about: on the ground it is an animal
+		machine = false
+		_hopped = false
+		happened.emit("shift", false)
+	elif machine and state == "air" and time > 0.3:
+		_go("fly")
 	_fans(delta)
 	_edges(delta)
 	wish = stick
@@ -261,10 +357,11 @@ func _walk(delta: float) -> void:
 	var icy := way() == "slide"
 	var flat := Vector2(speed.x, speed.z)
 	var gallop := way() == "buzz"
-	var goal := wish * (HeroBook.GALLOP if gallop else HeroBook.WALK + (4.0 if icy else 0.0))
-	flat = flat.move_toward(goal, (26.0 if icy else 58.0 if gallop else 70.0) * delta)
+	var crawl := way() == "crawl"
+	var goal := wish * (HeroBook.CRAWL if crawl else HeroBook.GALLOP if gallop else HeroBook.WALK + (4.0 if icy else 0.0))
+	flat = flat.move_toward(goal, (26.0 if icy else 58.0 if gallop or crawl else 70.0) * delta)
 	if wish.length() > 0.1:
-		_turn_to(atan2(wish.x, wish.y), 8.0 if gallop else 11.0, delta)
+		_turn_to(atan2(wish.x, wish.y), 8.0 if gallop or crawl else 11.0, delta)
 	else:
 		_bend = 0.0
 	speed = Vector3(flat.x, 0, flat.y)
@@ -291,6 +388,8 @@ func _settle() -> void:
 			_into_water()
 		return
 	if at.y - floor_ > EDGE:
+		if way() == "crawl" and at.y - floor_ > 3.0 and _over_edge():
+			return
 		_go("air")
 		_free = 0.1
 		speed.y = 0.0
@@ -298,9 +397,33 @@ func _settle() -> void:
 	at.y = floor_
 
 
+## A robot with many legs walks over the edge of a roof and down the wall.
+func _over_edge() -> bool:
+	var dir := Vector3(speed.x, 0, speed.z).normalized()
+	if dir == Vector3.ZERO:
+		return false
+	for back: float in [1.0, 2.2]:
+		var under := city.push(at - dir * back - Vector3(0, 2.6, 0), wide(), high(), 0.0)
+		var out: Vector3 = under[1]
+		if out != Vector3.ZERO and out.y == 0.0 and out.dot(dir) > 0.3:
+			at = under[0]
+			wall = out
+			speed = Vector3.ZERO
+			rides = null
+			_go("wall")
+			happened.emit("wall", at)
+			return true
+	return false
+
+
 func _into_water() -> void:
 	happened.emit("splash", at)
 	at.y = HeroCity.SEA
+	if way() == "crawl":  # up it goes as a vehicle
+		at.y += 0.7
+		rides = null
+		shift()
+		return
 	if way() == "buzz":  # a beetle does not swim: up it goes
 		at.y += 0.7
 		speed.y = 9.0
@@ -337,7 +460,7 @@ func _swim(delta: float) -> void:
 func _fall(delta: float) -> void:
 	var flat := Vector2(speed.x, speed.z)
 	if wish.length() > 0.1:
-		flat = flat.move_toward(wish * maxf(HeroBook.WALK + 3.0, flat.length()), 52.0 * delta)
+		flat = flat.move_toward(wish * maxf(HeroBook.CRAWL if robot != "" else HeroBook.WALK + 3.0, flat.length()), 52.0 * delta)
 		_turn_to(atan2(wish.x, wish.y), 7.0, delta)
 	else:
 		flat = flat.move_toward(Vector2.ZERO, 7.0 * delta)
@@ -393,9 +516,10 @@ func _touch_down() -> bool:
 func _fly(delta: float) -> void:
 	var want := wish.length()
 	var bug := way() == "buzz"  # not as fast, but it turns on the spot
-	var full := lerpf(22.0, 34.0, smoothstep(0.4, 1.6, _eager)) if bug else lerpf(25.0, 42.0, smoothstep(0.5, 2.2, _eager))
+	var jet := robot != ""
+	var full := lerpf(46.0, 64.0, smoothstep(0.3, 1.6, _eager)) if jet else lerpf(22.0, 34.0, smoothstep(0.4, 1.6, _eager)) if bug else lerpf(25.0, 42.0, smoothstep(0.5, 2.2, _eager))
 	if hold:
-		full += 9.0 if bug else 13.0
+		full += 26.0 if jet else 9.0 if bug else 13.0
 	# forward is where the eye looks, up and down too; sideways and back stays level
 	var flat := Vector2(sin(view), cos(view))
 	var on := wish.dot(flat)
@@ -408,7 +532,7 @@ func _fly(delta: float) -> void:
 		goal.y = maxf(goal.y, 15.0)
 	elif want < 0.1:
 		goal.y = sin(time * 1.6) * 0.35  # hangs in the air
-	speed = speed.lerp(goal, 1.0 - exp(-((7.5 if bug else 5.0) if want > 0.1 else 4.0 if bug else 2.6) * delta))
+	speed = speed.lerp(goal, 1.0 - exp(-((7.5 if bug else 3.6 if jet else 5.0) if want > 0.1 else 4.0 if bug else 2.6) * delta))
 	if want > 0.1:
 		_turn_to(atan2(wish.x, wish.y), 9.5 if bug else 7.5, delta)
 	else:
@@ -581,7 +705,8 @@ func _climb(delta: float) -> void:
 	var up := push_.dot(into)
 	var side := push_ - into * up
 	var bug := way() == "buzz"
-	speed = side * (15.0 if bug else 9.0) + Vector3.UP * ((25.0 if bug else 19.0) * clampf(up * 1.5, -1.0, 1.0) if absf(up) > 0.2 else -0.6)
+	var crawl := way() == "crawl"
+	speed = side * (HeroBook.CRAWL if crawl else 15.0 if bug else 9.0) + Vector3.UP * ((HeroBook.CRAWL if crawl else 25.0 if bug else 19.0) * clampf(up * 1.5, -1.0, 1.0) if absf(up) > 0.2 else 0.0 if crawl else -0.6)
 	turn = atan2(into.x, into.z)
 	_bend = 0.0
 	at += speed * delta
@@ -593,12 +718,12 @@ func _climb(delta: float) -> void:
 			_go("ground")
 			return
 	# is the wall still there?
-	var probe := city.push(at + into * 0.5, R, TALL, 0.0)
+	var probe := city.push(at + into * 0.5, wide(), high(), 0.0)
 	var still: Vector3 = probe[1]
 	if still == Vector3.ZERO or still.y != 0.0:
 		if speed.y > 0.0 or up > 0.2:  # over the edge
-			at += into * 0.9 + Vector3.UP * 0.5
-			speed = into * 9.0 + Vector3.UP * 10.0
+			at += into * (1.7 if crawl else 0.9) + Vector3.UP * 0.5
+			speed = into * 12.0 + Vector3.UP * 4.0 if crawl else into * 9.0 + Vector3.UP * 10.0
 			happened.emit("over", at)
 		_go("air")
 		_free = 0.35
@@ -647,7 +772,7 @@ func _zip(delta: float) -> void:
 		_free = 0.4
 		happened.emit("over", at)
 		return
-	var pushed := city.push(at, R, TALL, EDGE)
+	var pushed := city.push(at, wide(), high(), EDGE)
 	at = pushed[0]
 	speed = into * 14.0 + Vector3.UP * 11.0
 	_go("air")
@@ -662,8 +787,8 @@ func _zip(delta: float) -> void:
 # --- walls, wind, the end of the world ---
 
 func _walls(delta: float) -> void:
-	at = traffic.push(at, R, EDGE) if at.y < 6.0 else at
-	var out := city.push(at, R, TALL, EDGE if state in ["ground", "air", "swim"] else 0.3)
+	at = traffic.push(at, wide(), EDGE) if at.y < 6.0 else at
+	var out := city.push(at, wide(), high(), EDGE if state in ["ground", "air", "swim"] else 0.3)
 	var normal: Vector3 = out[1]
 	at = out[0]
 	if normal == Vector3.ZERO:
@@ -681,7 +806,7 @@ func _walls(delta: float) -> void:
 		turn = atan2(speed.x, speed.z)
 		_heading = turn
 		return
-	if way() in ["swing", "buzz"] and state in ["swing", "air", "ground", "swim"] and (state != "ground" or wish.length() > 0.5) and (state != "air" or _free <= 0.0 or into > 8.0):
+	if way() in ["swing", "buzz", "crawl"] and state in ["swing", "air", "ground", "swim"] and (state != "ground" or wish.length() > 0.5) and (state != "air" or _free <= 0.0 or into > 8.0):
 		if Vector2(wish.x, wish.y).dot(Vector2(normal.x, normal.z)) < -0.35 or state == "swing":
 			wall = normal
 			speed = Vector3.ZERO

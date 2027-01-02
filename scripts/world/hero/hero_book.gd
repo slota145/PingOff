@@ -11,18 +11,29 @@ const HEROES: Dictionary[String, Dictionary] = {
 	"wave": {"way": "surf", "helps": 6, "color": Color("#1fb0b8"), "trail": Color("#a5f3f5"), "move": "hero_wave", "power": "hero_water"},
 }
 const ORDER: Array[String] = ["captain", "rope", "ice", "bugs", "wave"]
+## The robots: how many crystals of energy wake one, its colour, and the pictures of its two shapes and of the button that moves it in each of them.
+const ROBOTS: Dictionary[String, Dictionary] = {
+	"spider": {"crystals": 5, "color": Color("#3a84e6"), "beast": "robot_spider", "machine": "robot_jet", "beast_move": "hero_up", "machine_move": "robot_jet"},
+}
+const ROBOT_ORDER: Array[String] = ["spider"]
 
 const WALK := 12.0
 const SWIM := 14.0
 const FALL := 34.0
 ## How high one may fly.
 const ROOF := 210.0
+const CRYSTAL_COINS := 15
+## Rockets: how fast, how far round them they work.
+const ROCKET := 105.0
+const BLAST := 7.0
 const SNOWMAN_COINS := 3
 const FISH_COINS := 10
 const RASCAL_COINS := 5
 const HELP_COINS := 15
 ## Running with the beetle; the wave of the captain of the waves: how high it may grow.
 const GALLOP := 23.0
+## The robot spider, on streets and walls.
+const CRAWL := 27.0
 const TALL_WAVE := 22.0
 const RING_COINS: Array[int] = [10, 20, 30]
 ## Seconds for a snowman and a coin to come back.
@@ -43,6 +54,10 @@ const FISH: Dictionary[String, Array] = {
 	"lighthouse": [-150, 415, 2.0], "red_tower": [64.2, 350, 2.0], "under_bridge": [56, 415, 0, 3.2], "red_gate": [56, 480, 0, 37.5], "far_shore": [50, 560, 1.6], "floe": [-76, 350, 3.0],
 	"lookout_east": [322, -110, 2.0], "lookout_west": [-322, 70, 2.0], "north": [60, -324, 2.0], "cloud": [0, -30, 0, 158.0],
 }
+## Crystals of energy, written like the fish; the same rule: names are kept in the saved game.
+const CRYSTALS: Dictionary[String, Array] = {
+	"c_park": [-40, 34, 2.2], "c_street": [56, 96, 4.0], "c_roof": [84, 28, 2.4], "c_avenue": [-112, -4, 4.5], "c_tower": [-84, 84, 2.6],
+}
 ## Courses of rings: points [x, y, z] from the start to the end, and the seconds for three stars.
 const COURSES: Array[Dictionary] = [
 	{"id": "park", "par": 16.0, "way": [[0, 9, 56], [34, 11, 56], [56, 14, 34], [56, 18, 0], [56, 22, -34], [34, 24, -56], [0, 24, -56], [-34, 22, -56], [-56, 17, -34], [-56, 12, 4]]},
@@ -60,6 +75,10 @@ static func move_art(hero: String) -> String:
 
 static func open(hero: String, fish: int, helps: int) -> bool:
 	return fish >= int(HEROES[hero].get("fish", 0)) and helps >= int(HEROES[hero].get("helps", 0))
+
+
+static func robots(crystals: int) -> Array[String]:
+	return ROBOT_ORDER.filter(func(id: String) -> bool: return crystals >= int(ROBOTS[id].crystals))
 
 
 ## Who comes next, or "".

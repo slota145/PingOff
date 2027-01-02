@@ -259,13 +259,13 @@ func _drift(deed: Deed) -> void:
 
 
 func _carry(deed: Deed, me: Vector3) -> void:
-	if deed.state == "wait" and with_me == null and (deed.at + Vector3(0, 0.6, 0)).distance_to(me) < REACH:
+	if deed.state == "wait" and with_me == null and (deed.at + Vector3(0, 0.6, 0)).distance_to(me) < REACH + (2.0 if body.robot != "" else 0.0):
 		deed.state = "with"
 		with_me = deed
 		taken.emit(deed)
 	elif deed.state == "with":
 		deed.at = body.at
-		if deed.goal.distance_to(me) < 5.5:
+		if deed.goal.distance_to(me) < (8.0 if body.robot != "" else 5.5):
 			with_me = null
 			_finish(deed)
 
@@ -291,9 +291,9 @@ func _live(who: Rascal, delta: float, me: Vector3) -> void:
 				_move(who, delta)
 				if who.kind == "r_coon":
 					_aim_ball(who, delta, me)
-			var near := 4.4 if body.state in ["dash", "zip"] else 2.6
+			var near := 4.4 if body.robot != "" or body.state in ["dash", "zip"] else 2.6
 			if who.middle().distance_to(me) < near:
-				hit(who, body.state if body.state in ["dash", "zip"] else "bump")
+				hit(who, "robot" if body.robot != "" else body.state if body.state in ["dash", "zip"] else "bump")
 		"dizzy":
 			var floor_ := maxf(city.ground(who.at.x, who.at.z, who.at.y + 0.5), HeroCity.SEA) + (0.55 if who.kind == "r_gull" else 0.0)
 			who.at.y = maxf(floor_, who.at.y - 9.0 * delta)
@@ -373,7 +373,7 @@ func _fly_balls(delta: float, me: Vector3) -> void:
 func hit(who: Rascal, how: String) -> void:
 	if who.state != "busy" or who.safe > 0.0:
 		return
-	if who.guard > 0:
+	if who.guard > 0 and not how in ["robot", "rocket"]:  # no shield stops these
 		who.guard -= 1
 		who.safe = 0.9
 		blocked.emit(who)

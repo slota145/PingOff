@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.90.0 – Robo-Pająk!
+
+- **Pierwszy robot!** Znajdź w mieście 5 świecących kryształów, a Robo-Pająk spadnie z nieba prosto do Ciebie.
+- Ma osiem nóg i **chodzi po ścianach wieżowców!** Duży przycisk to wielki skok.
+- **Klik w koło zębate i robi się z niego myśliwiec!** Lata najszybciej w całym mieście i kręci beczki.
+- **Rakiety!** Same trafiają w łobuzy i bałwany, aż sypie się konfetti.
+- Kliknij buzię swojego bohatera, żeby wysiąść. Robot odleci, ale wróci, kiedy zechcesz.
+
 ## 0.89.1 – Leć tam, gdzie patrzysz!
 
 - **Bohater leci tam, gdzie patrzysz!** W górę, w dół i na boki. Białe kółko pokazuje dokąd.

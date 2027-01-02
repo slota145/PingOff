@@ -1,0 +1,355 @@
+"""The robots of the heroes (docs/references/robot_*.jpg). Each is one machine with two shapes: all its parts are here in the shape of the vehicle, and
+scripts/world/hero/robots/<id>.gd folds them into the animal. Here F(x, up, ahead): ahead is the front of the game (+z).
+
+    tools/blender/build.sh "hero_robots.py"            # all
+    tools/blender/build.sh "hero_robots.py bot_spider"  # one"""
+import math
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from city_kit import TAU, Mason, build, mix  # noqa: E402
+
+DARK, GREY, LIGHT, BLACK = "#707a8b", "#939eaf", "#c3ccd8", "#3c434f"
+BLUE, BLUE_LOW, ORANGE, ORANGE_LOW, CYAN = "#55a4ff", "#3c7fdc", "#ffa63e", "#f0862a", "#4ff5ea"
+
+THINGS = {}
+
+
+def thing(f):
+    THINGS[f.__name__] = f
+    return f
+
+
+def F(x, up, ahead):
+    return (x, -ahead, up)
+
+
+def hull(c, rows, color, mirror=True, caps=True, kind="soft"):
+    """Flat armour through cross-sections: rows = [(ahead, [(x, up), ...]), ...]; with mirror the half from the bottom to the top. color = one or color(row, side)."""
+    full = []
+    for ahead, half in rows:
+        ring = list(half)
+        if mirror:
+            ring += [(-x, u) for x, u in reversed(half) if x > 0.001]
+        full.append([F(x, u, ahead) for x, u in ring])
+    n = len(full[0])
+    half_n = len(rows[0][1])
+    middle = [tuple(sum(p[i] for p in ring) / n for i in range(3)) for ring in full]
+    for i in range(len(full) - 1):
+        for k in range(n):
+            m = (k + 1) % n
+            side = k if k < half_n - 1 or not mirror else n - 1 - k
+            col = color(i, side) if callable(color) else color
+            q = [full[i][k], full[i][m], full[i + 1][m], full[i + 1][k]]
+            mid = [sum(p[j] for p in q) / 4 - (middle[i][j] + middle[i + 1][j]) / 2 for j in range(3)]
+            # two triangles: a bent side would otherwise shade oddly
+            for t in ((q[0], q[1], q[2]), (q[0], q[2], q[3])):
+                c.face(list(t), col, out=mid, kind=kind)
+    if caps:
+        for i, way in ((0, 1), (-1, -1)):
+            a, b = rows[0][0], rows[-1][0]
+            col = color(0 if i == 0 else len(rows) - 2, 0) if callable(color) else color
+            c.face(full[i], col, out=F(0, 0, way if a > b else -way), kind=kind)
+
+
+def panel(c, points, thick, color, edge=None, kind="soft", under=None):
+    """A flat plate through the points (x, up, ahead), as thick as said, towards its normal and back."""
+    from mathutils import Vector
+    p = [Vector(F(*q)) for q in points]
+    n = sum(((p[i] - p[0]).cross(p[i + 1] - p[0]) for i in range(1, len(p) - 1)), Vector()).normalized()
+    if n.z < 0:
+        n = -n
+    top, low = [q + n * thick / 2 for q in p], [q - n * thick / 2 for q in p]
+    c.face([tuple(q) for q in top], color, out=tuple(n), kind=kind)
+    c.face([tuple(q) for q in low], under or color, out=tuple(-n), kind=kind)
+    mid = sum(p, Vector()) / len(p)
+    for i in range(len(p)):
+        k = (i + 1) % len(p)
+        c.face([tuple(q) for q in (top[i], top[k], low[k], low[i])], edge or color, out=tuple((p[i] + p[k]) / 2 - mid), kind=kind)
+
+
+def bar(c, a, b, wide, color, kind="soft", tall=None):
+    """A straight strip between two points (x, up, ahead)."""
+    from mathutils import Vector
+    p, q = Vector(F(*a)), Vector(F(*b))
+    d = (q - p).normalized()
+    s = d.cross(Vector((0, 0, 1)))
+    s = s.normalized() if s.length > 0.05 else Vector((1, 0, 0))
+    u = s.cross(d)
+    w, t = s * wide / 2, u * (tall or wide) / 2
+    ring = [w + t, -w + t, -w - t, w - t]
+    for i in range(4):
+        k = (i + 1) % 4
+        c.face([tuple(v) for v in (p + ring[i], p + ring[k], q + ring[k], q + ring[i])], color, out=tuple(ring[i] + ring[k]), kind=kind)
+    c.face([tuple(p + r) for r in ring], color, out=tuple(-d), kind=kind)
+    c.face([tuple(q + r) for r in ring], color, out=tuple(d), kind=kind)
+
+
+def box(c, at, size, color, bevel=0.03, turn=None, kind="soft", edge=None):
+    """size = (wide, tall, long)."""
+    c.box(F(*at), (size[0], size[2], size[1]), color, bevel, edge=edge, turn=turn, kind=kind)
+
+
+def joint(c, at, r, wide, color=DARK, rim=LIGHT):
+    """A round hinge whose axle runs across (along x)."""
+    old = c.m
+    from mathutils import Matrix
+    c.m = c.m @ Matrix.Translation(F(*at)) @ Matrix.Rotation(math.pi / 2, 4, "Y")
+    c.lathe([(r * 0.86, -wide / 2), (r, -wide / 2 + 0.03), (r, wide / 2 - 0.03), (r * 0.86, wide / 2)], color, 12)
+    for s in (-1, 1):
+        c.lathe([(r * 0.5, s * (wide / 2 + 0.025)), (r * 0.5, s * (wide / 2 - 0.02))][::s], rim, 8)
+    c.m = old
+
+
+def both(make, name, pivot):
+    """The same part on the left and on the right; make(clay, s)."""
+    out = []
+    for s, letter in ((-1, "L"), (1, "R")):
+        c = Mason()
+        make(c, s)
+        out.append((name + letter, c, F(s * pivot[0], pivot[1], pivot[2])))
+    return out
+
+
+@thing
+def bot_spider():
+    """The fighter plane, 8 m long and 8.6 m wide; its heart is at 0."""
+    parts = []
+    # --- the body that stays in the middle ---
+    c = Mason()
+
+    def skin(i, k):
+        return [BLACK, DARK, BLUE if i in (1, 4) else GREY, GREY, DARK][k]
+    half = lambda w, h, low=0.45: [(0, -low), (0.5 * w, -low), (0.86 * w, -0.12), (0.84 * w, 0.16), (0.46 * w, 0.50 * h), (0, 0.56 * h)]  # noqa: E731
+    hull(c, [(1.34, half(0.80, 0.9, 0.38)), (1.10, half(0.94, 1.0)), (0.35, half(1.0, 1.06)), (0.28, half(0.95, 1.0)), (-0.60, half(0.95, 1.1)), (-1.40, half(0.85, 1.05)), (-2.45, half(0.62, 0.8, 0.30)), (-3.0, half(0.30, 0.5, 0.16))], skin)
+    for a in (-0.15, -0.62, -1.09, -1.56):  # the spine
+        box(c, (0, 0.60, a), (0.46, 0.18, 0.38), LIGHT if a > -0.3 else GREY, 0.05)
+        box(c, (0, 0.70, a), (0.18, 0.05, 0.24), BLUE, 0.02)
+    for s in (-1, 1):
+        bar(c, (s * 0.90, 0.03, 1.0), (s * 0.97, 0.03, 0.42), 0.05, CYAN, "glow")
+        for k in range(4):  # where the legs are fixed
+            box(c, (s * 0.72, -0.34, 0.95 - 0.52 * k), (0.42, 0.30, 0.36), BLACK, 0.06)
+        for k in range(5):
+            bar(c, (s * 0.35, -0.47, 0.7 - k * 0.5), (s * 0.12, -0.49, 0.5 - k * 0.5), 0.07, LIGHT)
+        bar(c, (s * 0.52, 0.40, -0.8), (s * 0.40, 0.30, -2.2), 0.09, ORANGE)
+    parts.append(("Core", c, (0, 0, 0)))
+
+    # --- the nose slides out in three pieces, one out of the other ---
+    c = Mason()
+    hull(c, [(2.55, [(0, -0.34), (0.26, -0.34), (0.50, -0.06), (0.46, 0.16), (0.34, 0.26), (0, 0.28)]), (1.9, [(0, -0.37), (0.34, -0.37), (0.63, -0.06), (0.58, 0.18), (0.42, 0.30), (0, 0.32)]),
+             (1.05, [(0, -0.37), (0.38, -0.37), (0.70, -0.06), (0.65, 0.20), (0.44, 0.42), (0, 0.46)])], lambda i, k: [BLACK, DARK, BLUE if i == 1 else GREY, GREY, DARK][k])
+    for s in (-1, 1):
+        bar(c, (s * 0.575, 0.05, 2.35), (s * 0.645, 0.05, 1.75), 0.05, CYAN, "glow")
+        bar(c, (s * 0.44, 0.30, 2.42), (s * 0.50, 0.38, 1.2), 0.09, LIGHT)
+    parts.append(("Nose0", c, F(0, 0, 1.05)))
+    c = Mason()
+    hull(c, [(3.45, [(0, -0.26), (0.16, -0.26), (0.30, -0.07), (0.27, 0.06), (0.18, 0.13), (0, 0.15)]), (2.45, [(0, -0.33), (0.24, -0.33), (0.47, -0.06), (0.43, 0.14), (0.31, 0.24), (0, 0.26)])],
+         lambda i, k: [DARK, GREY, LIGHT, GREY, GREY][k])
+    for s in (-1, 1):
+        panel(c, [(s * 0.20, 0.215, 3.2), (s * 0.08, 0.215, 3.2), (s * 0.10, 0.275, 2.6), (s * 0.27, 0.262, 2.6)], 0.03, ORANGE)
+    parts.append(("Nose1", c, F(0, 0, 2.45)))
+    c = Mason()
+    hull(c, [(4.55, [(0, -0.12), (0.01, -0.12), (0.02, -0.11), (0.02, -0.10), (0.01, -0.09), (0, -0.09)]), (4.1, [(0, -0.19), (0.06, -0.19), (0.13, -0.09), (0.12, -0.03), (0.08, 0.01), (0, 0.02)]),
+             (3.38, [(0, -0.26), (0.15, -0.26), (0.29, -0.07), (0.26, 0.05), (0.17, 0.12), (0, 0.14)])], lambda i, k: [DARK, DARK, GREY, GREY, GREY][k])
+    c.stick(F(0, -0.10, 4.5), F(0, -0.10, 4.95), 0.022, LIGHT, 6, 0.008)
+    parts.append(("Nose2", c, F(0, 0, 3.38)))
+    # the glass over the pilot, and its frame
+    c = Mason()
+    arch = lambda w, h, low: [(0, low), (w, low), (w * 0.94, low + h * 0.45), (w * 0.62, low + h * 0.86), (0, low + h)]  # noqa: E731
+    shape = [(2.72, arch(0.10, 0.05, 0.25)), (2.3, arch(0.34, 0.38, 0.26)), (1.85, arch(0.42, 0.60, 0.28)), (1.4, arch(0.43, 0.62, 0.32)), (0.85, arch(0.34, 0.36, 0.40))]
+    hull(c, shape, lambda i, k: ["#3fb9cc", "#58d3e0", "#8beef2", "#b9fbf8"][k], caps=False)
+    parts.append(("Canopy", c, F(0, 0.3, 0.9)))
+    c = Mason()
+    for a, w, h, low in ((1.85, 0.43, 0.62, 0.28), (1.36, 0.44, 0.64, 0.33)):
+        pts = arch(w, h, low)
+        ring = pts[1:] + [(-x, u) for x, u in reversed(pts[1:-1])]
+        for p, q in zip(ring, ring[1:]):
+            bar(c, (p[0], p[1], a), (q[0], q[1], a), 0.05, DARK)
+    parts.append(("Frame", c, F(0, 0.3, 0.9)))
+
+    # --- the head of the spider, and its jaws ---
+    c = Mason()
+    hull(c, [(1.15, [(0, -0.30), (0.30, -0.30), (0.52, -0.05), (0.50, 0.14), (0.30, 0.34), (0, 0.38)]), (1.60, [(0, -0.33), (0.34, -0.33), (0.60, -0.06), (0.56, 0.16), (0.32, 0.36), (0, 0.42)]),
+             (2.10, [(0, -0.33), (0.26, -0.33), (0.46, -0.10), (0.44, 0.05), (0.25, 0.20), (0, 0.24)]), (2.38, [(0, -0.30), (0.14, -0.30), (0.26, -0.15), (0.25, -0.08), (0.14, -0.02), (0, 0.00)])],
+         lambda i, k: [BLACK, DARK, BLUE if i else GREY, GREY if i != 1 else DARK, BLUE if i == 1 else GREY][k])
+    for s in (-1, 1):
+        # a glowing visor of two slanting eyes and two small ones over them
+        panel(c, [(s * 0.17, -0.045, 2.375), (s * 0.30, 0.055, 2.28), (s * 0.475, 0.075, 2.02), (s * 0.475, -0.035, 2.04), (s * 0.30, -0.085, 2.28)], 0.05, CYAN, kind="glow")
+        panel(c, [(s * 0.13, 0.125, 2.24), (s * 0.24, 0.135, 2.20), (s * 0.31, 0.215, 1.98), (s * 0.20, 0.24, 1.98)], 0.05, CYAN, kind="glow")
+        panel(c, [(s * 0.36, 0.30, 1.98), (s * 0.60, 0.12, 1.80), (s * 0.66, 0.34, 1.12), (s * 0.40, 0.50, 1.20)], 0.07, BLUE, BLUE_LOW)
+        box(c, (s * 0.58, -0.10, 1.5), (0.14, 0.22, 0.4), LIGHT, 0.05)
+    parts.append(("Head", c, F(0, -0.1, 1.1)))
+
+    def jaw(c, s):
+        joint(c, (s * 0.22, -0.30, 2.12), 0.12, 0.2)
+        hull(c, [(2.10, [(s * 0.14, -0.40), (s * 0.30, -0.40), (s * 0.30, -0.24), (s * 0.14, -0.24)]), (2.46, [(s * 0.20, -0.56), (s * 0.36, -0.56), (s * 0.36, -0.40), (s * 0.20, -0.40)])], BLUE, mirror=False)
+        hull(c, [(2.44, [(s * 0.21, -0.57), (s * 0.35, -0.57), (s * 0.35, -0.42), (s * 0.21, -0.42)]), (2.56, [(s * 0.12, -0.86), (s * 0.24, -0.86), (s * 0.24, -0.74), (s * 0.12, -0.74)]), (2.50, [(s * 0.05, -1.04), (s * 0.08, -1.04), (s * 0.08, -1.0), (s * 0.05, -1.0)])], LIGHT, mirror=False)
+    parts += both(jaw, "Jaw", (0.22, -0.30, 2.12))
+
+    # --- blue armour on the back, opens while it changes ---
+    def plate(c, s):
+        panel(c, [(s * 0.06, 0.66, 1.22), (s * 0.44, 0.56, 1.26), (s * 0.88, 0.20, 1.10), (s * 0.98, 0.22, 0.42), (s * 0.52, 0.64, 0.25), (s * 0.06, 0.72, 0.30)], 0.09, GREY, DARK)
+        panel(c, [(s * 0.47, 0.60, 1.20), (s * 0.86, 0.26, 1.05), (s * 0.95, 0.28, 0.50), (s * 0.55, 0.66, 0.36)], 0.10, BLUE, BLUE_LOW)
+        panel(c, [(s * 0.10, 0.72, 1.10), (s * 0.26, 0.69, 1.12), (s * 0.30, 0.74, 0.50), (s * 0.10, 0.765, 0.50)], 0.08, LIGHT, GREY)
+    parts += both(plate, "Plate", (0.5, 0.62, 0.3))
+
+    # --- the two engines with what hangs on them ---
+    def pod(c, s):
+        x = lambda v: s * v  # noqa: E731
+        ring = lambda w0, w1, low, top, cut: [(x(w0 + cut), low), (x(w1 - cut), low), (x(w1), low + cut), (x(w1), top - cut), (x(w1 - cut), top), (x(w0 + cut), top), (x(w0), top - cut), (x(w0), low + cut)]  # noqa: E731
+        side = lambda i, k: [BLACK, DARK, GREY, LIGHT if i == 2 else GREY, GREY, GREY, DARK, DARK][k]  # noqa: E731
+        hull(c, [(0.30, ring(0.56, 1.26, -0.20, 0.66, 0.12)), (-0.55, ring(0.50, 1.30, -0.24, 0.76, 0.16)), (-1.7, ring(0.54, 1.26, -0.22, 0.74, 0.18)), (-2.6, ring(0.60, 1.18, -0.12, 0.62, 0.20))], side, mirror=False, caps=False)
+        # the orange mouth that breathes in
+        mouth, throat = ring(0.50, 1.32, -0.26, 0.72, 0.14), ring(0.62, 1.20, -0.14, 0.60, 0.10)
+        hull(c, [(0.30, mouth), (0.62, [(px, pu - 0.05) for px, pu in mouth])], ORANGE, mirror=False, caps=False)
+        for k in range(8):
+            m = (k + 1) % 8
+            c.face([F(*mouth[k][:1], mouth[k][1] - 0.05, 0.62), F(mouth[m][0], mouth[m][1] - 0.05, 0.62), F(throat[m][0], throat[m][1], 0.60), F(throat[k][0], throat[k][1], 0.60)], ORANGE, out=F(0, 0, 1))
+            q = [F(throat[k][0], throat[k][1], 0.60), F(throat[m][0], throat[m][1], 0.60), F(throat[m][0], throat[m][1], 0.12), F(throat[k][0], throat[k][1], 0.12)]
+            mid = [sum(p[j] for p in q) / 4 for j in range(3)]
+            c.face(q, [ORANGE_LOW, ORANGE_LOW, BLACK, BLACK], out=tuple(a - b for a, b in zip(F(x(0.91), 0.23, 0.36), mid)))
+        c.face([F(px, pu, 0.12) for px, pu in throat], "#15181d", out=F(0, 0, 1))
+        for k in range(3):
+            bar(c, (x(0.66), 0.04 + 0.19 * k, 0.56), (x(1.16), 0.04 + 0.19 * k, 0.56), 0.055, GREY)
+        panel(c, [(x(0.64), 0.80, -0.45), (x(1.14), 0.80, -0.45), (x(1.10), 0.79, -1.55), (x(0.68), 0.79, -1.55)], 0.07, BLUE, BLUE_LOW)
+        panel(c, [(x(0.72), 0.835, -0.62), (x(0.84), 0.835, -0.62), (x(0.84), 0.83, -1.3), (x(0.72), 0.83, -1.3)], 0.05, ORANGE)
+        bar(c, (x(1.30), 0.30, -0.75), (x(1.28), 0.30, -1.35), 0.05, CYAN, "glow")
+        for k in range(3):
+            bar(c, (x(1.26), 0.02 + 0.15 * k, -1.95), (x(1.19), 0.05 + 0.13 * k, -2.4), 0.05, BLACK)
+    parts += both(pod, "Pod", (0.91, 0.1, 0.3))
+
+    def spin(c, s):
+        c.at(F(s * 0.91, 0.23, 0.30), (math.pi / 2, 0, 0))
+        c.lathe([(0.10, -0.06), (0.09, 0.05), (0.0, 0.16)], LIGHT, 8)
+        for k in range(7):
+            a = TAU * k / 7
+            r, t = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a))
+            c.face([(r[0] * 0.08 + t[0] * 0.03, r[1] * 0.08 + t[1] * 0.03, 0.04), (r[0] * 0.27 + t[0] * 0.10, r[1] * 0.27 + t[1] * 0.10, 0.05), (r[0] * 0.28 - t[0] * 0.05, r[1] * 0.28 - t[1] * 0.05, -0.04), (r[0] * 0.08 - t[0] * 0.03, r[1] * 0.08 - t[1] * 0.03, -0.04)], LIGHT, out=(0, 0, 1))
+        c.at()
+    parts += both(spin, "Spin", (0.91, 0.23, 0.30))
+
+    def nozzle(c, s):
+        c.at(F(s * 0.89, 0.25, -2.5), (math.pi / 2, 0, 0))  # its z runs ahead
+        c.lathe([(0.33, -0.95), (0.40, -0.55), (0.42, -0.30), (0.42, 0.0), (0.36, 0.1)], [LIGHT, GREY, ORANGE, DARK], 12, caps=False)
+        c.lathe([(0.34, -0.45), (0.29, -0.95), (0.33, -0.95)], [BLACK, LIGHT], 12, caps=False)
+        c.lathe([(0.34, -0.46), (0.0, -0.46)], "#8ff6ff", 12, kind="glow", caps=False)
+        for k in range(12):
+            a = TAU * (k + 0.5) / 12
+            c.stick((0.43 * math.cos(a), 0.43 * math.sin(a), -0.28), (0.36 * math.cos(a), 0.36 * math.sin(a), -0.93), 0.02, BLACK, 4)
+        c.at()
+    parts += both(nozzle, "Nozzle", (0.89, 0.25, -2.5))
+
+    # --- wings in three pieces: they fold round the engines ---
+    def leaf(x0, x1, lead0, lead1, back0, back1, tip=False):
+        def make(c, s):
+            at = lambda t, k: (s * (x0 + (x1 - x0) * t), 0.02, (lead0 + (lead1 - lead0) * t) * (1 - k) + (back0 + (back1 - back0) * t) * k)  # noqa: E731
+            panel(c, [at(0, 0), at(1, 0), at(1, 1), at(0, 1)], 0.10, GREY, DARK, under=DARK)
+            for a, b, col, thick in ((0.0, 0.12, BLUE, 0.15), (0.15, 0.19, ORANGE, 0.125), (0.76, 1.0, BLUE, 0.13)):
+                panel(c, [at(0.03, a), at(0.97, a), at(0.97, b), at(0.03, b)], thick, col, BLUE_LOW if col == BLUE else ORANGE_LOW)
+            panel(c, [at(0.15, 0.30), at(0.85, 0.30), at(0.85, 0.64), at(0.15, 0.64)], 0.13, LIGHT if tip else "#68717f", GREY)
+            for k in (0.25, 0.70):  # hinges
+                q = at(0, k)
+                bar(c, (q[0], q[1], q[2] + 0.14), (q[0], q[1], q[2] - 0.14), 0.15, BLACK)
+            if tip:
+                e = at(1, 0)
+                hull(c, [(e[2] + 0.55, [(e[0] - 0.01, 0.02), (e[0] + 0.01, 0.02), (e[0] + 0.01, 0.03), (e[0] - 0.01, 0.03)]), (e[2] + 0.1, [(e[0] - 0.09, -0.07), (e[0] + 0.09, -0.07), (e[0] + 0.09, 0.11), (e[0] - 0.09, 0.11)]), (back1 - 0.15, [(e[0] - 0.07, -0.05), (e[0] + 0.07, -0.05), (e[0] + 0.07, 0.09), (e[0] - 0.07, 0.09)])], ORANGE, mirror=False)
+        return make
+    parts += both(leaf(1.30, 2.35, 0.25, -0.20, -1.95, -1.90), "WingA", (1.30, 0.02, 0))
+    parts += both(leaf(2.35, 3.35, -0.20, -0.66, -1.90, -1.84), "WingB", (2.35, 0.02, 0))
+    parts += both(leaf(3.35, 4.25, -0.66, -1.08, -1.84, -1.78, True), "WingC", (3.35, 0.02, 0))
+
+    def fin(c, s):
+        rows = [(-1.45, -2.50, 0.0, 0.70), (-2.00, -2.72, 0.30, 1.62), (-2.20, -2.80, 0.40, 1.98)]  # lead, back, out, up
+        for (a, b), col, edge in zip(zip(rows, rows[1:]), (GREY, ORANGE), (DARK, ORANGE_LOW)):
+            pts = [(s * (0.98 + a[2]), a[3], a[0]), (s * (0.98 + b[2]), b[3], b[0]), (s * (0.98 + b[2]), b[3], b[1]), (s * (0.98 + a[2]), a[3], a[1])]
+            panel(c, pts, 0.10, col, edge)
+        a, b = rows[0], rows[1]
+        for k0, k1, col in ((0.0, 0.16, BLUE), (0.62, 1.0, BLUE)):
+            q = lambda r, k: (s * (0.98 + r[2]), r[3], r[0] + (r[1] - r[0]) * k)  # noqa: E731
+            panel(c, [q(a, k0), q(b, k0), q(b, k1), q(a, k1)], 0.13, col, BLUE_LOW)
+    parts += both(fin, "Fin", (0.98, 0.70, -1.7))
+
+    def stab(c, s):
+        p = [(s * 0.85, -0.02, -2.2), (s * 2.25, -0.02, -3.05), (s * 2.25, -0.02, -3.5), (s * 0.85, -0.02, -3.15)]
+        panel(c, p, 0.09, GREY, DARK, under=DARK)
+        panel(c, [p[0], p[1], (s * 2.25, -0.02, -3.17), (s * 0.85, -0.02, -2.38)], 0.12, BLUE, BLUE_LOW)
+        panel(c, [(s * 0.9, -0.02, -2.9), (s * 2.2, -0.02, -3.33), p[2], p[3]], 0.11, BLUE, BLUE_LOW)
+    parts += both(stab, "Stab", (0.85, -0.02, -2.5))
+
+    # --- a launcher that comes up out of the back ---
+    c = Mason()
+    box(c, (0, 0.52, -0.95), (0.62, 0.42, 1.0), DARK, 0.06)
+    for x in (-0.17, 0.17):
+        for u in (0.43, 0.63):
+            c.at(F(x, u, -0.43), (math.pi / 2, 0, 0))
+            c.lathe([(0.085, -0.02), (0.085, 0.03), (0.06, 0.03), (0.06, -0.01)], ORANGE, 8, caps=False)
+            c.lathe([(0.06, 0.0), (0.0, 0.05)], "#e84a3a", 8, caps=False)
+            c.at()
+    parts.append(("Box", c, F(0, 0.3, -0.95)))
+    return parts
+
+
+@thing
+def bot_leg():
+    """The three pieces of a leg of the robot spider; each runs ahead from its joint at 0, up is outside."""
+    a = Mason()
+    joint(a, (0, 0, 0), 0.24, 0.34)
+    hull(a, [(0.10, [(0, -0.13), (0.14, -0.13), (0.17, 0.0), (0.12, 0.13), (0, 0.15)]), (0.55, [(0, -0.15), (0.17, -0.15), (0.22, 0.0), (0.15, 0.16), (0, 0.19)]), (1.12, [(0, -0.09), (0.11, -0.09), (0.13, 0.0), (0.10, 0.10), (0, 0.12)])],
+         lambda i, k: [BLACK, DARK, GREY, GREY][k])
+    for s in (-1, 1):
+        bar(a, (s * 0.215, -0.03, 0.28), (s * 0.17, -0.03, 0.95), 0.05, ORANGE)
+    a.stick(F(0, -0.20, 0.25), F(0, -0.17, 0.75), 0.06, BLACK, 7)
+    a.stick(F(0, -0.17, 0.7), F(0, -0.13, 1.15), 0.035, LIGHT, 6)
+    b = Mason()
+    joint(b, (0, 0, 0), 0.22, 0.36)
+    hull(b, [(0.05, [(0, -0.10), (0.12, -0.10), (0.15, 0.02), (0.10, 0.12), (0, 0.13)]), (1.30, [(0, -0.08), (0.10, -0.08), (0.12, 0.0), (0.09, 0.09), (0, 0.10)])], lambda i, k: [BLACK, DARK, GREY, GREY][k])
+    hull(b, [(-0.30, [(0, 0.26), (0.05, 0.26), (0.08, 0.30), (0.05, 0.34), (0, 0.36)]), (0.0, [(0, 0.14), (0.20, 0.12), (0.25, 0.20), (0.15, 0.34), (0, 0.37)]), (0.45, [(0, 0.10), (0.20, 0.04), (0.25, 0.10), (0.15, 0.24), (0, 0.28)]), (0.92, [(0, 0.08), (0.12, 0.05), (0.15, 0.09), (0.09, 0.15), (0, 0.17)])],
+         lambda i, k: [DARK, BLUE_LOW, BLUE, BLUE][k])
+    bar(b, (0, 0.335, 0.05), (0, 0.27, 0.42), 0.09, CYAN, "glow")
+    for s in (-1, 1):
+        bar(b, (s * 0.145, 0.0, 0.78), (s * 0.125, 0.0, 1.16), 0.05, ORANGE)
+    c = Mason()
+    joint(c, (0, 0, 0), 0.20, 0.32)
+    hull(c, [(0.05, [(0, -0.10), (0.11, -0.10), (0.14, 0.0), (0.10, 0.11), (0, 0.13)]), (0.50, [(0, -0.13), (0.13, -0.12), (0.17, 0.02), (0.11, 0.15), (0, 0.19)]), (0.95, [(0, -0.09), (0.09, -0.08), (0.11, 0.01), (0.08, 0.10), (0, 0.12)]), (1.52, [(0, -0.02), (0.01, -0.02), (0.015, -0.01), (0.01, 0.0), (0, 0.0)])],
+         lambda i, k: [BLACK, DARK, GREY if i < 2 else LIGHT, GREY if i < 2 else LIGHT][k])
+    bar(c, (0, 0.17, 0.25), (0, 0.19, 0.48), 0.08, ORANGE)
+    return [("A", a, (0, 0, 0)), ("B", b, (0, 0, 0)), ("C", c, (0, 0, 0))]
+
+
+@thing
+def bot_rocket():
+    """A small rocket, 0.9 m long, flies ahead."""
+    c = Mason()
+    c.at((0, 0, 0), (math.pi / 2, 0, 0))
+    c.lathe([(0.10, -0.42), (0.13, -0.36), (0.13, 0.16), (0.09, 0.34), (0.0, 0.48)], [ORANGE, "#f2f5f8", "#e84a3a", "#e84a3a"], 9)
+    c.at()
+    for k in range(3):
+        a = TAU * k / 3 + math.pi / 2
+        x, u = math.cos(a), math.sin(a)
+        panel(c, [(x * 0.12, u * 0.12, -0.12), (x * 0.30, u * 0.30, -0.34), (x * 0.30, u * 0.30, -0.48), (x * 0.12, u * 0.12, -0.36)], 0.03, "#e84a3a")
+    return c
+
+
+@thing
+def crystal():
+    """A crystal of energy, 2 m tall, its middle at 0."""
+    c = Mason()
+    n = 6
+    rows = [(0.0, -1.0), (0.42, -0.45), (0.46, 0.42), (0.0, 1.05)]
+    cols = [["#7a5cf0", "#4aa8f5"], ["#56dff5", "#8d7bf7"], ["#b8fbff", "#7ff0fa"]]
+    for i in range(3):
+        for k in range(n):
+            a, b = TAU * k / n, TAU * (k + 1) / n
+            (r0, z0), (r1, z1) = rows[i], rows[i + 1]
+            q = [(r0 * math.cos(a), r0 * math.sin(a), z0), (r0 * math.cos(b), r0 * math.sin(b), z0), (r1 * math.cos(b), r1 * math.sin(b), z1), (r1 * math.cos(a), r1 * math.sin(a), z1)]
+            q = [p for j, p in enumerate(q) if j == 0 or p != q[j - 1]]
+            if q[0] == q[-1]:
+                q.pop()
+            m = (a + b) / 2
+            c.face(q, cols[i][k % 2], out=(math.cos(m), math.sin(m), 0.3 * (i - 1)), kind="glow")
+    return c
+
+
+if __name__ == "__main__":
+    build(THINGS, "robots")

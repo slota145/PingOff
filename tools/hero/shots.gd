@@ -1,6 +1,6 @@
 extends SceneTree
 ## Pictures of the game of the heroes (under Vulkan): tools/hero/shots.gd -- <folder> [who=<penguin>] [fish=<how many found>] <what> ...
-## choose, card:<hero>, or a ride: <hero>:<frames>[:<x,y,z,turn in degrees>][:<word>,...]   words: hold, still, left, right, power (pressed at the end), stand, down,
+## choose, card:<hero>, or a ride: <hero>:<frames>[:<x,y,z,turn in degrees>][:<word>,...]   words: robot-beast, robot-machine, call (the robot comes), shift (changes its shape), quiet (no tap at first), hold, still, left, right, power (pressed at the end), stand, down,
 ## swing (lets go and pulls by itself), row (a picture every 12 frames), fast (already at full speed), side (seen from the side), weigh (triangles and draws)
 
 var scene: Node
@@ -9,6 +9,7 @@ var number := 0
 var fish := 12
 var helps := 9
 var who := "kaniek"
+var gems := 5
 
 
 func _initialize() -> void:
@@ -35,7 +36,7 @@ func _open(hero: String) -> void:
 	var save := root.get_node("Save")
 	var book := load("res://scripts/world/hero/hero_book.gd") as GDScript
 	var names: Array = (book.get_script_constant_map()["FISH"] as Dictionary).keys()
-	save.set("hero", {"found": names.slice(names.size() - fish), "hero": hero, "stars": {}, "helps": helps})
+	save.set("hero", {"found": names.slice(names.size() - fish), "hero": hero, "stars": {}, "helps": helps, "gems": (book.get_script_constant_map()["CRYSTALS"] as Dictionary).keys().slice(0, gems)})
 	save.set("penguins", ["kaniek", "king", "chef", who])
 	(load("res://scripts/world/hero.gd") as GDScript).set("favourite", who)
 	scene = (load("res://scenes/hero.tscn") as PackedScene).instantiate()
@@ -55,6 +56,9 @@ func _go() -> void:
 			continue
 		if what.begins_with("helps="):
 			helps = int(what.substr(6))
+			continue
+		if what.begins_with("gems="):
+			gems = int(what.substr(5))
 			continue
 		if what.begins_with("fish="):
 			fish = int(what.substr(5))
@@ -118,9 +122,22 @@ func _ride(what: String, parts: PackedStringArray) -> void:
 	if "fast" in words:
 		body.set("speed", (body.call("front") as Vector3) * 50.0)
 		body.set("_eager", 3.0)
+	for word in words:
+		if word.begins_with("robot-"):  # robot-beast, robot-machine: sits in the robot already
+			var id := "spider"
+			scene.get("view").get("actor").call("summon", id, 0.1)
+			body.call("board", id)
+			if bool(body.get("machine")) != (word == "robot-machine"):
+				body.call("shift")
+			scene.get("view").get("actor").call("boarded")
+			scene.get("view").get("actor").get("robot").set("shape", 1.0 if word == "robot-machine" else 0.0)
+	if "call" in words:
+		scene.call("_robot")
 	var swinging := "swing" in words
 	pad.set("stick", Vector2.ZERO if "stand" in words else Vector2(-0.8 if "left" in words else 0.8 if "right" in words else 0.0, -0.8 if "left" in words or "right" in words else -1.0))
-	if not "stand" in words:
+	if "quiet" in words:
+		scene.call("_see", 1.0)
+	elif not "stand" in words:
 		scene.call("_see", 1.0)
 		body.call("tap")
 	for word in words:
@@ -134,6 +151,8 @@ func _ride(what: String, parts: PackedStringArray) -> void:
 		if "side" in words:
 			scene.set("around", float(body.get("turn")) + 1.9)
 			pad.set("idle", 0.0)
+		if "shift" in words and k == 6:
+			scene.call("_robot")
 		await process_frame
 		if "row" in words and k % 12 == 11:
 			await _shot("%s_%03d" % [parts[0], k])

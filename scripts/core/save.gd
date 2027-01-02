@@ -1051,14 +1051,18 @@ static func _known_hugs(saved: Variant) -> Dictionary:
 
 # --- the superheroes ---
 
-## found = names of the golden fish (HeroBook.FISH), hero = the suit worn last, helps = good deeds, stars = course: best number of stars.
+## found = names of the golden fish (HeroBook.FISH), gems = of the crystals (CRYSTALS), hero = the suit worn last, helps = good deeds, stars = course: best number of stars.
 static func _known_hero(saved: Variant) -> Dictionary:
 	var data: Dictionary = saved if saved is Dictionary else {}
-	var out_ := {"found": [], "hero": "captain", "stars": {}, "helps": 0}
+	var out_ := {"found": [], "hero": "captain", "stars": {}, "helps": 0, "gems": []}
 	if data.get("found") is Array:
 		for one: Variant in data.found:
 			if one is String and HeroBook.FISH.has(one) and not one in out_.found:
 				out_.found.append(one)
+	if data.get("gems") is Array:
+		for one: Variant in data.gems:
+			if one is String and HeroBook.CRYSTALS.has(one) and not one in out_.gems:
+				out_.gems.append(one)
 	out_.helps = clampi(int(_number(data.get("helps", 0))), 0, 999999)
 	if data.get("hero") is String and HeroBook.HEROES.has(data.hero) and HeroBook.open(data.hero, out_.found.size(), out_.helps):
 		out_.hero = data.hero

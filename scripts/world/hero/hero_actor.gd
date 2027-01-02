@@ -10,6 +10,10 @@ var penguin: Penguin
 var hero := ""
 var species := "kaniek"
 var beetle: HeroBeetle
+## The robot one sits in or that is falling down, and those that fly home again: [robot, seconds, its speed].
+var robot: HeroRobot
+var _home: Array[Array] = []
+var _fall := 0.0
 var _pivot: Node3D
 var _rope: MeshInstance3D
 var _hook: MeshInstance3D
@@ -98,8 +102,81 @@ func dress(as_hero: String, who := "") -> void:
 		_pivot.add_child(beetle)
 
 
+# --- robots ---
+
+## A robot falls out of the sky and lands in so many seconds.
+func summon(id: String, seconds: float) -> void:
+	send_home()
+	robot = HeroRobot.make(id)
+	robot.top_level = true
+	add_child(robot)
+	_fall = seconds
+	_show_falling(0.0)
+
+
+## One sits in it now.
+func boarded() -> void:
+	_fall = 0.0
+	if robot:
+		robot.fresh()
+	_marks.clear()
+
+
+## It is not needed any more: it turns into a vehicle and flies away.
+func send_home() -> void:
+	if robot == null:
+		return
+	_home.append([robot, 0.0, body.front() * 12.0])
+	robot = null
+	_marks.clear()
+
+
+func _show_falling(delta: float) -> void:
+	_fall = maxf(0.0, _fall - delta)
+	robot.pose(0.0, true)
+	robot.global_transform = Transform3D(Basis(Vector3.UP, body.turn) * Basis(Vector3.RIGHT, minf(_fall * 0.7, 0.5)), body.at + Vector3(0, 1.3 + _fall * 95.0, 0) - body.front() * _fall * 22.0)
+
+
+func _show_home(delta: float) -> void:
+	for one: Array in _home.duplicate():
+		var node: HeroRobot = one[0]
+		one[1] = float(one[1]) + delta
+		node.pose(minf(1.0, node.shape + delta / HeroRobot.CHANGE), true)
+		one[2] = (one[2] as Vector3) * (1.0 + delta * 1.4) + Vector3(0, 34.0 * delta, 0)
+		node.global_position += (one[2] as Vector3) * delta
+		var way := (one[2] as Vector3).normalized()
+		if absf(way.y) < 0.97 and float(one[1]) > 0.3:
+			node.global_basis = node.global_basis.orthonormalized().slerp(Basis.looking_at(-way, Vector3.UP), 1.0 - exp(-4.0 * delta))
+		if float(one[1]) > 3.2:
+			node.queue_free()
+			_home.erase(one)
+
+
+## The hero sits under the glass of the vehicle, or unseen inside the animal.
+func _show_pilot(delta: float) -> void:
+	robot.show_at(delta, body)
+	var sits := robot.pilot()
+	penguin.visible = sits != Vector3.INF
+	if penguin.visible:
+		_pivot.global_transform = robot.global_transform * Transform3D(Basis.IDENTITY, sits)
+		penguin.stance = "sit"
+		penguin.position = Vector3.ZERO
+		penguin.scale = Vector3.ONE * SIZE * 0.62
+		penguin.waddle = 0.0
+		penguin.wings = 0.2
+	else:
+		_pivot.global_position = robot.global_position
+	_rope.hide()
+	_hook.hide()
+	_strong = move_toward(_strong, smoothstep(40.0, 70.0, body.fast()) if body.machine else 0.0, delta * 3.0)
+	_draw_trail(robot.global_position - robot.global_basis.z * 1.6, robot.global_basis.x, 4.2, Color("#9fe8ff"))
+	_show_shadow()
+
+
 ## Where a passenger sits: behind the back, or on it while the hero flies on its belly. low = for somebody bigger.
 func seat(low: float) -> Transform3D:
+	if robot and body.robot != "":
+		return Transform3D(robot.global_basis.orthonormalized(), robot.to_global(robot.passenger()))
 	var at := Vector3(0, 1.66 - _pivot.position.y, -0.72) if beetle else Vector3(0, 0.50, -0.20) if penguin.stance == "belly" else Vector3(0, 0.25 - low, -0.72)
 	return Transform3D(_pivot.global_basis.orthonormalized().scaled_local(Vector3.ONE * 0.62), _pivot.global_transform * at)
 
@@ -118,6 +195,8 @@ func flash(strong := 1.0) -> void:
 
 
 func middle() -> Vector3:
+	if body.robot != "":
+		return body.at + Vector3(0, 1.3, 0)
 	return body.at + Vector3(0, 0.95, 0)
 
 
@@ -128,6 +207,14 @@ func hand() -> Vector3:
 func show_at(delta: float) -> void:
 	_time += delta
 	position = body.at
+	_show_home(delta)
+	if robot and body.robot == "":
+		_show_falling(delta)
+	elif robot:
+		_show_pilot(delta)
+		return
+	elif not penguin.visible:
+		penguin.show()
 	var fast := body.fast()
 	var flat := Vector2(body.speed.x, body.speed.z).length()
 	var front := body.front()
@@ -230,7 +317,9 @@ func show_at(delta: float) -> void:
 
 ## near = how far the eye is: pressed against a wall it looks through the hero.
 func seen_from(eye: Vector3) -> void:
-	_pivot.visible = eye.distance_to(middle()) > 2.0
+	_pivot.visible = eye.distance_to(middle()) > (2.0 if body.robot == "" else 3.0)
+	if robot and body.robot != "":
+		robot.visible = _pivot.visible
 
 
 func _show_rope(delta: float) -> void:
@@ -264,16 +353,19 @@ func _show_trail(delta: float) -> void:
 	elif body.state in ["dash", "zip"]:
 		want = 1.6
 	_strong = move_toward(_strong, want, delta * (6.0 if want > _strong else 2.5))
-	_marks.push_front([_pivot.global_position, _pivot.global_basis.x, _strong])
+	_draw_trail(_pivot.global_position, _pivot.global_basis.x, 0.62, HeroBook.HEROES[hero].trail)
+
+
+func _draw_trail(from: Vector3, across: Vector3, out: float, color: Color) -> void:
+	_marks.push_front([from, across, _strong])
 	if _marks.size() > RIBBON:
 		_marks.pop_back()
 	_trail_mesh.clear_surfaces()
 	if _strong < 0.02 or _marks.size() < 3:
 		return
-	var color: Color = HeroBook.HEROES[hero].trail
 	_trail_mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
 	for ribbon in 3:
-		var off: float = [-0.62, 0.62, 0.0][ribbon]
+		var off: float = [-out, out, 0.0][ribbon]
 		for k in _marks.size() - 1:
 			var points: Array[Vector3] = []
 			var colors: Array[Color] = []
@@ -299,5 +391,5 @@ func _show_shadow() -> void:
 	floor_ = maxf(floor_, HeroCity.SEA)
 	var high := body.at.y - floor_
 	_shadow.visible = body.state != "wall" and high < 120.0 and not body.rides
-	var wide := 1.1 + high * 0.03
+	var wide := (1.1 if body.robot == "" else 3.4) + high * 0.03
 	_shadow.global_transform = Transform3D(Basis.from_scale(Vector3(wide, 1, wide)), Vector3(body.at.x, floor_ + 0.06, body.at.z))
