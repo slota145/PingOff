@@ -18,13 +18,9 @@ var _from: Array[Vector3] = []
 var _steps := PackedFloat32Array()
 var _shot := 0.0
 var _flames: Array[MeshInstance3D] = []
-var _up := Vector3.UP
-var _ahead := Vector3.BACK
-var _roll := 0.0
 var _twirl := 0.0
 var _sink := 0.0
 var _last := Vector3.INF
-var _fresh := true
 var _turbo := 0.0
 var _hover := 0.0
 

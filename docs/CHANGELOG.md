@@ -1,5 +1,14 @@
 # Co nowego
 
+## 0.92.0 – Robo-Nosorożec!
+
+- **Trzeci robot!** Znajdź 5 nowych kryształów (razem 15) i wsiadaj do Robo-Nosorożca!
+- **Szarża!** Pędzi z kręcącym się rogiem, auta fruwają, a po ścianie wbiega aż na dach!
+- **Tupnięcie!** Ulica pęka i fala biegnie prosto do łobuza.
+- **Koło zębate i robi się z niego czołg z wielkim wiertłem!**
+- **Wiertło wkopuje czołg pod ulicę.** Jedzie pod autami i pod domami! Kliknij jeszcze raz, a wyskoczy z ziemi. **BUUUM!**
+- Armata strzela jednym wielkim pociskiem.
+
 ## 0.91.0 – Robo-Goryl!
 
 - **Drugi robot!** Znajdź 5 nowych kryształów (razem 10), a z nieba spadnie Robo-Goryl. Bije się w klatę i ryczy!

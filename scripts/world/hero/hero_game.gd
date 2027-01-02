@@ -12,6 +12,10 @@ signal robot_came(id: String)
 signal burst(at: Vector3)
 ## A snowball from the truck falls apart; a car hops.
 signal splat(at: Vector3)
+## The street breaks up here; last = the end of the wave.
+signal cracked(at: Vector3, last: bool)
+## The shell of the tank goes off.
+signal boomed(at: Vector3)
 signal car_tossed(car: HeroTraffic.Car)
 signal smashed(at: Vector3, how: String)
 signal snowman_came(number: int)
@@ -58,8 +62,20 @@ class Rocket:
 	## As in _foes(), or empty: it flies straight on.
 	var goal: Array = []
 	var time := 0.0
-	## A great snowball instead.
+	## A great snowball instead, or the shell of the tank.
 	var snow := false
+	var shell := false
+
+
+## A wave of broken street that runs away from the hooves of the rhino.
+class Quake:
+	var from: Vector3
+	var to: Vector3
+	var wait := 0.16
+	var gone := 0.0
+	var time := 0.0
+	## It was sent to somebody: they get it even on a roof.
+	var aim := Vector3.INF
 
 
 var city := HeroCity.new()
@@ -73,6 +89,7 @@ var crystals: Dictionary[String, Vector3] = {}
 var calling := ""
 var call_time := 0.0
 var rockets: Array[Rocket] = []
+var quakes: Array[Quake] = []
 var _side := 1.0
 var coins: Array[Vector3] = []
 var coin_away := PackedFloat32Array()
@@ -160,7 +177,7 @@ func step(delta: float) -> void:
 		if call_time <= 0.0:
 			_arrive()
 	var tossed := traffic.tossed.duplicate()
-	traffic.step(delta, body.at if body.way() != "drive" else Vector3.INF, body.rides)
+	traffic.step(delta, body.at if not body.rolls() and not body.charging() else Vector3.INF, body.rides)
 	for car: HeroTraffic.Car in tossed:
 		car_tossed.emit(car)
 	_beat += 1
@@ -189,13 +206,14 @@ func step(delta: float) -> void:
 			if man.away <= 0.0:
 				_settle(k)
 			continue
-		var near := 3.6 if big or body.state in ["dash", "zip"] else 1.9
+		var near := 5.0 if body.charging() else 3.6 if big or body.state in ["dash", "zip"] else 1.9
 		if (man.at + Vector3(0, 1.2, 0)).distance_squared_to(me) < near * near:
 			smash(k, "robot" if big else body.state if body.state in ["dash", "zip"] else "bump")
 	_rings(delta, me)
 	deeds.step(delta, me)
 	_buzz(delta)
 	_fly_rockets(delta)
+	_shake(delta)
 
 
 # --- robots ---
@@ -247,9 +265,72 @@ func _launch(way: Vector3, snow := false) -> void:
 		_side = 1.0
 
 
+## One great shell from the tank.
+func _fire_shell(way: Vector3) -> void:
+	var shell := Rocket.new()
+	shell.shell = true
+	shell.at = body.at + Vector3(0, 2.4, 0) + way * 2.6
+	shell.speed = way * (ROCKET_START + 30.0) + Vector3(body.speed.x, 0, body.speed.z) * 0.4
+	var best := 0.0
+	for one in _foes():
+		var to: Vector3 = one[0] - shell.at
+		var fits := to.normalized().dot(way)
+		if to.length() < 140.0 and fits > 0.9 and fits - to.length() * 0.0006 > best:
+			best = fits - to.length() * 0.0006
+			shell.goal = one
+	rockets.append(shell)
+
+
+func _stamp(toward: Vector3) -> void:
+	var quake := Quake.new()
+	quake.from = body.at
+	var flat := Vector3(toward.x, 0, toward.z)
+	if aim != Vector3.INF:
+		quake.aim = aim
+		quake.to = Vector3(aim.x, 0, aim.z)
+	else:
+		quake.to = body.at + (flat.normalized() if flat.length() > 0.1 else body.front()) * 46.0
+	quakes.append(quake)
+
+
+const QUAKE := 75.0
+
+
+func _shake(delta: float) -> void:
+	for quake: Quake in quakes.duplicate():
+		quake.time += delta
+		if quake.time < quake.wait:
+			continue
+		if quake.gone == 0.0:
+			_blast(body.at + Vector3(0, 1.2, 0), 7.0, "robot")
+			quake.gone = 2.5
+		var way := Vector3(quake.to.x - quake.from.x, 0, quake.to.z - quake.from.z)
+		var far := way.length()
+		way = way.normalized()
+		var before := quake.gone
+		quake.gone = minf(quake.gone + QUAKE * delta, maxf(far, 2.6))
+		for k in range(ceili(before / 2.6), floori(quake.gone / 2.6) + 1):
+			var at := quake.from + way * k * 2.6
+			at.y = city.ground(at.x, at.z, maxf(quake.from.y, 0.0) + 2.5)
+			if at.y < HeroCity.SEA:
+				at.y = HeroCity.SEA
+			_blast(at + Vector3(0, 1.2, 0), 4.6, "rocket")
+			if at.y < 3.0:
+				traffic.toss(at, 2.6)
+			cracked.emit(at, false)
+		if quake.gone >= far:
+			var end := quake.to
+			end.y = city.ground(end.x, end.z, (quake.aim.y if quake.aim != Vector3.INF else quake.from.y) + 2.0)
+			end.y = maxf(end.y, HeroCity.SEA)
+			_blast(quake.aim if quake.aim != Vector3.INF else end + Vector3(0, 1.2, 0), 7.5, "rocket")
+			cracked.emit(end, true)
+			quakes.erase(quake)
+
+
 const ROCKET_START := 55.0
 ## How far round its fists the gorilla shakes the ground.
 const POUND := 12.0
+const SHELL := 12.0
 
 
 func _still_there(goal: Array) -> bool:
@@ -286,8 +367,12 @@ func _fly_rockets(delta: float) -> void:
 		rocket.at = to if hit and to != Vector3.INF and next.distance_to(to) < 6.0 else next
 		if hit or rocket.time > (1.1 if to == Vector3.INF else 3.0):
 			rockets.erase(rocket)
-			_blast(rocket.at, HeroBook.BLAST, "rocket")
-			if rocket.snow:
+			_blast(rocket.at, HeroBook.BLAST if not rocket.shell else SHELL, "rocket")
+			if rocket.shell:
+				if rocket.at.y < 6.0:
+					traffic.toss(rocket.at, 7.0, body.rides)
+				boomed.emit(rocket.at)
+			elif rocket.snow:
 				splat.emit(rocket.at)
 			else:
 				burst.emit(rocket.at)
@@ -482,6 +567,13 @@ func _on_body(what: String, data: Variant) -> void:
 		"water": _pour(data)
 		"rockets": _launch(data)
 		"snowballs": _launch(data, true)
+		"cannon": _fire_shell(data)
+		"stamp": _stamp(data)
+		"charge": traffic.toss(body.at + body.front() * 2.0, 4.0)
+		"ram", "erupt":
+			_blast(body.at + Vector3(0, 1.5, 0), 9.0, "robot")
+			if body.at.y < 6.0:
+				traffic.toss(body.at, 8.0, body.rides)
 		"pound":
 			_blast(body.at + Vector3(0, 1.5, 0), POUND, "robot")
 			if body.at.y < 6.0:

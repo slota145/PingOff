@@ -1350,13 +1350,33 @@ def hero():
     r = round(150 * big)
     names = "spider gorilla rhino shark tiger jet truck tank submarine bike shift rocket fist crystal mech".split()
     for i, name in enumerate(names):
-        if name not in ("spider", "jet", "gorilla", "truck", "fist", "shift", "rocket", "crystal"):  # the others wait for their robots
+        if name not in ("spider", "jet", "gorilla", "truck", "rhino", "tank", "fist", "shift", "rocket", "crystal"):  # the others wait for their robots
             continue
         x, y = round((271 + i % 5 * 364.5) * big), round((284, 732, 1202)[i // 5] * big)
         part = art[y - r:y + r, x - r:x + r]
         ys, xs = np.mgrid[0:2 * r, 0:2 * r]
         mask = np.clip(r - 1.5 * big - np.hypot(xs - r, ys - r), 0, 1).astype(np.float32)
         save("robot_" + name, np.dstack([cv2.resize(part, (208, 208), interpolation=cv2.INTER_AREA), (cv2.resize(mask, (208, 208), interpolation=cv2.INTER_AREA) * 255).astype(np.uint8)]))
+    # the charge and the stamp of the rhino: its head and its hoof from the picture of the robots, in the same ring of ice
+    sheet_ = reference("robot_four")
+    k = sheet_.shape[1] / 4 / 645
+    ring = cv2.imread(os.path.join(OUT, "hero_up.png"), cv2.IMREAD_UNCHANGED).astype(np.float32)
+    size = ring.shape[0]
+    ys, xs = np.mgrid[0:size, 0:size].astype(np.float32)
+    far = np.hypot(xs - size / 2, ys - size * 0.49) / (size / 2)
+    inner = np.clip((0.70 - far) * size / 2, 0, 1)[..., None]
+    ice = np.dstack([255 - far * 4, 247 - far * 22, 232 - far * 50])
+    for name, (x, y, half) in {"charge": (168, 372, 168), "stamp": (362, 560, 112)}.items():
+        part = sheet_[round((y - half) * k):round((y + half) * k), round(645 * k + (x - half) * k):round(645 * k + (x + half) * k)].astype(np.float32)
+        picture = ice * np.clip(cv2.resize(part, (size, size), interpolation=cv2.INTER_AREA) / np.array([222, 218, 214], np.float32), 0, 1)
+        picture = np.ascontiguousarray(picture.astype(np.float32))
+        if name == "stamp":  # the ground shakes
+            for a in (-2.75, -2.35, -0.8, -0.4):
+                p, q = ((int((size / 2 + np.cos(a) * size * d) * 16), int((size * 0.66 + np.sin(a) * size * d * 0.8) * 16)) for d in (0.235, 0.315))
+                cv2.line(picture, p, q, (40, 120, 250), 7, cv2.LINE_AA, 4)
+        icon = ring.copy()
+        icon[..., :3] = ring[..., :3] * (1 - inner) + picture * inner
+        save("robot_" + name, np.clip(icon, 0, 255).astype(np.uint8))
     cards = [cv2.imread(os.path.join(OUT, "game_%s.jpg" % name)) for name in ("slide", "battle", "fishing")]
     frame = np.median(cards, axis=0)
     h, w = frame.shape[:2]

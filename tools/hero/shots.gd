@@ -127,6 +127,7 @@ func _ride(what: String, parts: PackedStringArray) -> void:
 			var id := word.get_slice("-", 2) if word.count("-") > 1 else "spider"
 			scene.get("view").get("actor").call("summon", id, 0.1)
 			body.call("board", id)
+			pad.set("robot", id)
 			if bool(body.get("machine")) != word.begins_with("robot-machine"):
 				body.call("shift")
 			scene.get("view").get("actor").call("boarded")

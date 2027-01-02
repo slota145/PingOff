@@ -164,11 +164,55 @@ func _make_gems() -> void:
 	_gems = _many("crystal", HeroBook.CRYSTALS.size(), false)
 	_rockets = _many("bot_rocket", 12, false)
 	_balls = _many_of(CityKit.mesh("bot_brute", "Snow"), 9, false)
+	_heaps = _many_of(CityKit.mesh("bot_hoof", "Mound"), HEAPS, false)
+	_shells = _many_of(_shell(), 4, false)
 	var beam := (_beams.mesh as CylinderMesh).duplicate() as CylinderMesh
 	var look := (beam.material as StandardMaterial3D).duplicate() as StandardMaterial3D
 	look.albedo_color = Color(0.35, 0.92, 1.0, 0.30)
 	beam.material = look
 	_gem_beams = _many_of(beam, HeroBook.CRYSTALS.size(), false)
+
+
+static func _shell() -> Mesh:
+	var ball := SphereMesh.new()
+	ball.radius = 0.42
+	ball.height = 1.5
+	ball.radial_segments = 10
+	ball.rings = 6
+	var look := StandardMaterial3D.new()
+	look.albedo_color = Color("#ffd35a")
+	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ball.material = look
+	return ball
+
+
+## Broken street that jumps up and sinks back.
+const HEAPS := 40
+var _heaps: MultiMesh
+var _shells: MultiMesh
+## [where, turned, age, size, seconds it lasts]
+var _broken: Array[Array] = []
+
+
+func heap(at: Vector3, size: float, life := 1.1) -> void:
+	if _broken.size() >= HEAPS:
+		_broken.pop_front()
+	_broken.append([at, randf() * TAU, 0.0, size * randf_range(0.85, 1.15), life])
+
+
+func _show_heaps(delta: float) -> void:
+	var n := 0
+	for one: Array in _broken:
+		one[2] += delta
+		var t: float = one[2]
+		var life: float = one[4]
+		if t >= life:
+			continue
+		var up := minf(t / 0.10, 1.0) * (1.0 + 0.45 * maxf(0.0, 1.0 - absf(t - 0.12) / 0.12)) * (1.0 - smoothstep(life * 0.55, life, t))
+		_heaps.set_instance_transform(n, Transform3D(Basis(Vector3.UP, one[1]).scaled_local(Vector3(1, maxf(up, 0.02), 1) * float(one[3])), one[0]))
+		n += 1
+	_heaps.visible_instance_count = n
+	_broken = _broken.filter(func(one: Array) -> bool: return one[2] < one[4])
 
 
 func _show_gems() -> void:
@@ -191,8 +235,17 @@ func _show_rockets(delta: float) -> void:
 		_smoke = 0.0
 	var n := 0
 	var m := 0
+	var q := 0
 	for rocket: HeroGame.Rocket in game.rockets.slice(0, 12):
 		var way := rocket.speed.normalized()
+		if rocket.shell:
+			if q < 4:
+				_shells.set_instance_transform(q, Transform3D(Basis.looking_at(way, Vector3.UP if absf(way.y) < 0.95 else Vector3.RIGHT) * Basis(Vector3.RIGHT, PI / 2.0) * Basis.from_scale(Vector3.ONE * 1.5), rocket.at))
+				q += 1
+			if puffs:
+				puff(rocket.at - way, 3, 1.5, Color("#ffb35c"), 0.3, 0.35, 180.0)
+				puff(rocket.at - way * 1.5, 2, 1.2, Color.WHITE, 0.34, 0.5, 180.0)
+			continue
 		if rocket.snow:
 			if m < 9:
 				_balls.set_instance_transform(m, Transform3D(Basis(Vector3(0.6, 0.8, 0), _time * 9.0 + m).scaled(Vector3.ONE * 1.15), rocket.at))
@@ -206,6 +259,7 @@ func _show_rockets(delta: float) -> void:
 			puff(rocket.at - way * 0.8, 2, 1.2, Color("#fff3df"), 0.26, 0.45, 180.0)
 	_rockets.visible_instance_count = n
 	_balls.visible_instance_count = m
+	_shells.visible_instance_count = q
 
 
 func _show_fish() -> void:
@@ -630,6 +684,7 @@ func show_at(delta: float, from: Vector3) -> void:
 	_show_fish()
 	_show_gems()
 	_show_rockets(delta)
+	_show_heaps(delta)
 	_show_men()
 	_show_rings()
 	_show_mark()

@@ -27,6 +27,8 @@ var _buzz: AudioStreamPlayer
 var _water: AudioStreamPlayer
 var _jet: AudioStreamPlayer
 var _truck: AudioStreamPlayer
+var _tank: AudioStreamPlayer
+var _drill: AudioStreamPlayer
 var _bank := 0
 var _bank_time := 0.0
 var _calm: Dictionary[String, float] = {}
@@ -74,6 +76,8 @@ func _ready() -> void:
 	_water = Sounds.loop(self, "hero_wave_loop", -60.0)
 	_jet = Sounds.loop(self, "robot_jet_loop", -60.0)
 	_truck = Sounds.loop(self, "robot_truck_loop", -60.0)
+	_tank = Sounds.loop(self, "robot_tank_loop", -60.0)
+	_drill = Sounds.loop(self, "robot_drill_loop", -60.0)
 	var street := Sounds.loop(self, "hero_city_loop", -19.0)
 	for loop: AudioStreamPlayer in [_wind, _ice, _buzz, _water, _jet, _truck, street]:
 		loop.play()
@@ -185,6 +189,24 @@ func _listen_robots() -> void:
 		view.puff(at, 30, 11.0, Color.WHITE, 0.34, 0.8, 180.0)
 		view.puff(at, 12, 12.0, Color("#bfe9ff"), 0.16, 0.7, 180.0)
 		view.wave(at, camera.global_position - at, Color.WHITE, 7.0, 0.35))
+	game.cracked.connect(func(at: Vector3, last: bool) -> void:
+		view.heap(at, 1.15 if last else 0.72, 1.3 if last else 0.9)
+		view.puff(at + Vector3(0, 0.6, 0), 12 if last else 5, 9.0, Color.WHITE, 0.26, 0.6)
+		view.puff(at + Vector3(0, 0.6, 0), 12 if last else 4, 10.0, Color("#b59a80"), 0.2, 0.7)
+		if last:
+			_say("robot_stomp", -4.0, 1.15, 0.05)
+			view.wave(at + Vector3(0, 0.4, 0), Vector3.UP, Color("#ffb35c"), 8.0, 0.4))
+	game.boomed.connect(func(at: Vector3) -> void:
+		_say("robot_pop", -1.0, 0.72, 0.05)
+		for k in 3:
+			view.puff(at, 16, 17.0, [Color("#ffd23c"), Color("#ff7a5c"), Color("#fff3c8")][k], 0.24, 0.9, 180.0)
+		view.puff(at, 24, 8.0, Color.WHITE, 0.6, 0.8, 180.0)
+		view.wave(at, camera.global_position - at, Color("#fff0b0"), 15.0, 0.4)
+		view.wave(at, Vector3.UP, Color("#ff9a4c"), 13.0, 0.5)
+		if at.y < 3.0:
+			view.heap(Vector3(at.x, maxf(HeroCity.land(at.x, at.z), 0.0), at.z), 1.5, 1.4)
+		if at.distance_to(game.body.at) < 60.0:
+			Buzz.go(50))
 	game.car_tossed.connect(func(car: HeroTraffic.Car) -> void:
 		if car.at.distance_to(game.body.at) < 60.0:
 			_say("robot_hop", -5.0, 0.75 if car.kind in ["bus", "tram", "firetruck"] else randf_range(0.95, 1.2), 0.08)
@@ -202,6 +224,8 @@ func _listen_robots() -> void:
 		Sounds.play(self, "robot_land", -1.0)
 		if game.body.way() == "stomp":
 			Sounds.play(self, "robot_roar", -5.0)
+		elif game.body.way() == "charge":
+			Sounds.play(self, "robot_snort", -3.0)
 		view.puff(at, 34, 11.0, Color.WHITE, 0.3, 0.9, 85.0)
 		view.puff(at, 14, 9.0, Color("#6fe6ff"), 0.16, 0.7, 80.0)
 		view.wave(at + Vector3(0, 0.4, 0), Vector3.UP, Color.WHITE, 13.0, 0.5)
@@ -464,6 +488,55 @@ func _on_body(what: String, data: Variant) -> void:
 			view.wave(from + out * 0.3, out, Color("#ffb35c"), HeroGame.POUND, 0.42)
 			view.wave(from + out * 0.6, out, Color("#ff7a5c"), HeroGame.POUND * 0.6, 0.35)
 			Buzz.go(80)
+		"charge":
+			if view.actor.robot:
+				view.actor.robot.call("roar")
+			Sounds.play(self, "robot_snort", -3.0, randf_range(0.95, 1.08))
+			view.puff(body.at, 24, 10.0, Color.WHITE, 0.3, 0.7)
+			view.puff(body.at, 10, 9.0, Color("#b59a80"), 0.2, 0.7)
+			view.wave(body.at + Vector3(0, 1.4, 0) + body.front() * 2.0, body.front(), Color.WHITE, 7.0, 0.35)
+			Buzz.go(35)
+		"ram":
+			Sounds.play(self, "robot_ram", -1.0, randf_range(0.95, 1.08))
+			view.puff(middle + body.front() * 1.4, 26, 13.0, Color.WHITE, 0.34, 0.8, 180.0)
+			view.puff(middle + body.front() * 1.4, 14, 13.0, Color("#ffd23c"), 0.14, 0.5, 180.0)
+			view.wave(middle + body.front() * 1.2, body.front(), Color("#fff0b0"), 11.0, 0.4)
+			Buzz.go(70)
+		"stamp":
+			if view.actor.robot:
+				view.actor.robot.call("stamp")
+			_say("robot_snort", -7.0, 1.25, 0.1)
+			get_tree().create_timer(0.16, false).timeout.connect(func() -> void:
+				Sounds.play(self, "robot_stomp", -2.0, 1.1)
+				view.wave(game.body.at + Vector3(0, 0.4, 0), Vector3.UP, Color.WHITE, 9.0, 0.4)
+				Buzz.go(55))
+		"dig":
+			Sounds.play(self, "robot_erupt", -4.0, 1.2)
+			if view.actor.robot:
+				view.actor.robot.call("twirl")
+			_burst_ground(body.at)
+			Buzz.go(45)
+		"earth":
+			view.heap(body.at - body.front() * 3.0, 0.66, 1.3)
+			view.puff(body.at + body.front() * 1.5 + Vector3(0, 0.6, 0), 4, 8.0, Color("#b59a80"), 0.2, 0.6)
+			view.puff(body.at + Vector3(0, 0.6, 0), 3, 7.0, Color.WHITE, 0.26, 0.6)
+			Buzz.go(8)
+		"erupt":
+			Sounds.play(self, "robot_erupt", -1.0, randf_range(0.95, 1.05))
+			if view.actor.robot:
+				view.actor.robot.call("twirl")
+			_burst_ground(body.at)
+			view.wave(body.at + Vector3(0, 0.5, 0), Vector3.UP, Color("#ffb35c"), 11.0, 0.45)
+			Buzz.go(75)
+		"cannon":
+			if view.actor.robot:
+				view.actor.robot.fire()
+			Sounds.play(self, "robot_cannon", -1.0, randf_range(0.95, 1.06))
+			var muzzle := body.at + Vector3(0, 2.4, 0) + (data as Vector3) * 3.4
+			view.puff(muzzle, 14, 9.0, Color("#ffd23c"), 0.24, 0.3, 50.0, data)
+			view.puff(muzzle, 16, 6.0, Color.WHITE, 0.4, 0.7, 70.0, data)
+			view.wave(muzzle, data, Color("#fff0b0"), 4.5, 0.25)
+			Buzz.go(55)
 		"nitro":
 			if view.actor.robot:
 				view.actor.robot.call("twirl")
@@ -599,14 +672,14 @@ func _play(delta: float) -> void:
 	if state == "play":
 		if body.robot != "" and not body.machine:
 			_steps += body.fast() * delta if body.state in ["ground", "wall"] else 0.0
-			if _steps > (3.6 if body.way() == "stomp" else 2.6):
+			if _steps > (3.6 if body.way() in ["stomp", "charge"] else 2.6):
 				_steps = 0.0
-				if body.way() == "stomp":
+				if body.way() in ["stomp", "charge"]:
 					_say("robot_step", -8.0, randf_range(0.62, 0.78), 0.05)
 					view.puff(body.at, 5, 4.0, Color.WHITE, 0.2, 0.5)
 				else:
 					_say("robot_step", -13.0, randf_range(0.9, 1.25), 0.05)
-		elif body.way() == "drive":
+		elif body.rolls():
 			_steps += body.fast() * delta if body.state == "ground" else 0.0
 			if _steps > 2.4:  # snow from under the wheels, a cloud of it in a bend
 				_steps = 0.0
@@ -629,6 +702,16 @@ func _play(delta: float) -> void:
 				hud.show_new(_new)
 				Sounds.play(self, "hero_new", -3.0)
 				Buzz.go(60)
+
+
+## The street flies to pieces.
+func _burst_ground(at: Vector3) -> void:
+	if at.y < 3.0 and HeroCity.land(at.x, at.z) > HeroCity.SEA:
+		view.heap(at, 1.25, 1.5)
+	view.puff(at + Vector3(0, 0.5, 0), 26, 15.0, Color.WHITE, 0.36, 0.9, 80.0)
+	view.puff(at + Vector3(0, 0.5, 0), 22, 16.0, Color("#b59a80"), 0.26, 1.0, 75.0)
+	view.puff(at + Vector3(0, 0.5, 0), 12, 13.0, Color("#8792ab"), 0.3, 0.9, 75.0)
+	view.wave(at + Vector3(0, 0.3, 0), Vector3.UP, Color.WHITE, 13.0, 0.5)
 
 
 func _see(delta: float) -> void:
@@ -663,7 +746,8 @@ func _see(delta: float) -> void:
 	far += smoothstep(24.0, 60.0, fast) * 1.8
 	var focus := body.at + Vector3(0, 3.0 if body.robot != "" else 1.75 if state != "choose" else 1.05, 0)
 	_focus = focus if delta >= 0.5 or _focus.distance_to(focus) > 30.0 else Vector3(focus.x, lerpf(_focus.y, focus.y, 1.0 - exp(-16.0 * delta)), focus.z)
-	var hit := game.city.ray(_focus, _focus - dir * (far + 0.6))
+	# under the houses the eye goes through them as well
+	var hit: Array = game.city.ray(_focus, _focus - dir * (far + 0.6)) if body.state != "dig" else []
 	var room := far
 	if hit:
 		room = maxf(1.6, (far + 0.6) * float(hit[0]) - 0.6)
@@ -692,6 +776,12 @@ func _sound(delta: float) -> void:
 	var engine := state == "play" and me.way() == "jet"
 	_jet.volume_db = lerpf(_jet.volume_db, lerpf(-17.0, -7.0, smoothstep(10.0, 90.0, fast)) if engine else -60.0, 1.0 - exp(-(7.0 if engine else 4.0) * delta))
 	_jet.pitch_scale = lerpf(0.75, 1.3, smoothstep(0.0, 95.0, fast))
+	var tracks := state == "play" and me.way() == "drill" and me.state != "dig"
+	_tank.volume_db = lerpf(_tank.volume_db, lerpf(-15.0, -8.0, smoothstep(2.0, 50.0, me.fast())) if tracks else -60.0, 1.0 - exp(-(7.0 if tracks else 5.0) * delta))
+	_tank.pitch_scale = lerpf(0.8, 1.5, smoothstep(0.0, 76.0, me.fast()))
+	var drills := state == "play" and (me.state == "dig" or me.charging() or me.way() == "drill" and (me.hold or me.pound))
+	_drill.volume_db = lerpf(_drill.volume_db, (-5.0 if me.state == "dig" else -13.0) if drills else -60.0, 1.0 - exp(-(10.0 if drills else 4.0) * delta))
+	_drill.pitch_scale = 0.9 if me.state == "dig" else 1.2
 	var drives := state == "play" and me.way() == "drive"
 	_truck.volume_db = lerpf(_truck.volume_db, lerpf(-16.0, -8.0, smoothstep(2.0, 60.0, me.fast())) if drives else -60.0, 1.0 - exp(-(7.0 if drives else 4.0) * delta))
 	_truck.pitch_scale = lerpf(0.7, 1.7, smoothstep(0.0, 80.0, me.fast()))

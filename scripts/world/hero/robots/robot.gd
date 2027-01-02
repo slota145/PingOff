@@ -15,6 +15,12 @@ var shape := 0.0
 var _parts: Dictionary[String, Node3D] = {}
 var _rest: Dictionary[String, Vector3] = {}
 var _time := 0.0
+## How it stands: what is up and ahead for it, and how it leans.
+var _up := Vector3.UP
+var _ahead := Vector3.BACK
+var _roll := 0.0
+var _pitch := 0.0
+var _fresh := true
 
 
 static func make(id: String) -> HeroRobot:
@@ -69,6 +75,17 @@ func _shine(part: MeshInstance3D) -> void:
 			part.mesh.surface_set_material(i, metal())
 
 
+## One more piece of a model that comes several times.
+func _piece(model: String, name: String, shadow := true) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.mesh = CityKit.mesh(model, name)
+	_shine(part)
+	if not shadow:
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(part)
+	return part
+
+
 ## How far a part is on its way: it starts at a and is there at b.
 func _k(a: float, b: float) -> float:
 	return smoothstep(a, b, shape)
@@ -108,6 +125,19 @@ func twirl() -> void:
 	pass
 
 
+## It bellows, it has hit the ground, it stamps on it.
+func roar() -> void:
+	pass
+
+
+func slam() -> void:
+	pass
+
+
+func stamp() -> void:
+	pass
+
+
 ## In which shape it goes home.
 func leaves_as() -> float:
 	return 1.0
@@ -125,3 +155,52 @@ func pilot() -> Vector3:
 
 func passenger() -> Vector3:
 	return Vector3(0, 1, 0)
+
+
+# --- for those with legs ---
+
+## Turns softly to where it ought to stand.
+func _stand(delta: float, up: Vector3, ahead: Vector3, roll: float, pitch: float, quick: float) -> Basis:
+	if _fresh:
+		_up = up
+		_ahead = ahead
+	_up = _up.slerp(up, 1.0 - exp(-11.0 * delta)) if _up.dot(up) > -0.98 else (_up + ahead * 0.1).normalized()
+	_ahead = _ahead.slerp(ahead, 1.0 - exp(-quick * delta)) if _ahead.dot(ahead) > -0.98 else (_ahead + up.cross(ahead) * 0.3).normalized()
+	_roll = lerpf(_roll, roll, 1.0 - exp(-7.0 * delta))
+	_pitch = lerpf(_pitch, pitch, 1.0 - exp(-8.0 * delta))
+	var z := _ahead.normalized()
+	var x := _up.cross(z)
+	x = x.normalized() if x.length() > 0.05 else global_basis.x.normalized()
+	return Basis(x, z.cross(x), z).orthonormalized()
+
+
+static func _along(way: Vector3, up: Vector3, thick := 1.0) -> Basis:
+	if absf(way.dot(up)) > 0.98:
+		up = Vector3.UP if absf(way.y) < 0.9 else Vector3.BACK
+	var side := up.cross(way).normalized()
+	return Basis(side * thick, way.cross(side) * thick, way)
+
+
+## A limb of two pieces from a to c; bow = where its joint goes. Gives the joint.
+static func _bend(a: Vector3, c: Vector3, la: float, lb: float, bow: Vector3) -> Vector3:
+	var way := c - a
+	var far := clampf(way.length(), absf(la - lb) + 0.05, la + lb - 0.02)
+	var along := way.normalized()
+	var x := (la * la - lb * lb + far * far) / (2.0 * far)
+	return a + along * x + bow.slide(along).normalized() * sqrt(maxf(0.0, la * la - x * x))
+
+
+## How far one run of all four takes it.
+func _stride(fast: float) -> float:
+	return lerpf(2.6, 7.6, smoothstep(3.0, 26.0, fast))
+
+
+## Where a hand or a foot is on its round: x = ahead of its place, y = how high.
+func _round(part: float, fast: float) -> Vector2:
+	var t := fposmod(part, 1.0)
+	var duty := lerpf(0.62, 0.34, smoothstep(3.0, 26.0, fast))  # how long it stays on the ground
+	var reach := _stride(fast) * duty / 2.0
+	if t < duty:
+		return Vector2(lerpf(reach, -reach, t / duty), 0.0)
+	var u := (t - duty) / (1.0 - duty)
+	return Vector2(lerpf(-reach, reach, smoothstep(0.0, 1.0, u)), sin(PI * u))

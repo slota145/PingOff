@@ -21,6 +21,8 @@ func run() -> void:
 	_test_flying()
 	_test_rockets()
 	_test_gorilla()
+	_test_rhino()
+	_test_tank()
 	_test_truck()
 	_test_anywhere()
 	await _test_scene()
@@ -30,7 +32,7 @@ func _test_crystals() -> void:
 	var game := _game(0)
 	for name in game.crystals:
 		check(not game.city.inside(game.crystals[name], 1.0), "crystal %s is free: %s" % [name, game.crystals[name]])
-	check(HeroBook.robots(4).is_empty() and HeroBook.robots(9) == ["spider"] and HeroBook.robots(10) == ["spider", "gorilla"], "five crystals wake the spider, ten the gorilla")
+	check(HeroBook.robots(4).is_empty() and HeroBook.robots(9) == ["spider"] and HeroBook.robots(14) == ["spider", "gorilla"] and HeroBook.robots(15) == ["spider", "gorilla", "rhino"], "five crystals wake the spider, ten the gorilla, fifteen the rhino")
 	game.call_robot("spider")
 	check(game.calling == "", "nobody comes without crystals")
 	var seen := [0]
@@ -222,6 +224,152 @@ func _test_gorilla() -> void:
 	check(body.machine and body.state == "ground", "and drives out on the shore: %s %s" % [body.state, body.at])
 
 
+## It charges through cars and up a house, and stamps.
+func _test_rhino() -> void:
+	var game := _game(15)
+	var body := game.body
+	body.at = Vector3(0, 0, 200)
+	_ride(game, false, "rhino")
+	var seen := []
+	body.happened.connect(func(what: String, _data: Variant) -> void: seen.append(what))
+	for k in 30:
+		game.step(STEP)
+	check(body.state == "ground" and body.way() == "charge", "it stands: %s" % body.state)
+	var from := body.at
+	body.turn = PI
+	body.tap()
+	for k in 30:
+		game.step(STEP)
+	check(from.distance_to(body.at) > 45.0 and "charge" in seen, "it charges %.0f m" % from.distance_to(body.at))
+	for k in 60:
+		game.step(STEP)
+	check(body.fast() < 2.0 and not body.charging(), "and stops: %.1f" % body.fast())
+	# a car flies over it
+	var car := game.traffic.cars[3]
+	var out := Vector3(sin(car.turn), 0, cos(car.turn))
+	body.at = Vector3(car.at.x, 0, car.at.z) - out * 12.0
+	body.turn = car.turn
+	body._go("ground")
+	body.tap()
+	for k in 10:
+		game.step(STEP)
+	check(car.hop > 0.0, "the car hops over")
+	# head first against a house: up it goes
+	body.at = Vector3(84, 0, 0)
+	body.speed = Vector3.ZERO
+	body.turn = 0.0
+	body.wish = Vector2(0, 1)
+	body._go("ground")
+	body.tap()
+	body.hold = true
+	var high := 0.0
+	for k in 60:
+		game.step(STEP)
+		high = maxf(high, body.at.y)
+	check("ram" in seen and high > 15.0, "it runs up the house: %.1f" % high)
+	body.hold = false
+	body.wish = Vector2.ZERO
+	# the wave goes to whom it aims at, also on a roof
+	for man in game.snowmen:
+		man.away = 99.0
+	body.at = Vector3(0, 0, 90)
+	body.speed = Vector3.ZERO
+	body.turn = PI
+	body._charge = 0.0
+	body._go("ground")
+	for place: Vector3 in [Vector3(3, 0, 50), Vector3(4, 9, 55)]:
+		body.rest = 0.0
+		game.snowmen[1].away = 0.0
+		game.snowmen[1].at = place
+		game.look_for(Vector3(0, 0, -1))
+		check(game.aims_at == "snowman" and game.power(Vector3(0, 0, -1)), "it aims: %s" % game.aims_at)
+		for k in 40:
+			game.step(STEP)
+		check(game.snowmen[1].away > 0.0, "the wave reaches %s" % place)
+	check(game.quakes.is_empty(), "the waves are over")
+
+
+## Into the street, under the houses, out again; the sea stops it; one great shell.
+func _test_tank() -> void:
+	var game := _game(15)
+	var body := game.body
+	body.at = Vector3(56, 0, 200)
+	_ride(game, true, "rhino")
+	var seen := []
+	body.happened.connect(func(what: String, _data: Variant) -> void: seen.append(what))
+	for k in 30:
+		game.step(STEP)
+	check(body.machine and body.state == "ground" and body.rolls(), "it stands on its tracks: %s" % body.state)
+	body.turn = PI
+	body.tap()
+	check(body.state == "dig", "down it goes: %s" % body.state)
+	for k in 15:
+		game.step(STEP)
+	check(body.state == "dig" and body.fast() > 50.0, "it digs: %.0f m/s" % body.fast())
+	body.tap()
+	check(body.state == "air" and body.speed.y > 15.0 and "erupt" in seen, "out like a cork")
+	for k in 60:
+		game.step(STEP)
+	check(body.state == "ground", "on its tracks again: %s" % body.state)
+	# under every house from every side: never out inside one
+	var bad := 0
+	for n in 60:
+		body.at = Vector3(-224 + 56 * (n % 9), 0, -196 + 56 * (n / 9))
+		body.turn = n * 0.7
+		body.speed = Vector3.ZERO
+		body._go("ground")
+		if not body._soft(body.at):
+			continue
+		body._dive_in()
+		for k in 20 + n % 7 * 4:
+			game.step(STEP)
+		if body.state == "dig":
+			if n % 3 == 0:
+				body.shift()
+			elif n % 3 == 1:
+				body.leave()
+			else:
+				body.tap()
+		if game.city.inside(body.at + Vector3(0, 1.2, 0), 0.0) or body.state == "dig":
+			bad += 1
+		if body.robot == "":
+			body.board("rhino")
+		if not body.machine:
+			body.shift()
+	check(bad == 0, "never out inside a house: %d" % bad)
+	# the sea
+	body.at = Vector3(0, 0, 230)
+	body.turn = 0.0
+	body.speed = Vector3.ZERO
+	body._go("ground")
+	body._dive_in()
+	body.view = 0.0
+	body.hold = true
+	for k in 120:
+		game.step(STEP)
+		if body.state == "swim":
+			break
+	check(body.state == "swim", "out on the shore and into the water: %s %s" % [body.state, body.at])
+	body.hold = false
+	# the shell
+	for man in game.snowmen:
+		man.away = 99.0
+	body.at = Vector3(0, 0, 90)
+	body.turn = PI
+	body.speed = Vector3.ZERO
+	body._go("ground")
+	body.rest = 0.0
+	game.snowmen[1].away = 0.0
+	game.snowmen[1].at = Vector3(3, 0, 40)
+	var booms := [0]
+	game.boomed.connect(func(_at: Vector3) -> void: booms[0] += 1)
+	game.look_for(Vector3(0, 0, -1))
+	game.power(Vector3(0, 0, -1))
+	for k in 60:
+		game.step(STEP)
+	check(booms[0] == 1 and game.snowmen[1].away > 0.0, "one great shell: %d" % booms[0])
+
+
 func _test_truck() -> void:
 	var game := _game(10)
 	var body := game.body
@@ -288,13 +436,13 @@ func _test_truck() -> void:
 
 ## Random fingers for a long time: never in a wall, never under the ground, never stuck in a shape.
 func _test_anywhere() -> void:
-	for seed_ in 8:
+	for seed_ in 12:
 		var luck := RandomNumberGenerator.new()
 		luck.seed = seed_
 		var game := _game()
 		var body := game.body
 		body.at = Vector3(0, 30, 0)
-		_ride(game, seed_ % 2 == 0, "spider" if seed_ < 4 else "gorilla")
+		_ride(game, seed_ % 2 == 0, ["spider", "gorilla", "rhino"][seed_ % 3])
 		var bad := 0
 		var deep := 0
 		var far := 0.0
@@ -315,7 +463,7 @@ func _test_anywhere() -> void:
 			game.step(STEP)
 			far += last.distance_to(body.at)
 			last = body.at
-			if game.city.inside(body.at + Vector3(0, 1.1, 0), -0.05):
+			if body.state != "dig" and game.city.inside(body.at + Vector3(0, 1.1, 0), -0.05):
 				bad += 1
 			if body.at.y < HeroCity.SEA - 0.3 or not body.at.is_finite():
 				deep += 1

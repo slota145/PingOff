@@ -640,5 +640,260 @@ def bot_brute():
     return out
 
 
+# --- the rhino and the tank with a drill: the street is at -1.55 ---
+
+GREEN, GREEN_LOW, GREEN_HIGH, STEEL, STEEL_LOW = "#98b56a", "#6c8650", "#bcd68c", "#b4bdca", "#8791a1"
+
+
+@thing
+def bot_rhino():
+    """The tank, 7 m long with its drill and 3.6 m wide; the head of the rhino waits inside. Legs, tracks and wheels are in bot_hoof."""
+    parts = []
+    # --- the belly between the tracks ---
+    c = Mason()
+    hull(c, [(1.55, [(0, -0.98), (0.80, -0.98), (1.0, -0.70), (1.0, 0.0), (0, 0.06)]), (0.6, [(0, -1.05), (0.84, -1.05), (1.02, -0.75), (1.02, 0.10), (0, 0.16)]), (-1.6, [(0, -1.05), (0.84, -1.05), (1.02, -0.75), (1.02, 0.10), (0, 0.16)]),
+             (-2.35, [(0, -0.80), (0.72, -0.80), (0.94, -0.55), (0.94, 0.04), (0, 0.08)])], lambda i, k: [BLACK, DARK, GREY, DARK][k])
+    for k in range(5):
+        bar(c, (-0.8, -1.06, 1.1 - 0.6 * k), (0.8, -1.06, 1.1 - 0.6 * k), 0.10, GREY)
+    parts.append(("Hull", c, F(0, -0.45, -0.3)))
+
+    # --- the plate behind: what one sees of it most of the time ---
+    c = Mason()
+    hull(c, [(-2.28, [(0, -0.86), (0.66, -0.86), (0.94, -0.56), (0.94, -0.10), (0.74, 0.12), (0, 0.16)]), (-2.50, [(0, -0.80), (0.58, -0.80), (0.80, -0.54), (0.80, -0.14), (0.62, 0.04), (0, 0.06)])], lambda i, k: [DARK, GREEN_LOW, GREEN, GREEN_HIGH, GREEN_HIGH][k], caps=GREEN)
+    panel(c, [(-0.42, -0.10, -2.50), (0.42, -0.10, -2.50), (0.34, -0.42, -2.50), (-0.34, -0.42, -2.50)], 0.07, GREEN_HIGH, GREEN_LOW)
+    for k in range(3):
+        bar(c, (-0.24, -0.19 - 0.08 * k, -2.58), (0.24, -0.19 - 0.08 * k, -2.58), 0.045, BLACK)
+    for s in (-1, 1):
+        box(c, (s * 0.62, -0.26, -2.51), (0.18, 0.20, 0.06), "#ff5a3c", 0.02, kind="glow")
+        c.at(F(s * 0.44, -0.62, -2.48), (math.pi / 2, 0, 0))
+        c.lathe([(0.15, -0.10), (0.15, 0.12), (0.10, 0.12), (0.10, -0.06)][::-1], [BLACK, LIGHT, GREY], 10, caps=False)
+        c.at()
+    parts.append(("Rear", c, F(0, -0.35, -2.35)))
+
+    # --- the slope in front with the collar of the drill: the chest ---
+    c = Mason()
+    hull(c, [(2.15, [(0, -1.08), (0.62, -1.08), (0.84, -0.82), (0.84, -0.20), (0.60, -0.02), (0, 0.0)]), (1.5, [(0, -1.10), (0.78, -1.10), (1.0, -0.80), (1.0, 0.0), (0.76, 0.22), (0, 0.24)]), (0.72, [(0, -0.9), (0.78, -0.9), (1.0, -0.70), (1.02, 0.20), (0.80, 0.42), (0, 0.44)])],
+         lambda i, k: [DARK, GREEN_LOW, GREEN, GREEN_HIGH, GREEN][k])
+    for s in (-1, 1):
+        panel(c, [(s * 0.16, 0.08, 1.98), (s * 0.60, 0.05, 1.98), (s * 0.74, 0.43, 0.86), (s * 0.16, 0.46, 0.86)], 0.09, GREEN_HIGH, GREEN_LOW)
+        box(c, (s * 0.38, 0.38, 1.25), (0.20, 0.08, 0.34), DARK, 0.02, turn=None)
+    c.at(F(0, -0.54, 2.10), (math.pi / 2, 0, 0))
+    c.lathe([(0.80, -0.20), (0.84, 0.14), (0.74, 0.22), (0.64, 0.10)], [DARK, STEEL_LOW, BLACK], 16, caps=False)
+    c.at()
+    for k in range(8):
+        a = TAU * (k + 0.5) / 8
+        box(c, (0.78 * math.cos(a), -0.54 + 0.78 * math.sin(a), 2.28), (0.10, 0.10, 0.08), LIGHT, 0.02)
+    parts.append(("Glacis", c, F(0, -0.35, 1.45)))
+
+    # --- the drill: the horn ---
+    c = Mason()
+    c.at(F(0, -0.54, 2.25), (math.pi / 2, 0, 0))
+    n, long, r0 = 8, 2.15, 0.70
+    rows, cols = [(0.30, -0.25), (0.52, -0.02)], [BLACK]
+    for k in range(n):
+        t, u = k / n, (k + 1) / n
+        r, q = r0 * (1 - t) ** 0.9, r0 * (1 - u) ** 0.9
+        rows += [(r, long * t + 0.02), (max(0.03, q * 0.86), long * (t * 0.25 + u * 0.75))]
+        cols += [STEEL_LOW, STEEL if k % 2 else LIGHT]
+    rows.append((0.0, long + 0.12))
+    cols.append(LIGHT)
+    c.lathe(rows, cols[:len(rows) - 1], 14, caps=False)
+    c.at()
+    for k in range(26):  # teeth along a screw show that it turns
+        t = k / 27
+        a, r = k * 0.72, r0 * (1 - t) ** 0.9 * 1.0
+        x, u, z = r * math.cos(a), -0.54 + r * math.sin(a), 2.25 + long * t + 0.06
+        w = 0.07 + 0.09 * (1 - t)
+        tip = (x * 1.0 + math.cos(a) * w * 1.3, u + math.sin(a) * w * 1.3, z + w * 1.1)
+        side = (-math.sin(a) * w * 0.8, math.cos(a) * w * 0.8)
+        base = [(x + side[0], u + side[1], z), (x - side[0], u - side[1], z), (x * 0.9, u - (u + 0.54) * 0.1, z + w * 2.0)]
+        mid = [(x + base[2][0]) / 2, (u + base[2][1]) / 2, z]
+        for i in range(3):
+            p, q = base[i], base[(i + 1) % 3]
+            m = [(p[j] + q[j] + tip[j]) / 3 - mid[j] for j in range(3)]
+            c.face([F(*p), F(*q), F(*tip)], STEEL_LOW if i else LIGHT, out=F(*m))
+    parts.append(("Drill", c, F(0, -0.54, 2.25)))
+
+    # --- three boxes over each track: shoulder, back, thigh ---
+    def skirt(front, back, name, kind):
+        def make(c, s):
+            ring = lambda cut, low: [(s * 1.02, -0.34), (s * 1.02, 0.14), (s * (1.44 - cut * 0.5), 0.10 - cut * 0.3), (s * (1.80 - cut), -0.20 - cut * 0.5), (s * (1.80 - cut), low + 0.16), (s * (1.70 - cut), low), (s * (1.64 - cut), -0.34)]  # noqa: E731
+            tone = lambda i, k: [DARK, GREEN, GREEN_HIGH, GREEN, GREEN_LOW, BLACK, DARK][k]  # noqa: E731
+            if kind == "front":
+                hull(c, [(front, ring(0.22, -0.62)), (front - 0.45, ring(0.0, -0.92)), (back, ring(0.0, -1.0))], tone, mirror=False, caps=GREEN)
+                box(c, (s * 1.36, -0.24, front + 0.02), (0.52, 0.24, 0.16), DARK, 0.04)
+                for k in (-1, 1):
+                    box(c, (s * 1.36 + k * 0.12, -0.24, front + 0.10), (0.18, 0.15, 0.05), CYAN, 0.02, kind="glow")
+            elif kind == "back":
+                hull(c, [(front, ring(0.0, -1.0)), (back + 0.5, ring(0.0, -0.95)), (back, ring(0.20, -0.58))], tone, mirror=False, caps=GREEN_LOW)
+            else:
+                hull(c, [(front, ring(-0.04, -1.04)), (back, ring(-0.04, -1.04))], tone, mirror=False, caps=GREEN_LOW)
+            m = (front + back) / 2
+            panel(c, [(s * 1.84, -0.28, m + 0.42), (s * 1.84, -0.74, m + 0.34), (s * 1.84, -0.74, m - 0.34), (s * 1.84, -0.28, m - 0.42)], 0.08, GREEN_HIGH if kind == "mid" else GREEN, GREEN_LOW)
+            panel(c, [(s * 1.10, 0.16, m + 0.34), (s * 1.38, 0.13, m + 0.34), (s * 1.38, 0.13, m - 0.34), (s * 1.10, 0.16, m - 0.34)], 0.06, GREY, DARK)
+            for a in (m + 0.5, m - 0.5):
+                box(c, (s * 1.81, -0.30, a), (0.05, 0.10, 0.10), LIGHT, 0.02)
+            if kind == "mid":
+                bar(c, (s * 1.89, -0.50, m + 0.22), (s * 1.89, -0.50, m - 0.22), 0.08, CYAN, "glow")
+        return both(make, name, (1.4, -0.3, (front + back) / 2))
+    parts += skirt(2.35, 0.86, "SkirtA", "front")
+    parts += skirt(0.80, -0.74, "SkirtB", "mid")
+    parts += skirt(-0.80, -2.50, "SkirtC", "back")
+
+    # --- the deck behind in two halves, with a can on each: the back of the rhino ---
+    def deck(c, s):
+        x = lambda v: s * v  # noqa: E731
+        hull(c, [(0.70, [(x(0.02), 0.10), (x(1.04), 0.10), (x(1.04), 0.24), (x(0.80), 0.44), (x(0.02), 0.46)]), (-1.5, [(x(0.02), 0.10), (x(1.06), 0.10), (x(1.06), 0.26), (x(0.82), 0.44), (x(0.02), 0.46)]), (-2.45, [(x(0.02), 0.0), (x(0.92), 0.0), (x(0.92), 0.14), (x(0.72), 0.26), (x(0.02), 0.28)])],
+             lambda i, k: [DARK, GREEN_LOW, GREEN_HIGH, GREEN, DARK][k], mirror=False, caps=GREEN_LOW)
+        for k in range(4):  # a grid over the engine
+            bar(c, (x(0.16), 0.47 - 0.035 * k, -1.30 - 0.20 * k), (x(0.68), 0.46 - 0.035 * k, -1.30 - 0.20 * k), 0.08, BLACK)
+        panel(c, [(x(0.14), 0.48, 0.5), (x(0.66), 0.48, 0.5), (x(0.66), 0.48, -0.2), (x(0.14), 0.48, -0.2)], 0.06, GREEN_HIGH, GREEN_LOW)
+    parts += both(deck, "Deck", (0.5, 0.25, -0.9))
+
+    def can(c, s):
+        x = s * 1.22
+        c.stick(F(x, 0.36, -1.02), F(x, 0.36, -2.10), 0.22, STEEL_LOW, 10)
+        for a in (-1.12, -1.56, -2.0):
+            c.stick(F(x, 0.36, a + 0.05), F(x, 0.36, a - 0.05), 0.25, STEEL if a == -1.56 else DARK, 10)
+    parts += both(can, "Can", (1.22, 0.36, -1.56))
+
+    # --- the turret: the hump over the shoulders ---
+    c = Mason()
+    c.at(F(0, 0.42, -0.35))
+    c.lathe([(0.98, -0.06), (0.98, 0.14)], DARK, 16, caps=False)
+    c.at()
+    hull(c, [(0.95, [(0, 0.54), (0.44, 0.54), (0.60, 0.70), (0.46, 1.04), (0, 1.06)]), (0.35, [(0, 0.50), (0.94, 0.50), (1.16, 0.70), (0.82, 1.24), (0, 1.30)]), (-0.95, [(0, 0.50), (0.94, 0.50), (1.18, 0.72), (0.84, 1.26), (0, 1.32)]), (-1.60, [(0, 0.56), (0.60, 0.56), (0.80, 0.74), (0.58, 1.10), (0, 1.14)])],
+         lambda i, k: [DARK, GREEN_LOW, GREEN, GREEN_HIGH if i == 1 else GREEN][k], caps=GREEN_LOW)
+    box(c, (0, 0.80, 0.98), (0.70, 0.46, 0.36), DARK, 0.08)
+    for s in (-1, 1):
+        panel(c, [(s * 1.12, 0.80, 0.12), (s * 0.93, 1.12, 0.10), (s * 0.94, 1.13, -0.72), (s * 1.14, 0.81, -0.74)], 0.10, GREEN_HIGH, GREEN_LOW)
+        panel(c, [(s * 0.36, 1.10, 0.80), (s * 0.10, 1.12, 0.80), (s * 0.10, 1.32, 0.36), (s * 0.56, 1.29, 0.36)], 0.06, GREEN_HIGH, GREEN_LOW)
+        box(c, (s * 0.50, 1.33, -0.95), (0.30, 0.10, 0.30), GREY, 0.04)
+    parts.append(("Turret", c, F(0, 0.5, -0.35)))
+    c = Mason()
+    c.stick(F(0.62, 1.2, -1.2), F(0.62, 2.35, -1.28), 0.022, BLACK, 5, 0.010)
+    c.stick(F(0.62, 1.1, -1.2), F(0.62, 1.42, -1.22), 0.05, DARK, 7)
+    parts.append(("Aerial", c, F(0.62, 1.15, -1.2)))
+    c = Mason()
+    c.stick(F(0, 0.82, 1.0), F(0, 0.82, 2.20), 0.15, STEEL_LOW, 10, 0.13)
+    c.stick(F(0, 0.82, 1.05), F(0, 0.82, 1.62), 0.20, GREY, 10)
+    c.at(F(0, 0.82, 2.10), (math.pi / 2, 0, 0))
+    c.lathe([(0.15, -0.08), (0.21, -0.02), (0.21, 0.30), (0.13, 0.30), (0.12, 0.05)], [STEEL, STEEL, LIGHT, BLACK], 10, caps=False)
+    c.at()
+    parts.append(("Barrel", c, F(0, 0.82, 1.0)))
+    c = Mason()
+    c.at(F(0, 1.28, -0.35))
+    c.lathe([(0.52, -0.05), (0.52, 0.10), (0.46, 0.26), (0.26, 0.34), (0.0, 0.35)], [GREEN_LOW, DARK, GREEN, GREEN_HIGH], 12, caps=False)
+    c.at()
+    for k in range(8):
+        a = TAU * k / 8
+        bar(c, (0.50 * math.cos(a - 0.2), 1.46, -0.35 + 0.50 * math.sin(a - 0.2)), (0.50 * math.cos(a + 0.2), 1.46, -0.35 + 0.50 * math.sin(a + 0.2)), 0.08, CYAN, "glow")
+    parts.append(("Dome", c, F(0, 1.28, -0.35)))
+
+    # --- what only the rhino shows: ribs, neck, head, ears, tail ---
+    c = Mason()
+    hull(c, [(1.2, [(0, -0.55), (0.45, -0.52), (0.74, -0.10), (0.70, 0.36), (0.42, 0.62), (0, 0.68)]), (0.2, [(0, -0.72), (0.56, -0.66), (0.92, -0.10), (0.86, 0.40), (0.50, 0.68), (0, 0.74)]), (-0.9, [(0, -0.64), (0.54, -0.60), (0.88, -0.10), (0.84, 0.40), (0.50, 0.66), (0, 0.72)]),
+             (-1.7, [(0, -0.36), (0.40, -0.34), (0.66, 0.0), (0.62, 0.36), (0.36, 0.56), (0, 0.60)])], lambda i, k: [BLACK, GREY, DARK, GREY, GREEN][k])
+    for s in (-1, 1):
+        for k in range(5):
+            a = 0.75 - 0.40 * k
+            bar(c, (s * 0.60, -0.62, a), (s * 0.95, -0.10, a), 0.13, STEEL_LOW)
+            bar(c, (s * 0.95, -0.12, a), (s * 0.90, 0.40, a), 0.13, STEEL_LOW if k != 2 else CYAN, "soft" if k != 2 else "glow")
+    parts.append(("Ribs", c, F(0, 0, -0.2)))
+    c = Mason()
+    z = 0.0  # the neck runs ahead from 0
+    hull(c, [(z + 0.85, [(0, -0.34), (0.30, -0.34), (0.44, -0.05), (0.40, 0.26), (0, 0.38)]), (z, [(0, -0.46), (0.42, -0.44), (0.62, -0.05), (0.56, 0.36), (0, 0.50)])], lambda i, k: [BLACK, DARK, GREY, DARK][k])
+    for s in (-1, 1):
+        c.stick(F(s * 0.56, -0.20, 0.0), F(s * 0.42, -0.24, 0.95), 0.07, STEEL, 7)
+        c.stick(F(s * 0.52, 0.22, 0.0), F(s * 0.38, 0.20, 0.95), 0.07, STEEL, 7)
+    panel(c, [(-0.34, 0.42, 0.78), (0.34, 0.42, 0.78), (0.50, 0.52, 0.05), (-0.50, 0.52, 0.05)], 0.12, GREEN, GREEN_LOW)
+    parts.append(("Neck", c, (0, 0, 0)))
+    c = Mason()  # the head runs ahead from 0, where the neck ends
+    hull(c, [(1.62, [(0, -0.44), (0.20, -0.44), (0.32, -0.30), (0.28, -0.10), (0, -0.02)]), (1.35, [(0, -0.50), (0.30, -0.50), (0.43, -0.30), (0.38, -0.02), (0.18, 0.08), (0, 0.10)][:4] + [(0, 0.10)]),
+             (0.85, [(0, -0.46), (0.30, -0.46), (0.42, -0.22), (0.38, 0.08), (0, 0.20)]), (0.45, [(0, -0.46), (0.36, -0.46), (0.52, -0.14), (0.46, 0.28), (0, 0.40)]), (-0.05, [(0, -0.40), (0.38, -0.40), (0.54, -0.05), (0.46, 0.38), (0, 0.50)]), (-0.30, [(0, -0.30), (0.30, -0.30), (0.42, 0.0), (0.36, 0.30), (0, 0.38)])],
+         lambda i, k: [DARK, GREEN_LOW, GREEN, GREEN_HIGH if i in (1, 3) else GREEN][k], caps=GREEN_LOW)
+    for s in (-1, 1):
+        panel(c, [(s * 0.455, 0.02, 0.78), (s * 0.535, 0.10, 0.40), (s * 0.54, 0.0, 0.42), (s * 0.475, -0.05, 0.70)], 0.06, CYAN, kind="glow")  # an angry eye
+        panel(c, [(s * 0.42, 0.10, 0.84), (s * 0.52, 0.19, 0.38), (s * 0.44, 0.33, 0.34), (s * 0.34, 0.20, 0.80)], 0.10, GREEN_LOW, DARK)  # its brow
+        panel(c, [(s * 0.46, -0.16, 0.50), (s * 0.55, -0.10, 0.05), (s * 0.48, -0.36, 0.0), (s * 0.42, -0.40, 0.50)], 0.10, GREEN_HIGH, GREEN_LOW)
+        box(c, (s * 0.25, -0.17, 1.58), (0.13, 0.13, 0.12), BLACK, 0.03)
+    c.at(F(0, 0.24, 0.72), (0.5, 0, 0))
+    c.lathe([(0.17, -0.08), (0.15, 0.06), (0.07, 0.30), (0.0, 0.50)], [STEEL_LOW, STEEL, LIGHT], 9, caps=False)
+    c.at()
+    c.at(F(0, 0.02, 1.22), (0.85, 0, 0))
+    c.lathe([(0.34, -0.10), (0.36, 0.06), (0.28, 0.12)], [DARK, GREY], 12, caps=False)
+    c.at()
+    parts.append(("Head", c, (0, 0, 0)))
+    c = Mason()
+    hull(c, [(1.50, [(0, -0.60), (0.14, -0.60), (0.24, -0.50), (0.22, -0.42), (0, -0.42)]), (0.7, [(0, -0.70), (0.24, -0.70), (0.36, -0.54), (0.32, -0.42), (0, -0.42)]), (0.05, [(0, -0.60), (0.26, -0.60), (0.38, -0.46), (0.34, -0.34), (0, -0.34)])], lambda i, k: [DARK, GREY, GREEN_LOW, BLACK][k])
+    parts.append(("Jaw", c, F(0, -0.40, 0.05)))
+
+    def ear(c, s):
+        hull(c, [(0.06, [(s * 0.30, 0.34), (s * 0.48, 0.34), (s * 0.66, 0.66), (s * 0.52, 0.92), (s * 0.34, 0.66)]), (-0.08, [(s * 0.30, 0.34), (s * 0.48, 0.34), (s * 0.66, 0.66), (s * 0.52, 0.92), (s * 0.34, 0.66)])], GREEN, mirror=False)
+        panel(c, [(s * 0.37, 0.44, 0.10), (s * 0.46, 0.44, 0.10), (s * 0.58, 0.66, 0.09), (s * 0.51, 0.80, 0.09), (s * 0.41, 0.66, 0.10)], 0.04, DARK)
+    parts += both(ear, "Ear", (0.40, 0.34, 0))
+    c = Mason()
+    c.stick(F(0, 0, 0), F(0, -0.50, -0.16), 0.07, DARK, 6, 0.05)
+    c.stick(F(0, -0.48, -0.15), F(0, -0.85, -0.20), 0.05, GREEN, 6, 0.11)
+    parts.append(("Tail", c, (0, 0, 0)))
+    return parts
+
+
+@thing
+def bot_hoof():
+    """The legs of the rhino (each piece runs ahead from its joint at 0, up is its front), a link of the track, a wheel under it, and the heap the tank pushes when it digs."""
+    out = []
+
+    def piece(name):
+        c = Mason()
+        out.append((name, c, (0, 0, 0)))
+        return c
+    a = piece("LegA")  # 0.85
+    joint(a, (0, 0, 0), 0.28, 0.56)
+    hull(a, [(0.02, [(0, -0.26), (0.24, -0.26), (0.34, 0), (0.24, 0.26), (0, 0.30)]), (0.40, [(0, -0.30), (0.28, -0.30), (0.40, 0), (0.28, 0.32), (0, 0.36)]), (0.72, [(0, -0.22), (0.20, -0.22), (0.29, 0), (0.20, 0.22), (0, 0.25)])], lambda i, k: [DARK, GREY, GREY, STEEL_LOW][k])
+    for s in (-1, 1):
+        a.stick(F(s * 0.33, 0.05, 0.25), F(s * 0.29, 0.03, 0.85), 0.06, LIGHT, 6)
+    b = piece("LegB")  # 0.80
+    joint(b, (0, 0, 0), 0.25, 0.62)
+    hull(b, [(0.08, [(0, -0.20), (0.20, -0.20), (0.28, 0), (0.20, 0.22), (0, 0.26)]), (0.30, [(0, -0.27), (0.26, -0.27), (0.37, 0), (0.27, 0.30), (0, 0.36)]), (0.62, [(0, -0.22), (0.22, -0.22), (0.30, 0), (0.22, 0.24), (0, 0.28)]), (0.76, [(0, -0.14), (0.14, -0.14), (0.20, 0), (0.14, 0.14), (0, 0.16)])], lambda i, k: [GREEN_LOW, GREEN, GREEN, GREEN_HIGH if i == 1 else GREEN][k])
+    panel(b, [(-0.13, 0.34, 0.18), (0.13, 0.34, 0.18), (0.14, 0.36, 0.42), (-0.14, 0.36, 0.42)], 0.09, GREEN_LOW, DARK)
+    h = piece("Hoof")  # the ankle at 0, the ground at 0.34 ahead
+    joint(h, (0, 0, 0), 0.19, 0.50)
+    hull(h, [(0.0, [(0, -0.18), (0.18, -0.18), (0.26, 0), (0.18, 0.18), (0, 0.20)]), (0.18, [(0, -0.26), (0.26, -0.26), (0.36, 0), (0.28, 0.28), (0, 0.32)]), (0.34, [(0, -0.28), (0.28, -0.28), (0.38, 0), (0.30, 0.32), (0, 0.36)])], lambda i, k: [DARK, GREEN_LOW, GREEN, GREEN_HIGH][k])
+    for k in (-1, 0, 1):
+        box(h, (k * 0.21, 0.27 - 0.05 * abs(k), 0.25), (0.19, 0.22, 0.19), STEEL if k else LIGHT, 0.05)
+    t = piece("Link")  # lies flat, runs ahead, outside is up
+    box(t, (0, 0, 0), (0.58, 0.09, 0.27), DARK, 0.0)
+    box(t, (0, 0.06, 0), (0.60, 0.07, 0.10), GREY, 0.0)
+    for s in (-1, 1):
+        box(t, (s * 0.24, 0.03, 0.14), (0.08, 0.10, 0.10), STEEL_LOW, 0.0)
+    w = piece("Roller")
+    from mathutils import Matrix
+    w.m = Matrix.Rotation(math.pi / 2, 4, "Y")
+    w.lathe([(0.0, -0.22), (0.14, -0.22), (0.18, -0.14), (0.36, -0.18), (0.42, -0.14), (0.42, 0.14), (0.36, 0.18), (0.18, 0.14), (0.14, 0.22), (0.0, 0.22)], [LIGHT, GREY, STEEL_LOW, DARK, BLACK, DARK, STEEL_LOW, GREY, LIGHT], 12, caps=False)
+    w.m = Matrix.Identity(4)
+    for k in range(5):
+        an = TAU * k / 5
+        for s in (-1, 1):
+            box(w, (s * 0.17, 0.26 * math.cos(an), 0.26 * math.sin(an)), (0.05, 0.10, 0.10), BLACK, 0.0)
+    m = piece("Mound")  # broken street and snow, 2.6 m round and 0.9 high
+    import random
+    luck = random.Random(7)
+    n = 13
+    ring = lambda r, h, j: [(r * (0.86 + 0.28 * luck.random()) * math.cos(TAU * (k + j) / n), r * 1.15 * (0.86 + 0.28 * luck.random()) * math.sin(TAU * (k + j) / n), h * (0.75 + 0.5 * luck.random())) for k in range(n)]  # noqa: E731
+    rows = [ring(2.7, -0.10, 0), ring(2.0, 0.42, 0.5), ring(1.35, 0.85, 0), ring(0.9, 0.62, 0.5)]
+    for i in range(3):
+        for k in range(n):
+            k2 = (k + 1) % n
+            q = (rows[i][k], rows[i][k2], rows[i + 1][k2], rows[i + 1][k])
+            for tri in ((q[0], q[1], q[2]), (q[0], q[2], q[3])):
+                col = luck.choice(["#f4f9ff", "#e6effa", "#ffffff"] if i != 1 else ["#9aa6bd", "#8792ab", "#e9f1fb", "#b59a80"])
+                m.face(list(tri), col, out=(tri[0][0], tri[0][1], 2.0))
+    for k in range(9):
+        an, r = TAU * k / 9 + 0.2, 1.5 + 0.8 * luck.random()
+        m.box((r * math.cos(an), r * 1.1 * math.sin(an), 0.55), (0.5, 0.42, 0.26), luck.choice(["#8792ab", "#a3aec4", "#b59a80"]), 0.03, turn=(luck.random() * 1.2 - 0.6, luck.random() * 1.2 - 0.6, an))
+    return out
+
+
 if __name__ == "__main__":
     build(THINGS, "robots")

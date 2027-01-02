@@ -11,15 +11,17 @@ const HEROES: Dictionary[String, Dictionary] = {
 	"wave": {"way": "surf", "helps": 6, "color": Color("#1fb0b8"), "trail": Color("#a5f3f5"), "move": "hero_wave", "power": "hero_water"},
 }
 const ORDER: Array[String] = ["captain", "rope", "ice", "bugs", "wave"]
-## The robots: how many crystals of energy wake one, its colour, how it gets about in its two shapes (beast: crawl, stomp; machine: jet, drive), and the pictures of the
+## The robots: how many crystals of energy wake one, its colour, how it gets about in its two shapes (beast: crawl, stomp, charge; machine: jet, drive, drill), and the pictures of the
 ## shapes, of the button that moves it in each of them and of its power.
 const ROBOTS: Dictionary[String, Dictionary] = {
 	"spider": {"crystals": 5, "color": Color("#3a84e6"), "beast": "robot_spider", "machine": "robot_jet", "beast_move": "hero_up", "machine_move": "robot_jet",
 		"beast_way": "crawl", "machine_way": "jet", "beast_power": "robot_rocket", "machine_power": "robot_rocket"},
 	"gorilla": {"crystals": 10, "color": Color("#e2483f"), "beast": "robot_gorilla", "machine": "robot_truck", "beast_move": "hero_up", "machine_move": "kart_turbo",
 		"beast_way": "stomp", "machine_way": "drive", "beast_power": "robot_fist", "machine_power": "race_snowball"},
+	"rhino": {"crystals": 15, "color": Color("#7fa84e"), "beast": "robot_rhino", "machine": "robot_tank", "beast_move": "robot_charge", "machine_move": "site_drill",
+		"beast_way": "charge", "machine_way": "drill", "beast_power": "robot_stamp", "machine_power": "site_tank"},
 }
-const ROBOT_ORDER: Array[String] = ["spider", "gorilla"]
+const ROBOT_ORDER: Array[String] = ["spider", "gorilla", "rhino"]
 
 const WALK := 12.0
 const SWIM := 14.0
@@ -62,6 +64,7 @@ const FISH: Dictionary[String, Array] = {
 const CRYSTALS: Dictionary[String, Array] = {
 	"c_park": [-40, 34, 2.2], "c_street": [56, 96, 4.0], "c_roof": [84, 28, 2.4], "c_avenue": [-112, -4, 4.5], "c_tower": [-84, 84, 2.6],
 	"c_shop": [168, 112, 3.0], "c_yard": [196, -28, 2.2], "c_beach": [-112, 290, 2.4], "c_bridge": [56, 376, 3.0], "c_north": [56, -224, 5.0],
+	"c_west": [-196, 168, 2.6], "c_corner": [224, 224, 2.4], "c_far": [-224, -112, 3.0], "c_high": [-196, 28, 2.6], "c_yard2": [140, -200, 2.4],
 }
 ## Courses of rings: points [x, y, z] from the start to the end, and the seconds for three stars.
 const COURSES: Array[Dictionary] = [

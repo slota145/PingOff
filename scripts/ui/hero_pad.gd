@@ -85,7 +85,7 @@ func robot_at() -> Vector2:
 
 
 func robot_face_at(k: int) -> Vector2:
-	return robot_at() + Vector2(-142.0 * (robots.size() - 1 - k), -158)
+	return robot_at() + Vector2(-142.0 * (robots.size() - k), -80)
 
 
 func unfold_robots() -> void:
@@ -236,7 +236,7 @@ func _draw() -> void:
 	var color: Color = book.color
 	var move: String = book.move
 	var strike: String = book.power
-	if inside:
+	if inside and robot != "":
 		var kind: Dictionary = HeroBook.ROBOTS[robot]
 		color = kind.color
 		move = kind.machine_move if machine else kind.beast_move

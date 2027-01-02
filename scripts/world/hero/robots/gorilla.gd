@@ -27,14 +27,9 @@ var _flames: Array[MeshInstance3D] = []
 var _gait := 0.0
 var _rolled := 0.0
 var _steer := 0.0
-var _up := Vector3.UP
-var _ahead := Vector3.BACK
-var _roll := 0.0
-var _pitch := 0.0
 var _sink := 0.0
 var _was_fast := 0.0
 var _push := 0.0
-var _fresh := true
 ## 1 = just hit the ground with both fists.
 var _slam := 0.0
 var _open := 0.0
@@ -51,13 +46,13 @@ func build() -> void:
 	for part: String in SMALL:
 		(_parts[part] as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for s: String in ["L", "R"]:
-		_arms.append([_piece("ArmA"), _piece("ArmB"), _piece("Fist" + s), _piece("Fingers", false)])
-		_pads.append(_piece("Pad" + s))
-		_legs.append([_piece("LegA"), _piece("LegB"), _piece("Foot", false)])
+		_arms.append([_piece("bot_brute", "ArmA"), _piece("bot_brute", "ArmB"), _piece("bot_brute", "Fist" + s), _piece("bot_brute", "Fingers", false)])
+		_pads.append(_piece("bot_brute", "Pad" + s))
+		_legs.append([_piece("bot_brute", "LegA"), _piece("bot_brute", "LegB"), _piece("bot_brute", "Foot", false)])
 	for k in 6:
-		_wheels.append(_piece("Wheel"))
+		_wheels.append(_piece("bot_brute", "Wheel"))
 	for k in LOAD.size():
-		_snow.append(_piece("Snow", false))
+		_snow.append(_piece("bot_brute", "Snow", false))
 	var fire_ := StandardMaterial3D.new()
 	fire_.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	fire_.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -75,16 +70,6 @@ func build() -> void:
 		flame.rotation = Vector3(-0.35, 0, 0)
 		_parts["StackR" if s else "StackL"].add_child(flame)
 		_flames.append(flame)
-
-
-func _piece(name: String, shadow := true) -> MeshInstance3D:
-	var part := MeshInstance3D.new()
-	part.mesh = CityKit.mesh("bot_brute", name)
-	_shine(part)
-	if not shadow:
-		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(part)
-	return part
 
 
 ## A tongue of fire 1 m long, upwards.
@@ -200,22 +185,6 @@ func _turn_wheels() -> void:
 		var steer := Basis(Vector3.UP, _steer * (1.0 if row == 0 else -0.25 if row == 2 else 0.0))
 		var now := Basis(turn.get_rotation_quaternion().slerp(steer.get_rotation_quaternion(), k)) * Basis(Vector3.RIGHT, _rolled)
 		_wheels[n].transform = Transform3D(now.scaled_local(Vector3.ONE * lerpf(size, 1.0, k)), here.lerp(there, k) + Vector3(s * 0.7, 0, 0) * sin(PI * k))
-
-
-static func _along(way: Vector3, up: Vector3, thick := 1.0) -> Basis:
-	if absf(way.dot(up)) > 0.98:
-		up = Vector3.UP if absf(way.y) < 0.9 else Vector3.BACK
-	var side := up.cross(way).normalized()
-	return Basis(side * thick, way.cross(side) * thick, way)
-
-
-## A limb of two pieces from a to c; bow = where its joint goes. Gives the joint.
-static func _bend(a: Vector3, c: Vector3, la: float, lb: float, bow: Vector3) -> Vector3:
-	var way := c - a
-	var far := clampf(way.length(), absf(la - lb) + 0.05, la + lb - 0.02)
-	var along := way.normalized()
-	var x := (la * la - lb * lb + far * far) / (2.0 * far)
-	return a + along * x + bow.slide(along).normalized() * sqrt(maxf(0.0, la * la - x * x))
 
 
 ## hand = the knuckles, point = the way the fist looks.
@@ -340,17 +309,7 @@ func show_at(delta: float, body: HeroBody) -> void:
 	_was_fast = fast
 	if _proud > 0.0:
 		pitch -= 0.55 * smoothstep(0.0, 0.35, _proud) * (1.0 - _slam)
-	if _fresh:
-		_up = up
-		_ahead = ahead
-	_up = _up.slerp(up, 1.0 - exp(-11.0 * delta)) if _up.dot(up) > -0.98 else (_up + ahead * 0.1).normalized()
-	_ahead = _ahead.slerp(ahead, 1.0 - exp(-(16.0 if body.machine else 11.0) * delta)) if _ahead.dot(ahead) > -0.98 else (_ahead + up.cross(ahead) * 0.3).normalized()
-	_roll = lerpf(_roll, roll, 1.0 - exp(-7.0 * delta))
-	_pitch = lerpf(_pitch, pitch, 1.0 - exp(-8.0 * delta))
-	var z := _ahead.normalized()
-	var x := _up.cross(z)
-	x = x.normalized() if x.length() > 0.05 else global_basis.x.normalized()
-	var turned := Basis(x, z.cross(x), z).orthonormalized()
+	var turned := _stand(delta, up, ahead, roll, pitch, 16.0 if body.machine else 11.0)
 	var bob := 0.0
 	_gallop(delta, body, fast)
 	if not body.machine and body.state in ["ground", "wall"] and fast > 1.0:
@@ -371,25 +330,9 @@ func show_at(delta: float, body: HeroBody) -> void:
 	_fresh = false
 
 
-## How far one run of all four takes it.
-func _stride(fast: float) -> float:
-	return lerpf(2.6, 7.6, smoothstep(3.0, 26.0, fast))
-
-
 func _gallop(delta: float, body: HeroBody, fast: float) -> void:
 	if body.state in ["ground", "wall"] and not body.machine:
 		_gait = fposmod(_gait + fast * delta / _stride(fast), 1.0)
-
-
-## Where a hand or a foot is on its round: x = ahead of its place, y = how high.
-func _round(part: float, fast: float) -> Vector2:
-	var t := fposmod(part, 1.0)
-	var duty := lerpf(0.62, 0.34, smoothstep(3.0, 26.0, fast))  # how long it stays on the ground
-	var reach := _stride(fast) * duty / 2.0
-	if t < duty:
-		return Vector2(lerpf(reach, -reach, t / duty), 0.0)
-	var u := (t - duty) / (1.0 - duty)
-	return Vector2(lerpf(-reach, reach, smoothstep(0.0, 1.0, u)), sin(PI * u))
 
 
 func _limbs(body: HeroBody, fast: float) -> void:

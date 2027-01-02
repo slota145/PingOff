@@ -816,6 +816,9 @@ Roboty i mech mają być **cool, a nie słodkie**, mech **nie wygląda jak pingw
 - **Robo-Goryl (0.91.0):** budzi się przy 10 kryształach (5 nowych). Galopuje na pięściach, wspina się po ścianach, duży przycisk to skok ponad domami, a drugi klik w powietrzu albo mocne lądowanie to uderzenie obiema pięściami
   (fala rozrzuca łobuzy i bałwany, auta podskakują). Mały przycisk: skok prosto na cel. Ciężarówka: jeździ po ulicach, duży przycisk to turbo z ogniem z kominów, mały rzuca trzy śnieżne kule z wywrotki,
   auta na drodze robią nad nią salto (nikt się nie zderza), pływa, a gdy goryl wpadnie do wody, sam się w nią zmienia. Od dwóch robotów przycisk rozwija ich buzie do wyboru; gra pamięta ostatniego.
+- **Robo-Nosorożec (0.92.0):** budzi się przy 15 kryształach (5 nowych). Duży przycisk to szarża (trzymany trwa dalej): auta przeskakują nad nim, o dom uderza rogiem i wbiega po ścianie. Mały przycisk: tupnięcie, fala połamanej ulicy
+  biegnie do celu (dosięga go też na dachu). Czołg: duży przycisk wkopuje go pod ulicę, jedzie pod autami, drzewami i domami (widać kopiec, wieżyczkę i antenę), drugi klik albo chwila bez trzymania i wyskakuje w górę.
+  Nigdy nie wychodzi we wnętrzu domu, a przed morzem wyskakuje sam. W powietrzu klik = nurkowanie prosto w ziemię. Mały przycisk: armata z jednym wielkim wybuchem, wieżyczka patrzy tam, gdzie kamera. Pływa jak ciężarówka.
 - Etapy: 1. miasto i radość z ruchu (Kapitan, Lina, Mrozik), 2. owady i woda, pomaganie i małe łobuzy, 3. pojazdy-roboty (najpierw robo-pająk) i baza, 4. reszta bohaterów,
   5. wielcy bossowie i wielki mech, sława bez końca.
 
