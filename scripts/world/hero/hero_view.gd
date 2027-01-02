@@ -13,6 +13,8 @@ const GOLD := Color("#ffc928")
 var game: HeroGame
 var actor: HeroActor
 var eye := Vector3.ZERO
+## Where a great film is made: no cars and no coins round it (INF = nowhere).
+var stage := Vector3.INF
 ## Rings are shown only to who plays.
 var rings := false
 var _cars: Array[Node3D] = []
@@ -109,7 +111,7 @@ func _show_cars() -> void:
 	for k in _cars.size():
 		var car := game.traffic.cars[k]
 		var node := _cars[k]
-		node.visible = car.at.distance_squared_to(eye) < 13000.0
+		node.visible = car.at.distance_squared_to(eye) < 13000.0 and car.at.distance_squared_to(stage) > 4900.0
 		if not node.visible:
 			continue
 		var flat := 1.0 - 0.28 * car.squash
@@ -169,6 +171,24 @@ func _make_gems() -> void:
 	_tides = _many_of(CityKit.mesh("bot_fin", "Crest"), 6, false)
 	_edges = _many_of(CityKit.mesh("bot_paw", "Edge"), 12, false)
 	_slashes = _many_of(CityKit.mesh("bot_paw", "Slash"), 4, false)
+	for k in 2:
+		var rod := MeshInstance3D.new()
+		var mesh := CylinderMesh.new()
+		mesh.top_radius = [1.7, 0.85][k]
+		mesh.bottom_radius = [1.1, 0.55][k]
+		mesh.height = 1.0
+		mesh.radial_segments = 12
+		mesh.rings = 0
+		var light := StandardMaterial3D.new()
+		light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		light.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		light.albedo_color = [Color(1.0, 0.68, 0.18, 0.6), Color(1.0, 0.98, 0.85, 0.95)][k]
+		mesh.material = light
+		rod.mesh = mesh
+		rod.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		rod.hide()
+		add_child(rod)
+		_rods.append(rod)
 	var beam := (_beams.mesh as CylinderMesh).duplicate() as CylinderMesh
 	var look := (beam.material as StandardMaterial3D).duplicate() as StandardMaterial3D
 	look.albedo_color = Color(0.35, 0.92, 1.0, 0.30)
@@ -187,6 +207,49 @@ static func _shell() -> Mesh:
 	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	ball.material = look
 	return ball
+
+
+## The beam of the mech.
+var _rods: Array[MeshInstance3D] = []
+## Its fist on the way: a copy of the forearm with the hand.
+var _fist: Node3D
+
+
+func _show_mech() -> void:
+	var on := game.body.beam > 0.0 and game.body.beam < HeroBody.BEAM - 0.22 and game.beam_to != Vector3.ZERO
+	var way := game.beam_to - game.beam_from
+	for k in 2:
+		_rods[k].visible = on and way.length() > 1.0
+		if _rods[k].visible:
+			var up := way.normalized()
+			var side := up.cross(Vector3.RIGHT if absf(up.x) < 0.9 else Vector3.UP).normalized()
+			var wide := (1.0 + 0.14 * sin(_time * 50.0 + k)) * smoothstep(0.0, 0.16, game.body.beam)
+			_rods[k].global_transform = Transform3D(Basis(side * wide, way, side.cross(up) * wide), game.beam_from + way / 2.0)
+	if on and _smoke == 0.0:
+		puff(game.beam_to, 7, 14.0, GOLD, 0.34, 0.5, 180.0)
+		puff(game.beam_to, 4, 9.0, Color.WHITE, 0.7, 0.5, 180.0)
+	var away := false
+	for rocket in game.rockets:
+		if not rocket.fist:
+			continue
+		away = true
+		if not is_instance_valid(_fist):
+			_fist = Node3D.new()
+			for part: Array in [["ForeB", Vector3.ZERO], ["HandB", Vector3(0.2, -3.8, 0.1)]]:
+				var piece := MeshInstance3D.new()
+				piece.mesh = CityKit.mesh("mech", part[0])
+				piece.position = part[1]
+				_fist.add_child(piece)
+			add_child(_fist)
+		_fist.show()
+		var fly := rocket.speed.normalized() * (-1.0 if rocket.back else 1.0)
+		_fist.global_transform = Transform3D(HeroRobot._along(fly, Vector3.UP) * Basis(Vector3.BACK, 0.0 if rocket.back else _time * 9.0) * Basis(Vector3.RIGHT, -PI / 2.0), rocket.at)
+		if _smoke == 0.0:
+			var tail := rocket.at - fly * 1.5
+			puff(tail, 4, 3.0, Color("#ffb35c"), 0.5, 0.4, 180.0)
+			puff(tail, 3, 2.0, Color.WHITE, 0.6, 0.6, 180.0)
+	if is_instance_valid(_fist) and not away:
+		_fist.hide()
 
 
 ## Broken street that jumps up and sinks back.
@@ -228,7 +291,7 @@ func _show_blades() -> void:
 	for blade: HeroGame.Blade in game.blades:
 		if blade.wide:
 			if m < 4:
-				var size := 1.1 + 1.1 * smoothstep(0.0, 0.4, blade.time)
+				var size := 3.4 + 1.4 * smoothstep(0.0, 0.4, blade.time) if blade.huge else 1.1 + 1.1 * smoothstep(0.0, 0.4, blade.time)
 				_slashes.set_instance_transform(m, Transform3D((Basis.looking_at(-blade.way, Vector3.UP if absf(blade.way.y) < 0.95 else Vector3.RIGHT) * Basis(Vector3.BACK, 0.32) * Basis(Vector3.RIGHT, -1.15)).scaled_local(Vector3.ONE * size), blade.at))
 				m += 1
 		elif n < 12:
@@ -278,6 +341,8 @@ func _show_rockets(delta: float) -> void:
 	var m := 0
 	var q := 0
 	for rocket: HeroGame.Rocket in game.rockets.slice(0, 12):
+		if rocket.fist:
+			continue
 		var way := rocket.speed.normalized()
 		if rocket.shell:
 			if q < 4:
@@ -341,6 +406,10 @@ func _behind(at: Vector3) -> bool:
 
 
 func _show_coins() -> void:
+	if stage != Vector3.INF:
+		_coins.visible_instance_count = 0
+		_far_coins.visible_instance_count = 0
+		return
 	if _beat % 15 == 0:
 		_near.clear()
 		for k in game.coins.size():
@@ -728,6 +797,7 @@ func show_at(delta: float, from: Vector3) -> void:
 	_show_heaps(delta)
 	_show_tides()
 	_show_blades()
+	_show_mech()
 	_show_men()
 	_show_rings()
 	_show_mark()

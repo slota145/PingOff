@@ -12,6 +12,8 @@ var species := "kaniek"
 var beetle: HeroBeetle
 ## A sound the robot makes by itself.
 signal noise(clip: String)
+## A foot of the mech has come down.
+signal trod(at: Vector3)
 
 ## The robot one sits in or that is falling down, and those that fly home again: [robot, seconds, its speed].
 var robot: HeroRobot
@@ -116,6 +118,7 @@ func summon(id: String, seconds: float) -> void:
 	robot.top_level = true
 	add_child(robot)
 	robot.noise.connect(func(clip: String) -> void: noise.emit(clip))
+	robot.trod.connect(func(at: Vector3) -> void: trod.emit(at))
 	_fall = seconds
 	_show_falling(0.0)
 
@@ -181,6 +184,11 @@ func _show_pilot(delta: float) -> void:
 		_draw_trail(robot.global_position - robot.global_basis.z * 2.0, robot.global_basis.y, 0.55, Color("#ff9a3c"))
 		_show_shadow()
 		return
+	if body.giant():
+		_strong = move_toward(_strong, smoothstep(20.0, 50.0, body.fast()) if body.jets > 0.0 else 0.0, delta * 3.0)
+		_draw_trail(robot.to_global(Vector3(0, 14.0, -3.0)), robot.global_basis.x, 2.1, Color("#8ff4ff"))
+		_show_shadow()
+		return
 	_draw_trail(robot.global_position - robot.global_basis.z * 1.6, robot.global_basis.x, 4.2 if body.winged() else 2.6, Color("#9fe8ff") if body.winged() else Color("#ffb35c"))
 	_show_shadow()
 
@@ -223,7 +231,7 @@ func flash(strong := 1.0) -> void:
 
 func middle() -> Vector3:
 	if body.robot != "":
-		return body.at + Vector3(0, 1.3, 0)
+		return body.at + Vector3(0, 13.0 if body.giant() else 1.3, 0)
 	return body.at + Vector3(0, 0.95, 0)
 
 
@@ -345,7 +353,7 @@ func show_at(delta: float) -> void:
 
 ## near = how far the eye is: pressed against a wall it looks through the hero.
 func seen_from(eye: Vector3) -> void:
-	_pivot.visible = eye.distance_to(middle()) > (2.0 if body.robot == "" else 3.0)
+	_pivot.visible = eye.distance_to(middle()) > (2.0 if body.robot == "" else 8.0 if body.giant() else 3.0)
 	if robot and body.robot != "":
 		robot.visible = _pivot.visible
 
@@ -419,5 +427,5 @@ func _show_shadow() -> void:
 	floor_ = maxf(floor_, HeroCity.SEA)
 	var high := body.at.y - floor_
 	_shadow.visible = body.state != "wall" and high < 120.0 and not body.rides
-	var wide := (1.1 if body.robot == "" else 3.4) + high * 0.03
+	var wide := (1.1 if body.robot == "" else 8.0 if body.giant() else 3.4) + high * 0.03
 	_shadow.global_transform = Transform3D(Basis.from_scale(Vector3(wide, 1, wide)), Vector3(body.at.x, floor_ + 0.06, body.at.z))

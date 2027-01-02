@@ -1350,7 +1350,7 @@ def hero():
     r = round(150 * big)
     names = "spider gorilla rhino shark tiger jet truck tank submarine bike shift rocket fist crystal mech".split()
     for i, name in enumerate(names):
-        if name not in ("spider", "jet", "gorilla", "truck", "rhino", "tank", "shark", "tiger", "bike", "fist", "shift", "rocket", "crystal"):  # the others wait for their robots
+        if name not in ("spider", "jet", "gorilla", "truck", "rhino", "tank", "shark", "tiger", "bike", "fist", "shift", "rocket", "crystal", "mech"):  # the others wait for their robots
             continue
         x, y = round((271 + i % 5 * 364.5) * big), round((284, 732, 1202)[i // 5] * big)
         part = art[y - r:y + r, x - r:x + r]
@@ -1411,7 +1411,7 @@ def hero():
         icon = ring.copy()
         icon[..., :3] = ring[..., :3] * (1 - inner) + picture * inner
         save("robot_" + name, np.clip(icon, 0, 255).astype(np.uint8))
-    for name in ("blades", "slash"):
+    for name in ("blades", "slash", "sword", "beam"):
         big_ = 4
         m = size * big_
         picture = cv2.resize(ice.astype(np.float32), (m, m))
@@ -1424,7 +1424,20 @@ def hero():
             out_ = [(cx + r * np.cos(a), cy + r * np.sin(a)) for a in np.linspace(a0, a1, 40)]
             in_ = [(cx + (r - fat * np.sin((a - a0) / (a1 - a0) * np.pi)) * np.cos(a), cy + (r - fat * np.sin((a - a0) / (a1 - a0) * np.pi)) * np.sin(a)) for a in np.linspace(a1, a0, 40)]
             shape(out_ + in_, color, grow)
-        if name == "slash":
+        if name == "sword":  # of the mech
+            for r_, color, grow in ((0.085, (70, 165, 255), 6), (0.04, (215, 245, 255), 0)):
+                shape([(0.36 - r_ * 0.7, 0.64 - r_ * 0.7), (0.70 - r_ * 0.7, 0.24 - r_ * 0.1), (0.76, 0.22), (0.76 - r_ * 0.0, 0.28 + r_ * 0.2), (0.36 + r_ * 0.7, 0.64 + r_ * 0.7)], color, grow)
+            shape([(0.27, 0.53), (0.33, 0.50), (0.49, 0.67), (0.46, 0.73)], (46, 130, 250), 5)
+            shape([(0.34, 0.60), (0.40, 0.66), (0.29, 0.77), (0.23, 0.71)], (90, 78, 66), 5)
+        elif name == "beam":  # out of its chest
+            for r_, color, grow in ((0.15, (70, 165, 255), 6), (0.08, (190, 236, 255), 0)):
+                shape([(0.30 - r_ * 0.35, 0.70 - r_ * 0.35), (0.66 - r_ * 0.8, 0.30 - r_ * 0.8), (0.70 + r_ * 0.8, 0.34 + r_ * 0.8), (0.30 + r_ * 0.35, 0.70 + r_ * 0.35)], color, grow)
+            points = [(0.68 + (0.21 if k % 2 == 0 else 0.11) * np.cos(k * np.pi / 8), 0.32 + (0.21 if k % 2 == 0 else 0.11) * np.sin(k * np.pi / 8)) for k in range(16)]
+            shape(points, (80, 205, 255), 5)
+            shape([(0.68 + 0.08 * np.cos(k * np.pi / 8), 0.32 + 0.08 * np.sin(k * np.pi / 8)) for k in range(16)], (255, 255, 255))
+            shape([(0.28 + 0.10 * np.cos(k * np.pi / 8), 0.72 + 0.10 * np.sin(k * np.pi / 8)) for k in range(16)], (60, 66, 220), 5)
+            shape([(0.28 + 0.05 * np.cos(k * np.pi / 8), 0.72 + 0.05 * np.sin(k * np.pi / 8)) for k in range(16)], (205, 242, 255))
+        elif name == "slash":
             for color, fat, r, grow in (((70, 165, 255), 0.17, 0.30, 5), ((185, 235, 255), 0.09, 0.285, 0)):
                 crescent(0.44, 0.60, r, fat, -2.35, 0.45, color, grow)
         else:

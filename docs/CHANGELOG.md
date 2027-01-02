@@ -11,6 +11,11 @@
 - Skacze trzy razy pod rząd i rzuca trzema świecącymi ostrzami. Ostrza same wracają!
 - **Koło zębate i jest motocykl!** Jeździ po ścianach, robi salta nad dachami i mknie po wodzie.
 - Świecące cięcie leci przez całą ulicę!
+- **GROMOTRON!** Masz 25 kryształów? Pięć robotów łączy się w jednego wielkiego mecha, wyższego niż domy!
+- **Zobacz film!** Przyjaciele przyjeżdżają na robotach, a potem wszyscy siedzicie razem w kabinie.
+- Gromotron lata, tnie ogromnym mieczem i strzela **lecącą pięścią**, która wraca na rękę. Z klaty świeci **wielki promień!**
+- Chodzi po ulicach i po morzu. **ŁUP! ŁUP! ŁUP!**
+- **Filmik mają też inne roboty.** Klaps filmowy obok robotów włącza filmy za każdym razem, a ▶▶ je pomija.
 
 ## 0.92.0 – Robo-Nosorożec!
 

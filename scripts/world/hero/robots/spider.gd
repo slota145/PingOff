@@ -249,8 +249,8 @@ func show_at(delta: float, body: HeroBody) -> void:
 	if _fresh:
 		_up = up
 		_ahead = ahead
-	_up = _up.slerp(up, 1.0 - exp(-10.0 * delta)) if _up.dot(up) > -0.98 else (_up + ahead * 0.1).normalized()
-	_ahead = _ahead.slerp(ahead, 1.0 - exp(-(9.0 if body.machine else 12.0) * delta)) if _ahead.dot(ahead) > -0.98 else (_ahead + up.cross(ahead) * 0.3).normalized()
+	_up = _up.lerp(up, 1.0 - exp(-10.0 * delta)).normalized() if _up.dot(up) > -0.98 else (_up + ahead * 0.1).normalized()
+	_ahead = _ahead.lerp(ahead, 1.0 - exp(-(9.0 if body.machine else 12.0) * delta)).normalized() if _ahead.dot(ahead) > -0.98 else (_ahead + up.cross(ahead) * 0.3).normalized()
 	_roll = lerpf(_roll, roll, 1.0 - exp(-7.0 * delta))
 	_twirl = maxf(0.0, _twirl - delta * 11.0)
 	var z := _ahead.normalized()

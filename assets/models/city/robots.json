@@ -10,5 +10,7 @@
 	"bot_shark": {"triangles": 5016, "size": [4.53, 3.52, 7.16]},
 	"bot_spider": {"triangles": 4256, "size": [8.68, 3.03, 8.45]},
 	"bot_tiger": {"triangles": 5212, "size": [1.55, 2.69, 5.22]},
-	"crystal": {"triangles": 24, "size": [0.92, 2.05, 0.8]}
+	"crystal": {"triangles": 24, "size": [0.92, 2.05, 0.8]},
+	"mech": {"triangles": 8965, "size": [20.2, 30.23, 17.75]},
+	"mech_cabin": {"triangles": 2350, "size": [4.9, 2.79, 3.75]}
 }

@@ -825,6 +825,11 @@ Roboty i mech mają być **cool, a nie słodkie**, mech **nie wygląda jak pingw
 - **Robo-Tygrys (0.93.0):** budzi się przy 25 kryształach (5 nowych, razem 25). Najszybszy na łapach, galopuje też po ścianach. Duży przycisk: trzy susy pod rząd z pazurami do przodu (trzymany: sprint). Mały przycisk: trzy ostrza ze światła z grzbietu,
   każde leci do kogoś innego i wraca. **Motocykl** to najszybszy pojazd na ziemi: kładzie się w zakrętach, staje na tylnym kole, wjeżdża na ściany i wyskakuje z dachów. Duży przycisk: skok z saltem (drugi w powietrzu). Mały: szerokie cięcie przez całą ulicę.
   Rozpędzony jedzie po wodzie, a gdy zwolni, sam zmienia się w pływającego tygrysa. Pierścienie kół to stawy barków i bioder, a głowa tygrysa to przód motocykla.
+- **Gromotron (0.93.0):** wielki mech z pięciu robotów, ma 24 metry. Budzi się, gdy gracz ma 25 kryształów i obejrzy jego kartę. Goryl to tułów i ręce, nosorożec i rekin to nogi, pająk to plecy i skrzydła, tygrys to głowa i miecz.
+  Chodzi po ulicach, przechodzi nad niskimi rzeczami i brodzi w morzu. Duży przycisk to silniki na plecach (trzymany: leci tam, gdzie patrzy kamera). Mały: cięcie mieczem, uderzenie z góry i lecąca pięść, po kolei. Trzeci: promień z klaty, potem 4 sekundy odpoczynku. Wysiada się buzią bohatera.
+- **Filmy robotów, ustalone z autorem:** łączenie Gromotrona pokazuje cały proces: przyjaciele przyjeżdżają na pozostałych robotach, roboty łączą się w niebie, widać kabinę z całą ekipą i kamera odjeżdża za plecy mecha. Krótkie filmy mają też zwykłe roboty.
+  Film leci za pierwszym razem, potem co jakiś czas (Gromotron co 4., inne co 7. wezwanie), a klaps filmowy przy buziach robotów włącza go zawsze. Każdy film da się pominąć.
+- **Później w bazie (pomysł autora):** gracz sam wybiera cztery pingwiny na współbohaterów, którzy przyjeżdżają na robotach i siedzą w kabinie. Na razie ekipa dobiera się sama.
 - **Jedna duża paczka (decyzja autora):** rekin, tygrys i mech wychodzą razem, dopiero gdy wszystkie są gotowe.
 - Etapy: 1. miasto i radość z ruchu (Kapitan, Lina, Mrozik), 2. owady i woda, pomaganie i małe łobuzy, 3. pojazdy-roboty (najpierw robo-pająk) i baza, 4. reszta bohaterów,
   5. wielcy bossowie i wielki mech, sława bez końca.

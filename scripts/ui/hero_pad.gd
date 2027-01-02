@@ -12,6 +12,8 @@ signal robot_pressed
 signal leave_pressed
 ## One of several robots.
 signal robot_chosen(id: String)
+## Every robot comes with a film, or only now and then.
+signal films_pressed
 
 const STICK := 92.0
 const MOVE := 108.0
@@ -34,6 +36,9 @@ var robots: Array[String] = []
 var robots_open := 0.0
 var inside := false
 var machine := false
+var films := false
+## How much of the rest of the third button of the mech is still to come.
+var rest_third := 0.0
 ## Seconds the button of the robot asks to be touched.
 var ask_robot := 0.0
 var _robot_hit := 0.0
@@ -86,6 +91,10 @@ func robot_at() -> Vector2:
 
 func robot_face_at(k: int) -> Vector2:
 	return robot_at() + Vector2(-142.0 * (robots.size() - k), -80)
+
+
+func films_at() -> Vector2:
+	return robot_face_at(0) + Vector2(-142, 0)
 
 
 func unfold_robots() -> void:
@@ -166,6 +175,10 @@ func _touch(finger: int, at: Vector2) -> void:
 		robots_open = 0.0
 		return
 	if robots_open > 0.0:
+		if at.distance_to(films_at()) < ROBOT * 1.15:
+			robots_open = 6.0
+			films_pressed.emit()
+			return
 		for k in robots.size():
 			if at.distance_to(robot_face_at(k)) < ROBOT * 1.15:
 				robots_open = 0.0
@@ -263,8 +276,11 @@ func _draw() -> void:
 			draw_arc(middle, ROBOT + 6.0 + 40.0 * t, 0, TAU, 48, Color(1, 0.9, 0.3, 1.0 - t), 12.0, true)
 		r = ROBOT * (1.0 - 0.14 * _robot_hit)
 		draw_circle(middle, r + 8.0, Color("#ffd23c"), true, -1.0, true)
-		_put("res://assets/ui/%s.png" % ("robot_shift" if inside else HeroBook.ROBOTS[robot].beast as String), middle, r * 2.1, Color.WHITE)
+		_put("res://assets/ui/%s.png" % ((HeroBook.ROBOTS[robot].get("third", "robot_shift") as String) if inside else HeroBook.ROBOTS[robot].beast as String), middle, r * 2.1, Color.WHITE if not inside or rest_third <= 0.0 else Color(0.72, 0.80, 0.9))
+		if inside and rest_third > 0.0:
+			draw_arc(middle, r, -PI / 2.0, -PI / 2.0 + TAU * (1.0 - rest_third), 40, Color.WHITE, 9.0, true)
 	if robots_open > 0.0:
+		_clapper(films_at())
 		for k in robots.size():
 			middle = robot_face_at(k)
 			r = ROBOT + 2.0 * sin(_time * 5.0 + k)
@@ -295,6 +311,22 @@ func _draw() -> void:
 			draw_circle(at, wide, (HeroBook.HEROES[open[k]].color as Color).lightened(0.35), true, -1.0, true)
 			draw_texture_rect(_faces[open[k]], Rect2(at - Vector2.ONE * wide, Vector2.ONE * wide * 2.0), false, Color.WHITE if mine else Color(0.92, 0.95, 1.0))
 
+
+
+## The board one claps before a film; yellow = on.
+func _clapper(at: Vector2) -> void:
+	draw_circle(at, ROBOT + 8.0, Color("#ffd23c") if films else Color.WHITE, true, -1.0, true)
+	draw_circle(at, ROBOT, Color("#dff1ff") if films else Color("#b9c6d6"), true, -1.0, true)
+	var ink := Color("#3c4660")
+	draw_rect(Rect2(at + Vector2(-38, -8), Vector2(76, 42)), ink)
+	draw_colored_polygon(PackedVector2Array([at + Vector2(-13, 2), at + Vector2(17, 13), at + Vector2(-13, 25)]), Color("#ffd23c") if films else Color.WHITE)
+	var open_ := 0.34 + 0.12 * sin(_time * 5.0) if films else 0.1
+	draw_set_transform(at + Vector2(-38, -10), -open_)
+	draw_rect(Rect2(0, -16, 76, 16), ink)
+	for k in 4:
+		var x := 6.0 + 18.0 * k
+		draw_colored_polygon(PackedVector2Array([Vector2(x, -1), Vector2(x + 9, -1), Vector2(x + 15, -15), Vector2(x + 6, -15)]), Color.WHITE)
+	draw_set_transform(Vector2.ZERO)
 
 
 ## The hero with an arrow that jumps out.

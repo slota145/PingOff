@@ -1,6 +1,6 @@
 extends SceneTree
 ## Pictures of the game of the heroes (under Vulkan): tools/hero/shots.gd -- <folder> [who=<penguin>] [fish=<how many found>] <what> ...
-## choose, card:<hero>, or a ride: <hero>:<frames>[:<x,y,z,turn in degrees>][:<word>,...]   words: robot-beast[-<robot>], robot-machine[-<robot>], robots (their faces), call (the robot comes), shift (changes its shape), quiet (no tap at first), hold, still, left, right, power (pressed at the end; soon: six more pictures right after it), stand, down,
+## film:<robot>[:<frames between the pictures>[:<from>[:<to>[:weigh]]]], choose, card:<hero>, or a ride: <hero>:<frames>[:<x,y,z,turn in degrees>][:<word>,...]   words: robot-beast[-<robot>], robot-machine[-<robot>], robots (their faces), call (the robot comes), shift (changes its shape), quiet (no tap at first), hold, still, left, right, power (pressed at the end; soon: six more pictures right after it), stand, down,
 ## swing (lets go and pulls by itself), row (a picture every 12 frames), fast (already at full speed), side (seen from the side), weigh (triangles and draws)
 
 var scene: Node
@@ -78,8 +78,37 @@ func _go() -> void:
 			await _wait(80)
 			await _shot(what)
 			continue
+		if parts[0] == "film":  # film:<robot>[:<frames between the pictures>[:<from>[:<to>[:weigh]]]]
+			await _film(parts)
+			continue
 		await _ride(what, parts)
 	quit()
+
+
+func _film(parts: PackedStringArray) -> void:
+	_open("captain")
+	await _wait(6)
+	scene.call("start")
+	await _wait(4)
+	scene.call("_call", parts[1])
+	var every := int(parts[2]) if parts.size() > 2 else 12
+	var first := int(parts[3]) if parts.size() > 3 else 0
+	var last := int(parts[4]) if parts.size() > 4 else 9999
+	var k := 0
+	while k < first and scene.get("state") == "film":  # quickly on to the first picture
+		scene.get("_film").call("step", 1.0 / 30.0)
+		k += 1
+	while scene.get("state") == "film" and k < last:
+		await process_frame
+		k += 1
+		if k % every == 0 and k >= first:
+			await _shot("film_%03d" % k)
+			k += 3
+			if "weigh" in parts:
+				print(k, " triangles ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+	if last == 9999:
+		await _wait(20)
+		await _shot("after")
 
 
 func _ride(what: String, parts: PackedStringArray) -> void:

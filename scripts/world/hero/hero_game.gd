@@ -19,6 +19,10 @@ signal boomed(at: Vector3)
 ## A blade of light has found somebody.
 signal sliced(at: Vector3)
 ## The wave of the hovercraft is here now.
+## The mech has done it: cut, chop; its fist is off and home again.
+signal struck(what: String, at: Vector3, toward: Vector3)
+signal fist_home
+signal stroke(what: String)
 signal rolled(at: Vector3, way: Vector3, last: bool)
 signal car_tossed(car: HeroTraffic.Car)
 signal smashed(at: Vector3, how: String)
@@ -69,6 +73,9 @@ class Rocket:
 	## A great snowball instead, or the shell of the tank.
 	var snow := false
 	var shell := false
+	## The fist of the mech, and whether it is on its way home.
+	var fist := false
+	var back := false
 
 
 ## A blade of light: the tiger throws three that come back, the motorcycle one wide one that flies through everything.
@@ -79,6 +86,8 @@ class Blade:
 	var time := 0.0
 	var gone := 0.0
 	var wide := false
+	## From the sword of the mech.
+	var huge := false
 	var back := false
 
 
@@ -109,6 +118,12 @@ var rockets: Array[Rocket] = []
 var blades: Array[Blade] = []
 var quakes: Array[Quake] = []
 var _side := 1.0
+## Where the player looks, and the beam of the mech: from, to.
+var gaze := Vector3.BACK
+var beam_from := Vector3.ZERO
+var beam_to := Vector3.ZERO
+## What the mech does in a moment: [seconds, what, the way].
+var _strokes: Array[Array] = []
 var coins: Array[Vector3] = []
 var coin_away := PackedFloat32Array()
 var snowmen: Array[Snowman] = []
@@ -195,25 +210,28 @@ func step(delta: float) -> void:
 		if call_time <= 0.0:
 			_arrive()
 	var tossed := traffic.tossed.duplicate()
-	traffic.step(delta, body.at if not body.rolls() and not body.charging() else Vector3.INF, body.rides)
+	traffic.step(delta, body.at if not body.rolls() and not body.charging() and not body.giant() else Vector3.INF, body.rides)
 	for car: HeroTraffic.Car in tossed:
 		car_tossed.emit(car)
 	_beat += 1
 	var me := body.at + Vector3(0, 1.0, 0)
+	if body.giant():
+		_mighty(delta)
+	var heart := body.heart()
 	var big := body.robot != ""
-	var reach := (5.0 if big else 3.4) + body.fast() * 0.03
+	var reach := (12.0 if body.giant() else 5.0 if big else 3.4) + body.fast() * 0.03
 	for k in range(_beat % 3, coins.size(), 3):
 		if coin_away[k] > 0.0:
 			coin_away[k] -= delta * 3.0
-		elif coins[k].distance_squared_to(me) < reach * reach:
+		elif coins[k].distance_squared_to(heart) < reach * reach:
 			coin_away[k] = HeroBook.AGAIN * 2.0
 			coin.emit(k)
 	for name in fish:
-		if not name in found and fish[name].distance_squared_to(me) < 22.0:
+		if not name in found and fish[name].distance_squared_to(heart) < (170.0 if body.giant() else 22.0):
 			found.append(name)
 			fish_found.emit(name)
 	for name in crystals:
-		if not name in gems and crystals[name].distance_squared_to(me) < (36.0 if big else 24.0):
+		if not name in gems and crystals[name].distance_squared_to(heart) < (36.0 if big else 24.0):
 			gems.append(name)
 			crystal_found.emit(name)
 	for k in snowmen.size():
@@ -224,7 +242,7 @@ func step(delta: float) -> void:
 			if man.away <= 0.0:
 				_settle(k)
 			continue
-		var near := 5.0 if body.charging() or body.pouncing() else 3.6 if big or body.state in ["dash", "zip"] else 1.9
+		var near := 6.5 if body.giant() else 5.0 if body.charging() or body.pouncing() else 3.6 if big or body.state in ["dash", "zip"] else 1.9
 		if (man.at + Vector3(0, 1.2, 0)).distance_squared_to(me) < near * near:
 			smash(k, "robot" if big else body.state if body.state in ["dash", "zip"] else "bump")
 	_rings(delta, me)
@@ -240,7 +258,7 @@ func step(delta: float) -> void:
 # --- robots ---
 
 func call_robot(id: String) -> void:
-	if calling != "" or body.robot != "" or not id in HeroBook.robots(gems.size()):
+	if calling != "" or body.robot != "" or not id in HeroBook.robots(gems.size()) and (id != HeroBook.MECH or gems.size() < int(HeroBook.ROBOTS[id].crystals)):
 		return
 	calling = id
 	call_time = CALL
@@ -251,9 +269,84 @@ func _arrive() -> void:
 	var id := calling
 	calling = ""
 	body.board(id)
-	_blast(body.at + Vector3(0, 1, 0), 9.0, "robot")
-	traffic.toss(body.at, 6.0)
+	_blast(body.at + Vector3(0, 1, 0), 18.0 if body.giant() else 9.0, "robot")
+	traffic.toss(body.at, 14.0 if body.giant() else 6.0)
 	robot_came.emit(id)
+
+
+## The sword, the fist and the beam.
+func _mighty(delta: float) -> void:
+	for one: Array in _strokes.duplicate():
+		one[0] -= delta
+		if one[0] > 0.0:
+			continue
+		_strokes.erase(one)
+		var way: Vector3 = one[2]
+		var flat := Vector3(way.x, 0, way.z).normalized() if Vector2(way.x, way.z).length() > 0.05 else body.front()
+		match one[1]:
+			"cut":
+				_blast(body.at + flat * 11.0 + Vector3(0, 4.0, 0), 13.0, "robot")
+				if body.at.y < 6.0:
+					traffic.toss(body.at + flat * 9.0, 9.0)
+				var blade := Blade.new()
+				blade.wide = true
+				blade.huge = true
+				blade.at = body.at + Vector3(0, 8.0, 0) + flat * 9.0
+				blade.way = flat
+				if aim != Vector3.INF and not _aim.is_empty():
+					blade.way = (aim - blade.at).normalized()
+					blade.goal = _aim
+				blades.append(blade)
+				struck.emit("cut", blade.at, flat)
+			"chop":
+				var end := body.at + flat * 15.0
+				end.y = maxf(city.ground(end.x, end.z, body.at.y + 4.0), HeroCity.SEA)
+				_blast(end + Vector3(0, 2.0, 0), 14.0, "rocket")
+				if end.y < 6.0:
+					traffic.toss(end, 11.0)
+				_stamp(way)
+				quakes[-1].wait = 0.02
+				struck.emit("chop", end, flat)
+			"fist":
+				var fist := Rocket.new()
+				fist.fist = true
+				fist.shell = true
+				fist.at = body.at + Vector3(0, 17.5, 0) + flat * 7.0 + flat.cross(Vector3.UP) * -5.3
+				fist.speed = way * (ROCKET_START + 20.0)
+				if aim != Vector3.INF and not _aim.is_empty():
+					fist.goal = _aim
+					fist.speed = (aim - fist.at).normalized() * (ROCKET_START + 20.0)
+				rockets.append(fist)
+				struck.emit("fist", fist.at, way)
+	if body.beam <= 0.0 or body.beam > HeroBody.BEAM - 0.22:
+		return
+	beam_from = body.at + Vector3(0, 15.6, 0) + body.front() * 3.2
+	var to := aim if aim != Vector3.INF else beam_from + gaze * 150.0
+	var hit := city.ray(beam_from, to)
+	if hit:
+		to = beam_from.lerp(to, float(hit[0]))
+	elif to.y < HeroCity.SEA:
+		to = beam_from.lerp(to, (beam_from.y - HeroCity.SEA) / maxf(beam_from.y - to.y, 0.1))
+	beam_to = to if beam_to == Vector3.ZERO or body.beam > HeroBody.BEAM - 0.28 else beam_to.lerp(to, 1.0 - exp(-14.0 * delta))
+	if _beat % 3 == 0:
+		var far := beam_from.distance_to(beam_to)
+		for k in range(1, int(far / 7.0)):
+			_blast(beam_from.lerp(beam_to, k * 7.0 / far), 5.5, "rocket")
+		_blast(beam_to, 10.0, "rocket")
+		if beam_to.y < 5.0:
+			traffic.toss(beam_to, 6.0)
+
+
+## Is the fist of the mech away?
+func fist_out() -> bool:
+	return rockets.any(func(rocket: Rocket) -> bool: return rocket.fist)
+
+
+func _stroke(what: String, way: Vector3) -> void:
+	if what == "fist" and fist_out():
+		what = "cut"
+	_strokes.append([{"cut": 0.36, "chop": 0.45, "fist": 0.27}[what], what, way])
+	stroke.emit(what)
 
 
 func _blast(at: Vector3, r: float, how: String) -> void:
@@ -378,14 +471,14 @@ func _fly_blades(delta: float) -> void:
 			else:
 				blade.way = blade.way.slerp(off.normalized(), 1.0 - exp(-(6.0 + blade.time * 26.0) * delta)).normalized() if off.length() > 0.1 else blade.way
 		var next := blade.at + blade.way * step_
-		var near := to != Vector3.INF and Geometry3D.get_closest_point_to_segment(to, blade.at, next).distance_to(to) < (3.5 if blade.wide else 2.5)
+		var near := to != Vector3.INF and Geometry3D.get_closest_point_to_segment(to, blade.at, next).distance_to(to) < (6.0 if blade.huge else 3.5 if blade.wide else 2.5)
 		blade.at = next
 		blade.gone += step_
 		if blade.back:
 			if near or blade.time > 3.0:
 				blades.erase(blade)
 			continue
-		_blast(blade.at, 6.0 if blade.wide else 3.2, "rocket")
+		_blast(blade.at, 10.0 if blade.huge else 6.0 if blade.wide else 3.2, "rocket")
 		if blade.wide and blade.at.y < 4.0:
 			traffic.toss(blade.at, 3.0, body.rides)
 		if near:
@@ -465,6 +558,15 @@ func _still_there(goal: Array) -> bool:
 func _fly_rockets(delta: float) -> void:
 	for rocket: Rocket in rockets.duplicate():
 		rocket.time += delta
+		if rocket.back:
+			var home := body.at + (Vector3(0, 12.0, 0) if body.giant() else Vector3(0, 40.0, 0)) + body.front().cross(Vector3.UP) * -5.3
+			var off := home - rocket.at
+			rocket.speed = off.normalized() * (120.0 + body.fast())
+			rocket.at += rocket.speed * minf(delta, off.length() / rocket.speed.length())
+			if off.length() < 5.0 or rocket.time > 4.0:
+				rockets.erase(rocket)
+				fist_home.emit()
+			continue
 		var to := Vector3.INF
 		if not rocket.goal.is_empty():
 			if _still_there(rocket.goal):
@@ -487,7 +589,12 @@ func _fly_rockets(delta: float) -> void:
 				hit = true
 		rocket.at = to if hit and to != Vector3.INF and next.distance_to(to) < 6.0 else next
 		if hit or rocket.time > (1.1 if to == Vector3.INF else 3.0):
-			rockets.erase(rocket)
+			if rocket.fist:
+				rocket.back = true
+				rocket.goal = []
+				rocket.time = 0.0
+			else:
+				rockets.erase(rocket)
 			_blast(rocket.at, HeroBook.BLAST if not rocket.shell else SHELL, "rocket")
 			if rocket.shell:
 				if rocket.at.y < 6.0:
@@ -564,14 +671,16 @@ func look_for(look: Vector3) -> void:
 	aim = Vector3.INF
 	aims_at = ""
 	_aim = []
-	var eye := body.at + Vector3(0, 1.2, 0)
+	var eye := body.at + Vector3(0, 17.0 if body.giant() else 1.2, 0)
 	var best := 0.0
 	for one in _foes():
 		var to: Vector3 = one[0] - eye
 		var far := to.length()
-		if far > (110.0 if body.robot != "" else 60.0) or far < 0.5:
+		if far > (140.0 if body.giant() else 110.0 if body.robot != "" else 60.0) or far < 0.5:
 			continue
 		var straight := maxf(to.dot(look) / far, to.dot(body.front()) / far if far < 30.0 else -1.0)
+		if body.giant():  # from high above: only the way round counts
+			straight = maxf(straight, Vector2(to.x, to.z).normalized().dot(Vector2(look.x, look.z).normalized()) - 0.05)
 		var good := straight * 1.5 - far / (110.0 if body.robot != "" else 60.0) + (0.0 if one[1] == "snowman" else 0.35)
 		if straight > 0.80 and (aim == Vector3.INF or good > best) and city.ray(eye, one[0] + Vector3(0, 0.3, 0)).is_empty():
 			best = good
@@ -685,6 +794,7 @@ func _pour(way: Vector3) -> void:
 func _on_body(what: String, data: Variant) -> void:
 	match what:
 		"bees": _swarm(data)
+		"cut", "chop", "fist": _stroke(what, data)
 		"water": _pour(data)
 		"rockets": _launch(data)
 		"snowballs": _launch(data, true)
@@ -704,9 +814,9 @@ func _on_body(what: String, data: Variant) -> void:
 			if body.at.y < 6.0:
 				traffic.toss(body.at, 8.0, body.rides)
 		"pound":
-			_blast(body.at + Vector3(0, 1.5, 0), POUND, "robot")
+			_blast(body.at + Vector3(0, 1.5, 0), POUND * (1.6 if body.giant() else 1.0), "robot")
 			if body.at.y < 6.0:
-				traffic.toss(body.at, POUND - 2.0, body.rides)
+				traffic.toss(body.at, (POUND - 2.0) * (1.6 if body.giant() else 1.0), body.rides)
 	if what != "frost":
 		return
 	var middle: Vector3 = data

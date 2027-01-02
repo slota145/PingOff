@@ -1058,10 +1058,10 @@ static func _known_hugs(saved: Variant) -> Dictionary:
 
 # --- the superheroes ---
 
-## found = names of the golden fish (HeroBook.FISH), gems = of the crystals (CRYSTALS), hero = the suit worn last, helps = good deeds, stars = course: best number of stars.
+## found = names of the golden fish (HeroBook.FISH), gems = of the crystals (CRYSTALS), hero = the suit worn last, films = every robot comes with a film, helps = good deeds, stars = course: best number of stars.
 static func _known_hero(saved: Variant) -> Dictionary:
 	var data: Dictionary = saved if saved is Dictionary else {}
-	var out_ := {"found": [], "hero": "captain", "stars": {}, "helps": 0, "gems": [], "robot": ""}
+	var out_ := {"found": [], "hero": "captain", "stars": {}, "helps": 0, "gems": [], "robot": "", "calls": {}, "films": false}
 	if data.get("found") is Array:
 		for one: Variant in data.found:
 			if one is String and HeroBook.FISH.has(one) and not one in out_.found:
@@ -1072,6 +1072,11 @@ static func _known_hero(saved: Variant) -> Dictionary:
 				out_.gems.append(one)
 	if data.get("robot") is String and HeroBook.ROBOTS.has(data.robot):
 		out_.robot = data.robot
+	if data.get("calls") is Dictionary:  # how often each robot has come: now and then with a film
+		for id in HeroBook.ROBOTS:
+			if data.calls.has(id):
+				out_.calls[id] = clampi(int(_number(data.calls[id])), 0, 999999)
+	out_.films = data.get("films") == true
 	out_.helps = clampi(int(_number(data.get("helps", 0))), 0, 999999)
 	if data.get("hero") is String and HeroBook.HEROES.has(data.hero) and HeroBook.open(data.hero, out_.found.size(), out_.helps):
 		out_.hero = data.hero

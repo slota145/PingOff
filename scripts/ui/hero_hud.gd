@@ -6,6 +6,7 @@ signal back_pressed
 signal go_pressed
 signal chosen(species: String)
 signal hero_chosen(hero: String)
+signal film_skipped
 signal card_closed
 
 const STAR := preload("res://assets/icons/star.svg")
@@ -37,6 +38,7 @@ var _helps: Label
 var _helps_row: HBoxContainer
 var _helped := 0
 var _card: Control
+var _film: Control
 var _fish: Texture2D = load("res://assets/ui/hero_fish.png")
 var _streaks: Control
 var _fast := 0.0
@@ -212,6 +214,9 @@ func open_list() -> void:
 
 
 func close_window() -> bool:
+	if is_instance_valid(_film):
+		film_skipped.emit()
+		return true
 	if is_instance_valid(_window) and not _window.is_queued_for_deletion():
 		_window.go_back()
 		return true
@@ -219,6 +224,75 @@ func close_window() -> bool:
 		_close_card()
 		return true
 	return false
+
+
+# --- a film ---
+
+## Black bars, and a button to go on with the game.
+func show_film(on: bool) -> void:
+	if is_instance_valid(_film):
+		_film.queue_free()
+		_film = null
+	_root.visible = not on
+	if not on:
+		return
+	pad.let_go()
+	_film = Control.new()
+	_film.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_film.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_film)
+	for k in 2:
+		var bar := ColorRect.new()
+		bar.color = Color("#0c1420")
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar.set_anchors_preset(Control.PRESET_TOP_WIDE if k == 0 else Control.PRESET_BOTTOM_WIDE)
+		bar.offset_top = 0 if k == 0 else -62
+		bar.offset_bottom = 62 if k == 0 else 0
+		_film.add_child(bar)
+	var on_ := Button.new()
+	on_.name = "Skip"
+	on_.flat = true
+	on_.focus_mode = Control.FOCUS_NONE
+	on_.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	on_.offset_left = -190
+	on_.offset_top = -150
+	on_.offset_right = -50
+	on_.offset_bottom = -30
+	on_.draw.connect(func() -> void:
+		var middle := on_.size / 2.0
+		on_.draw_circle(middle, 54.0, Color(1, 1, 1, 0.85), true, -1.0, true)
+		on_.draw_circle(middle, 47.0, Color("#3a84e6"), true, -1.0, true)
+		for k in 2:
+			var x := middle.x - 24.0 + 24.0 * k
+			on_.draw_colored_polygon(PackedVector2Array([Vector2(x, middle.y - 20), Vector2(x + 25, middle.y), Vector2(x, middle.y + 20)]), Color.WHITE))
+	on_.pressed.connect(film_skipped.emit)
+	_film.add_child(on_)
+
+
+## A great name in the film.
+func film_title(key: String, color: Color) -> void:
+	if not is_instance_valid(_film):
+		return
+	for other in _film.find_children("*", "Label", false, false):
+		other.queue_free()
+	var word := Label.new()
+	word.text = key
+	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Hud.outlined(word, 104)
+	word.add_theme_constant_override("outline_size", 30)
+	word.add_theme_color_override("font_color", color.lightened(0.35))
+	word.size = Vector2(1400, 150)
+	word.pivot_offset = word.size / 2.0
+	word.position = Vector2(_film.size.x / 2.0 - 700.0, _film.size.y - 250.0)
+	word.scale = Vector2.ONE * 2.2
+	word.modulate.a = 0.0
+	_film.add_child(word)
+	var pop := word.create_tween()
+	pop.tween_property(word, "modulate:a", 1.0, 0.1)
+	pop.parallel().tween_property(word, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	pop.tween_interval(0.95)
+	pop.tween_property(word, "modulate:a", 0.0, 0.25)
+	pop.tween_callback(word.queue_free)
 
 
 # --- in the city ---

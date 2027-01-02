@@ -5,6 +5,9 @@ extends Node3D
 
 ## A sound it makes by itself.
 signal noise(clip: String)
+## A foot of the great one has come down.
+@warning_ignore("unused_signal")
+signal trod(at: Vector3)
 
 ## Seconds from one shape to the other.
 const CHANGE := 0.85
@@ -180,8 +183,8 @@ func _stand(delta: float, up: Vector3, ahead: Vector3, roll: float, pitch: float
 	if _fresh:
 		_up = up
 		_ahead = ahead
-	_up = _up.slerp(up, 1.0 - exp(-11.0 * delta)) if _up.dot(up) > -0.98 else (_up + ahead * 0.1).normalized()
-	_ahead = _ahead.slerp(ahead, 1.0 - exp(-quick * delta)) if _ahead.dot(ahead) > -0.98 else (_ahead + up.cross(ahead) * 0.3).normalized()
+	_up = _up.lerp(up, 1.0 - exp(-11.0 * delta)).normalized() if _up.dot(up) > -0.98 else (_up + ahead * 0.1).normalized()
+	_ahead = _ahead.lerp(ahead, 1.0 - exp(-quick * delta)).normalized() if _ahead.dot(ahead) > -0.98 else (_ahead + up.cross(ahead) * 0.3).normalized()
 	_roll = lerpf(_roll, roll, 1.0 - exp(-7.0 * delta))
 	_pitch = lerpf(_pitch, pitch, 1.0 - exp(-8.0 * delta))
 	var z := _ahead.normalized()

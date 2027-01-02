@@ -259,13 +259,13 @@ func _drift(deed: Deed) -> void:
 
 
 func _carry(deed: Deed, me: Vector3) -> void:
-	if deed.state == "wait" and with_me == null and (deed.at + Vector3(0, 0.6, 0)).distance_to(me) < REACH + (2.0 if body.robot != "" else 0.0):
+	if deed.state == "wait" and with_me == null and (deed.at + Vector3(0, 0.6, 0)).distance_to(me) < REACH + body.big():
 		deed.state = "with"
 		with_me = deed
 		taken.emit(deed)
 	elif deed.state == "with":
 		deed.at = body.at
-		if deed.goal.distance_to(me) < (8.0 if body.robot != "" else 5.5):
+		if deed.goal.distance_to(me) < (13.0 if body.giant() else 8.0 if body.robot != "" else 5.5):
 			with_me = null
 			_finish(deed)
 
@@ -291,7 +291,7 @@ func _live(who: Rascal, delta: float, me: Vector3) -> void:
 				_move(who, delta)
 				if who.kind == "r_coon":
 					_aim_ball(who, delta, me)
-			var near := 4.4 if body.robot != "" or body.state in ["dash", "zip"] else 2.6
+			var near := 7.5 if body.giant() else 4.4 if body.robot != "" or body.state in ["dash", "zip"] else 2.6
 			if who.middle().distance_to(me) < near:
 				hit(who, "robot" if body.robot != "" else body.state if body.state in ["dash", "zip"] else "bump")
 		"dizzy":

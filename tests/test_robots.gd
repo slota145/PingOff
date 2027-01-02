@@ -738,7 +738,7 @@ func _test_anywhere() -> void:
 func _test_scene() -> void:
 	var save := root.get_node("Save")
 	var old: Dictionary = save.get("hero")
-	save.set("hero", {"found": [], "hero": "captain", "stars": {}, "helps": 0, "gems": HeroBook.CRYSTALS.keys().slice(0, 4)})
+	save.set("hero", {"found": [], "hero": "captain", "stars": {}, "helps": 0, "gems": HeroBook.CRYSTALS.keys().slice(0, 4), "calls": {"spider": 1, "gorilla": 1}})
 	var scene: Node = (load("res://scenes/hero.tscn") as PackedScene).instantiate()
 	root.add_child(scene)
 	await process_frame

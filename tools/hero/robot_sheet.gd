@@ -31,6 +31,12 @@ func _go() -> void:
 		robot.call("pose", float(words[0]))
 		var tilt := Basis(Vector3.RIGHT, float(words[2]) if words.size() > 2 else 0.42)
 		robot.transform = Transform3D(tilt * Basis(Vector3.UP, float(words[1]) if words.size() > 1 else -0.7), Vector3((k % across) * 9.0, -(k / across) * 6.6, 0))
+		if args[1] == "mech":
+			robot.transform = robot.transform * Transform3D(Basis.from_scale(Vector3.ONE * (0.26 if count > 1 else 0.33)), Vector3(0, -3.2 if count > 1 else -4.1, 0))
+			robot.call("pose", 0.0, float(words[0]) > 0.5)
+			if words.size() > 3:
+				robot.set("proud", 1.0)
+				robot.call("pose", 0.0, float(words[0]) > 0.5)
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	var rows := ceili(float(count) / across)

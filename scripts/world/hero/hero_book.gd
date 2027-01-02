@@ -24,7 +24,12 @@ const ROBOTS: Dictionary[String, Dictionary] = {
 		"beast_way": "glide", "machine_way": "hover", "beast_power": "robot_bite", "machine_power": "hero_wave"},
 	"tiger": {"crystals": 25, "color": Color("#ff8f2e"), "beast": "robot_tiger", "machine": "robot_bike", "beast_move": "robot_pounce", "machine_move": "robot_flip",
 		"beast_way": "prowl", "machine_way": "ride", "beast_power": "robot_blades", "machine_power": "robot_slash"},
+	# all five together: no second shape, its third button is the beam from its chest
+	"mech": {"crystals": 25, "color": Color("#ffb02e"), "beast": "robot_mech", "machine": "robot_mech", "beast_move": "robot_rocket", "machine_move": "robot_rocket",
+		"beast_way": "giant", "machine_way": "giant", "beast_power": "robot_sword", "machine_power": "robot_sword", "third": "robot_beam"},
 }
+## The great one, when all the others are awake.
+const MECH := "mech"
 const ROBOT_ORDER: Array[String] = ["spider", "gorilla", "rhino", "shark", "tiger"]
 
 const WALK := 12.0

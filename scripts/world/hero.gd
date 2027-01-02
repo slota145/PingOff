@@ -9,7 +9,7 @@ static var favourite := "kaniek"
 @onready var camera: Camera3D = %Camera
 @onready var hud: HeroHud = %Hud
 
-## choose, play, card (a new hero is shown)
+## choose, play, card (a new hero is shown), film (a robot comes: hero_film.gd)
 var state := "choose"
 var game: HeroGame
 var town: HeroTown
@@ -19,6 +19,8 @@ var around := 0.0
 var steep := 0.16
 ## A swing nods the view by itself.
 var _nod := 0.0
+## How much steeper the eye looks at the mech to see over the houses.
+var _over := 0.0
 var _near := FAR
 var _focus := Vector3.ZERO
 var _wind: AudioStreamPlayer
@@ -40,6 +42,10 @@ var _tune_time := 0.0
 var _new := ""
 var _steps := 0.0
 var _rest := 1.0
+var _film: HeroFilm
+## A robot comes with a film the first time and then every so many times.
+const FILMS := 7
+const FILMS_MECH := 4
 
 
 func _ready() -> void:
@@ -60,10 +66,18 @@ func _ready() -> void:
 	hud.pad.robot_pressed.connect(_robot)
 	hud.pad.robot_chosen.connect(func(id: String) -> void:
 		if state == "play" and game.body.robot == "":
-			game.call_robot(id))
+			_call(id))
+	hud.pad.films_pressed.connect(func() -> void:
+		Save.hero.films = not Save.hero.films
+		hud.pad.films = Save.hero.films
+		Sounds.play(self, "plop", -4.0, 1.2 if Save.hero.films else 0.9))
+	hud.film_skipped.connect(func() -> void:
+		if is_instance_valid(_film):
+			_film.skip())
 	hud.pad.leave_pressed.connect(_leave_robot)
 	if not favourite in Save.penguins:
 		favourite = Save.penguins[0] if not Save.penguins.is_empty() else "kaniek"
+	(Save.hero as Dictionary).merge({"calls": {}, "films": false})
 	game = HeroGame.new(Save.hero.found, randi(), Save.hero.helps, Save.hero.gems)
 	game.body.hero = Save.hero.hero
 	town = HeroTown.new()
@@ -128,8 +142,9 @@ func start() -> void:
 	hud.pad.hero = game.body.hero
 	hud.pad.open = _open()
 	hud.pad.ask = 1.0
-	hud.pad.robots = HeroBook.robots(game.gems.size())
+	hud.pad.robots = _awake()
 	hud.pad.robot = _own_robot()
+	hud.pad.films = Save.hero.films
 	hud.show_gems(game.gems.size())
 	around = game.body.turn
 	Sounds.play(self, "race_go", -9.0)
@@ -141,8 +156,16 @@ func _open() -> Array[String]:
 
 # --- robots ---
 
+## The great one joins the list as soon as it has been shown.
+func _awake() -> Array[String]:
+	var out := HeroBook.robots(game.gems.size())
+	if Save.hero.calls.has(HeroBook.MECH) and game.gems.size() >= int(HeroBook.ROBOTS[HeroBook.MECH].crystals):
+		out.append(HeroBook.MECH)
+	return out
+
+
 func _own_robot() -> String:
-	var awake := HeroBook.robots(game.gems.size())
+	var awake := _awake()
 	return Save.hero.robot if Save.hero.get("robot", "") in awake else awake[-1] if not awake.is_empty() else ""
 
 
@@ -155,7 +178,124 @@ func _robot() -> void:
 	elif hud.pad.robots.size() > 1:
 		hud.pad.unfold_robots()
 	else:
-		game.call_robot(hud.pad.robot)
+		_call(hud.pad.robot)
+
+
+## A robot comes: with a film or just so.
+func _call(id: String) -> void:
+	if state != "play" or id == "" or game.body.robot != "" or game.calling != "":
+		return
+	var times: int = Save.hero.calls.get(id, 0)
+	var due: bool = Save.hero.films or times % (FILMS_MECH if id == HeroBook.MECH else FILMS) == 0
+	if due and id != HeroBook.MECH and (game.body.state != "ground" or _free_way() == Vector3.ZERO):  # no room for a film: the next time
+		game.call_robot(id)
+		return
+	Save.hero.calls[id] = times + 1
+	if not due:
+		game.call_robot(id)
+		return
+	_begin_film(id)
+
+
+## A way with room for the eye and for a robot, or ZERO.
+func _free_way() -> Vector3:
+	for k in 8:
+		var way := Vector3(sin(around + PI + k * PI / 4.0), 0, cos(around + PI + k * PI / 4.0))
+		var free := true
+		for turned: float in [0.0, 0.3, 0.75]:
+			var from := game.body.at + Vector3(0, 1.4, 0)
+			free = free and game.city.ray(from, from + way.rotated(Vector3.UP, turned) * 13.0).is_empty() and absf(game.city.ground(from.x + way.x * 10.0, from.z + way.z * 10.0, from.y + 1.0) - game.body.at.y) < 1.5
+		if free and game.city.ray(game.body.at + Vector3(0, 2.0, 0), game.body.at + Vector3(0, 60.0, 0)).is_empty():
+			return way
+	return Vector3.ZERO
+
+
+## The great mech needs room: the nearest crossing.
+func _crossing() -> Vector3:
+	var out := Vector3.INF
+	for i in range(-4, 5):
+		for j in range(-4, 5):
+			var at := Vector3(i * HeroCity.PITCH, 0, j * HeroCity.PITCH)
+			if absf(at.x) < 60.0 and absf(at.z) < 60.0 or HeroCity.ramp(at.x, at.z) > 0.1 or game.city.inside(at + Vector3(0, 2.0, 0), 6.0):
+				continue
+			if out == Vector3.INF or at.distance_squared_to(game.body.at) < out.distance_squared_to(game.body.at):
+				out = at
+	return out
+
+
+func _begin_film(id: String) -> void:
+	var body := game.body
+	_film = HeroFilm.new()
+	_film.crew = [[body.hero, favourite]]
+	if id == HeroBook.MECH:
+		_film.spot = _crossing()
+		var along := Vector3(0, 0, -signf(_film.spot.z)) if absf(_film.spot.z) > absf(_film.spot.x) else Vector3(-signf(_film.spot.x), 0, 0)
+		_film.ahead = along
+		var friends: Array[String] = []
+		friends.assign(Save.penguins.filter(func(one: String) -> bool: return one != favourite))
+		friends.shuffle()
+		for one: String in ["king", "pirate", "diver", "chef", "kaniek"]:  # few penguins yet: some from the city help
+			if friends.size() < 4 and one != favourite and not one in friends:
+				friends.append(one)
+		var suits := HeroBook.ORDER.filter(func(one: String) -> bool: return one != body.hero)
+		for k in 4:
+			_film.crew.append([suits[k], friends[k]])
+		body.at = _film.spot
+		body.turn = atan2(along.x, along.z)
+		body.speed = Vector3.ZERO
+		around = body.turn
+		steep = MECH_STEEP
+	else:
+		_film.spot = body.at
+		_film.ahead = _free_way()
+	hud.pad.robot = id
+	Save.hero.robot = id
+	if id == HeroBook.MECH:
+		body.board(id)
+		body.at = _film.spot
+		body.machine = false
+		body._go("ground")
+		_see(1.0)
+		_film.goal = camera.global_transform
+		_film.goal_fov = 62.0
+		Game.music.play("mech_song")
+	state = "film"
+	_film.said.connect(func(clip: String, loud: float, pitch: float) -> void: Sounds.play(self, clip, loud, pitch))
+	_film.titled.connect(hud.film_title)
+	_film.shook.connect(func(strong: int) -> void: Buzz.go(strong))
+	_film.over.connect(_end_film)
+	hud.show_film(true)
+	view.rings = false
+	view.actor.hide()
+	add_child(_film)
+	_film.begin(id, view, camera)
+
+
+func _end_film() -> void:
+	if state != "film":
+		return
+	var id := _film.id
+	var body := game.body
+	state = "play"
+	if id != HeroBook.MECH:
+		body.turn = atan2(_film.ahead.x, _film.ahead.z)
+		around = body.turn
+		body.board(id)
+		body.speed = Vector3.ZERO
+	else:
+		Game.music.play("hero_song")
+	view.actor.show()
+	view.rings = true
+	view.actor.summon(id, 0.01)
+	view.actor.boarded()
+	hud.show_film(false)
+	hud.pad.show()
+	hud.pad.inside = true
+	hud.pad.robots = _awake()
+	_film.queue_free()
+	_film = null
+	_see(1.0)
+	Save.save_game()
 
 
 func _leave_robot() -> void:
@@ -165,6 +305,7 @@ func _leave_robot() -> void:
 	view.actor.send_home()
 	view.actor.whirl()
 	hud.pad.inside = false
+	_rest = 2.5
 	Sounds.play(self, "robot_shift", -7.0, 1.15)
 	Sounds.play(self, "hero_up", -8.0)
 	view.puff(view.actor.middle(), 16, 6.0, Color.WHITE, 0.2, 0.6, 180.0)
@@ -187,6 +328,18 @@ func _listen_robots() -> void:
 				_new = id
 				_rest = 1.2
 		bank())
+	view.actor.trod.connect(_on_step)
+	game.stroke.connect(func(what: String) -> void:
+		if view.actor.robot:
+			view.actor.robot.call("strike", what)
+		if what != "fist":
+			Sounds.play(self, "mech_sword", -2.0, randf_range(0.92, 1.05) * (1.0 if what == "cut" else 0.85)))
+	game.struck.connect(_on_struck)
+	game.fist_home.connect(func() -> void:
+		if view.actor.robot and game.body.giant():
+			view.actor.robot.call("lend", false)
+			Sounds.play(self, "mech_lock", -7.0, 1.3)
+			view.puff(view.actor.middle() + game.body.front().cross(Vector3.UP) * -5.5, 14, 9.0, HeroView.GOLD, 0.2, 0.5, 180.0))
 	view.actor.noise.connect(func(clip: String) -> void: _say(clip, -5.0, 1.0, 0.5))
 	game.splat.connect(func(at: Vector3) -> void:
 		_say("hero_smash", -4.0, randf_range(0.85, 1.05), 0.05)
@@ -240,6 +393,10 @@ func _listen_robots() -> void:
 		view.actor.boarded()
 		hud.pad.inside = true
 		Sounds.play(self, "robot_land", -1.0)
+		if game.body.giant():
+			Sounds.play(self, "mech_step", -1.0, 0.7)
+			Sounds.play(self, "mech_power", -5.0)
+			_crater(at, 2.0)
 		if game.body.way() == "stomp":
 			Sounds.play(self, "robot_roar", -5.0)
 		elif game.body.way() == "charge":
@@ -289,15 +446,69 @@ func _on_card_closed() -> void:
 	state = "play"
 	hud.pad.open = _open()
 	if HeroBook.ROBOTS.has(_new):
-		hud.pad.robots = HeroBook.robots(game.gems.size())
+		if _new == HeroBook.MECH:
+			Save.hero.calls[_new] = 0
+		hud.pad.robots = _awake()
 		hud.pad.robot = _new
 		hud.pad.ask_robot = 1.0
-		if game.body.robot == "":
-			game.call_robot(_new)
+		var one := _new
 		_new = ""
+		_call(one)
 	elif _new != "":
 		change_hero(_new)
 		_new = ""
+
+
+# --- the great mech ---
+
+const MECH_STEEP := 0.10
+
+
+## The street breaks up all round.
+func _crater(at: Vector3, big: float) -> void:
+	if at.y > 3.0 or HeroCity.land(at.x, at.z) < HeroCity.SEA:
+		return
+	for k in 7:
+		var a := TAU * k / 7.0 + randf()
+		view.heap(at + Vector3(sin(a), 0, cos(a)) * 3.2 * big, 0.8 * big, 1.5)
+
+
+func _on_step(at: Vector3) -> void:
+	if state != "play":
+		return
+	var wet := at.y < HeroCity.SEA
+	_say("mech_step", -6.0, randf_range(0.9, 1.05), 0.1)
+	if wet:
+		at.y = HeroCity.SEA + 0.2
+		_say("splash", -12.0, 0.7, 0.2)
+	else:
+		view.heap(at, 0.9, 0.8)
+	view.puff(at, 12, 8.0, Color("#bfeaff") if wet else Color.WHITE, 0.36, 0.7, 85.0)
+	view.wave(at + Vector3(0, 0.3, 0), Vector3.UP, Color.WHITE, 7.0, 0.4)
+	Buzz.go(28)
+
+
+func _on_struck(what: String, at: Vector3, way: Vector3) -> void:
+	match what:
+		"cut":
+			view.puff(at, 24, 17.0, HeroView.GOLD, 0.3, 0.5, 60.0, way)
+			view.wave(at, way, Color("#ffd98a"), 10.0, 0.35)
+			Buzz.go(45)
+		"chop":
+			Sounds.play(self, "robot_stomp", -1.0, 0.8)
+			_crater(at, 1.6)
+			view.puff(at, 40, 19.0, Color.WHITE, 0.5, 0.9, 80.0)
+			view.puff(at, 24, 16.0, HeroView.GOLD, 0.26, 0.7, 80.0)
+			view.wave(at + Vector3(0, 0.5, 0), Vector3.UP, Color("#ffb35c"), 18.0, 0.5)
+			Buzz.go(85)
+		"fist":
+			if view.actor.robot:
+				view.actor.robot.call("lend", true)
+			Sounds.play(self, "mech_fist", -1.0, randf_range(0.95, 1.05))
+			view.puff(at, 26, 12.0, Color.WHITE, 0.6, 0.7, 180.0)
+			view.puff(at, 16, 14.0, Color("#ffb35c"), 0.34, 0.5, 180.0)
+			view.wave(at, way, Color("#fff0b0"), 8.0, 0.3)
+			Buzz.go(60)
 
 
 # --- what happens ---
@@ -485,6 +696,18 @@ func _on_body(what: String, data: Variant) -> void:
 			if data and body.winged():
 				Sounds.play(self, "hero_up", -6.0, 0.8)
 			Buzz.go(40)
+		"thrust":
+			Sounds.play(self, "robot_rocket", -3.0, 0.7)
+			view.puff(body.at, 34, 15.0, Color.WHITE, 0.6, 0.9, 85.0)
+			view.puff(body.at, 14, 12.0, Color("#8ff4ff"), 0.4, 0.6, 80.0)
+			view.wave(body.at + Vector3(0, 0.5, 0), Vector3.UP, Color("#8ff4ff"), 14.0, 0.45)
+			Buzz.go(45)
+		"beam":
+			if view.actor.robot:
+				view.actor.robot.call("strike", "beam")
+			Sounds.play(self, "mech_beam", -1.0)
+			view.wave(body.at + Vector3(0, 15.6, 0) + body.front() * 3.5, body.front(), HeroView.GOLD, 6.0, 0.3)
+			Buzz.go(70)
 		"jump":
 			Sounds.play(self, "hero_up", -8.0, 0.75)
 			_say("robot_step", -5.0, 0.8)
@@ -509,6 +732,10 @@ func _on_body(what: String, data: Variant) -> void:
 			view.wave(from, out, Color.WHITE, HeroGame.POUND + 4.0, 0.55)
 			view.wave(from + out * 0.3, out, Color("#ffb35c"), HeroGame.POUND, 0.42)
 			view.wave(from + out * 0.6, out, Color("#ff7a5c"), HeroGame.POUND * 0.6, 0.35)
+			if body.giant():
+				Sounds.play(self, "mech_step", 0.0, 0.7)
+				_crater(body.at, 2.0)
+				view.wave(from, out, Color.WHITE, 24.0, 0.6)
 			Buzz.go(80)
 		"charge":
 			if view.actor.robot:
@@ -726,7 +953,7 @@ func _look() -> Vector3:
 
 func _turn_view(by: Vector2) -> void:
 	around = wrapf(around - by.x * 3.4, -PI, PI)
-	var free := game.body.state in ["fly", "slide", "swing"]  # there the eye is the way one goes
+	var free := game.body.state in ["fly", "slide", "swing"] or game.body.jets > 0.0  # there the eye is the way one goes
 	steep = clampf(steep + by.y * (2.7 if free else 2.2), -1.2 if free else -0.75, 1.2)
 
 
@@ -735,11 +962,15 @@ func _process(delta: float) -> void:
 	for clip in _calm:
 		_calm[clip] = maxf(0.0, _calm[clip] - delta)
 	_tune_time = maxf(0.0, _tune_time - delta)
-	if state != "card":
+	if state == "film" and is_instance_valid(_film):
+		_film.step(delta)
+	elif state != "card":
 		_play(delta)
-	_see(delta)
+	if state != "film":
+		_see(delta)
 	view.show_at(delta, camera.global_position)
-	view.actor.seen_from(camera.global_position)
+	if state != "film":
+		view.actor.seen_from(camera.global_position)
 	town.follow(camera.global_position)
 	_sound(delta)
 	if state == "play":
@@ -757,9 +988,14 @@ func _play(delta: float) -> void:
 		body.hold = pad.holding
 		body.down = pad.down
 		body.look_along(around, steep)
+		game.gaze = _look()
 	game.step(delta)
 	if state == "play":
-		if body.robot != "" and not body.machine:
+		if body.giant():
+			if body.jets > 0.0 and Engine.get_process_frames() % 4 == 0:
+				for x: float in [-2.1, 2.1]:
+					view.puff(body.at + Vector3(0, 9.5, 0) - body.front() * 2.7 + body.front().cross(Vector3.UP) * x, 2, 4.0, Color.WHITE, 0.6, 0.5, 30.0, Vector3.DOWN)
+		elif body.robot != "" and not body.machine:
 			_steps += body.fast() * delta if body.state in ["ground", "wall"] else 0.0
 			if _steps > (3.6 if body.way() in ["stomp", "charge"] else 2.6):
 				_steps = 0.0
@@ -791,6 +1027,9 @@ func _play(delta: float) -> void:
 		for car in game.traffic.beeps:
 			if car.at.distance_to(body.at) < 40.0:
 				_say("hero_beep", -9.0, 0.7 if car.kind in ["bus", "tram", "firetruck"] else randf_range(0.95, 1.15), 0.5)
+		if _new == "" and body.robot == "" and body.state == "ground" and game.calling == "" and not Save.hero.calls.has(HeroBook.MECH) and game.gems.size() >= int(HeroBook.ROBOTS[HeroBook.MECH].crystals):
+			_new = HeroBook.MECH
+			_rest = maxf(_rest, 2.0)
 		if _new != "" and state == "play":
 			_rest -= delta
 			if _rest <= 0.0:
@@ -812,6 +1051,12 @@ func _burst_ground(at: Vector3) -> void:
 	view.wave(at + Vector3(0, 0.3, 0), Vector3.UP, Color.WHITE, 13.0, 0.5)
 
 
+## A house would stand between the eye and the mech.
+func _hidden(slope: float, far: float) -> bool:
+	var eye := _focus - Vector3(sin(around) * cos(slope), -sin(slope), cos(around) * cos(slope)) * far
+	return not game.city.ray(_focus, eye).is_empty() or not game.city.ray(_focus - Vector3(0, 7.0, 0), eye).is_empty()
+
+
 func _see(delta: float) -> void:
 	var body := game.body
 	var fast := body.fast()
@@ -822,7 +1067,7 @@ func _see(delta: float) -> void:
 		var follow := clampf(fast / 22.0, 0.0, 1.0) * (0.5 if body.state == "wall" else 1.0)
 		if body.state != "wall":
 			around = lerp_angle(around, body.turn, 1.0 - exp(-2.3 * follow * delta))
-		if body.state in ["fly", "slide"]:
+		if body.state in ["fly", "slide"] or body.jets > 0.0:
 			# the way one flies stays as it was set; only low over the ground and under the sky it levels out
 			var low := body.at.y - maxf(game.city.ground(body.at.x, body.at.z, body.at.y + 1.0), HeroCity.SEA)
 			if low < 2.0 and body.rise < 0.0 and not body.down or body.at.y > HeroBook.ROOF - 2.0 and body.rise > 0.0:
@@ -840,16 +1085,22 @@ func _see(delta: float) -> void:
 	var dir := Vector3(sin(around) * cos(steep), -sin(steep), cos(around) * cos(steep))
 	var far := (FAR + (1.6 if body.hero in ["bugs", "wave"] else 0.0)) if state != "choose" else 6.4 if body.hero == "bugs" else 4.6
 	if body.robot != "":
-		far = 12.5 if body.machine else 11.0
-	far += smoothstep(24.0, 60.0, fast) * 1.8
-	var focus := body.at + Vector3(0, 3.0 if body.robot != "" else 1.75 if state != "choose" else 1.05, 0)
+		far = 34.0 if body.giant() else 12.5 if body.machine else 11.0
+	far += smoothstep(24.0, 60.0, fast) * (6.0 if body.giant() else 1.8)
+	var focus := body.at + Vector3(0, 18.0 if body.giant() else 3.0 if body.robot != "" else 1.75 if state != "choose" else 1.05, 0)
 	_focus = focus if delta >= 0.5 or _focus.distance_to(focus) > 30.0 else Vector3(focus.x, lerpf(_focus.y, focus.y, 1.0 - exp(-16.0 * delta)), focus.z)
 	# under the houses the eye goes through them as well
+	if body.giant():  # among the houses the eye goes up over them
+		var more := 0.0
+		while more < 1.0 and _hidden(steep + more, far + 1.0):
+			more += 0.1
+		_over = more if delta >= 0.5 else lerpf(_over, more, 1.0 - exp(-5.0 * delta))
+		dir = Vector3(sin(around) * cos(steep + _over), -sin(steep + _over), cos(around) * cos(steep + _over))
 	var hit: Array = game.city.ray(_focus, _focus - dir * (far + 0.6)) if body.state != "dig" else []
 	var room := far
 	if hit:
-		room = maxf(1.6, (far + 0.6) * float(hit[0]) - 0.6)
-	_near = minf(room, lerpf(_near, room, 1.0 - exp(-4.0 * delta)))
+		room = maxf(13.0 if body.giant() else 1.6, (far + 0.6) * float(hit[0]) - 0.6)
+	_near = room if delta >= 0.5 else minf(room, lerpf(_near, room, 1.0 - exp(-4.0 * delta)))
 	var eye := _focus - dir * _near
 	var low := maxf(game.city.ground(eye.x, eye.z, eye.y + 2.0), HeroCity.SEA) + 0.45
 	eye.y = maxf(eye.y, low)
@@ -871,7 +1122,7 @@ func _sound(delta: float) -> void:
 	_buzz.pitch_scale = lerpf(0.9, 1.25, smoothstep(0.0, 36.0, fast))
 	var wet := state == "play" and me.state == "surf"
 	_water.volume_db = lerpf(_water.volume_db, lerpf(-19.0, -9.0, smoothstep(4.0, 34.0, fast)) if wet else -60.0, 1.0 - exp(-(7.0 if wet else 3.0) * delta))
-	var engine := state == "play" and me.way() == "jet"
+	var engine := state == "play" and (me.way() == "jet" or me.jets > 0.0)
 	_jet.volume_db = lerpf(_jet.volume_db, lerpf(-17.0, -7.0, smoothstep(10.0, 90.0, fast)) if engine else -60.0, 1.0 - exp(-(7.0 if engine else 4.0) * delta))
 	_jet.pitch_scale = lerpf(0.75, 1.3, smoothstep(0.0, 95.0, fast))
 	var tracks := state == "play" and me.way() == "drill" and me.state != "dig"
@@ -907,8 +1158,9 @@ func _screen_things(delta: float) -> void:
 	pad.high = game.body.flying()
 	pad.inside = game.body.robot != ""
 	pad.machine = game.body.machine
+	pad.rest_third = clampf(game.body.beam_rest / 4.0, 0.0, 1.0) if game.body.giant() else 0.0
 	pad.spot = Vector2.INF
-	if game.body.state in ["fly", "slide"]:
+	if game.body.state in ["fly", "slide"] or game.body.jets > 0.0:
 		var far := game.body.at + Vector3(0, 0.9, 0) + game.body.ahead() * 70.0
 		if not camera.is_position_behind(far):
 			pad.spot = pad.get_global_transform_with_canvas().affine_inverse() * camera.unproject_position(far)
