@@ -103,6 +103,15 @@ static func robots(crystals: int) -> Array[String]:
 	return ROBOT_ORDER.filter(func(id: String) -> bool: return crystals >= int(ROBOTS[id].crystals))
 
 
+## The four friends: those chosen in the base (as far as they are there), then others, and if there are too few penguins some from the city.
+static func crew(own: String, chosen: Array, penguins: Array) -> Array[String]:
+	var out: Array[String] = []
+	for one: Variant in chosen.filter(func(who: Variant) -> bool: return who in penguins) + penguins + ["king", "pirate", "diver", "chef", "kaniek"]:
+		if out.size() < 4 and one is String and one != own and not one in out:
+			out.append(one)
+	return out
+
+
 ## Who comes next, or "".
 static func next(fish: int, helps: int) -> String:
 	for hero in ORDER:

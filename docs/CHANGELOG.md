@@ -1,5 +1,15 @@
 # Co nowego
 
+## 0.95.0 – Tajna baza superbohaterów!
+
+- **Masz tajną bazę w lodowej jaskini!** Wejdziesz do niej z ekranu superbohaterów: dotknij jaskini z gwiazdką.
+- **Garaż:** pięć robotów stoi w pięciu boksach. Dotknij robota, a zaryczy i zmieni się w pojazd!
+- **Galeria strojów:** wszystkie zdobyte stroje stoją na manekinach. Dotknij stroju i już go masz na sobie!
+- Widzisz ciemny cień? To strój albo robot, który jeszcze czeka na Ciebie!
+- **Wybierz swoją ekipę!** Dotknij pingwina na scenie i zamień go na innego. Ta czwórka przyjedzie, gdy roboty połączą się w **Gromotrona!**
+- **Do akcji!** Z bazy ruszysz do miasta od razu z wybranym robotem.
+- A w bazie jest jeszcze **zjeżdżalnia. Ziuuu!**
+
 ## 0.94.0 – Wielcy przeciwnicy!
 
 - **Uwaga, do miasta przychodzą olbrzymy!** Jest ich trzech i każdy ma swoją wielką maszynę.

@@ -829,7 +829,13 @@ Roboty i mech mają być **cool, a nie słodkie**, mech **nie wygląda jak pingw
   Chodzi po ulicach, przechodzi nad niskimi rzeczami i brodzi w morzu. Duży przycisk to silniki na plecach (trzymany: leci tam, gdzie patrzy kamera). Mały: cięcie mieczem, uderzenie z góry i lecąca pięść, po kolei. Trzeci: promień z klaty, potem 4 sekundy odpoczynku. Wysiada się buzią bohatera.
 - **Filmy robotów, ustalone z autorem:** łączenie Gromotrona pokazuje cały proces: przyjaciele przyjeżdżają na pozostałych robotach, roboty łączą się w niebie, widać kabinę z całą ekipą i kamera odjeżdża za plecy mecha. Krótkie filmy mają też zwykłe roboty.
   Film leci za pierwszym razem, potem co jakiś czas (Gromotron co 4., inne co 7. wezwanie), a klaps filmowy przy buziach robotów włącza go zawsze. Każdy film da się pominąć.
-- **Później w bazie (pomysł autora):** gracz sam wybiera cztery pingwiny na współbohaterów, którzy przyjeżdżają na robotach i siedzą w kabinie. Na razie ekipa dobiera się sama.
+- **Tajna baza (0.95.0), ustalone z autorem:** lodowa jaskinia, do której wchodzi się z ekranu wyboru bohatera. Wszystkie zdobyte stroje stoją na manekinach, a pięć robotów parkuje w pięciu boksach w półokręgu.
+  Gracz sam wybiera tu cztery pingwiny na współbohaterów, którzy przyjeżdżają na robotach i siedzą w kabinie Gromotrona.
+  - Stroje są na galerii nad boksami, więc z jednego miejsca widać i roboty, i stroje. Dotknięty strój gracz od razu ma na sobie.
+  - Czego jeszcze nie ma, stoi jako ciemny cień z licznikiem (rybki, serduszka, kryształy).
+  - Dotknięty robot ryczy, przycisk zmienia go w pojazd, a „Do akcji!” zabiera do miasta od razu z nim i z jego filmem. Tak samo z małym Gromotronem na podstawce.
+  - Ekipa stoi na świecącej scenie: dotknięcie pingwina otwiera listę. Kto już tam stoi, zamienia się miejscem.
+  - Do zabawy: zjeżdżalnia (gracz zjeżdża nią przy każdym wejściu), wielki ekran i akwarium.
 - **Wielcy przeciwnicy (0.94.0):** Doktor Mors (kroczący robot z rękawicami na sprężynach), Baron Mróz (dmuchawa śnieżna z armatą i ślimakiem) i Królowa Mew (balon ciągnięty przez mewy).
   Przychodzi jeden naraz: pierwszy po ok. 35 s zabawy, następny minutę po wygranej, zawsze ten pokonany najmniej razy. Chodzą po ulicach, a psotę zapowiada czerwone pole.
   Po każdej psocie maszyna jest zmęczona, świeci na złoto i traci więcej. Ma 3 albo 4 części, które odpadają; ostatniej nie da się trafić, póki są inne.

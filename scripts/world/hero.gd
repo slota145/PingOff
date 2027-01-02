@@ -5,6 +5,8 @@ extends Node3D
 const FAR := 8.2
 
 static var favourite := "kaniek"
+## Coming from the base: "go" = straight to the city, a robot = it comes at once with its film.
+static var arrive := ""
 
 @onready var camera: Camera3D = %Camera
 @onready var hud: HeroHud = %Hud
@@ -43,6 +45,8 @@ var _new := ""
 var _steps := 0.0
 var _rest := 1.0
 var _film: HeroFilm
+## The robot one wants to leave the base with.
+var _with := ""
 ## A film of a great foe that begins after this step: come or end.
 var _foe_film := ""
 ## How far the eye has gone up because two giants fight.
@@ -58,6 +62,9 @@ func _ready() -> void:
 	Game.quality_changed.connect(_on_quality_changed)
 	hud.back_pressed.connect(go_back)
 	hud.go_pressed.connect(start)
+	hud.base_pressed.connect(func() -> void:
+		if state == "choose":
+			Game.go(Game.HERO_BASE))
 	hud.chosen.connect(_change)
 	hud.hero_chosen.connect(_pick_hero)
 	hud.card_closed.connect(_on_card_closed)
@@ -81,7 +88,7 @@ func _ready() -> void:
 	hud.pad.leave_pressed.connect(_leave_robot)
 	if not favourite in Save.penguins:
 		favourite = Save.penguins[0] if not Save.penguins.is_empty() else "kaniek"
-	(Save.hero as Dictionary).merge({"calls": {}, "films": false, "foes": {}})
+	(Save.hero as Dictionary).merge({"calls": {}, "films": false, "foes": {}, "crew": []})
 	game = HeroGame.new(Save.hero.found, randi(), Save.hero.helps, Save.hero.gems)
 	game.body.hero = Save.hero.hero
 	game.villains.wins = Save.hero.foes
@@ -110,6 +117,10 @@ func _ready() -> void:
 	around = PI + 0.5
 	_see(1.0)
 	view.show_at(0.016, camera.global_position)
+	_with = arrive if arrive in HeroBook.ROBOTS and (arrive in HeroBook.robots(game.gems.size()) or arrive == HeroBook.MECH and game.gems.size() >= int(HeroBook.ROBOTS[HeroBook.MECH].crystals)) else ""
+	if arrive != "":
+		arrive = ""
+		start.call_deferred()
 
 
 func _on_quality_changed() -> void:
@@ -188,11 +199,11 @@ func _robot() -> void:
 
 
 ## A robot comes: with a film or just so.
-func _call(id: String) -> void:
+func _call(id: String, show_it := false) -> void:
 	if state != "play" or id == "" or game.body.robot != "" or game.calling != "":
 		return
 	var times: int = Save.hero.calls.get(id, 0)
-	var due: bool = Save.hero.films or times % (FILMS_MECH if id == HeroBook.MECH else FILMS) == 0
+	var due: bool = show_it or Save.hero.films or times % (FILMS_MECH if id == HeroBook.MECH else FILMS) == 0
 	if due and id != HeroBook.MECH and (game.body.state != "ground" or _free_way() == Vector3.ZERO):  # no room for a film: the next time
 		game.call_robot(id)
 		return
@@ -237,12 +248,7 @@ func _begin_film(id: String) -> void:
 		_film.spot = _crossing()
 		var along := Vector3(0, 0, -signf(_film.spot.z)) if absf(_film.spot.z) > absf(_film.spot.x) else Vector3(-signf(_film.spot.x), 0, 0)
 		_film.ahead = along
-		var friends: Array[String] = []
-		friends.assign(Save.penguins.filter(func(one: String) -> bool: return one != favourite))
-		friends.shuffle()
-		for one: String in ["king", "pirate", "diver", "chef", "kaniek"]:  # few penguins yet: some from the city help
-			if friends.size() < 4 and one != favourite and not one in friends:
-				friends.append(one)
+		var friends := HeroBook.crew(favourite, Save.hero.crew, Save.penguins)
 		var suits := HeroBook.ORDER.filter(func(one: String) -> bool: return one != body.hero)
 		for k in 4:
 			_film.crew.append([suits[k], friends[k]])
@@ -1073,6 +1079,12 @@ func _play(delta: float) -> void:
 		body.look_along(around, steep)
 		game.gaze = _look()
 	game.step(delta)
+	if state == "play" and _with != "" and body.state == "ground" and hud.pad.visible:
+		var id := _with
+		_with = ""
+		_call(id, true)
+		if state == "film":
+			return
 	if state == "play":
 		_pick_song()
 		if _foe_film != "":

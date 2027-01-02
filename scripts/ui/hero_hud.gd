@@ -4,6 +4,7 @@ extends CanvasLayer
 
 signal back_pressed
 signal go_pressed
+signal base_pressed
 signal chosen(species: String)
 signal hero_chosen(hero: String)
 signal film_skipped
@@ -147,6 +148,20 @@ func _make_choice() -> void:
 	go.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	go.pressed.connect(go_pressed.emit)
 	_choose.add_child(go)
+	var base := Hud.button_of("hero_cave", 168)
+	base.name = "Base"
+	base.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	base.position = Vector2(4, -226)
+	base.pressed.connect(base_pressed.emit)
+	_choose.add_child(base)
+	var sign_ := Label.new()
+	sign_.text = "HERO_BASE"
+	sign_.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	Hud.outlined(sign_, 42)
+	sign_.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	sign_.position = Vector2(-10, -56)
+	sign_.size = Vector2(196, 52)
+	_choose.add_child(sign_)
 	var column := GridContainer.new()
 	column.name = "Heroes"
 	column.columns = 2
