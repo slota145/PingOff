@@ -114,10 +114,30 @@ func _fly() -> void:
 	var body := game.body
 	body.tap()
 	body.hold = true
+	body.look_along(PI, -0.9)
 	for i in 45:
 		game.step(1.0 / 30.0)
-	check(body.state == "fly" and body.at.y > 20.0, "flies up: %s" % body.at)
+	check(body.state == "fly" and body.at.y > 20.0 and body.at.z < 20.0, "the button alone flies where the eye looks, up: %s" % body.at)
+	# exactly along the eye, up, down and level
+	for steep: float in [-0.8, -0.3, HeroBody.LEVEL, 0.17, 0.6]:
+		body.at = Vector3(112, 150, 200)
+		body.speed = Vector3.ZERO
+		body.look_along(PI / 2.0 + 0.4, steep)
+		body.wish = Vector2(sin(body.view), cos(body.view))
+		for i in 40:
+			game.step(1.0 / 30.0)
+		check(body.speed.normalized().dot(body.ahead()) > 0.99 and body.fast() > 30.0, "flies along the eye (%.2f): %s" % [steep, body.speed])
+		check(steep > 0.2 or steep < 0.0 or absf(body.speed.y) < 0.5, "and level when it looks level: %.2f" % body.speed.y)
+	# sideways it stays level
+	body.at = Vector3(112, 150, 200)
 	body.hold = false
+	body.look_along(PI, -0.8)
+	body.wish = Vector2(1, 0)
+	for i in 40:
+		game.step(1.0 / 30.0)
+	check(absf(body.speed.y) < 1.0 and body.speed.x > 20.0, "sideways is level: %s" % body.speed)
+	body.look_along(PI, HeroBody.LEVEL)
+	body.at = Vector3(0, 25, 20)
 	body.wish = Vector2(0, -1)
 	for i in 150:
 		game.step(1.0 / 30.0)
@@ -148,6 +168,7 @@ func _fly() -> void:
 			if i % 20 == 0:
 				body.wish = Vector2.from_angle(luck.randf() * TAU) * (1.0 if luck.randf() < 0.85 else 0.0)
 				body.hold = luck.randf() < 0.5
+				body.look_along(luck.randf() * TAU, luck.randf_range(-1.2, 1.2))
 				body.down = not body.hold and luck.randf() < 0.3
 				if luck.randf() < 0.3:
 					body.tap()
@@ -183,9 +204,33 @@ func _swing() -> void:
 		if body.at.z < -270.0:
 			break
 	check(body.at.z < -200.0, "swings through the city: %s" % body.at)
-	check(ropes[0] >= 5, "rope after rope: %d" % ropes[0])
+	check(ropes[0] >= 4, "rope after rope: %d" % ropes[0])
 	print("swing: ", body.at, " ropes ", ropes[0], " low ", low, " high ", high)
 	check(low > 1.0 and high < 75.0 and on_ground == 0, "between the ground and the sky: %.1f to %.1f" % [low, high])
+	# the arcs are long, and where the eye looks is where it goes
+	game = _new("rope", Vector3(-112, 0.0, 250))
+	var who := game.body
+	who.look_along(PI, HeroBody.LEVEL)
+	who.turn = PI
+	who.tap()
+	who.hold = true
+	var arcs: Array[float] = []
+	var begun := [Vector3.ZERO]
+	var flat := [99.0]
+	who.happened.connect(func(what: String, data: Variant) -> void:
+		if what == "rope":
+			begun[0] = who.at
+			var cord: Vector3 = data - who.at
+			flat[0] = minf(flat[0], rad_to_deg(asin(cord.y / cord.length())))
+			check(cord.y / cord.length() < 0.9 and cord.dot(who.front()) > 8.0, "the rope goes forward, not up: %s" % cord)
+		elif what == "unrope":
+			arcs.append(Vector2(who.at.x - begun[0].x, who.at.z - begun[0].z).length()))
+	for i in 360:
+		if who.at.z < 40.0:
+			who.look_along(PI / 2.0, HeroBody.LEVEL)
+		game.step(1.0 / 30.0)
+	check(arcs.size() >= 3 and arcs.min() > 25.0 and arcs.filter(func(far: float) -> bool: return far > 70.0).size() >= 2, "long swings: %s" % [arcs])
+	check(who.at.x > -40.0, "it turns with the eye: %s" % who.at)
 	# up a wall
 	game = _new("rope", Vector3(-28, 0.18, -50))
 	body = game.body
@@ -216,6 +261,7 @@ func _ice() -> void:
 	body.tap()
 	body.hold = true
 	body.wish = Vector2(0, 1)
+	body.look_along(0.0, -0.6)
 	for i in 90:
 		game.step(1.0 / 30.0)
 	check(body.state == "slide" and body.at.y > 15.0 and body.at.z > 70.0, "a road of ice goes up: %s" % body.at)
@@ -256,9 +302,9 @@ func _games() -> void:
 		for i in 3000:
 			var goal: Vector3 = game.rings[k][mini(game.ring, game.rings[k].size() - 1)][0]
 			var to := goal - body.at - Vector3(0, 1, 0)
-			body.wish = Vector2(to.x, to.z).limit_length(1.0)
-			body.hold = to.y > 2.0
-			body.down = to.y < -2.0
+			body.view = atan2(to.x, to.z)
+			body.rise = atan2(to.y, Vector2(to.x, to.z).length())
+			body.wish = Vector2(to.x, to.z).normalized()
 			game.step(1.0 / 30.0)
 			if got[0] >= 0:
 				break
@@ -301,6 +347,8 @@ func _bugs() -> void:
 	body._go("ground")
 	body.tap()
 	body.hold = true
+	body.wish = Vector2.ZERO
+	body.look_along(PI, -0.7)
 	for i in 30:
 		game.step(1.0 / 30.0)
 	check(body.state == "fly" and body.at.y > 11.0, "and flies: %s" % body.at)
@@ -526,9 +574,16 @@ func _scene() -> void:
 	other.position = pad.get_global_transform_with_canvas() * (pad.call("move_at") as Vector2)
 	root.push_input(other, true)
 	var from := game.body.at
+	# the thumb on the big button slides up: the view goes up, and the hero with it
+	var look := InputEventScreenDrag.new()
+	look.index = 1
+	look.position = other.position
+	look.relative = Vector2(0, -250)
+	root.push_input(look, true)
 	for i in 60:
 		await process_frame
 	check(game.body.state == "fly" and game.body.at.y > 15.0 and game.body.at.z < from.z - 15.0, "two fingers: it flies up and north: %s %s" % [game.body.state, game.body.at])
+	check(pad.spot != Vector2.INF and Rect2(Vector2.ZERO, pad.size).has_point(pad.spot), "a ring shows where to: %s" % pad.spot)
 	pad.call("let_go")
 	var purse: int = save.get("coins")
 	scene.call("_earn", 5, game.body.at)

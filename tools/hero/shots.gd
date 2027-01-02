@@ -123,6 +123,9 @@ func _ride(what: String, parts: PackedStringArray) -> void:
 	if not "stand" in words:
 		scene.call("_see", 1.0)
 		body.call("tap")
+	for word in words:
+		if word.begins_with("look"):  # look-0.6 = up, look0.6 = down
+			scene.set("steep", float(word.substr(4)))
 	pad.set("holding", "hold" in words or swinging)
 	pad.set("down", "down" in words)
 	for k in int(parts[1]):

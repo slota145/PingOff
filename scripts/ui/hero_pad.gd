@@ -25,6 +25,8 @@ var open: Array[String] = []
 var unfolded := 0.0
 ## Is the hero in the air by itself: shows the arrow down.
 var high := false
+## The place on the screen one flies to (INF: none).
+var spot := Vector2.INF
 ## How much of the rest of the power is still to come, 0..1, and whether it would hit something.
 var rest := 0.0
 var aimed := false
@@ -172,6 +174,10 @@ func _release(finger: int) -> void:
 
 
 func _draw() -> void:
+	if spot != Vector2.INF:
+		draw_arc(spot, 17.0, 0, TAU, 32, Color(0.10, 0.27, 0.48, 0.35), 8.0, true)
+		draw_arc(spot, 17.0, 0, TAU, 32, Color(1, 1, 1, 0.85), 4.0, true)
+		draw_circle(spot, 3.5, Color(1, 1, 1, 0.85), true, -1.0, true)
 	var from := _stick_from if _stick_finger >= 0 else Vector2(170, size.y - 160)
 	var strong := 1.0 if _stick_finger >= 0 else 0.55
 	draw_circle(from, STICK, Color(0.10, 0.30, 0.55, 0.20 * strong), true, -1.0, true)

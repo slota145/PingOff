@@ -9,7 +9,9 @@ signal happened(what: String, data: Variant)
 const R := 0.75
 const TALL := 1.9
 const EDGE := 0.75
-const ROPE := 27.0
+## The eye this far below level still means: fly level (it looks at the hero from a little above), and this much either way changes nothing.
+const LEVEL := 0.12
+const CALM := 0.08
 
 var city: HeroCity
 var traffic: HeroTraffic
@@ -25,6 +27,9 @@ var time := 0.0
 var wish := Vector2.ZERO
 var hold := false
 var down := false
+## Where the eye looks: round like turn, and up (+) or down. One flies and swings that way.
+var view := PI
+var rise := 0.0
 ## Pictures ask for these.
 var lean := 0.0
 var wall := Vector3.ZERO
@@ -36,6 +41,10 @@ var rest := 0.0
 var _eager := 0.0
 var _bend := 0.0
 var _free := 0.0
+var _launch := 0.0
+## The rope of this swing: how long, and how steeply it still has to dive at first (0 = it swings).
+var _long := 40.0
+var _dive := 0.0
 var _hopped := false
 var _before := Vector3.ZERO
 var _path := 0.0
@@ -71,6 +80,18 @@ func front() -> Vector3:
 	return Vector3(sin(turn), 0, cos(turn))
 
 
+## Takes the steepness of the camera (+ = looks down).
+func look_along(round_: float, steep: float) -> void:
+	view = round_
+	var up := LEVEL - steep
+	rise = signf(up) * maxf(0.0, absf(up) - CALM)
+
+
+## The way the eye looks, as one flies it.
+func ahead() -> Vector3:
+	return Vector3(sin(view) * cos(rise), sin(rise), cos(view) * cos(rise))
+
+
 func change(to: String) -> void:
 	hero = to
 	rest = 0.0
@@ -100,6 +121,7 @@ func tap() -> void:
 					speed = wall * 10.0
 				speed.y = maxf(speed.y, 15.0)
 				_go("fly")
+				_launch = 0.5
 				rides = null
 				happened.emit("take_off", at)
 		"slide":
@@ -107,6 +129,7 @@ func tap() -> void:
 				speed.y = maxf(speed.y, 9.0)
 				_heading = turn
 				_path = 0.3
+				_launch = 0.5
 				_go("slide")
 				rides = null
 				happened.emit("take_off", at)
@@ -124,9 +147,9 @@ func tap() -> void:
 				_free = 0.25
 				happened.emit("swoop", at)
 			elif state in ["ground", "swim"]:
-				speed.y = 17.0
+				speed.y = 21.0
 				_go("air")
-				_free = 0.22
+				_free = 0.3
 				rides = null
 				happened.emit("swoop", at)
 			elif state == "air":
@@ -188,6 +211,10 @@ func step(delta: float) -> void:
 	rest = maxf(0.0, rest - delta)
 	_free = maxf(0.0, _free - delta)
 	_before = speed
+	_launch = maxf(0.0, _launch - delta)
+	var stick := wish
+	if hold and wish.length() < 0.1 and (state in ["fly", "slide", "swing"] or way() == "swing" and state in ["air", "wall"]):
+		wish = Vector2(sin(view), cos(view))  # the button alone: off to where the eye looks
 	var want := wish.length()
 	_eager = _eager + delta if want > 0.5 else maxf(0.0, _eager - delta * 3.0)
 	match state:
@@ -203,6 +230,7 @@ func step(delta: float) -> void:
 		"zip": _zip(delta)
 	_fans(delta)
 	_edges(delta)
+	wish = stick
 	lean = lerpf(lean, clampf(_bend, -1.0, 1.0), 1.0 - exp(-7.0 * delta))
 
 
@@ -309,7 +337,7 @@ func _swim(delta: float) -> void:
 func _fall(delta: float) -> void:
 	var flat := Vector2(speed.x, speed.z)
 	if wish.length() > 0.1:
-		flat = flat.move_toward(wish * maxf(HeroBook.WALK + 3.0, flat.length()), 34.0 * delta)
+		flat = flat.move_toward(wish * maxf(HeroBook.WALK + 3.0, flat.length()), 52.0 * delta)
 		_turn_to(atan2(wish.x, wish.y), 7.0, delta)
 	else:
 		flat = flat.move_toward(Vector2.ZERO, 7.0 * delta)
@@ -366,20 +394,33 @@ func _fly(delta: float) -> void:
 	var want := wish.length()
 	var bug := way() == "buzz"  # not as fast, but it turns on the spot
 	var full := lerpf(22.0, 34.0, smoothstep(0.4, 1.6, _eager)) if bug else lerpf(25.0, 42.0, smoothstep(0.5, 2.2, _eager))
-	if hold or down:
-		full += 8.0
-	var goal := Vector3(wish.x, 0, wish.y) * full
-	goal.y = (24.0 if hold else 0.0) - (30.0 if down else 0.0)
-	if want < 0.1 and not hold and not down:
+	if hold:
+		full += 9.0 if bug else 13.0
+	# forward is where the eye looks, up and down too; sideways and back stays level
+	var flat := Vector2(sin(view), cos(view))
+	var on := wish.dot(flat)
+	var side := wish - flat * on
+	var goal := (ahead() * on if on > 0.0 else Vector3(flat.x, 0, flat.y) * on) + Vector3(side.x, 0, side.y)
+	goal *= full
+	if down:
+		goal.y = minf(goal.y, 0.0) - 30.0
+	elif _launch > 0.0 and rise > -0.3:
+		goal.y = maxf(goal.y, 15.0)
+	elif want < 0.1:
 		goal.y = sin(time * 1.6) * 0.35  # hangs in the air
-	speed = speed.lerp(goal, 1.0 - exp(-((6.5 if bug else 3.4) if want > 0.1 else 4.0 if bug else 2.6) * delta))
+	speed = speed.lerp(goal, 1.0 - exp(-((7.5 if bug else 5.0) if want > 0.1 else 4.0 if bug else 2.6) * delta))
 	if want > 0.1:
-		_turn_to(atan2(wish.x, wish.y), 8.5 if bug else 5.5, delta)
+		_turn_to(atan2(wish.x, wish.y), 9.5 if bug else 7.5, delta)
 	else:
 		_bend = 0.0
 	at += speed * delta
 	_walls(delta)
-	_low(down)
+	_low(_lands())
+
+
+## Arrow down, or a steep dive.
+func _lands() -> bool:
+	return down or rise < -0.7 and not hold and wish.length() > 0.1
 
 
 ## Close to the ground: who comes down lands, who flies along stays a little over it.
@@ -414,14 +455,18 @@ func _slide(delta: float) -> void:
 	else:
 		_bend = lerpf(_bend, 0.0, 1.0 - exp(-6.0 * delta))
 	turn = _heading
-	var goal := (0.50 if hold else 0.0) - (0.48 if down else 0.0)
+	var goal := clampf(rise, -0.9, 0.95) * (1.0 if wish.dot(Vector2(sin(view), cos(view))) > 0.0 else 0.0)
+	if down:
+		goal = minf(goal, 0.0) - 0.48
+	elif _launch > 0.0:
+		goal = maxf(goal, 0.35)
 	_path = lerpf(_path, goal, 1.0 - exp(-4.0 * delta))
-	var full := (lerpf(24.0, 38.0, smoothstep(0.5, 2.4, _eager)) if want > 0.1 else 20.0 if hold or down else 0.0) + (12.0 if down else 0.0)
+	var full := (lerpf(24.0, 38.0, smoothstep(0.5, 2.4, _eager)) if want > 0.1 else 20.0 if down else 0.0) + (12.0 if down or hold else 0.0)
 	var now := lerpf(fast(), full, 1.0 - exp(-(2.2 if full > 1.0 else 3.2) * delta))
 	speed = Vector3(sin(_heading) * cos(_path), sin(_path), cos(_heading) * cos(_path)) * now
 	at += speed * delta
 	_walls(delta)
-	_low(down)
+	_low(_lands())
 
 
 # --- on the wave ---
@@ -459,47 +504,55 @@ func _surf(delta: float) -> void:
 
 # --- on the rope ---
 
+## The rope flies far ahead, to the houses on both sides of the way; the lower one is, the shorter it is, so the swing just clears the street.
 func _rope() -> void:
 	var dir := Vector3(wish.x, 0, wish.y) if wish.length() > 0.2 else front()
 	_face(dir)
 	dir = front()
-	# the picture of the rope goes to a house near by, the swing itself is always the same good one
+	var low := at.y - maxf(_ground_under(at.y), HeroCity.SEA)
+	_long = clampf(low * 3.0, 42.0, 54.0)
+	_dive = clampf(acos(clampf(1.0 - maxf(low - 2.0, 1.0) / _long, 0.0, 1.0)), 0.5, 1.0)
 	var eye := at + Vector3(0, 1.5, 0)
-	anchor = eye + dir * 20.0 + Vector3.UP * 27.0
-	var best := -1.0
-	for side: float in [-0.5, 0.5, -0.9, 0.9, 0.0, -1.3, 1.3]:
-		for high: float in [0.75, 1.05]:
-			var look := (dir.rotated(Vector3.UP, side) * cos(high) + Vector3.UP * sin(high)) * 62.0
+	# the middle of the swing; a house near to it holds the rope
+	var middle := (dir * sin(maxf(_dive, 0.8)) + Vector3.UP * cos(maxf(_dive, 0.8))) * _long
+	anchor = eye + middle
+	var best := INF
+	for side: float in [0.0, -0.25, 0.25, -0.45, 0.45, -0.7, 0.7, -1.0, 1.0]:
+		for high: float in [0.45, 0.65, 0.85]:
+			var look := (dir.rotated(Vector3.UP, side) * cos(high) + Vector3.UP * sin(high)) * 95.0
 			var hit := city.ray(eye, eye + look)
-			if hit:
-				var far: float = 62.0 * float(hit[0])
-				var good := 1.0 - absf(far - 28.0) / 40.0 - absf(side) * 0.2
-				if far > 9.0 and good > best:
-					best = good
+			if hit and 95.0 * float(hit[0]) > 18.0:
+				var off := (look * float(hit[0])).distance_to(middle)
+				if off < best:
+					best = off
 					anchor = eye + look * float(hit[0])
-	if best < 0.0:
-		anchor.y = maxf(anchor.y, at.y + 24.0)
-	var flat := Vector2(speed.x, speed.z).length()
-	_path = clampf(atan2(speed.y, maxf(flat, 12.0)), -0.95, -0.15)
-	speed = (dir * cos(_path) + Vector3.UP * sin(_path)) * clampf(maxf(fast(), 28.0), 28.0, 48.0)
+	_path = clampf(atan2(speed.y, maxf(Vector2(speed.x, speed.z).length(), 12.0)), -_dive, 0.0)
+	speed = (dir * cos(_path) + Vector3.UP * sin(_path)) * clampf(fast(), 34.0, 56.0)
 	_go("swing")
 	happened.emit("rope", anchor)
 
 
+## A long pendulum: down and fast, low over the street, up and slow. The eye says where to, and looking up it lets go higher.
 func _swing(delta: float) -> void:
 	if wish.length() > 0.15:
-		_turn_to(atan2(wish.x, wish.y), 2.6, delta)
+		_turn_to(atan2(wish.x, wish.y), 2.8, delta)
 		_heading = turn
 	else:
 		_bend = 0.0
 	var now := fast()
-	now = clampf(now - 15.0 * sin(_path) * delta + (37.0 - now) * 0.8 * delta, 26.0, 48.0)
-	_path += now / ROPE * delta
+	now = clampf(now - 26.0 * sin(_path) * delta + (47.0 - now) * 0.7 * delta, 33.0, 64.0)
+	if _dive > 0.0:
+		_path = move_toward(_path, -_dive, 5.0 * delta)
+		if _path <= -_dive:
+			_dive = 0.0
+	else:
+		_path += now / _long * delta
 	var low := at.y - maxf(city.ground(at.x, at.z, at.y + 1.0), HeroCity.SEA)
 	if _path < 0.0:  # never through the ground
-		var need := ROPE * (1.0 - cos(_path)) + 1.6
+		var need := _long * (1.0 - cos(_path)) + 1.6
 		if low < need:
-			_path = move_toward(_path, 0.0, 3.5 * delta * clampf(need / maxf(low, 0.3), 1.0, 5.0))
+			_dive = 0.0
+			_path = move_toward(_path, 0.0, 3.0 * delta * clampf(need / maxf(low, 0.3), 1.0, 5.0))
 	speed = (front() * cos(_path) + Vector3.UP * sin(_path)) * now
 	at += speed * delta
 	_walls(delta)
@@ -509,13 +562,13 @@ func _swing(delta: float) -> void:
 		at.y = maxf(city.ground(at.x, at.z, at.y + EDGE), HeroCity.SEA) + 0.3
 		_path = maxf(_path, 0.05)
 	# near the ground it swings higher, high up it lets go early: so one stays among the roofs
-	var top := clampf(lerpf(0.85, 0.42, (low - 8.0) / 40.0), 0.42, 0.85)
+	var top := clampf(lerpf(0.95, 0.5, (low - 10.0) / 45.0) + rise * 0.6, 0.35, 1.25)
 	if not hold or _path > top:
 		if not hold:
 			speed.y = maxf(speed.y, 0.0) + 7.0
 		speed.y = maxf(speed.y, 8.0)
 		var flat := Vector2(speed.x, speed.z)
-		flat = flat.normalized() * maxf(flat.length(), 27.0)
+		flat = flat.normalized() * maxf(flat.length(), 31.0)
 		speed = Vector3(flat.x, speed.y, flat.y)
 		_go("air")
 		_free = 0.28
@@ -532,6 +585,13 @@ func _climb(delta: float) -> void:
 	turn = atan2(into.x, into.z)
 	_bend = 0.0
 	at += speed * delta
+	if speed.y < 0.0:  # down to the street, or to the wider floor under a tower
+		var shelf := _ground_under(at.y + 0.9)
+		if at.y <= shelf + 0.05:
+			at.y = shelf
+			speed.y = 0.0
+			_go("ground")
+			return
 	# is the wall still there?
 	var probe := city.push(at + into * 0.5, R, TALL, 0.0)
 	var still: Vector3 = probe[1]
@@ -616,6 +676,11 @@ func _walls(delta: float) -> void:
 	var into := -speed.dot(normal)
 	if into <= 0.0:
 		return
+	if state == "swing" and into < fast() * 0.7:  # brushes along the houses and swings on
+		speed += normal * into
+		turn = atan2(speed.x, speed.z)
+		_heading = turn
+		return
 	if way() in ["swing", "buzz"] and state in ["swing", "air", "ground", "swim"] and (state != "ground" or wish.length() > 0.5) and (state != "air" or _free <= 0.0 or into > 8.0):
 		if Vector2(wish.x, wish.y).dot(Vector2(normal.x, normal.z)) < -0.35 or state == "swing":
 			wall = normal
@@ -628,7 +693,7 @@ func _walls(delta: float) -> void:
 	match state:
 		"fly", "slide", "surf", "dash":  # up along the wall: no house stops a hero
 			_stuck += delta
-			if not down:
+			if not down and (rise > -0.25 or state in ["surf", "dash"]):
 				var lift := clampf(into * 0.9, 12.0, 34.0)
 				at.y += lift * delta
 				speed.y = maxf(speed.y, lift * 0.7)

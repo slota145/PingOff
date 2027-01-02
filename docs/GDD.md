@@ -791,6 +791,9 @@ Reszta to propozycje, tak jak są w grze od 0.57.0:
   3–5 łobuzów. Każda pomoc to serduszko i 15 monet, łobuz 5 monet. Kto zostaje daleko, przestaje wołać, a woła ktoś bliżej. Nie ma czasu ani kar.
 - **Łobuzy:** bałwanek z workiem (ucieka), szop (rzuca z dachu śnieżkami, które tylko chlapią), robot (jeździ szybko), mewa z kanapką (lata), bałwan z wiadrem (drzwi jak tarcza, trzeba trafić dwa razy). Trafiony widzi gwiazdki, macha i idzie do domu.
 
+**Sterowanie (0.89.1, decyzja autora):** leci się dokładnie tam, gdzie patrzy kamera, także w górę i w dół (Kapitan, żuk, lodowa droga Mrozika); gałka w bok leci poziomo, sam duży przycisk to pęd prosto przed siebie,
+strzałka w dół ląduje, a białe kółko pokazuje, dokąd się leci. Lina łapie daleko z przodu (nie nad głową), jeden zamach to 70–90 m, niesie tam, gdzie patrzy kamera, a patrzenie w górę daje wyższy wyrzut.
+
 **Ustalone z autorem:** otwarte pingwinie miasto widziane zza pleców bohatera, bardzo szybkie i zwinne poruszanie się, kilka rodzajów
 bohaterów do odblokowania i wybrania (każdy rusza się inaczej i umie co innego), cele w mieście i walki ze złoczyńcami.
 Muszą być bohaterowie od **wody**, **owadów** i **lodu**. Wszyscy są nasi własni, nie z cudzych filmów i gier.
@@ -806,7 +809,7 @@ Roboty i mech mają być **cool, a nie słodkie**, mech **nie wygląda jak pingw
 - Moce łączą się: woda i mróz robią ślizgawkę, świetliki oświetlają ciemne miejsca.
 - Cele: pomaganie (kociak, balonik, pożar), pierścienie, złote rybki, sława miasta bez końca, tajna baza.
 - Złoczyńcy śmieszni: małe łobuzy, Doktor Mors, Baron Mróz, Królowa Mew. Nikt nie ginie, przegrać się nie da.
-- Każdy pojazd jest inną częścią wielkiego mecha (nogi, skrzydła, ręce, głowa). Piątka: Robo-Pająk i myśliwiec (plecy, skrzydła), Robo-Goryl i ciężarówka (ramiona), Robo-Nosorożec i czołg ze świdrem (noga), Robo-Rekin i łódź podwodna (noga), Robo-Tygrys i motocykl (głowa, miecz ze światła). Robocza nazwa mecha: **Gromotron**. Prompty: `docs/PROMPTY.md`, część 50.
+- Każdy pojazd jest inną częścią wielkiego mecha (nogi, skrzydła, ręce, głowa). Piątka: Robo-Pająk i myśliwiec (plecy, skrzydła), Robo-Goryl i ciężarówka (ramiona), Robo-Nosorożec i czołg ze świdrem (noga), Robo-Rekin (noga; na obrazku łódź podwodna, ale autorowi za bardzo przypomina rekina: propozycja to szeroki **poduszkowiec**, po wodzie i po ulicach), Robo-Tygrys i motocykl (głowa, miecz ze światła). Robocza nazwa mecha: **Gromotron**. Prompty: `docs/PROMPTY.md`, część 50.
 - Etapy: 1. miasto i radość z ruchu (Kapitan, Lina, Mrozik), 2. owady i woda, pomaganie i małe łobuzy, 3. pojazdy-roboty (najpierw robo-pająk) i baza, 4. reszta bohaterów,
   5. wielcy bossowie i wielki mech, sława bez końca.
 

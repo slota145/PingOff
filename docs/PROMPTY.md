@@ -1860,3 +1860,19 @@ Dołącz `docs/references/hero_icons.jpg` i obrazek z 50b.
 ```text
 Sheet of round game buttons for a superhero mobile game for small children, landscape 4:3, a clean grid of exactly 5 columns and 3 rows, 15 separate round buttons, all exactly the same size, clearly separated, nothing overlapping, exactly the same ice rim and light background as in the first attached picture, one big simple picture inside each. The machines look exactly as in the second attached picture. Row 1, heads of robots: a blue spider; a red gorilla; a green rhino; a teal shark; a black and orange tiger. Row 2, vehicles: a fighter jet; an armored truck; a tank with a drill; a submarine; a motorcycle. Row 3: two round arrows around a gear, for transforming; a rocket being launched; a big metal fist; a glowing energy crystal; the serious helmet of a giant mech with a glowing visor. Original design, no text, no letters, no numbers, no logos, no watermark.
 ```
+
+### 50e. Robo-Rekin i poduszkowiec (zamiast łodzi podwodnej)
+
+Obrazki 50a–50d gotowe: `docs/references/robot_{spider,four,mech,icons}.jpg`. Dołącz `robot_four.jpg`.
+
+```text
+3D model reference sheet of one transforming robot vehicle for a superhero mobile game, landscape 16:9, a clean grid of exactly 3 columns and 2 rows, 6 panels clearly separated, nothing overlapping, exactly the same style, metal and level of detail as in the attached picture. The same machine in every panel: the teal and white mechanical shark from the attached picture, which transforms into a wide flat armored hovercraft. The hovercraft must look completely different from the shark: no shark head, no teeth, no tail, no fish shape. It is low, wide and almost rectangular, with a thick black rubber air cushion all around, an angular glass cockpit in front, two huge round fans in ring frames standing upright at the back, and glowing cyan lights. Row 1: the shark from the front three quarter view; halfway through the transformation, the body split open along the middle and folding flat to both sides, the fins turning into side armor, the two turbines growing into big fans; the finished hovercraft from the front three quarter view. Row 2: the hovercraft from behind with both fans spinning; the hovercraft from above; the hovercraft racing over water with big white spray. Cool, powerful, not cute, many visible moving parts: hinges, pistons, sliding armor plates. Plain light grey background, soft shadow. Original design that does not resemble any existing robot or toy line, no text, no letters, no numbers, no logos, no watermark.
+```
+
+### 50f. Ikonka poduszkowca
+
+Dołącz `docs/references/robot_icons.jpg` i gotowy obrazek z 50e.
+
+```text
+One single round game button, square picture, exactly the same ice rim, snow and light background as the buttons in the first attached picture. Inside one big simple picture: the teal and white hovercraft exactly as in the second attached picture, front three quarter view, with its two big round fans. Plain light grey background, nothing else. Original design, no text, no letters, no numbers, no logos, no watermark.
+```

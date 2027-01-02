@@ -1,5 +1,13 @@
 # Co nowego
 
+## 0.89.1 – Leć tam, gdzie patrzysz!
+
+- **Bohater leci tam, gdzie patrzysz!** W górę, w dół i na boki. Białe kółko pokazuje dokąd.
+- Przytrzymaj duży przycisk, a polecisz jeszcze szybciej. Przesuń na nim palec, żeby skręcić!
+- **Wielkie huśtanie na linie!** Lina leci daleko do przodu, a Ty robisz długie wziuuum nad ulicą.
+- Spójrz w górę, a lina wyrzuci Cię wyżej.
+- Mrozik też robi lodową drogę tam, gdzie patrzysz.
+
 ## 0.89.0 – Owady, fala i łobuzy!
 
 - **Władca Owadów!** Jeździ na wielkim żuku. Żuk galopuje, wchodzi na ściany, a potem rozkłada skrzydła i leci!

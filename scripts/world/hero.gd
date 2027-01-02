@@ -17,6 +17,8 @@ var view: HeroView
 ## The view: round the hero and up and down.
 var around := 0.0
 var steep := 0.16
+## A swing nods the view by itself.
+var _nod := 0.0
 var _near := FAR
 var _focus := Vector3.ZERO
 var _wind: AudioStreamPlayer
@@ -394,7 +396,8 @@ func _look() -> Vector3:
 
 func _turn_view(by: Vector2) -> void:
 	around = wrapf(around - by.x * 3.4, -PI, PI)
-	steep = clampf(steep + by.y * 2.2, -0.75, 1.2)
+	var free := game.body.state in ["fly", "slide", "swing"]  # there the eye is the way one goes
+	steep = clampf(steep + by.y * (2.7 if free else 2.2), -1.2 if free else -0.75, 1.2)
 
 
 func _process(delta: float) -> void:
@@ -423,6 +426,7 @@ func _play(delta: float) -> void:
 		body.wish = (way * -pad.stick.y + right * pad.stick.x).limit_length(1.0)
 		body.hold = pad.holding
 		body.down = pad.down
+		body.look_along(around, steep)
 	game.step(delta)
 	if state == "play":
 		if body.state == "ground" and body.fast() > 6.0:
@@ -454,10 +458,21 @@ func _see(delta: float) -> void:
 		var follow := clampf(fast / 22.0, 0.0, 1.0) * (0.5 if body.state == "wall" else 1.0)
 		if body.state != "wall":
 			around = lerp_angle(around, body.turn, 1.0 - exp(-2.3 * follow * delta))
-		var want := 0.17
-		if body.in_air() and fast > 8.0:
-			want = clampf(0.17 - body.speed.y / maxf(fast, 1.0) * 0.42, -0.25, 0.55)
-		steep = lerpf(steep, want, 1.0 - exp(-1.9 * maxf(follow, 0.25) * delta))
+		if body.state in ["fly", "slide"]:
+			# the way one flies stays as it was set; only low over the ground and under the sky it levels out
+			var low := body.at.y - maxf(game.city.ground(body.at.x, body.at.z, body.at.y + 1.0), HeroCity.SEA)
+			if low < 2.0 and body.rise < 0.0 and not body.down or body.at.y > HeroBook.ROOF - 2.0 and body.rise > 0.0:
+				steep = lerpf(steep, HeroBody.LEVEL, 1.0 - exp(-2.5 * delta))
+		elif body.way() == "swing" and body.state in ["swing", "air"]:
+			steep = lerpf(steep, HeroBody.LEVEL, 1.0 - exp(-0.35 * delta))
+		else:
+			var want := 0.17
+			if body.in_air() and fast > 8.0:
+				want = clampf(0.17 - body.speed.y / maxf(fast, 1.0) * 0.42, -0.25, 0.55)
+			steep = lerpf(steep, want, 1.0 - exp(-1.9 * maxf(follow, 0.25) * delta))
+	var nod := clampf(-body.speed.y / maxf(fast, 12.0) * 0.28, -0.2, 0.25) if body.way() == "swing" and body.state in ["swing", "air"] and state == "play" else 0.0
+	_nod = lerpf(_nod, nod, 1.0 - exp(-4.0 * delta))
+	var steep := clampf(self.steep + _nod, -1.25, 1.25)
 	var dir := Vector3(sin(around) * cos(steep), -sin(steep), cos(around) * cos(steep))
 	var far := (FAR + (1.6 if body.hero in ["bugs", "wave"] else 0.0)) if state != "choose" else 6.4 if body.hero == "bugs" else 4.6
 	far += smoothstep(24.0, 60.0, fast) * 1.8
@@ -504,6 +519,11 @@ func _screen_things(delta: float) -> void:
 	pad.rest = clampf(game.body.rest, 0.0, 1.0)
 	pad.aimed = game.aim != Vector3.INF
 	pad.high = game.body.flying()
+	pad.spot = Vector2.INF
+	if game.body.state in ["fly", "slide"]:
+		var far := game.body.at + Vector3(0, 0.9, 0) + game.body.ahead() * 70.0
+		if not camera.is_position_behind(far):
+			pad.spot = pad.get_global_transform_with_canvas().affine_inverse() * camera.unproject_position(far)
 	if not pad.high:
 		pad.down = false
 	hud.show_marks(camera, game.nearest_fish() if game.course < 0 else Vector3.INF, game.deeds)
