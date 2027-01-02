@@ -1181,8 +1181,13 @@ func go_back() -> void:
 	Game.go(Game.ENCLOSURE)
 
 
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST and not hud.close_window():
+func _on_back() -> void:
+	if is_inside_tree() and not hud.close_window():
 		go_back()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		_on_back.call_deferred()  # closing a card may begin a film, and now nothing may be added to the tree
 	elif what == NOTIFICATION_APPLICATION_PAUSED and state != "choose":
 		bank()

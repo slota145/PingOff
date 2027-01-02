@@ -158,14 +158,14 @@ func _test_film() -> void:
 	for k in 90:
 		await process_frame
 	check(scene.get("state") == "card", "its card: %s" % scene.get("state"))
-	hud.call("close_window")
+	root.propagate_notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)  # the way back of a phone closes the card and begins the film
 	var film: Node = null
 	for k in 60:
 		await process_frame
 		if scene.get("state") == "film":
 			film = scene.get("_film")
 			break
-	check(film != null, "the film begins")
+	check(film != null and film.is_inside_tree(), "the film begins")
 	if film == null:
 		return
 	check((film.get("crew") as Array).size() == 5, "five friends")

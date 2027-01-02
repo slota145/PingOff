@@ -12,8 +12,14 @@ func _go() -> void:
 	var seen := {}
 	var plain := StandardMaterial3D.new()
 	current_scene.start()
-	for id: String in ["rope", "ice", "captain", "robot"]:
-		if id == "robot":
+	for id: String in ["rope", "ice", "captain", "robot", "mech"]:
+		if id == "mech":  # the film in which all five join
+			current_scene.game.body.leave()
+			current_scene.game.gems.assign((load("res://scripts/world/hero/hero_book.gd").get_script_constant_map()["CRYSTALS"] as Dictionary).keys())
+			current_scene.game.calling = ""
+			current_scene._begin_film("mech")
+			for k in 40: await process_frame
+		elif id == "robot":
 			current_scene.view.actor.summon("rhino", 0.1)
 			current_scene.game.body.board("rhino")
 			current_scene.view.actor.boarded()
