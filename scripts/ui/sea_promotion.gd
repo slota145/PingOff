@@ -4,6 +4,7 @@ extends Control
 
 signal over
 
+var family := "sea"
 var rank := 1
 var gives: Dictionary = {}
 ## Where the small medal is.
@@ -18,13 +19,14 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var middle := Vector2(size.x * 0.5, size.y * 0.40)
 	var medal := SeaMedal.new()
+	medal.family = family
 	medal.radius = 118.0
 	medal.ring = false
 	medal.rank = rank
 	medal.position = Vector2(middle.x, -160)
 	add_child(medal)
 	var word := Label.new()
-	word.text = "SEA_RANK_%d" % SeaMedal.which(rank)
+	word.text = "%s_RANK_%d" % [family.to_upper(), SeaMedal.which(rank)]
 	word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	Hud.outlined(word, 78)
 	word.add_theme_constant_override("outline_size", 24)

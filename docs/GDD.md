@@ -836,6 +836,9 @@ Roboty i mech mają być **cool, a nie słodkie**, mech **nie wygląda jak pingw
   - Dotknięty robot ryczy, przycisk zmienia go w pojazd, a „Do akcji!” zabiera do miasta od razu z nim i z jego filmem. Tak samo z małym Gromotronem na podstawce.
   - Ekipa stoi na świecącej scenie: dotknięcie pingwina otwiera listę. Kto już tam stoi, zamienia się miejscem.
   - Do zabawy: zjeżdżalnia (gracz zjeżdża nią przy każdym wejściu), wielki ekran i akwarium.
+- **Sława miasta bez końca (0.97.0), ustalone z autorem:** gwiazdki za pomaganie (2), łobuzów (3), wielkich przeciwników (8), kółka (2), rybki, kryształy i co piątego bałwana (1). Odznaki nie mają końca.
+  Prezenty na zmianę: 15 smug za bohaterem (do odznaki 30), dumne miasto (3 plakaty, 5 pomnik, 7 kibice z chorągiewkami, 9 fajerwerki, 11 wielki balon), a pomiędzy i potem monety.
+  Plakaty, pomnik i balon zawsze pokazują bohatera, którym właśnie gramy. Pomnik rośnie z każdą odznaką, a co pięć odznak jest z czegoś innego: śnieg, brąz, srebro, złoto, kryształ, tęcza.
 - **Pięciu nowych bohaterów (0.96.0):** każdy rusza się zupełnie inaczej. Otwierają się na przemian za rybki i serduszka.
   - **Błyskawica** (15 rybek): bieg do ok. 250 km/h, po ścianach i wodzie, z dachu skacze dalej. Piorun skacze po siedmiu celach.
   - **Wielki Puch** (10 serduszek): skoki jak piłka, z trzymanym przyciskiem coraz wyższe, także od ścian. Stuknięcie w powietrzu to klaps brzuchem. Śnieżna kula toczy się i rośnie.

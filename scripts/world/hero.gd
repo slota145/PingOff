@@ -45,6 +45,9 @@ var _tune_time := 0.0
 var _new := ""
 var _steps := 0.0
 var _rest := 1.0
+## Until the next badge may be shown; snowmen smashed.
+var _medals := 2.0
+var _snow := 0
 var _film: HeroFilm
 ## The robot one wants to leave the base with.
 var _with := ""
@@ -87,9 +90,10 @@ func _ready() -> void:
 		if is_instance_valid(_film):
 			_film.skip())
 	hud.pad.leave_pressed.connect(_leave_robot)
+	hud.trail_chosen.connect(func() -> void: view.trail.set_kind(Save.hero.trail))
 	if not favourite in Save.penguins:
 		favourite = Save.penguins[0] if not Save.penguins.is_empty() else "kaniek"
-	(Save.hero as Dictionary).merge({"calls": {}, "films": false, "foes": {}, "crew": []})
+	(Save.hero as Dictionary).merge({"calls": {}, "films": false, "foes": {}, "crew": [], "fame": 0, "medal": 1, "trail": ""})
 	game = HeroGame.new(Save.hero.found, randi(), Save.hero.helps, Save.hero.gems)
 	game.body.hero = Save.hero.hero
 	game.villains.wins = Save.hero.foes
@@ -99,6 +103,8 @@ func _ready() -> void:
 	view = HeroView.new()
 	add_child(view)
 	view.build(game, favourite)
+	view.trail.set_kind(Save.hero.trail)
+	_proud()
 	_wind = Sounds.loop(self, "hero_wind_loop", -60.0)
 	_ice = Sounds.loop(self, "hero_ice_loop", -60.0)
 	_buzz = Sounds.loop(self, "hero_buzz_loop", -60.0)
@@ -137,6 +143,7 @@ func _change(species: String) -> void:
 		return
 	favourite = species
 	view.actor.dress(game.body.hero, species)
+	_proud()
 	hud.show_runner(species, true)
 	Sounds.play(self, "quack_1", -8.0, Catalog.PITCH.get(species, 1.0))
 
@@ -381,6 +388,7 @@ func _end_foe_film() -> void:
 	view.folk.hearts(view.actor.middle() + Vector3(0, 2.0, 0))
 	_earn(HeroBook.FOE_COINS, view.actor.middle())
 	_thank(HeroBook.FOE_HELPS)
+	_fame("foe")
 	bank()
 
 
@@ -397,6 +405,7 @@ func _listen_robots() -> void:
 	game.crystal_found.connect(func(name: String) -> void:
 		var at := game.crystals[name]
 		Save.hero.gems.append(name)
+		_fame("gem")
 		Sounds.play(self, "robot_crystal", -3.0)
 		view.puff(at, 30, 9.0, Color("#8ff4ff"), 0.16, 0.9, 180.0)
 		view.puff(at, 14, 7.0, Color("#b79bff"), 0.14, 0.9, 180.0)
@@ -512,6 +521,7 @@ func change_hero(hero: String) -> void:
 	hud.pad.hero = hero
 	Save.hero.hero = hero
 	Save.save_game()
+	_proud()
 	var color: Color = HeroBook.HEROES[hero].color
 	view.puff(view.actor.middle(), 22, 7.0, color.lightened(0.3), 0.20, 0.6, 180.0)
 	view.puff(view.actor.middle(), 12, 5.0, Color.WHITE, 0.22, 0.5, 180.0)
@@ -637,7 +647,10 @@ func _listen() -> void:
 		view.wave(at + Vector3(0, 0.4, 0), Vector3.UP, Color.WHITE, 6.0 if hard else 4.0, 0.4)
 		_say("hero_smash" if hard else "snow_pop", -3.0 if hard else -5.0, randf_range(0.94, 1.08), 0.08)
 		Buzz.go(35 if hard else 15)
-		_earn(HeroBook.SNOWMAN_COINS, at + Vector3(0, 1.5, 0)))
+		_earn(HeroBook.SNOWMAN_COINS, at + Vector3(0, 1.5, 0))
+		_snow += 1
+		if _snow % Catalog.HERO_SNOW == 0:
+			_fame("snow"))
 	game.snowman_came.connect(func(number: int) -> void:
 		if game.snowmen[number].at.distance_to(game.body.at) < 50.0:
 			_say("plop", -12.0))
@@ -657,6 +670,7 @@ func _listen() -> void:
 	_listen_deeds()
 	_listen_robots()
 	_listen_foes()
+	view.glory.burst.connect(func(at: Vector3, color: int) -> void: game.popped.emit(at, color))
 
 
 ## What the later heroes do with their powers.
@@ -741,7 +755,50 @@ func _on_help(deed: HeroDeeds.Deed) -> void:
 	_earn(HeroBook.HELP_COINS, view.actor.middle())
 	Buzz.go(40)
 	_thank(0)
+	_fame("gang" if deed.kind == "gang" else "help")
 	bank()
+
+
+# --- fame ---
+
+## Stars of fame for something nice, out of the hero.
+func _fame(what: String) -> void:
+	var count := Save.add_hero_fame(what)
+	hud.stars_from(_screen(view.actor.middle()), count)
+	_medals = maxf(_medals, 2.4)
+	if count > 1:
+		view.glory.celebrate(game.body.at, Vector3(sin(around), 0, cos(around)), 7 if what == "foe" else 4)
+
+
+## The city shows who its hero is.
+func _proud() -> void:
+	view.glory.refresh(int(Save.hero.medal), game.body.hero, favourite)
+
+
+## A new badge is shown when nothing else is going on.
+func _medal(delta: float) -> void:
+	_medals -= delta
+	if _medals > 0.0 or _new != "" or _foe_film != "" or hud.busy():
+		return
+	_medals = 0.5
+	var gives := Save.next_hero_medal()
+	if gives.is_empty():
+		return
+	_medals = 6.0
+	view.trail.set_kind(Save.hero.trail)
+	_proud()
+	hud.promote(gives)
+	Sounds.play(self, "sea_rank", -2.0)
+	Buzz.go(50)
+	view.puff(view.actor.middle(), 30, 10.0, HeroView.GOLD, 0.16, 1.0, 180.0)
+	view.glory.celebrate(game.body.at, Vector3(sin(around), 0, cos(around)), 6)
+	if gives.has("coins"):
+		var tween := create_tween()
+		tween.tween_interval(2.0)
+		tween.tween_callback(func() -> void:
+			Save.add_coins(int(gives.coins))
+			Save.progress("coins", int(gives.coins))
+			hud.coins_from(get_viewport().get_visible_rect().size * Vector2(0.5, 0.28) + Vector2(115, 0), int(gives.coins)))
 
 
 ## So many hearts more; perhaps a new hero comes for them.
@@ -769,6 +826,7 @@ func _on_fish(name: String) -> void:
 	view.fish_taken(name)
 	Save.hero.found.append(name)
 	_earn(HeroBook.FISH_COINS, game.fish[name])
+	_fame("fish")
 	Sounds.play(self, "hero_fish", -4.0)
 	Buzz.go(40)
 	var found := game.found.size()
@@ -792,6 +850,7 @@ func _on_course_over(course: int, stars: int, _seconds: float) -> void:
 	hud.show_stars(stars)
 	Sounds.play(self, "fanfare" if stars == 3 else "success", -6.0)
 	_earn(HeroBook.RING_COINS[stars - 1], view.actor.middle())
+	_fame("rings")
 	Save.hero.stars[id] = maxi(int(Save.hero.stars.get(id, 0)), stars)
 	view.puff(view.actor.middle(), 30, 10.0, HeroView.GOLD, 0.16, 1.0, 180.0)
 	bank()
@@ -1174,6 +1233,7 @@ func _play(delta: float) -> void:
 			return
 	if state == "play":
 		_pick_song()
+		_medal(delta)
 		if _foe_film != "":
 			_begin_foe_film()
 			return

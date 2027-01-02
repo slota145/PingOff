@@ -1,12 +1,16 @@
 class_name SeaMedal
 extends Control
-## The medal of pirate fame: wood, copper, silver, gold and the crown, a ring that fills up to the next one and a number that grows for ever. Drawn round its middle.
+## The medal of pirate fame (family "sea") and of the heroes ("hero"): wood, copper, silver, gold and the crown, a ring that fills up to the next one and a number that grows for ever. Drawn round its middle.
 
+var family := "sea":
+	set(value):
+		family = value
+		rank = rank
 var radius := 46.0
 var rank := 1:
 	set(value):
 		rank = value
-		_art = load("res://assets/ui/sea_rank_%d.png" % which(value))
+		_art = load("res://assets/ui/%s_rank_%d.png" % [family, which(value)])
 		queue_redraw()
 ## Part of the way to the next one.
 var part := 0.0:

@@ -275,6 +275,11 @@ func _round(x: float, z: float, r: float, y0: float, y1: float) -> void:
 	rounds.append_array([x, z, r, y0, y1])
 
 
+## Something new that stands in the city from now on.
+func stand(at: Vector3, r: float, tall: float) -> void:
+	_round(at.x, at.z, r, at.y, at.y + tall)
+
+
 func _mark(where: Rect2, number: int) -> void:
 	for i in range(floori(where.position.x / CELL), floori(where.end.x / CELL) + 1):
 		for j in range(floori(where.position.y / CELL), floori(where.end.y / CELL) + 1):

@@ -596,6 +596,25 @@ static func sea_rank_gives(rank: int) -> Dictionary:
 	return {"coins": 300 if rank % 10 == 0 else mini(40 + 10 * rank, 200)}
 
 
+## Fame in the city of the heroes (Save.hero.fame): stars for everything a hero does, pictures behind the hero and surprises all over the city (hero_glory.gd) with the
+## medal that brings them. The statue grows with every medal after its own.
+const HERO_FAME: Dictionary[String, int] = {"help": 2, "gang": 3, "foe": 8, "rings": 2, "fish": 1, "gem": 1, "snow": 1}
+const HERO_SNOW := 5
+const HERO_GLORY: Dictionary[String, int] = {"posters": 3, "statue": 5, "fans": 7, "fireworks": 9, "balloon": 11}
+const HERO_TRAILS: Dictionary[String, int] = {"stars": 2, "hearts": 4, "bubbles": 6, "fish": 8, "fire": 10, "confetti": 12, "snow": 14, "notes": 16, "flowers": 18, "comet": 20, "candy": 22, "leaves": 24, "paws": 26, "gold": 28, "rainbow": 30}
+
+
+## {foam: id}, {glory: id} or {coins: how many}.
+static func hero_rank_gives(rank: int) -> Dictionary:
+	for id in HERO_TRAILS:
+		if HERO_TRAILS[id] == rank:
+			return {"foam": id}
+	for id in HERO_GLORY:
+		if HERO_GLORY[id] == rank:
+			return {"glory": id}
+	return {"coins": 300 if rank % 10 == 0 else mini(40 + 10 * rank, 200)}
+
+
 ## The building site (site.gd): every machine and its price, 0 = there from the start.
 const SITE_MACHINES: Dictionary[String, int] = {"excavator": 0, "dozer": 0, "truck": 0, "roller": 120, "crane": 200, "mixer": 250, "drill": 300, "magnet": 350, "jaws": 400, "firetruck": 450, "snowball": 500, "vacuum": 550, "tank": 600, "monster": 700, "robot": 800}
 ## Coins for a site with all orders done, and for a whole dinosaur in the museum.

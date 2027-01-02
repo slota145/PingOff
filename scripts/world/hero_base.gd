@@ -81,7 +81,7 @@ func _ready() -> void:
 	Game.quality_changed.connect(_on_quality_changed)
 	if not _favourite() in Save.penguins:
 		_set_favourite(Save.penguins[0] if not Save.penguins.is_empty() else "kaniek")
-	(Save.hero as Dictionary).merge({"calls": {}, "films": false, "foes": {}, "crew": []})
+	(Save.hero as Dictionary).merge({"calls": {}, "films": false, "foes": {}, "crew": [], "fame": 0, "medal": 1, "trail": ""})
 	fish = Save.hero.found.size()
 	helps = Save.hero.helps
 	gems = Save.hero.gems.size()

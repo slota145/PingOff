@@ -49,7 +49,7 @@ func _ready() -> void:
 
 ## Picture of what a medal brings.
 static func gift(gives: Dictionary, size_: int) -> Control:
-	var picture := Hud.picture_of(load("res://assets/ui/smoke_%s.png" % gives.foam) if gives.has("foam") else CoinBar.COIN, size_)
+	var picture := Hud.picture_of(load("res://assets/ui/smoke_%s.png" % gives.foam) if gives.has("foam") else load("res://assets/ui/glory_%s.png" % gives.glory) if gives.has("glory") else CoinBar.COIN, size_)
 	picture.name = "Gift"
 	if gives.has("coins"):
 		var count := Label.new()

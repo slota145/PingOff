@@ -1058,10 +1058,15 @@ static func _known_hugs(saved: Variant) -> Dictionary:
 
 # --- the superheroes ---
 
+## fame = stars, medal = the last one that was shown, trail = the pictures behind the hero;
 ## found = names of the golden fish (HeroBook.FISH), gems = of the crystals (CRYSTALS), hero = the suit worn last, films = every robot comes with a film, crew = the friends chosen in the base, foes = how often each great foe was beaten, helps = good deeds, stars = course: best number of stars.
 static func _known_hero(saved: Variant) -> Dictionary:
 	var data: Dictionary = saved if saved is Dictionary else {}
-	var out_ := {"found": [], "hero": "captain", "stars": {}, "helps": 0, "gems": [], "robot": "", "calls": {}, "films": false, "foes": {}, "crew": []}
+	var out_ := {"found": [], "hero": "captain", "stars": {}, "helps": 0, "gems": [], "robot": "", "calls": {}, "films": false, "foes": {}, "crew": [], "fame": clampi(int(_number(data.get("fame"))), 0, 999999), "medal": 1, "trail": ""}
+	var rank_: int = _sea_rank(out_.fame).rank
+	out_.medal = clampi(int(_number(data.get("medal", 1))), 1, rank_)
+	if data.get("trail") is String and Catalog.HERO_TRAILS.has(data.trail) and Catalog.HERO_TRAILS[data.trail] <= rank_:
+		out_.trail = data.trail
 	if data.get("found") is Array:
 		for one: Variant in data.found:
 			if one is String and HeroBook.FISH.has(one) and not one in out_.found:
@@ -1093,6 +1098,36 @@ static func _known_hero(saved: Variant) -> Dictionary:
 			if data.stars.has(course.id):
 				out_.stars[course.id] = clampi(int(_number(data.stars[course.id])), 0, 3)
 	return out_
+
+
+func hero_rank() -> Dictionary:
+	return _sea_rank(hero.get("fame", 0))
+
+
+## Stars of fame for something a hero does. Medals wait in next_hero_medal().
+func add_hero_fame(what: String) -> int:
+	hero["fame"] = int(hero.get("fame", 0)) + Catalog.HERO_FAME[what]
+	return Catalog.HERO_FAME[what]
+
+
+## The next medal that was not shown yet and what it brings; empty = none.
+func next_hero_medal() -> Dictionary:
+	var last := int(hero.get("medal", 1))
+	if last >= int(hero_rank().rank):
+		return {}
+	hero["medal"] = last + 1
+	var gives := Catalog.hero_rank_gives(last + 1).duplicate()
+	gives["rank"] = last + 1
+	if gives.has("foam"):
+		hero["trail"] = gives.foam
+	save_game()
+	return gives
+
+
+func wear_hero_trail(id: String) -> void:
+	if id == "" or Catalog.HERO_TRAILS.has(id) and Catalog.HERO_TRAILS[id] <= int(hero_rank().rank):
+		hero["trail"] = id
+		save_game()
 
 
 ## 0 = as good as it gets.

@@ -345,13 +345,17 @@ func _show_beam(delta: float) -> void:
 
 func hearts(at: Vector3) -> void:
 	for k in 9:
-		var heart := Sprite3D.new()
-		heart.texture = load("res://assets/ui/hugs_heart.png")
-		heart.pixel_size = randf_range(0.5, 1.0) / maxf(1.0, heart.texture.get_width())
-		heart.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		heart.position = at + Vector3(randf_range(-1, 1), randf_range(0.3, 1.4), randf_range(-1, 1))
-		add_child(heart)
-		var tween := heart.create_tween().set_parallel()
-		tween.tween_property(heart, "position", heart.position + Vector3(randf_range(-1.6, 1.6), randf_range(2.5, 4.5), randf_range(-1.6, 1.6)), 1.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tween.tween_property(heart, "modulate:a", 0.0, 0.5).set_delay(0.9)
-		tween.chain().tween_callback(heart.queue_free)
+		heart(at)
+
+
+func heart(at: Vector3) -> void:
+	var one := Sprite3D.new()
+	one.texture = load("res://assets/ui/hugs_heart.png")
+	one.pixel_size = randf_range(0.5, 1.0) / maxf(1.0, one.texture.get_width())
+	one.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	one.position = at + Vector3(randf_range(-1, 1), randf_range(0.3, 1.4), randf_range(-1, 1))
+	add_child(one)
+	var tween := one.create_tween().set_parallel()
+	tween.tween_property(one, "position", one.position + Vector3(randf_range(-1.6, 1.6), randf_range(2.5, 4.5), randf_range(-1.6, 1.6)), 1.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tween.tween_property(one, "modulate:a", 0.0, 0.5).set_delay(0.9)
+	tween.chain().tween_callback(one.queue_free)

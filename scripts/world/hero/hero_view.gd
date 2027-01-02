@@ -54,6 +54,9 @@ var _swirl_look: StandardMaterial3D
 ## The portals over the great fish: the fish -> its portal.
 var _doors: Dictionary[HeroGame.Haul, MeshInstance3D] = {}
 var surf: HeroWave
+## The proud city; the pictures behind the hero.
+var glory: HeroGlory
+var trail: SeaFoam
 
 
 func build(from: HeroGame, species: String) -> void:
@@ -84,6 +87,11 @@ func build(from: HeroGame, species: String) -> void:
 	foes.build(self)
 	surf = HeroWave.new()
 	add_child(surf)
+	glory = HeroGlory.new()
+	add_child(glory)
+	glory.build(self, game.city)
+	trail = SeaFoam.new()
+	add_child(trail)
 	_boulders = _many_of(CityKit.mesh("bot_brute", "Snow"), 4, true)
 	_crackers = _many("x_cracker", 12, false)
 	_boomerangs = _many("x_boomerang", 3, false)
@@ -620,6 +628,7 @@ func _show_people(delta: float) -> void:
 	var me := game.body.at
 	var here := Vector2i(roundi(me.x / HeroCity.PITCH + 4.5), roundi(me.z / HeroCity.PITCH + 4.5))
 	var k := 0
+	var fans: Array[Array] = []
 	for j in range(here.y - 1, here.y + 2):
 		for i in range(here.x - 1, here.x + 2):
 			if i < 0 or j < 0 or i >= HeroCity.SIDE or j >= HeroCity.SIDE or me.y > 90.0:
@@ -649,9 +658,12 @@ func _show_people(delta: float) -> void:
 				many.set_instance_custom_data(counts[kind], Color(one.step, 1.0 - float(one.joy), float(one.joy), 0.0))
 				counts[kind] += 1
 				k += 1
+				if away < 1600.0:
+					fans.append([at + Vector3(0, hop, 0), one.look, one.joy])
 	for one in _walkers:
 		one.way += float(one.fast) * delta * (1.0 - float(one.joy))
 		one.step += delta * 7.0
+	glory.cheer(delta, fans)
 	for n in _people.size():
 		_people[n].visible_instance_count = counts[n]
 
@@ -981,3 +993,6 @@ func show_at(delta: float, from: Vector3) -> void:
 	folk.show_at(delta)
 	foes.show_at(delta)
 	surf.show_at(delta, game.body, self)
+	glory.step(delta)
+	var big := 6.0 if game.body.giant() else 2.4 if game.body.robot != "" else 1.0
+	trail.follow(delta, actor.middle() if game.body.robot == "" else game.body.at + Vector3(0, big, 0), game.body.speed, Basis.looking_at(-(eye - game.body.at).normalized()) if eye.distance_to(game.body.at) > 0.1 else Basis.IDENTITY, big, game.body.state != "blink", eye)

@@ -46,6 +46,7 @@ const FILES: Array[String] = [
 	"res://assets/shaders/slide_gun.gdshader",
 	"res://assets/shaders/slide_light.gdshader",
 	"res://assets/shaders/city_paint.gdshader",
+	"res://assets/shaders/hero_statue.gdshader",
 	"res://assets/shaders/hero_ground.gdshader",
 	"res://assets/shaders/hero_sea.gdshader",
 	"res://assets/shaders/hero_sky.gdshader",

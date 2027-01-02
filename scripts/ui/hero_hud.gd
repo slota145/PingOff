@@ -9,6 +9,7 @@ signal chosen(species: String)
 signal hero_chosen(hero: String)
 signal film_skipped
 signal card_closed
+signal trail_chosen
 
 const STAR := preload("res://assets/icons/star.svg")
 const WARN := Color("#ffe14d")
@@ -41,6 +42,8 @@ var _helps: Label
 var _helps_row: HBoxContainer
 var _helped := 0
 var _card: Control
+var medal: SeaMedal
+var _fame: Button
 var _film: Control
 var _fish: Texture2D = load("res://assets/ui/hero_fish.png")
 var _streaks: Control
@@ -126,7 +129,89 @@ func _ready() -> void:
 	_foe_bar = HeroFoeBar.new()
 	_area.add_child(_foe_bar)
 	_foe_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_make_medal()
 	_make_choice()
+
+
+## The badge beside the coins: a window before one starts, only a picture in the city.
+func _make_medal() -> void:
+	_fame = Button.new()
+	_fame.name = "Fame"
+	_fame.flat = true
+	_fame.focus_mode = Control.FOCUS_NONE
+	_fame.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
+	_fame.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
+	_fame.position = Vector2(318, 0)
+	_fame.size = Vector2(124, 124)
+	_fame.pressed.connect(open_fame)
+	_area.add_child(_fame)
+	medal = SeaMedal.new()
+	medal.family = "hero"
+	medal.radius = 50.0
+	medal.position = Vector2(60, 58)
+	_fame.add_child(medal)
+	medal.show_rank(Save.hero_rank())
+
+
+func open_fame() -> void:
+	if is_instance_valid(_window) or not _choose.visible:
+		return
+	Sounds.play(self, "click", -6.0)
+	var window := HeroFame.new()
+	window.chosen.connect(trail_chosen.emit)
+	_window = window
+	_root.add_child(window)
+
+
+func busy() -> bool:
+	return is_instance_valid(_window) or is_instance_valid(_card) or is_instance_valid(_film)
+
+
+## Stars jump out of a point of the screen and fly into the badge.
+func stars_from(at: Vector2, count: int) -> void:
+	var goal := _fame.global_position + medal.position - Vector2(26, 26)
+	for i in count:
+		var star := Hud.picture_of(load("res://assets/ui/battle_star.png"), 52)
+		star.size = Vector2(52, 52)
+		star.pivot_offset = Vector2(26, 26)
+		star.position = at - Vector2(26, 26)
+		star.scale = Vector2.ZERO
+		star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_root.add_child(star)
+		var fly := star.create_tween()
+		fly.tween_interval(0.10 * i)
+		fly.tween_property(star, "scale", Vector2.ONE * 1.3, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		fly.parallel().tween_property(star, "position", star.position + Vector2.from_angle(-PI / 2 + (i - count * 0.5) * 0.5) * 90.0, 0.3).set_ease(Tween.EASE_OUT)
+		fly.tween_property(star, "position", goal, 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		fly.parallel().tween_property(star, "scale", Vector2.ONE * 0.7, 0.55)
+		fly.tween_callback(func() -> void:
+			Sounds.play(self, "star_dust", -16.0, 1.0 + 0.08 * i)
+			_ring_up()
+			star.queue_free())
+
+
+## A full ring waits for the next badge to be shown.
+func _ring_up() -> void:
+	var now := Save.hero_rank()
+	medal.rank = int(Save.hero.get("medal", 1))
+	var full := 1.0 if int(now.rank) > medal.rank else float(now.have) / float(now.need)
+	var grow := medal.create_tween()
+	grow.tween_property(medal, "part", full, 0.25)
+	grow.parallel().tween_property(medal, "scale", Vector2.ONE * 1.25, 0.10)
+	grow.tween_property(medal, "scale", Vector2.ONE, 0.16)
+
+
+## A new badge: gives = what Save.next_hero_medal() says. Smaller and higher than at sea, so the hero stays in the picture.
+func promote(gives: Dictionary) -> void:
+	var show := SeaPromotion.new()
+	show.family = "hero"
+	show.rank = gives.rank
+	show.gives = gives
+	_root.add_child(show)
+	show.pivot_offset = Vector2(show.size.x / 2.0, 0)
+	show.scale = Vector2.ONE * 0.7
+	show.goal = show.get_transform().affine_inverse() * (_fame.global_position + medal.position)
+	show.over.connect(_ring_up)
 
 
 func _make_choice() -> void:

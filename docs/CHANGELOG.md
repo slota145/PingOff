@@ -1,5 +1,14 @@
 # Co nowego
 
+## 0.97.0 – Sława miasta bez końca!
+
+- Za każde pomaganie, pokonanych łobuzów, kółka i złote rybki lecą **gwiazdki sławy.** Uzbieraj ich dużo, a dostaniesz **nową odznakę!** Odznaki nigdy się nie kończą.
+- Za odznaki dostajesz **smugi za bohaterem:** gwiazdki, serduszka, bąbelki, ogień, a nawet tęczę! Wybierzesz je, gdy stukniesz w odznakę.
+- Całe miasto jest z Ciebie dumne! Na domach wiszą **plakaty z Twoim bohaterem,** a pingwinki machają chorągiewkami.
+- W parku stanie **Twój pomnik!** Z każdą odznaką rośnie, a z czasem będzie z brązu, srebra, złota, kryształu i tęczy.
+- Nad parkiem poleci **wielki balon bohatera.** Wskocz na niego, a odbijesz się jak na trampolinie!
+- A gdy komuś pomożesz, niebo rozbłyśnie **fajerwerkami. BUM!**
+
 ## 0.96.0 – Pięciu nowych superbohaterów!
 
 - **Błyskawica** biega najszybciej na świecie: po ulicach, po ścianach, a nawet po wodzie! Jej moc to **piorun**, który skacze od łobuza do łobuza.

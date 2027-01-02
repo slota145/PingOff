@@ -10,6 +10,9 @@ var number := 0
 var fish := 12
 var helps := 9
 var who := "kaniek"
+var fame := 0
+var medal := 1
+var trail := ""
 var gems := 5
 
 
@@ -37,12 +40,21 @@ func _open(hero: String) -> void:
 	var save := root.get_node("Save")
 	var book := load("res://scripts/world/hero/hero_book.gd") as GDScript
 	var names: Array = (book.get_script_constant_map()["FISH"] as Dictionary).keys()
-	save.set("hero", {"found": names.slice(names.size() - fish), "hero": hero, "stars": {}, "helps": helps, "gems": (book.get_script_constant_map()["CRYSTALS"] as Dictionary).keys().slice(0, gems)})
+	save.set("hero", {"found": names.slice(names.size() - fish), "hero": hero, "stars": {}, "helps": helps, "gems": (book.get_script_constant_map()["CRYSTALS"] as Dictionary).keys().slice(0, gems), "fame": fame, "medal": medal, "trail": trail})
 	save.set("penguins", ["kaniek", "king", "chef", who])
 	(load("res://scripts/world/hero.gd") as GDScript).set("favourite", who)
 	scene = (load("res://scenes/hero.tscn") as PackedScene).instantiate()
 	root.add_child(scene)
 	current_scene = scene
+
+
+static func _place(text: String) -> Vector3:
+	var n := text.split_floats(",")
+	return Vector3(n[0], n[1], n[2])
+
+
+static func parts_of(what: String, name_: String) -> bool:
+	return what.begins_with(name_ + ":")
 
 
 func _go() -> void:
@@ -55,6 +67,48 @@ func _go() -> void:
 		if what.begins_with("who="):
 			who = what.substr(4)
 			continue
+		if what.begins_with("medal="):  # how many badges there are already
+			medal = int(what.substr(6))
+			fame = 0
+			for k in range(1, medal):
+				fame += (load("res://scripts/core/catalog.gd") as GDScript).call("sea_rank_need", k)
+			continue
+		if what.begins_with("trail="):
+			trail = what.substr(6)
+			continue
+		if what == "fame":  # the window behind the badge
+			_open("captain")
+			await _wait(8)
+			scene.get("hud").call("open_fame")
+			await _wait(12)
+			await _shot("fame")
+			continue
+		var parts := what.split(":")
+		if parts_of(what, "see"):  # see:<hero>:<eye x,y,z>:<what to look at x,y,z>[:<the hero stands at x,y,z>]: the proud city from anywhere
+			_open(parts[1])
+			await _wait(4)
+			var body: RefCounted = scene.get("game").get("body")
+			if parts.size() > 4:
+				body.set("at", _place(parts[4]))
+			await _wait(110)
+			scene.set_process(false)
+			var camera: Camera3D = scene.get("camera")
+			camera.look_at_from_position(_place(parts[2]), _place(parts[3]))
+			for k in 20:
+				scene.get("view").call("show_at", 0.033, camera.global_position)
+			scene.get("town").call("follow", camera.global_position)
+			scene.get("hud").hide()
+			await _shot("see")
+			continue
+		if parts_of(what, "promote"):  # promote:<frames>: the next badge comes in the city
+			_open("captain")
+			await _wait(8)
+			scene.call("start")
+			root.get_node("Save").get("hero")["fame"] = fame + 40
+			scene.set("_medals", 0.0)
+			await _wait(int(what.split(":")[1]))
+			await _shot(what)
+			continue
 		if what.begins_with("helps="):
 			helps = int(what.substr(6))
 			continue
@@ -64,7 +118,6 @@ func _go() -> void:
 		if what.begins_with("fish="):
 			fish = int(what.substr(5))
 			continue
-		var parts := what.split(":")
 		if parts[0] == "choose":
 			_open("captain")
 			await _wait(50)
