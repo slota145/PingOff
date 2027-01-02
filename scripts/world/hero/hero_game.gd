@@ -16,6 +16,8 @@ signal splat(at: Vector3)
 signal cracked(at: Vector3, last: bool)
 ## The shell of the tank goes off.
 signal boomed(at: Vector3)
+## A blade of light has found somebody.
+signal sliced(at: Vector3)
 ## The wave of the hovercraft is here now.
 signal rolled(at: Vector3, way: Vector3, last: bool)
 signal car_tossed(car: HeroTraffic.Car)
@@ -69,6 +71,17 @@ class Rocket:
 	var shell := false
 
 
+## A blade of light: the tiger throws three that come back, the motorcycle one wide one that flies through everything.
+class Blade:
+	var at: Vector3
+	var way: Vector3
+	var goal: Array = []
+	var time := 0.0
+	var gone := 0.0
+	var wide := false
+	var back := false
+
+
 ## A wave of broken street that runs away from the hooves of the rhino.
 class Quake:
 	var from: Vector3
@@ -93,6 +106,7 @@ var crystals: Dictionary[String, Vector3] = {}
 var calling := ""
 var call_time := 0.0
 var rockets: Array[Rocket] = []
+var blades: Array[Blade] = []
 var quakes: Array[Quake] = []
 var _side := 1.0
 var coins: Array[Vector3] = []
@@ -210,7 +224,7 @@ func step(delta: float) -> void:
 			if man.away <= 0.0:
 				_settle(k)
 			continue
-		var near := 5.0 if body.charging() else 3.6 if big or body.state in ["dash", "zip"] else 1.9
+		var near := 5.0 if body.charging() or body.pouncing() else 3.6 if big or body.state in ["dash", "zip"] else 1.9
 		if (man.at + Vector3(0, 1.2, 0)).distance_squared_to(me) < near * near:
 			smash(k, "robot" if big else body.state if body.state in ["dash", "zip"] else "bump")
 	_rings(delta, me)
@@ -218,6 +232,9 @@ func step(delta: float) -> void:
 	_buzz(delta)
 	_fly_rockets(delta)
 	_shake(delta)
+	_fly_blades(delta)
+	if body.pouncing():
+		_blast(body.at + Vector3(0, 1.0, 0) + body.front() * 1.5, 5.5, "robot")
 
 
 # --- robots ---
@@ -298,6 +315,97 @@ func _stamp(toward: Vector3, water := false) -> void:
 	else:
 		quake.to = body.at + (flat.normalized() if flat.length() > 0.1 else body.front()) * 46.0
 	quakes.append(quake)
+
+
+const BLADE := 60.0
+## How far a blade flies.
+const FAR_BLADE := 46.0
+
+
+func _throw_blades(way: Vector3) -> void:
+	var from := body.at + Vector3(0, 2.0, 0)
+	var goals: Array[Array] = []
+	for one in _foes():
+		var to: Vector3 = one[0] - from
+		if to.length() < 115.0 and to.normalized().dot(way) > 0.45:
+			goals.append([to.length() * (2.0 - to.normalized().dot(way)) * (1.5 if one[1] == "snowman" else 1.0), one])
+	goals.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	if aim != Vector3.INF and not _aim.is_empty():  # first of all the one with the mark
+		goals.push_front([0.0, _aim])
+	var side := way.cross(Vector3.UP).normalized() if absf(way.y) < 0.95 else Vector3.RIGHT
+	var taken: Array[Vector3] = []
+	for k in 3:
+		var blade := Blade.new()
+		blade.at = from + side * (k - 1) * 0.9
+		blade.way = (way + side * (k - 1) * 0.28).normalized()
+		for one: Array in goals:
+			if not one[1][0] in taken:
+				taken.append(one[1][0])
+				blade.goal = one[1]
+				break
+		if blade.goal.is_empty() and not blade.way.is_normalized():
+			blade.way = body.front()
+		blades.append(blade)
+
+
+func _slash(way: Vector3) -> void:
+	var blade := Blade.new()
+	blade.wide = true
+	blade.at = body.at + Vector3(0, 1.4, 0) + way * 2.5
+	blade.way = way.normalized() if aim != Vector3.INF else Vector3(way.x, maxf(way.y, 0.0), way.z).normalized()
+	if aim != Vector3.INF and not _aim.is_empty():
+		blade.way = (aim - blade.at).normalized()
+		blade.goal = _aim
+	blades.append(blade)
+
+
+func _fly_blades(delta: float) -> void:
+	for blade: Blade in blades.duplicate():
+		blade.time += delta
+		var to := Vector3.INF
+		if blade.back:
+			to = body.at + Vector3(0, 1.8, 0)
+		elif not blade.goal.is_empty():
+			if _still_there(blade.goal):
+				to = (blade.goal[2] as HeroDeeds.Rascal).middle() if blade.goal[1] == "rascal" else blade.goal[0]
+			else:
+				blade.goal = []
+		var step_ := (BLADE + body.fast() * (0.6 if blade.back or blade.wide else 0.2)) * delta
+		if to != Vector3.INF:
+			var off := to - blade.at
+			if blade.back or blade.way.dot(off.normalized()) < -0.9:
+				blade.way = off.normalized() if off.length() > 0.1 else blade.way
+			else:
+				blade.way = blade.way.slerp(off.normalized(), 1.0 - exp(-(6.0 + blade.time * 26.0) * delta)).normalized() if off.length() > 0.1 else blade.way
+		var next := blade.at + blade.way * step_
+		var near := to != Vector3.INF and Geometry3D.get_closest_point_to_segment(to, blade.at, next).distance_to(to) < (3.5 if blade.wide else 2.5)
+		blade.at = next
+		blade.gone += step_
+		if blade.back:
+			if near or blade.time > 3.0:
+				blades.erase(blade)
+			continue
+		_blast(blade.at, 6.0 if blade.wide else 3.2, "rocket")
+		if blade.wide and blade.at.y < 4.0:
+			traffic.toss(blade.at, 3.0, body.rides)
+		if near:
+			_blast(to, 7.0 if blade.wide else 4.5, "rocket")
+			sliced.emit(to)
+			blade.goal = []
+			if not blade.wide:
+				blade.back = true
+			continue
+		var low := maxf(city.ground(blade.at.x, blade.at.z, blade.at.y + 2.0), HeroCity.SEA) + 0.8
+		if blade.goal.is_empty():
+			blade.at.y = maxf(blade.at.y, low)
+			if city.inside(blade.at, -0.3) or blade.gone > (95.0 if blade.wide else FAR_BLADE) or blade.time > 2.5:
+				if blade.wide:
+					sliced.emit(blade.at)
+					blades.erase(blade)
+				else:
+					blade.back = true
+		elif blade.time > 2.5:
+			blades.erase(blade)
 
 
 const QUAKE := 75.0
@@ -583,6 +691,8 @@ func _on_body(what: String, data: Variant) -> void:
 		"cannon": _fire_shell(data)
 		"stamp": _stamp(data)
 		"tide": _stamp(data, true)
+		"blades": _throw_blades(data)
+		"slash": _slash(data)
 		"bite": _blast(body.at + Vector3(0, 0.8, 0) + body.front() * 1.5, 7.5, "robot")
 		"cushion":
 			_blast(body.at + Vector3(0, 1.0, 0), 9.0, "robot")

@@ -7,6 +7,10 @@
 - **CHAPS!** Mały przycisk i rekin sam leci do łobuza.
 - **Koło zębate i jest poduszkowiec!** Jedzie po ulicy i po morzu, bez zatrzymywania.
 - Wielki wiatrak podrzuca go w górę razem z autami, a fala zmywa łobuzów.
+- **Robo-Tygrys!** 5 nowych kryształów (razem 25) i budzi się najszybszy robot w mieście. **ROAAAR!**
+- Skacze trzy razy pod rząd i rzuca trzema świecącymi ostrzami. Ostrza same wracają!
+- **Koło zębate i jest motocykl!** Jeździ po ścianach, robi salta nad dachami i mknie po wodzie.
+- Świecące cięcie leci przez całą ulicę!
 
 ## 0.92.0 – Robo-Nosorożec!
 

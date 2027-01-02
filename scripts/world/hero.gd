@@ -30,6 +30,7 @@ var _truck: AudioStreamPlayer
 var _tank: AudioStreamPlayer
 var _drill: AudioStreamPlayer
 var _hover: AudioStreamPlayer
+var _bike: AudioStreamPlayer
 var _bank := 0
 var _bank_time := 0.0
 var _calm: Dictionary[String, float] = {}
@@ -80,8 +81,9 @@ func _ready() -> void:
 	_tank = Sounds.loop(self, "robot_tank_loop", -60.0)
 	_drill = Sounds.loop(self, "robot_drill_loop", -60.0)
 	_hover = Sounds.loop(self, "robot_hover_loop", -60.0)
+	_bike = Sounds.loop(self, "robot_bike_loop", -60.0)
 	var street := Sounds.loop(self, "hero_city_loop", -19.0)
-	for loop: AudioStreamPlayer in [_wind, _ice, _buzz, _water, _jet, _truck, _tank, _drill, _hover, street]:
+	for loop: AudioStreamPlayer in [_wind, _ice, _buzz, _water, _jet, _truck, _tank, _drill, _hover, _bike, street]:
 		loop.play()
 	_listen()
 	hud.show_runner(favourite, Save.penguins.size() > 1)
@@ -205,6 +207,13 @@ func _listen_robots() -> void:
 			_say("splash", -3.0, 0.8, 0.05)
 			view.puff(at + Vector3(0, 1.0, 0), 26, 14.0, Color("#bfeaff"), 0.3, 0.9, 80.0)
 			view.wave(at + Vector3(0, 0.4, 0), Vector3.UP, Color("#8fdcff"), 11.0, 0.5))
+	game.sliced.connect(func(at: Vector3) -> void:
+		_say("robot_slash", -2.0, randf_range(0.94, 1.1), 0.05)
+		view.puff(at, 20, 15.0, Color("#ffc35c"), 0.16, 0.5, 180.0)
+		view.puff(at, 14, 9.0, Color.WHITE, 0.3, 0.5, 180.0)
+		view.wave(at, camera.global_position - at, Color("#ffd98a"), 8.0, 0.3)
+		if at.distance_to(game.body.at) < 50.0:
+			Buzz.go(30))
 	game.boomed.connect(func(at: Vector3) -> void:
 		_say("robot_pop", -1.0, 0.72, 0.05)
 		for k in 3:
@@ -237,6 +246,8 @@ func _listen_robots() -> void:
 			Sounds.play(self, "robot_snort", -3.0)
 		elif game.body.way() == "glide":
 			Sounds.play(self, "robot_shark", -3.0)
+		elif game.body.way() == "prowl":
+			Sounds.play(self, "robot_tiger", -2.0)
 		view.puff(at, 34, 11.0, Color.WHITE, 0.3, 0.9, 85.0)
 		view.puff(at, 14, 9.0, Color("#6fe6ff"), 0.16, 0.7, 80.0)
 		view.wave(at + Vector3(0, 0.4, 0), Vector3.UP, Color.WHITE, 13.0, 0.5)
@@ -554,6 +565,31 @@ func _on_body(what: String, data: Variant) -> void:
 			view.puff(body.at + body.front() * 3.5 + Vector3(0, 0.6, 0), 30, 13.0, Color("#bfeaff"), 0.3, 0.8, 70.0)
 			view.wave(body.at + Vector3(0, 0.5, 0), Vector3.UP, Color("#8fdcff"), 10.0, 0.45)
 			Buzz.go(45)
+		"pounce":
+			if view.actor.robot:
+				view.actor.robot.call("roar" if int(data) != 2 else "twirl")
+			Sounds.play(self, "hero_up", -6.0, 0.9 + 0.12 * int(data))
+			if int(data) != 2:
+				_say("robot_tiger", -7.0, randf_range(1.05, 1.2), 0.9)
+			view.puff(body.at, 18, 9.0, Color.WHITE, 0.26, 0.6)
+			view.puff(middle, 10, 9.0, Color("#ffc35c"), 0.14, 0.4, 180.0)
+			view.wave(middle, body.speed, Color("#ffb35c"), 7.0, 0.35)
+			Buzz.go(25)
+		"flip":
+			if view.actor.robot:
+				view.actor.robot.call("twirl")
+			Sounds.play(self, "robot_bike_jump", -3.0, randf_range(0.95, 1.08))
+			view.puff(body.at, 20, 10.0, Color.WHITE, 0.26, 0.6)
+			view.wave(body.at + Vector3(0, 0.3, 0), Vector3.UP, Color("#ffb35c"), 8.0, 0.4)
+			Buzz.go(30)
+		"blades", "slash":
+			if view.actor.robot:
+				view.actor.robot.fire()
+			Sounds.play(self, "robot_blades", -2.0, randf_range(0.95, 1.06) * (1.0 if what == "blades" else 0.85))
+			var way: Vector3 = data
+			view.puff(middle + way * 2.0, 14, 9.0, Color("#ffc35c"), 0.16, 0.4, 70.0, way)
+			view.wave(middle + way * 2.0, way, Color("#ffd98a"), 5.0, 0.3)
+			Buzz.go(30)
 		"stamp":
 			if view.actor.robot:
 				view.actor.robot.call("stamp")
@@ -729,6 +765,9 @@ func _play(delta: float) -> void:
 				_steps = 0.0
 				if body.way() == "glide":  # it touches nothing: only the snow flies
 					view.puff(body.at + Vector3(0, 0.3, 0), 3, 3.0, Color.WHITE, 0.18, 0.5)
+				elif body.way() == "prowl":
+					_say("robot_step", -11.0, randf_range(0.95, 1.15), 0.05)
+					view.puff(body.at, 4, 4.0, Color.WHITE, 0.18, 0.4)
 				elif body.way() in ["stomp", "charge"]:
 					_say("robot_step", -8.0, randf_range(0.62, 0.78), 0.05)
 					view.puff(body.at, 5, 4.0, Color.WHITE, 0.2, 0.5)
@@ -844,6 +883,9 @@ func _sound(delta: float) -> void:
 	var floats := state == "play" and me.way() == "hover"
 	_hover.volume_db = lerpf(_hover.volume_db, lerpf(-15.0, -8.0, smoothstep(2.0, 60.0, me.fast())) if floats else -60.0, 1.0 - exp(-(7.0 if floats else 4.0) * delta))
 	_hover.pitch_scale = lerpf(0.8, 1.4, smoothstep(0.0, 76.0, me.fast()))
+	var bikes := state == "play" and me.way() == "ride"
+	_bike.volume_db = lerpf(_bike.volume_db, lerpf(-16.0, -8.0, smoothstep(2.0, 70.0, me.fast())) if bikes else -60.0, 1.0 - exp(-(7.0 if bikes else 4.0) * delta))
+	_bike.pitch_scale = lerpf(0.65, 1.55, smoothstep(0.0, 90.0, me.fast()))
 	var drives := state == "play" and me.way() == "drive"
 	_truck.volume_db = lerpf(_truck.volume_db, lerpf(-16.0, -8.0, smoothstep(2.0, 60.0, me.fast())) if drives else -60.0, 1.0 - exp(-(7.0 if drives else 4.0) * delta))
 	_truck.pitch_scale = lerpf(0.7, 1.7, smoothstep(0.0, 80.0, me.fast()))

@@ -24,6 +24,8 @@ var _out := 0.0
 var _trail: MeshInstance3D
 var _trail_mesh := ImmediateMesh.new()
 var _marks: Array[Array] = []
+## Whose shadow is on (+) or off (-).
+var _shaded := 0
 var _strong := 0.0
 var _shadow: MeshInstance3D
 var _spin := 0.0
@@ -161,6 +163,7 @@ func _show_pilot(delta: float) -> void:
 	robot.show_at(delta, body)
 	var sits := robot.pilot()
 	penguin.visible = sits != Vector3.INF
+	_shade(not penguin.visible)
 	if penguin.visible:
 		_pivot.global_transform = robot.global_transform * Transform3D(Basis.IDENTITY, sits)
 		penguin.stance = "sit"
@@ -172,9 +175,29 @@ func _show_pilot(delta: float) -> void:
 		_pivot.global_position = robot.global_position
 	_rope.hide()
 	_hook.hide()
-	_strong = move_toward(_strong, smoothstep(40.0, 70.0, body.fast()) if body.machine else smoothstep(28.0, 50.0, body.fast()) if body.in_air() and body.way() == "stomp" or body.charging() or body.biting() else 0.0, delta * 3.0)
+	_strong = move_toward(_strong, smoothstep(40.0, 70.0, body.fast()) if body.machine else smoothstep(28.0, 50.0, body.fast()) if body.in_air() and body.way() == "stomp" or body.charging() or body.biting() or body.pouncing() else 0.0, delta * 3.0)
+	if body.way() == "ride":  # an upright ribbon of light
+		_strong = move_toward(_strong, 1.55 * smoothstep(20.0, 46.0, body.fast()), delta * 6.0)
+		_draw_trail(robot.global_position - robot.global_basis.z * 2.0, robot.global_basis.y, 0.55, Color("#ff9a3c"))
+		_show_shadow()
+		return
 	_draw_trail(robot.global_position - robot.global_basis.z * 1.6, robot.global_basis.x, 4.2 if body.winged() else 2.6, Color("#9fe8ff") if body.winged() else Color("#ffb35c"))
 	_show_shadow()
+
+
+## The shadow of the vehicle is enough for the one on it.
+func _shade(on: bool) -> void:
+	var key := penguin.get_instance_id() * (1 if on else -1)
+	if _shaded == key:
+		return
+	_shaded = key
+	for node: Node in penguin.find_children("*", "GeometryInstance3D", true, false):
+		var part := node as GeometryInstance3D
+		if not on and part.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			part.set_meta("shade", true)
+		elif on and part.has_meta("shade"):
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
 ## Where a passenger sits: behind the back, or on it while the hero flies on its belly. low = for somebody bigger.
@@ -219,6 +242,7 @@ func show_at(delta: float) -> void:
 		return
 	elif not penguin.visible:
 		penguin.show()
+	_shade(true)
 	var fast := body.fast()
 	var flat := Vector2(body.speed.x, body.speed.z).length()
 	var front := body.front()

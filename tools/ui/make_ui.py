@@ -1350,7 +1350,7 @@ def hero():
     r = round(150 * big)
     names = "spider gorilla rhino shark tiger jet truck tank submarine bike shift rocket fist crystal mech".split()
     for i, name in enumerate(names):
-        if name not in ("spider", "jet", "gorilla", "truck", "rhino", "tank", "shark", "fist", "shift", "rocket", "crystal"):  # the others wait for their robots
+        if name not in ("spider", "jet", "gorilla", "truck", "rhino", "tank", "shark", "tiger", "bike", "fist", "shift", "rocket", "crystal"):  # the others wait for their robots
             continue
         x, y = round((271 + i % 5 * 364.5) * big), round((284, 732, 1202)[i // 5] * big)
         part = art[y - r:y + r, x - r:x + r]
@@ -1395,6 +1395,45 @@ def hero():
         if turn:
             whole = cv2.warpAffine(whole, cv2.getRotationMatrix2D((n / 2, n / 2), -turn, 1.0), (n, n), flags=cv2.INTER_LINEAR, borderValue=(222, 218, 214))
         picture = ice * np.clip(cv2.resize(whole, (size, size), interpolation=cv2.INTER_AREA) / np.array([222, 218, 214], np.float32), 0, 1)
+        icon = ring.copy()
+        icon[..., :3] = ring[..., :3] * (1 - inner) + picture * inner
+        save("robot_" + name, np.clip(icon, 0, 255).astype(np.uint8))
+    # the tiger: its leap and the somersault of the motorcycle from the picture of the robots, its blades are drawn
+    sheet_ = reference("robot_four")
+    k = sheet_.shape[1] / 4 / 489
+    for name, (y0, x, y, half, turn) in {"pounce": (0, 245, 290, 250, 28), "flip": (551, 250, 282, 250, 42)}.items():
+        panel_ = sheet_[round(y0 * k) + 6:round((y0 + 545) * k) - 6, round(3 * 489 * k) + 10:].astype(np.float32)
+        n = round(2 * half * k)
+        move = np.float32([[1, 0, n / 2 - x * k], [0, 1, n / 2 - y * k]])
+        whole = cv2.warpAffine(panel_, move, (n, n), borderValue=(222, 218, 214))
+        whole = cv2.warpAffine(whole, cv2.getRotationMatrix2D((n / 2, n / 2), -turn, 0.92), (n, n), flags=cv2.INTER_LINEAR, borderValue=(222, 218, 214))
+        picture = ice * np.clip(cv2.resize(whole, (size, size), interpolation=cv2.INTER_AREA) / np.array([222, 218, 214], np.float32), 0, 1)
+        icon = ring.copy()
+        icon[..., :3] = ring[..., :3] * (1 - inner) + picture * inner
+        save("robot_" + name, np.clip(icon, 0, 255).astype(np.uint8))
+    for name in ("blades", "slash"):
+        big_ = 4
+        m = size * big_
+        picture = cv2.resize(ice.astype(np.float32), (m, m))
+        def shape(points, color, grow=0):
+            pts = (np.array(points) * m).round().astype(np.int32)
+            if grow:
+                cv2.polylines(picture, [pts], True, (28, 84, 205), grow * big_, cv2.LINE_AA)
+            cv2.fillPoly(picture, [pts], color, cv2.LINE_AA)
+        def crescent(cx, cy, r, fat, a0, a1, color, grow=0):
+            out_ = [(cx + r * np.cos(a), cy + r * np.sin(a)) for a in np.linspace(a0, a1, 40)]
+            in_ = [(cx + (r - fat * np.sin((a - a0) / (a1 - a0) * np.pi)) * np.cos(a), cy + (r - fat * np.sin((a - a0) / (a1 - a0) * np.pi)) * np.sin(a)) for a in np.linspace(a1, a0, 40)]
+            shape(out_ + in_, color, grow)
+        if name == "slash":
+            for color, fat, r, grow in (((70, 165, 255), 0.17, 0.30, 5), ((185, 235, 255), 0.09, 0.285, 0)):
+                crescent(0.44, 0.60, r, fat, -2.35, 0.45, color, grow)
+        else:
+            for dx, dy in ((-0.15, -0.09), (0.0, 0.0), (0.15, 0.09)):
+                x, y = 0.5 + dx, 0.5 + dy
+                blade_ = [(x - 0.13, y + 0.17), (x - 0.06, y + 0.17), (x + 0.15, y - 0.15), (x + 0.16, y - 0.20), (x + 0.05, y - 0.12)]
+                shape(blade_, (70, 165, 255), 5)
+                shape([(x - 0.085, y + 0.15), (x - 0.06, y + 0.15), (x + 0.14, y - 0.155), (x + 0.10, y - 0.13)], (205, 240, 255))
+        picture = cv2.resize(picture, (size, size), interpolation=cv2.INTER_AREA)
         icon = ring.copy()
         icon[..., :3] = ring[..., :3] * (1 - inner) + picture * inner
         save("robot_" + name, np.clip(icon, 0, 255).astype(np.uint8))

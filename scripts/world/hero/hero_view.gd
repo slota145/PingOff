@@ -167,6 +167,8 @@ func _make_gems() -> void:
 	_heaps = _many_of(CityKit.mesh("bot_hoof", "Mound"), HEAPS, false)
 	_shells = _many_of(_shell(), 4, false)
 	_tides = _many_of(CityKit.mesh("bot_fin", "Crest"), 6, false)
+	_edges = _many_of(CityKit.mesh("bot_paw", "Edge"), 12, false)
+	_slashes = _many_of(CityKit.mesh("bot_paw", "Slash"), 4, false)
 	var beam := (_beams.mesh as CylinderMesh).duplicate() as CylinderMesh
 	var look := (beam.material as StandardMaterial3D).duplicate() as StandardMaterial3D
 	look.albedo_color = Color(0.35, 0.92, 1.0, 0.30)
@@ -191,6 +193,8 @@ static func _shell() -> Mesh:
 const HEAPS := 40
 ## The great waves of the hovercraft.
 var _tides: MultiMesh
+var _edges: MultiMesh
+var _slashes: MultiMesh
 var _heaps: MultiMesh
 var _shells: MultiMesh
 ## [where, turned, age, size, seconds it lasts]
@@ -216,6 +220,24 @@ func _show_heaps(delta: float) -> void:
 		n += 1
 	_heaps.visible_instance_count = n
 	_broken = _broken.filter(func(one: Array) -> bool: return one[2] < one[4])
+
+
+func _show_blades() -> void:
+	var n := 0
+	var m := 0
+	for blade: HeroGame.Blade in game.blades:
+		if blade.wide:
+			if m < 4:
+				var size := 1.1 + 1.1 * smoothstep(0.0, 0.4, blade.time)
+				_slashes.set_instance_transform(m, Transform3D((Basis.looking_at(-blade.way, Vector3.UP if absf(blade.way.y) < 0.95 else Vector3.RIGHT) * Basis(Vector3.BACK, 0.32) * Basis(Vector3.RIGHT, -1.15)).scaled_local(Vector3.ONE * size), blade.at))
+				m += 1
+		elif n < 12:
+			_edges.set_instance_transform(n, Transform3D(Basis(blade.way.cross(Vector3.UP).normalized() if absf(blade.way.y) < 0.95 else Vector3.RIGHT, 0.55) * Basis(Vector3.UP, _time * 22.0 + n).scaled_local(Vector3.ONE * (2.4 if blade.time > 0.1 else 1.4)), blade.at))
+			n += 1
+		if _smoke == 0.0:
+			puff(blade.at, 3, 2.0, Color("#ffc35c"), 0.30, 0.45, 180.0)
+	_edges.visible_instance_count = n
+	_slashes.visible_instance_count = m
 
 
 func _show_tides() -> void:
@@ -705,6 +727,7 @@ func show_at(delta: float, from: Vector3) -> void:
 	_show_rockets(delta)
 	_show_heaps(delta)
 	_show_tides()
+	_show_blades()
 	_show_men()
 	_show_rings()
 	_show_mark()

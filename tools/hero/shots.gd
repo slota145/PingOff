@@ -1,6 +1,6 @@
 extends SceneTree
 ## Pictures of the game of the heroes (under Vulkan): tools/hero/shots.gd -- <folder> [who=<penguin>] [fish=<how many found>] <what> ...
-## choose, card:<hero>, or a ride: <hero>:<frames>[:<x,y,z,turn in degrees>][:<word>,...]   words: robot-beast[-<robot>], robot-machine[-<robot>], robots (their faces), call (the robot comes), shift (changes its shape), quiet (no tap at first), hold, still, left, right, power (pressed at the end), stand, down,
+## choose, card:<hero>, or a ride: <hero>:<frames>[:<x,y,z,turn in degrees>][:<word>,...]   words: robot-beast[-<robot>], robot-machine[-<robot>], robots (their faces), call (the robot comes), shift (changes its shape), quiet (no tap at first), hold, still, left, right, power (pressed at the end; soon: six more pictures right after it), stand, down,
 ## swing (lets go and pulls by itself), row (a picture every 12 frames), fast (already at full speed), side (seen from the side), weigh (triangles and draws)
 
 var scene: Node
@@ -161,6 +161,12 @@ func _ride(what: String, parts: PackedStringArray) -> void:
 			await _shot("%s_%03d" % [parts[0], k])
 	if "power" in words:
 		scene.call("_power")
+		if "soon" in words:
+			RenderingServer.render_loop_enabled = true
+			for k in 6:
+				await process_frame
+				await RenderingServer.frame_post_draw
+				root.get_texture().get_image().save_jpg("%s/%02d_soon_%d.jpg" % [folder, number, k], 0.9)
 		await _wait(8)
 	await _shot(what)
 	if "weigh" in words:

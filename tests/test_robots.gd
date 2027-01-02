@@ -25,6 +25,8 @@ func run() -> void:
 	_test_tank()
 	_test_shark()
 	_test_hovercraft()
+	_test_tiger()
+	_test_bike()
 	_test_truck()
 	_test_anywhere()
 	await _test_scene()
@@ -34,7 +36,7 @@ func _test_crystals() -> void:
 	var game := _game(0)
 	for name in game.crystals:
 		check(not game.city.inside(game.crystals[name], 1.0), "crystal %s is free: %s" % [name, game.crystals[name]])
-	check(HeroBook.robots(4).is_empty() and HeroBook.robots(9) == ["spider"] and HeroBook.robots(14) == ["spider", "gorilla"] and HeroBook.robots(15) == ["spider", "gorilla", "rhino"] and HeroBook.robots(19).size() == 3 and HeroBook.robots(20).back() == "shark", "five crystals wake the spider, ten the gorilla, fifteen the rhino, twenty the shark")
+	check(HeroBook.robots(4).is_empty() and HeroBook.robots(9) == ["spider"] and HeroBook.robots(14) == ["spider", "gorilla"] and HeroBook.robots(15) == ["spider", "gorilla", "rhino"] and HeroBook.robots(19).size() == 3 and HeroBook.robots(24).back() == "shark" and HeroBook.robots(25).back() == "tiger", "every five crystals wake another robot")
 	game.call_robot("spider")
 	check(game.calling == "", "nobody comes without crystals")
 	var seen := [0]
@@ -556,14 +558,156 @@ func _test_hovercraft() -> void:
 	check(body.state == "ground" and body.machine, "and up on the cushion again: %s" % body.state)
 
 
+func _alone(game: HeroGame, places: Array) -> void:
+	for man in game.snowmen:
+		man.away = 99.0
+	for k in places.size():
+		game.snowmen[k].away = 0.0
+		game.snowmen[k].at = places[k]
+
+
+func _test_tiger() -> void:
+	var game := _game(25)
+	var body := game.body
+	body.at = Vector3(0, 0, 200)
+	_ride(game, false, "tiger")
+	var seen := []
+	body.happened.connect(func(what: String, _data: Variant) -> void: seen.append(what))
+	for k in 30:
+		game.step(STEP)
+	check(body.state == "ground" and body.way() == "prowl", "it is there: %s" % body.state)
+	_alone(game, [])
+	body.hold = true
+	for k in 45:
+		body.wish = Vector2(0, -1)
+		game.step(STEP)
+	check(body.fast() > 46.0, "quicker than all others: %.0f m/s" % body.fast())
+	body.hold = false
+	body.wish = Vector2.ZERO
+	var from := body.at
+	var high := 0.0
+	for k in 160:
+		if k % 14 == 0 and k < 60:
+			body.tap()
+		game.step(STEP)
+		high = maxf(high, body.at.y)
+	check(seen.count("pounce") == 3 and high > 12.0 and from.distance_to(body.at) > 90.0 and body.state == "ground", "three leaps, not four: %d, %.0f m high, %.0f m far, %s" % [seen.count("pounce"), high, from.distance_to(body.at), body.state])
+	# who is in the way of the leap
+	body.at = Vector3(0, 0, 90)
+	body.speed = Vector3.ZERO
+	body.turn = PI
+	body._go("ground")
+	_alone(game, [Vector3(0, 0, 76)])
+	body.tap()
+	for k in 30:
+		game.step(STEP)
+	check(game.snowmen[0].away > 0.0, "the claws")
+	# three blades for three, and home again
+	body.at = Vector3(0, 0, 90)
+	body.speed = Vector3.ZERO
+	body.turn = PI
+	body._go("ground")
+	body.rest = 0.0
+	_alone(game, [Vector3(5, 0, 50), Vector3(-5, 0, 45), Vector3(0, 12, 40)])
+	game.look_for(Vector3(0, 0, -1))
+	check(game.power(Vector3(0, 0, -1)) and game.blades.size() == 3, "three blades")
+	for k in 60:
+		game.step(STEP)
+	check(game.snowmen[0].away > 0.0 and game.snowmen[1].away > 0.0 and game.snowmen[2].away > 0.0, "one for each")
+	check(game.blades.is_empty(), "and back they are: %d" % game.blades.size())
+	# up a house, on and on with the button
+	body.at = Vector3(84, 0, 0)
+	body.speed = Vector3.ZERO
+	body.turn = 0.0
+	body._go("ground")
+	high = 0.0
+	for k in 120:
+		body.wish = Vector2(0, 1)
+		game.step(STEP)
+		high = maxf(high, body.at.y)
+	check(high > 15.0, "up the house: %.1f" % high)
+
+
+func _test_bike() -> void:
+	var game := _game(25)
+	var body := game.body
+	body.at = Vector3(0, 0, 200)
+	_ride(game, true, "tiger")
+	var seen := []
+	body.happened.connect(func(what: String, _data: Variant) -> void: seen.append(what))
+	for k in 30:
+		game.step(STEP)
+	check(body.machine and body.state == "ground" and body.way() == "ride", "on two wheels: %s" % body.state)
+	body.hold = true
+	for k in 60:
+		body.wish = Vector2(0, -1)
+		game.step(STEP)
+	check(body.fast() > 70.0, "the quickest: %.0f m/s" % body.fast())
+	body.tap()
+	var high := 0.0
+	for k in 15:
+		game.step(STEP)
+	body.tap()
+	body.tap()
+	for k in 60:
+		game.step(STEP)
+		high = maxf(high, body.at.y)
+	check(seen.count("flip") == 2 and high > 12.0, "two somersaults: %d, %.0f m" % [seen.count("flip"), high])
+	# up a house and into the air over its roof
+	body.at = Vector3(84, 0, 0)
+	body.speed = Vector3.ZERO
+	body.turn = 0.0
+	body._go("ground")
+	body.hold = false
+	seen.clear()
+	high = 0.0
+	for k in 120:
+		body.wish = Vector2(0, 1)
+		game.step(STEP)
+		high = maxf(high, body.at.y)
+	check("wall" in seen and "flip" in seen and high > 20.0, "up the wall and off the roof: %.1f" % high)
+	# over the sea as long as it is fast, then it swims as a tiger
+	body.at = Vector3(0, 0, 290)
+	body.turn = 0.0
+	body.speed = Vector3(0, 0, 40)
+	body._go("ground")
+	seen.clear()
+	for k in 60:
+		body.wish = Vector2(0, 1)
+		game.step(STEP)
+	check(body.machine and body.at.z > 340.0 and not "splash" in seen, "over the water: %s %s" % [body.at, seen])
+	body.wish = Vector2.ZERO
+	for k in 150:
+		game.step(STEP)
+	check(not body.machine and body.state == "swim", "too slow: the tiger swims: %s" % body.state)
+	body.shift()
+	for k in 50:
+		body.wish = Vector2(0, -1)
+		game.step(STEP)
+	check(body.machine and body.fast() > 16.0, "and out again on wheels: %s %.0f" % [body.state, body.fast()])
+	# the wide blade goes through everybody
+	body.at = Vector3(0, 0, 90)
+	body.wish = Vector2.ZERO
+	body.speed = Vector3.ZERO
+	body.turn = PI
+	body._go("ground")
+	body.rest = 0.0
+	_alone(game, [Vector3(1, 0, 70), Vector3(-1, 0, 50), Vector3(1, 0, 30)])
+	game.look_for(Vector3(0, 0, -1))
+	game.power(Vector3(0, 0, -1))
+	for k in 60:
+		game.step(STEP)
+	check(game.snowmen[0].away > 0.0 and game.snowmen[1].away > 0.0 and game.snowmen[2].away > 0.0 and game.blades.is_empty(), "one cut, three snowmen")
+
+
 func _test_anywhere() -> void:
-	for seed_ in 12:
+	for seed_ in 16:
 		var luck := RandomNumberGenerator.new()
 		luck.seed = seed_
 		var game := _game()
 		var body := game.body
 		body.at = Vector3(0, 30, 0)
-		_ride(game, seed_ % 2 == 0, ["shark", "gorilla", "rhino", "shark", "spider", "shark"][seed_ % 6])
+		_ride(game, seed_ % 2 == 0, ["tiger", "gorilla", "rhino", "shark", "spider", "tiger"][seed_ % 6])
 		var bad := 0
 		var deep := 0
 		var far := 0.0
