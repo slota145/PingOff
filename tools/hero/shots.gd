@@ -1,6 +1,6 @@
 extends SceneTree
 ## Pictures of the game of the heroes (under Vulkan): tools/hero/shots.gd -- <folder> [who=<penguin>] [fish=<how many found>] <what> ...
-## choose, card:<hero>, or a ride: <hero>:<frames>[:<x,y,z,turn in degrees>][:<word>,...]   words: robot-beast, robot-machine, call (the robot comes), shift (changes its shape), quiet (no tap at first), hold, still, left, right, power (pressed at the end), stand, down,
+## choose, card:<hero>, or a ride: <hero>:<frames>[:<x,y,z,turn in degrees>][:<word>,...]   words: robot-beast[-<robot>], robot-machine[-<robot>], robots (their faces), call (the robot comes), shift (changes its shape), quiet (no tap at first), hold, still, left, right, power (pressed at the end), stand, down,
 ## swing (lets go and pulls by itself), row (a picture every 12 frames), fast (already at full speed), side (seen from the side), weigh (triangles and draws)
 
 var scene: Node
@@ -123,15 +123,17 @@ func _ride(what: String, parts: PackedStringArray) -> void:
 		body.set("speed", (body.call("front") as Vector3) * 50.0)
 		body.set("_eager", 3.0)
 	for word in words:
-		if word.begins_with("robot-"):  # robot-beast, robot-machine: sits in the robot already
-			var id := "spider"
+		if word.begins_with("robot-"):  # robot-beast, robot-machine[-<robot>]: sits in the robot already
+			var id := word.get_slice("-", 2) if word.count("-") > 1 else "spider"
 			scene.get("view").get("actor").call("summon", id, 0.1)
 			body.call("board", id)
-			if bool(body.get("machine")) != (word == "robot-machine"):
+			if bool(body.get("machine")) != word.begins_with("robot-machine"):
 				body.call("shift")
 			scene.get("view").get("actor").call("boarded")
-			scene.get("view").get("actor").get("robot").set("shape", 1.0 if word == "robot-machine" else 0.0)
+			scene.get("view").get("actor").get("robot").set("shape", 1.0 if word.begins_with("robot-machine") else 0.0)
 	if "call" in words:
+		scene.get("game").call("call_robot", scene.get("hud").get("pad").get("robot"))
+	if "robots" in words:  # the faces of all robots
 		scene.call("_robot")
 	var swinging := "swing" in words
 	pad.set("stick", Vector2.ZERO if "stand" in words else Vector2(-0.8 if "left" in words else 0.8 if "right" in words else 0.0, -0.8 if "left" in words or "right" in words else -1.0))

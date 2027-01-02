@@ -10,6 +10,9 @@ signal crystal_found(name: String)
 signal robot_called(id: String)
 signal robot_came(id: String)
 signal burst(at: Vector3)
+## A snowball from the truck falls apart; a car hops.
+signal splat(at: Vector3)
+signal car_tossed(car: HeroTraffic.Car)
 signal smashed(at: Vector3, how: String)
 signal snowman_came(number: int)
 signal course_started(course: int)
@@ -55,6 +58,8 @@ class Rocket:
 	## As in _foes(), or empty: it flies straight on.
 	var goal: Array = []
 	var time := 0.0
+	## A great snowball instead.
+	var snow := false
 
 
 var city := HeroCity.new()
@@ -154,7 +159,10 @@ func step(delta: float) -> void:
 		call_time -= delta
 		if call_time <= 0.0:
 			_arrive()
-	traffic.step(delta, body.at, body.rides)
+	var tossed := traffic.tossed.duplicate()
+	traffic.step(delta, body.at if body.way() != "drive" else Vector3.INF, body.rides)
+	for car: HeroTraffic.Car in tossed:
+		car_tossed.emit(car)
 	_beat += 1
 	var me := body.at + Vector3(0, 1.0, 0)
 	var big := body.robot != ""
@@ -205,6 +213,7 @@ func _arrive() -> void:
 	calling = ""
 	body.board(id)
 	_blast(body.at + Vector3(0, 1, 0), 9.0, "robot")
+	traffic.toss(body.at, 6.0)
 	robot_came.emit(id)
 
 
@@ -215,9 +224,9 @@ func _blast(at: Vector3, r: float, how: String) -> void:
 			smash(k, how)
 
 
-## Two rockets, each for somebody of its own.
-func _launch(way: Vector3) -> void:
-	var from := body.at + Vector3(0, 2.0, 0)
+## Two rockets or three snowballs, each for somebody of its own.
+func _launch(way: Vector3, snow := false) -> void:
+	var from := body.at + Vector3(0, 2.0, 0) if not snow else body.at + Vector3(0, 3.2, 0) - body.front() * 1.4
 	var goals: Array[Array] = []
 	for one in _foes():
 		var to: Vector3 = one[0] - from
@@ -225,17 +234,22 @@ func _launch(way: Vector3) -> void:
 			goals.append([to.length() * (2.0 - to.normalized().dot(way)) * (1.5 if one[1] == "snowman" else 1.0), one])
 	goals.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var side := way.cross(Vector3.UP).normalized() if absf(way.y) < 0.95 else Vector3.RIGHT
-	for k in 2:
+	for k in (3 if snow else 2):
 		var rocket := Rocket.new()
-		_side = -_side
+		rocket.snow = snow
+		_side = -_side if k < 2 else 0.0
 		rocket.at = from + side * _side * 0.7
-		rocket.speed = (way + side * _side * 0.22 + Vector3.UP * 0.12).normalized() * ROCKET_START + body.speed * 0.5
+		rocket.speed = (way + side * _side * 0.22 + Vector3.UP * (0.45 if snow else 0.12)).normalized() * ROCKET_START + body.speed * 0.5
 		if not goals.is_empty():
 			rocket.goal = goals[mini(k, goals.size() - 1)][1]
 		rockets.append(rocket)
+	if _side == 0.0:
+		_side = 1.0
 
 
 const ROCKET_START := 55.0
+## How far round its fists the gorilla shakes the ground.
+const POUND := 12.0
 
 
 func _still_there(goal: Array) -> bool:
@@ -273,7 +287,10 @@ func _fly_rockets(delta: float) -> void:
 		if hit or rocket.time > (1.1 if to == Vector3.INF else 3.0):
 			rockets.erase(rocket)
 			_blast(rocket.at, HeroBook.BLAST, "rocket")
-			burst.emit(rocket.at)
+			if rocket.snow:
+				splat.emit(rocket.at)
+			else:
+				burst.emit(rocket.at)
 
 
 func _settle(k: int) -> void:
@@ -464,6 +481,11 @@ func _on_body(what: String, data: Variant) -> void:
 		"bees": _swarm(data)
 		"water": _pour(data)
 		"rockets": _launch(data)
+		"snowballs": _launch(data, true)
+		"pound":
+			_blast(body.at + Vector3(0, 1.5, 0), POUND, "robot")
+			if body.at.y < 6.0:
+				traffic.toss(body.at, POUND - 2.0, body.rides)
 	if what != "frost":
 		return
 	var middle: Vector3 = data

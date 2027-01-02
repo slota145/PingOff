@@ -40,6 +40,7 @@ var folk: HeroFolk
 var _gems: MultiMesh
 var _gem_beams: MultiMesh
 var _rockets: MultiMesh
+var _balls: MultiMesh
 var _smoke := 0.0
 var surf: HeroWave
 
@@ -113,7 +114,12 @@ func _show_cars() -> void:
 			continue
 		var flat := 1.0 - 0.28 * car.squash
 		var bob := 0.03 * sin(_time * 17.0 + k) * minf(car.fast, 4.0) * 0.25
-		node.transform = Transform3D(Basis(Vector3.UP, car.turn) * Basis.from_scale(Vector3(2.0 - flat, flat, 1.0)), car.at + Vector3(0, bob, 0))
+		var t := 1.0 - car.hop / HeroTraffic.HOP
+		var over := Basis(Vector3.RIGHT, 0.0)
+		if car.hop > 0.0:  # over the truck, once round and down on its wheels
+			bob = 4.0 * (7.0 if car.flips != 0.0 else 4.5) * t * (1.0 - t)
+			over = Basis(Vector3.RIGHT, -car.flips * TAU * smoothstep(0.0, 1.0, t)) if car.flips != 0.0 else Basis(Vector3.RIGHT, -0.35 * sin(TAU * t))
+		node.transform = Transform3D(Basis(Vector3.UP, car.turn) * over * Basis.from_scale(Vector3(2.0 - flat, flat, 1.0)), car.at + Vector3(0, bob, 0))
 		var cold := car.frozen > 0.0
 		if node.get_meta("cold", false) != cold:
 			node.set_meta("cold", cold)
@@ -157,6 +163,7 @@ func _settle_fish() -> void:
 func _make_gems() -> void:
 	_gems = _many("crystal", HeroBook.CRYSTALS.size(), false)
 	_rockets = _many("bot_rocket", 12, false)
+	_balls = _many_of(CityKit.mesh("bot_brute", "Snow"), 9, false)
 	var beam := (_beams.mesh as CylinderMesh).duplicate() as CylinderMesh
 	var look := (beam.material as StandardMaterial3D).duplicate() as StandardMaterial3D
 	look.albedo_color = Color(0.35, 0.92, 1.0, 0.30)
@@ -183,13 +190,22 @@ func _show_rockets(delta: float) -> void:
 	if puffs:
 		_smoke = 0.0
 	var n := 0
+	var m := 0
 	for rocket: HeroGame.Rocket in game.rockets.slice(0, 12):
 		var way := rocket.speed.normalized()
+		if rocket.snow:
+			if m < 9:
+				_balls.set_instance_transform(m, Transform3D(Basis(Vector3(0.6, 0.8, 0), _time * 9.0 + m).scaled(Vector3.ONE * 1.15), rocket.at))
+				m += 1
+			if puffs:
+				puff(rocket.at, 2, 1.5, Color.WHITE, 0.2, 0.4, 180.0)
+			continue
 		_rockets.set_instance_transform(n, Transform3D(Basis.looking_at(-way, Vector3.UP if absf(way.y) < 0.95 else Vector3.RIGHT) * Basis(Vector3.BACK, _time * 9.0) * Basis.from_scale(Vector3.ONE * 1.5), rocket.at))
 		n += 1
 		if puffs:
 			puff(rocket.at - way * 0.8, 2, 1.2, Color("#fff3df"), 0.26, 0.45, 180.0)
 	_rockets.visible_instance_count = n
+	_balls.visible_instance_count = m
 
 
 func _show_fish() -> void:
@@ -323,6 +339,12 @@ func _show_rings() -> void:
 			continue
 		var at: Array = game.rings[which][number]
 		var way: Vector3 = at[1]
+		# right before the eye its rim would cover everything
+		var off: Vector3 = eye - (at[0] as Vector3)
+		var along := off.dot(way)
+		if Vector2(along, (off - way * along).length() - HeroGame.RING).length() < 4.5:
+			ring.hide()
+			continue
 		var size := HeroGame.RING * 2.0 / 7.68
 		if game.course >= 0 and k == 0:
 			size *= 1.0 + 0.07 * sin(_time * 7.0)

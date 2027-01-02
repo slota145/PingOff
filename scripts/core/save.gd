@@ -138,6 +138,13 @@ func open_everything() -> void:
 	for id: String in Catalog.SLIDE_GEAR:
 		if not has_gear(id):
 			slide.own.append(id)
+	for name: String in HeroBook.FISH:
+		if not name in hero.found:
+			hero.found.append(name)
+	for name: String in HeroBook.CRYSTALS:
+		if not name in hero.gems:
+			hero.gems.append(name)
+	hero.helps = maxi(hero.helps, 20)
 	save_game()
 
 
@@ -1054,7 +1061,7 @@ static func _known_hugs(saved: Variant) -> Dictionary:
 ## found = names of the golden fish (HeroBook.FISH), gems = of the crystals (CRYSTALS), hero = the suit worn last, helps = good deeds, stars = course: best number of stars.
 static func _known_hero(saved: Variant) -> Dictionary:
 	var data: Dictionary = saved if saved is Dictionary else {}
-	var out_ := {"found": [], "hero": "captain", "stars": {}, "helps": 0, "gems": []}
+	var out_ := {"found": [], "hero": "captain", "stars": {}, "helps": 0, "gems": [], "robot": ""}
 	if data.get("found") is Array:
 		for one: Variant in data.found:
 			if one is String and HeroBook.FISH.has(one) and not one in out_.found:
@@ -1063,6 +1070,8 @@ static func _known_hero(saved: Variant) -> Dictionary:
 		for one: Variant in data.gems:
 			if one is String and HeroBook.CRYSTALS.has(one) and not one in out_.gems:
 				out_.gems.append(one)
+	if data.get("robot") is String and HeroBook.ROBOTS.has(data.robot):
+		out_.robot = data.robot
 	out_.helps = clampi(int(_number(data.get("helps", 0))), 0, 999999)
 	if data.get("hero") is String and HeroBook.HEROES.has(data.hero) and HeroBook.open(data.hero, out_.found.size(), out_.helps):
 		out_.hero = data.hero

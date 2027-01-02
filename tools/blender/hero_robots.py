@@ -49,7 +49,7 @@ def hull(c, rows, color, mirror=True, caps=True, kind="soft"):
     if caps:
         for i, way in ((0, 1), (-1, -1)):
             a, b = rows[0][0], rows[-1][0]
-            col = color(0 if i == 0 else len(rows) - 2, 0) if callable(color) else color
+            col = caps if isinstance(caps, str) else color(0 if i == 0 else len(rows) - 2, 0) if callable(color) else color
             c.face(full[i], col, out=F(0, 0, way if a > b else -way), kind=kind)
 
 
@@ -349,6 +349,295 @@ def crystal():
             m = (a + b) / 2
             c.face(q, cols[i][k % 2], out=(math.cos(m), math.sin(m), 0.3 * (i - 1)), kind="glow")
     return c
+
+
+# --- the gorilla and the truck: everything counts from its heart, the street is at -1.8 ---
+
+RED, RED_LOW, RED_HIGH, LAMP = "#ef4a44", "#b93434", "#ff7466", "#ffc545"
+GLASS_DARK = "#2f5a78"
+
+
+@thing
+def bot_gorilla():
+    """The truck, 7.4 m long, 3 m wide; the limbs of the gorilla are in bot_brute."""
+    parts = []
+    # --- the bonnet in two halves: the chest ---
+    def chest(c, s):
+        x = lambda v: s * v  # noqa: E731
+        ring = lambda w, low, top, cut: [(x(0.02), low), (x(w), low), (x(w), top - cut), (x(w - cut * 1.2), top), (x(0.02), top)]  # noqa: E731
+        hull(c, [(3.28, ring(0.96, -0.45, 0.10, 0.16)), (3.10, ring(1.04, -0.50, 0.24, 0.20)), (2.2, ring(1.08, -0.50, 0.42, 0.22)), (1.58, ring(1.10, -0.50, 0.52, 0.22))],
+             lambda i, k: [DARK, RED_LOW if i < 2 else RED, RED_HIGH, RED, DARK][k], mirror=False)
+        panel(c, [(x(0.06), 0.33, 2.95), (x(0.52), 0.33, 2.95), (x(0.62), 0.57, 1.66), (x(0.06), 0.57, 1.66)], 0.10, RED, RED_LOW)
+        panel(c, [(x(0.14), 0.56, 2.25), (x(0.44), 0.56, 2.25), (x(0.48), 0.66, 1.80), (x(0.14), 0.66, 1.80)], 0.10, GREY, DARK)
+        for k in range(3):
+            bar(c, (x(1.10), 0.02, 2.05 - k * 0.14), (x(1.10), 0.24, 2.01 - k * 0.14), 0.05, BLACK)
+        box(c, (x(0.74), -0.10, 3.27), (0.44, 0.34, 0.14), BLACK, 0.03)  # the lamp
+        box(c, (x(0.74), -0.10, 3.34), (0.34, 0.24, 0.06), "#fff0b0", 0.02, kind="glow")
+        box(c, (x(0.80), 0.50, 1.70), (0.30, 0.16, 0.16), LAMP, 0.02, kind="glow")
+    parts += both(chest, "Chest", (0.55, 0.0, 2.35))
+
+    # --- the grille with the bumper: the belly ---
+    c = Mason()
+    hull(c, [(3.42, [(0, -0.55), (0.50, -0.55), (0.50, 0.14), (0.42, 0.22), (0, 0.22)]), (3.20, [(0, -0.55), (0.56, -0.55), (0.56, 0.16), (0.46, 0.27), (0, 0.27)])], GREY)
+    for k in range(5):
+        bar(c, (-0.42, -0.38 + 0.125 * k, 3.45), (0.42, -0.38 + 0.125 * k, 3.45), 0.07, BLACK if k % 2 else LIGHT)
+    hull(c, [(3.74, [(0, -0.98), (0.92, -0.98), (0.92, -0.60), (0, -0.60)]), (3.40, [(0, -1.02), (1.10, -1.02), (1.10, -0.56), (0, -0.56)])], lambda i, k: [DARK, GREY, LIGHT][k])
+    for s in (-1, 1):
+        hull(c, [(3.52, [(s * 0.94, -0.95), (s * 1.42, -0.90), (s * 1.42, -0.62), (s * 0.94, -0.60)]), (3.0, [(s * 0.98, -0.98), (s * 1.50, -0.92), (s * 1.50, -0.60), (s * 0.98, -0.56)])], GREY, mirror=False)
+        box(c, (s * 1.20, -0.76, 3.50), (0.24, 0.15, 0.08), LAMP, 0.02, kind="glow")
+        bar(c, (s * 0.40, -0.78, 3.78), (s * 0.40, 0.20, 3.66), 0.13, LIGHT)
+        bar(c, (s * 0.40, 0.20, 3.66), (s * 0.40, 0.30, 3.35), 0.12, LIGHT)
+        c.ball(F(s * 0.20, -0.80, 3.76), 0.07, LIGHT, 6, 4) if hasattr(c, "ball") else box(c, (s * 0.20, -0.80, 3.77), (0.13, 0.13, 0.08), LIGHT, 0.03)
+    parts.append(("Grille", c, F(0, -0.35, 3.3)))
+
+    # --- the cab in two halves: the shoulders ---
+    def cab(c, s):
+        x = lambda v: s * v  # noqa: E731
+        low = -0.50
+        outer = [(1.62, 1.08, 0.50), (1.20, 1.10, 1.38), (0.10, 1.10, 1.44)]  # ahead, half width, top: windscreen foot, roof front, roof back
+        # door side below the window, the posts, the roof
+        q = lambda p, out=None, col=RED: c.face([F(x(a), u, z) for a, u, z in p], col, out=F(s, 0, 0) if out is None else out)  # noqa: E731
+        q([(1.10, low, 1.60), (1.13, 0.50, 1.60), (1.13, 0.50, 0.05), (1.10, low, 0.05)])
+        q([(1.13, 0.50, 1.60), (1.13, 0.62, 1.52), (1.13, 0.62, 0.05), (1.13, 0.50, 0.05)], col=RED_LOW)
+        q([(1.13, 0.62, 0.36), (1.06, 1.38, 0.36), (1.06, 1.38, 0.05), (1.13, 0.62, 0.05)])
+        q([(1.13, 0.55, 1.60), (1.06, 1.38, 1.18), (1.06, 1.38, 1.02), (1.13, 0.55, 1.42)])
+        q([(1.06, 1.30, 1.20), (1.02, 1.50, 1.14), (1.02, 1.50, 0.05), (1.06, 1.30, 0.05)], col=RED_HIGH)
+        q([(1.02, 1.50, 1.14), (0.80, 1.58, 1.10), (0.80, 1.58, 0.05), (1.02, 1.50, 0.05)], F(s, 1, 0), RED_HIGH)
+        q([(0.02, 1.58, 1.10), (0.80, 1.58, 1.10), (0.80, 1.58, 0.05), (0.02, 1.58, 0.05)], F(0, 1, 0))
+        q([(0.02, low, 0.05), (1.10, low, 0.05), (1.13, 0.55, 0.05), (1.02, 1.50, 0.05), (0.80, 1.58, 0.05), (0.02, 1.58, 0.05)], F(0, 0, -1), GREY)
+        q([(0.02, low, 1.58), (1.10, low, 1.58), (1.13, 0.52, 1.58), (0.02, 0.52, 1.58)], F(0, 0, 1), DARK)
+        q([(0.02, low, 1.58), (1.10, low, 1.58), (1.10, low, 0.05), (0.02, low, 0.05)], F(0, -1, 0), BLACK)
+        q([(0.02, low, 1.58), (0.02, 0.52, 1.58), (0.02, 1.58, 1.10), (0.02, 1.58, 0.05), (0.02, low, 0.05)], F(-s, 0, 0), DARK)
+        q([(0.02, 0.50, 1.60), (1.10, 0.50, 1.60), (1.06, 0.58, 1.56), (0.02, 0.58, 1.56)], F(0, 0.3, 1), DARK)  # under the windscreen
+        q([(0.02, 1.42, 1.19), (1.04, 1.38, 1.19), (1.02, 1.50, 1.14), (0.80, 1.58, 1.10), (0.02, 1.58, 1.10)], F(0, 0.3, 1), DARK)
+        bar(c, (x(0.05), 0.55, 1.60), (x(0.05), 1.44, 1.19), 0.10, DARK)
+        bar(c, (x(1.07), 0.55, 1.60), (x(1.02), 1.44, 1.19), 0.10, RED)
+        # the visor with its two lamps, a hatch, steps, a mirror
+        panel(c, [(x(0.04), 1.52, 1.46), (x(1.06), 1.46, 1.42), (x(1.06), 1.60, 1.05), (x(0.04), 1.64, 1.05)], 0.09, DARK, BLACK)
+        box(c, (x(0.66), 1.70, 1.18), (0.46, 0.15, 0.24), DARK, 0.03)
+        box(c, (x(0.66), 1.70, 1.31), (0.38, 0.10, 0.05), LAMP, 0.01, kind="glow")
+        panel(c, [(x(0.10), 1.62, 0.92), (x(0.74), 1.62, 0.92), (x(0.74), 1.62, 0.22), (x(0.10), 1.62, 0.22)], 0.08, RED_HIGH, RED_LOW)
+        panel(c, [(x(1.145), 0.42, 1.44), (x(1.13), -0.38, 1.44), (x(1.13), -0.38, 0.30), (x(1.145), 0.42, 0.30)], 0.05, RED_HIGH, RED_LOW)
+        bar(c, (x(1.20), 0.22, 0.62), (x(1.20), 0.22, 0.40), 0.06, BLACK)
+        box(c, (x(1.16), -0.66, 0.85), (0.34, 0.22, 1.30), DARK, 0.04)
+        bar(c, (x(1.12), 0.72, 1.50), (x(1.42), 0.80, 1.52), 0.05, BLACK)
+        box(c, (x(1.44), 0.92, 1.52), (0.10, 0.46, 0.26), GREY, 0.03)
+    parts += both(cab, "Cab", (0.6, 0.6, 0.75))
+
+    def glass(c, s):
+        x = lambda v: s * v  # noqa: E731
+        c.face([F(x(0.09), 0.59, 1.57), F(x(1.04), 0.59, 1.57), F(x(1.00), 1.42, 1.19), F(x(0.09), 1.42, 1.19)], [GLASS_DARK, GLASS_DARK, "#7fc4e0", "#7fc4e0"], out=F(0, 0.4, 1))
+        c.face([F(x(1.125), 0.63, 1.36), F(x(1.06), 1.34, 1.02), F(x(1.06), 1.34, 0.36), F(x(1.125), 0.63, 0.36)], [GLASS_DARK, "#7fc4e0", "#7fc4e0", GLASS_DARK], out=F(s, 0, 0))
+    parts += both(glass, "Glass", (0.6, 0.6, 0.75))
+
+    # --- arches over the wheels ---
+    def arch(ahead, long, name, thick=0.5):
+        def make(c, s):
+            pts = [(ahead + long, -0.78), (ahead + long * 0.72, -0.30), (ahead + long * 0.40, -0.10), (ahead - long * 0.40, -0.10), (ahead - long * 0.72, -0.30), (ahead - long, -0.78)]
+            for i, (a, b) in enumerate(zip(pts, pts[1:])):
+                panel(c, [(s * 0.98, a[1], a[0]), (s * 1.56, a[1] - 0.03, a[0]), (s * 1.56, b[1] - 0.03, b[0]), (s * 0.98, b[1], b[0])], 0.09, RED if 0 < i < 4 else RED_LOW, DARK, under=BLACK)
+                bar(c, (s * 1.57, a[1] - 0.05, a[0]), (s * 1.57, b[1] - 0.05, b[0]), 0.10, DARK)
+        return both(make, name, (1.2, -0.3, ahead))
+    parts += arch(2.3, 0.98, "ArchA")
+    parts += arch(-2.2, 1.66, "ArchB")
+
+    # --- two chimneys with a tank ---
+    def stack(c, s):
+        x = s * 1.05
+        c.stick(F(x, -0.1, -0.22), F(x, 1.75, -0.22), 0.10, LIGHT, 9)
+        c.stick(F(x, 0.35, -0.22), F(x, 1.25, -0.22), 0.16, GREY, 9)
+        c.stick(F(x, 1.72, -0.22), F(x * 1.08, 2.05, -0.36), 0.10, LIGHT, 9)
+        for k in range(4):
+            for m in (-1, 1):
+                box(c, (x + s * 0.155, 0.48 + 0.2 * k, -0.22 + 0.06 * m), (0.04, 0.10, 0.05), BLACK, 0.0)
+    parts += both(stack, "Stack", (1.05, 0.3, -0.22))
+
+    # --- the frame under it all: the belly of the gorilla ---
+    c = Mason()
+    for s in (-1, 1):
+        bar(c, (s * 0.42, -0.72, 3.2), (s * 0.42, -0.72, -3.3), 0.16, BLACK, tall=0.28)
+        c.stick(F(s * 1.05, -0.72, 0.15), F(s * 1.05, -0.72, -0.75), 0.27, GREY, 10)
+        for a in (0.02, -0.62):
+            c.stick(F(s * 1.05, -0.72, a), F(s * 1.05, -0.72, a - 0.09), 0.295, DARK, 10)
+    for a in (2.3, 0.6, -1.45, -2.95):
+        bar(c, (-0.95, -1.05, a), (0.95, -1.05, a), 0.16, DARK)
+    c.stick(F(0, -0.95, 2.2), F(0, -0.95, -2.9), 0.09, LIGHT, 7)
+    parts.append(("Frame", c, F(0, -0.7, 0)))
+
+    # --- the engine and the spine: what holds the gorilla together ---
+    c = Mason()
+    hull(c, [(3.0, [(0, -0.42), (0.40, -0.42), (0.62, -0.18), (0.62, 0.02), (0.42, 0.12), (0, 0.12)]), (2.1, [(0, -0.48), (0.50, -0.48), (0.84, -0.20), (0.84, 0.10), (0.56, 0.26), (0, 0.28)]),
+             (1.0, [(0, -0.48), (0.56, -0.48), (0.90, -0.20), (0.88, 0.16), (0.56, 0.32), (0, 0.34)]), (0.5, [(0, -0.40), (0.40, -0.40), (0.62, -0.16), (0.60, 0.10), (0.40, 0.22), (0, 0.24)])],
+         lambda i, k: [BLACK, DARK, GREY, DARK, BLACK][k])
+    for k in range(4):
+        box(c, (0, 0.34, 2.5 - 0.5 * k), (0.34, 0.16, 0.34), GREY, 0.04)
+        for s in (-1, 1):
+            c.stick(F(s * 0.46, 0.28, 2.45 - 0.5 * k), F(s * 0.80, 0.02, 2.45 - 0.5 * k), 0.07, LIGHT, 6)
+    for s in (-1, 1):
+        bar(c, (s * 0.88, 0.0, 1.95), (s * 0.91, 0.0, 1.15), 0.07, LAMP, "glow")
+    parts.append(("Torso", c, F(0, -0.05, 1.7)))
+
+    # --- the load bed: floor, sides in two pieces, the wall behind the cab, the gate ---
+    c = Mason()
+    panel(c, [(-1.05, -0.34, -0.5), (1.05, -0.34, -0.5), (1.05, -0.34, -3.5), (-1.05, -0.34, -3.5)], 0.14, GREY, DARK, under=DARK)
+    for k in range(5):
+        bar(c, (-1.0, -0.25, -0.8 - 0.6 * k), (1.0, -0.25, -0.8 - 0.6 * k), 0.10, DARK if k % 2 else LIGHT)
+    for s in (-1, 1):
+        bar(c, (s * 0.62, -0.24, -0.6), (s * 0.62, -0.24, -3.4), 0.16, RED)
+    bar(c, (0, -0.24, -0.9), (0, -0.24, -3.1), 0.14, LAMP, "glow")
+    parts.append(("Floor", c, F(0, -0.34, -0.55)))
+
+    def side(a0, a1, name, last):
+        def make(c, s):
+            prof = [(1.06, -0.36), (1.36, 0.16), (1.36, 0.92), (1.28, 1.20)]
+            for i, (a, b) in enumerate(zip(prof, prof[1:])):
+                panel(c, [(s * a[0], a[1], a0), (s * b[0], b[1], a0), (s * b[0], b[1], a1), (s * a[0], a[1], a1)], 0.14, [RED_LOW, GREY, RED][i], DARK, under=DARK)
+            n = 3
+            for k in range(n):  # ribs and plates
+                z = a0 + (a1 - a0) * (k + 0.5) / n
+                if k != 1:
+                    bar(c, (s * 1.20, -0.16, z), (s * 1.44, 0.18, z), 0.16, RED)
+                    bar(c, (s * 1.44, 0.12, z), (s * 1.44, 0.96, z), 0.16, RED)
+                    bar(c, (s * 1.44, 0.92, z), (s * 1.32, 1.26, z), 0.16, RED_HIGH)
+                else:
+                    panel(c, [(s * 1.45, 0.26, z + 0.15), (s * 1.45, 0.84, z + 0.15), (s * 1.45, 0.84, z - 0.15), (s * 1.45, 0.26, z - 0.15)], 0.06, DARK if last else LIGHT, BLACK)
+                    bar(c, (s * 1.47, 0.36, z), (s * 1.47, 0.74, z), 0.07, LAMP, "glow")
+            bar(c, (s * 1.27, 1.25, a0), (s * 1.27, 1.25, a1), 0.20, RED_HIGH if not last else RED, tall=0.14)
+        return both(make, name, (1.3, 0.3, (a0 + a1) / 2))
+    parts += side(-0.5, -1.98, "BedA", False)
+    parts += side(-2.02, -3.5, "BedB", True)
+    c = Mason()
+    panel(c, [(-1.05, -0.34, -0.46), (1.05, -0.34, -0.46), (1.34, 0.2, -0.46), (1.34, 0.95, -0.46), (1.05, 1.38, -0.46), (-1.05, 1.38, -0.46), (-1.34, 0.95, -0.46), (-1.34, 0.2, -0.46)], 0.12, GREY, DARK)
+    for s in (-1, 1):
+        panel(c, [(s * 0.16, 0.25, -0.40), (s * 0.95, 0.25, -0.40), (s * 0.95, 1.15, -0.40), (s * 0.16, 1.15, -0.40)], 0.10, RED, RED_LOW)
+        panel(c, [(s * 0.16, 0.25, -0.53), (s * 0.95, 0.25, -0.53), (s * 0.95, 1.15, -0.53), (s * 0.16, 1.15, -0.53)], 0.08, RED, RED_LOW)
+    bar(c, (-1.02, 1.42, -0.46), (1.02, 1.42, -0.46), 0.20, DARK)
+    parts.append(("Board", c, F(0, 0.5, -0.46)))
+    c = Mason()
+    panel(c, [(-1.05, -0.34, -3.52), (1.05, -0.34, -3.52), (1.34, 0.2, -3.56), (1.30, 1.0, -3.60), (-1.30, 1.0, -3.60), (-1.34, 0.2, -3.56)], 0.12, GREY, DARK)
+    panel(c, [(-0.80, -0.20, -3.60), (0.80, -0.20, -3.60), (0.98, 0.25, -3.63), (0.96, 0.82, -3.66), (-0.96, 0.82, -3.66), (-0.98, 0.25, -3.63)], 0.10, RED, RED_LOW)
+    for s in (-1, 1):
+        box(c, (s * 1.12, 0.10, -3.64), (0.16, 0.34, 0.08), "#ff5a3a", 0.02, kind="glow")
+        bar(c, (s * 0.45, 0.0, -3.66), (s * 0.55, 0.72, -3.72), 0.10, LIGHT)
+    parts.append(("Gate", c, F(0, 0.3, -3.55)))
+
+    # --- the hips ---
+    c = Mason()
+    hull(c, [(-1.9, [(0, -0.20), (0.42, -0.20), (0.62, 0.05), (0.58, 0.35), (0.34, 0.50), (0, 0.52)]), (-2.4, [(0, -0.28), (0.52, -0.28), (0.78, 0.05), (0.72, 0.42), (0.40, 0.60), (0, 0.62)]), (-2.9, [(0, -0.20), (0.36, -0.20), (0.54, 0.05), (0.50, 0.34), (0.30, 0.46), (0, 0.48)])],
+         lambda i, k: [BLACK, DARK, GREY, RED, RED_HIGH][k])
+    for s in (-1, 1):
+        joint(c, (s * 0.80, 0.02, -2.4), 0.27, 0.22)
+    parts.append(("Hips", c, F(0, 0.1, -2.4)))
+
+    # --- the head: red helmet, grey face, burning eyes, a jaw that opens ---
+    c = Mason()
+    z = -1.0
+    hull(c, [(z + 0.30, [(0, -0.05), (0.26, -0.05), (0.36, 0.12), (0.37, 0.36), (0.26, 0.56), (0, 0.66)]), (z + 0.02, [(0, -0.20), (0.34, -0.20), (0.45, 0.10), (0.46, 0.44), (0.34, 0.74), (0, 0.84)]),
+             (z - 0.34, [(0, -0.16), (0.32, -0.16), (0.44, 0.10), (0.45, 0.44), (0.32, 0.80), (0, 0.90)]), (z - 0.66, [(0, 0.0), (0.18, 0.0), (0.26, 0.14), (0.25, 0.36), (0.16, 0.52), (0, 0.58)])],
+         lambda i, k: [BLACK, DARK, RED, RED, RED_HIGH if i == 1 else RED][k])
+    hull(c, [(z + 0.44, [(0, 0.44), (0.24, 0.43), (0.36, 0.36), (0.33, 0.50), (0.22, 0.56), (0, 0.58)]), (z + 0.20, [(0, 0.40), (0.30, 0.40), (0.42, 0.34), (0.41, 0.52), (0.27, 0.62), (0, 0.66)])], lambda i, k: [BLACK, BLACK, GREY, GREY, GREY][k])  # the brow
+    hull(c, [(z + 0.64, [(0, 0.02), (0.14, 0.02), (0.20, 0.10), (0.15, 0.20), (0, 0.24)]), (z + 0.42, [(0, -0.03), (0.22, -0.03), (0.29, 0.10), (0.20, 0.28), (0, 0.34)]), (z + 0.22, [(0, -0.06), (0.26, -0.06), (0.34, 0.10), (0.30, 0.32), (0, 0.40)])], lambda i, k: [BLACK, DARK, GREY, LIGHT][k])  # the muzzle
+    bar(c, (0, 0.60, z + 0.36), (0, 0.85, z + 0.02), 0.20, RED_HIGH, tall=0.08)
+    bar(c, (0, 0.855, z + 0.02), (0, 0.92, z - 0.36), 0.20, RED_HIGH, tall=0.08)
+    for s in (-1, 1):
+        panel(c, [(s * 0.07, 0.34, z + 0.41), (s * 0.29, 0.42, z + 0.34), (s * 0.31, 0.35, z + 0.33), (s * 0.11, 0.285, z + 0.42)], 0.08, "#ffb02e", kind="glow")
+        box(c, (s * 0.075, 0.185, z + 0.585), (0.08, 0.07, 0.08), BLACK, 0.01)
+        joint(c, (s * 0.46, 0.22, z - 0.10), 0.18, 0.14, DARK, GREY)
+        bar(c, (s * 0.30, 0.66, z + 0.14), (s * 0.34, 0.60, z - 0.36), 0.10, RED_LOW)
+    parts.append(("Head", c, F(0, 0.1, z - 0.2)))
+    c = Mason()
+    hull(c, [(z + 0.60, [(0, -0.20), (0.12, -0.20), (0.20, -0.10), (0.18, 0.0), (0, 0.01)]), (z + 0.36, [(0, -0.26), (0.22, -0.26), (0.30, -0.12), (0.26, -0.02), (0, -0.02)]), (z + 0.0, [(0, -0.20), (0.24, -0.20), (0.32, -0.08), (0.30, 0.02), (0, 0.02)])], lambda i, k: [DARK, GREY, GREY, BLACK][k])
+    for k in (-1.5, -0.5, 0.5, 1.5):
+        box(c, (k * 0.075, 0.02, z + 0.565), (0.055, 0.07, 0.05), "#eef3f8", 0.01)
+    parts.append(("Jaw", c, F(0, 0.0, z - 0.02)))
+    return parts
+
+
+@thing
+def bot_brute():
+    """The limbs of the gorilla; each piece runs ahead from its joint at 0, up is outside (for an arm: its front), and a wheel of the truck (axle along x)."""
+    out = []
+
+    def piece(name):
+        c = Mason()
+        out.append((name, c, (0, 0, 0)))
+        return c
+    a = piece("ArmA")  # the upper arm 1.3
+    joint(a, (0, 0, 0), 0.34, 0.62)
+    hull(a, [(0.08, [(0, -0.24), (0.22, -0.24), (0.30, 0), (0.22, 0.24), (0, 0.26)]), (0.42, [(0, -0.30), (0.26, -0.30), (0.37, 0), (0.26, 0.30), (0, 0.33)]), (0.98, [(0, -0.28), (0.24, -0.28), (0.34, 0), (0.24, 0.28), (0, 0.30)]), (1.16, [(0, -0.16), (0.16, -0.16), (0.22, 0), (0.16, 0.16), (0, 0.18)])], lambda i, k: [BLACK, DARK, GREY, LIGHT if i == 1 else GREY][k])
+    for s in (-1, 1):
+        a.stick(F(s * 0.33, -0.16, 0.3), F(s * 0.33, -0.14, 0.95), 0.08, BLACK, 7)
+        a.stick(F(s * 0.33, -0.14, 0.9), F(s * 0.33, -0.10, 1.25), 0.05, LIGHT, 6)
+    b = piece("ArmB")  # the mighty lower arm 1.35
+    joint(b, (0, 0, 0), 0.31, 0.74)
+    hull(b, [(0.06, [(0, -0.22), (0.24, -0.22), (0.30, 0), (0.24, 0.24), (0, 0.27)]), (0.34, [(0, -0.36), (0.32, -0.34), (0.46, 0.02), (0.34, 0.36), (0, 0.42)]), (0.80, [(0, -0.38), (0.34, -0.36), (0.49, 0.02), (0.36, 0.38), (0, 0.44)]), (1.14, [(0, -0.28), (0.27, -0.27), (0.38, 0.0), (0.28, 0.28), (0, 0.33)]), (1.30, [(0, -0.18), (0.18, -0.18), (0.25, 0.0), (0.18, 0.18), (0, 0.20)])],
+         lambda i, k: [DARK, RED_LOW, RED, RED_HIGH if i in (1, 2) else RED][k])
+    panel(b, [(-0.17, 0.40, 0.34), (0.17, 0.40, 0.34), (0.20, 0.47, 0.72), (0.13, 0.40, 1.08), (-0.13, 0.40, 1.08), (-0.20, 0.47, 0.72)], 0.10, GREY, DARK)
+    for s in (-1, 1):
+        bar(b, (s * 0.47, 0.04, 0.42), (s * 0.48, 0.04, 0.88), 0.09, LAMP, "glow")
+        bar(b, (s * 0.41, 0.24, 0.30), (s * 0.38, 0.22, 1.05), 0.08, RED_LOW)
+    for s, letter in ((-1, "L"), (1, "R")):  # s = the side of the robot; its thumb is inside
+        f = piece("Fist" + letter)  # the palm runs 0.42, the knuckles carry it
+        joint(f, (0, 0, 0), 0.20, 0.52)
+        hull(f, [(0.06, [(0, -0.20), (0.26, -0.20), (0.34, 0), (0.26, 0.20), (0, 0.22)]), (0.22, [(0, -0.26), (0.36, -0.26), (0.44, 0), (0.36, 0.26), (0, 0.29)]), (0.50, [(0, -0.24), (0.38, -0.24), (0.44, 0), (0.37, 0.24), (0, 0.26)])], lambda i, k: [BLACK, RED_LOW, RED, RED][k])
+        for k in (-1.5, -0.5, 0.5, 1.5):
+            box(f, (k * 0.205, 0.10, 0.56), (0.185, 0.24, 0.20), LIGHT, 0.05)
+        hull(f, [(0.20, [(-s * 0.38, -0.10), (-s * 0.54, -0.08), (-s * 0.54, 0.08), (-s * 0.38, 0.10)]), (0.62, [(-s * 0.34, -0.20), (-s * 0.47, -0.19), (-s * 0.47, -0.05), (-s * 0.34, -0.04)])], GREY, mirror=False)
+    g = piece("Fingers")  # curled under the knuckles; the joint at 0
+    for k in (-1.5, -0.5, 0.5, 1.5):
+        x = k * 0.205
+        box(g, (x, -0.06, 0.06), (0.175, 0.26, 0.17), DARK, 0.04)
+        box(g, (x, -0.26, -0.02), (0.165, 0.20, 0.16), GREY, 0.04)
+        box(g, (x, -0.30, -0.16), (0.15, 0.13, 0.20), DARK, 0.04)
+    la = piece("LegA")  # the thigh 0.95
+    joint(la, (0, 0, 0), 0.30, 0.60)
+    hull(la, [(0.02, [(0, -0.26), (0.24, -0.26), (0.34, 0), (0.24, 0.28), (0, 0.32)]), (0.36, [(0, -0.34), (0.30, -0.34), (0.43, 0), (0.30, 0.36), (0, 0.42)]), (0.72, [(0, -0.26), (0.24, -0.26), (0.34, 0), (0.24, 0.28), (0, 0.33)]), (0.88, [(0, -0.16), (0.16, -0.16), (0.22, 0), (0.16, 0.18), (0, 0.20)])], lambda i, k: [DARK, RED_LOW, RED, RED_HIGH if i == 1 else RED][k])
+    lb = piece("LegB")  # the shin 0.85
+    joint(lb, (0, 0, 0), 0.25, 0.58)
+    hull(lb, [(0.05, [(0, -0.18), (0.18, -0.18), (0.24, 0), (0.18, 0.20), (0, 0.24)]), (0.32, [(0, -0.26), (0.24, -0.26), (0.34, 0), (0.25, 0.30), (0, 0.36)]), (0.64, [(0, -0.22), (0.20, -0.22), (0.28, 0), (0.20, 0.24), (0, 0.28)]), (0.80, [(0, -0.14), (0.14, -0.14), (0.19, 0), (0.14, 0.14), (0, 0.16)])], lambda i, k: [GREY, DARK, RED, RED][k])
+    panel(lb, [(-0.14, 0.33, 0.16), (0.14, 0.33, 0.16), (0.16, 0.38, 0.42), (-0.16, 0.38, 0.42)], 0.10, GREY, DARK)
+    t = piece("Foot")  # the ankle at 0, the sole 0.24 below; it runs ahead
+    joint(t, (0, 0, 0), 0.19, 0.46)
+    hull(t, [(0.34, [(0, -0.24), (0.30, -0.24), (0.34, -0.14), (0.26, -0.02), (0, 0.0)]), (0.0, [(0, -0.24), (0.26, -0.24), (0.30, -0.10), (0.20, 0.12), (0, 0.14)]), (-0.30, [(0, -0.24), (0.20, -0.24), (0.24, -0.14), (0.16, -0.02), (0, 0.0)])], lambda i, k: [BLACK, DARK, RED, RED][k])
+    for k in (-1.5, -0.5, 0.5, 1.5):
+        box(t, (k * 0.165, -0.15, 0.46), (0.145, 0.17, 0.32), DARK if int(k + 2) % 2 else GREY, 0.04)
+    for s, letter in ((-1, "L"), (1, "R")):  # the great pad over a shoulder, its joint at 0
+        p = piece("Pad" + letter)
+        half = lambda w, h, low, cut=0.22: [(-s * 0.34, low + 0.34), (-s * 0.34, h - 0.10), (-s * 0.14, h), (s * (w - cut), h - 0.04), (s * w, h - 0.34), (s * (w + 0.04), low + 0.12), (s * (w - 0.10), low), (s * (w - 0.16), low + 0.3)]  # noqa: E731
+        tone = lambda i, k: [RED_LOW, RED_LOW, RED_HIGH if i == 1 else RED, RED_HIGH if i == 1 else RED, RED, RED if i == 1 else RED_LOW, DARK, RED_LOW][k]  # noqa: E731
+        hull(p, [(0.60, half(0.44, 0.40, -0.16, 0.2)), (0.40, half(0.58, 0.60, -0.38)), (-0.36, half(0.60, 0.64, -0.40)), (-0.60, half(0.42, 0.44, -0.14, 0.2))], tone, mirror=False, caps=RED)
+        for a in (0.62, -0.62):
+            panel(p, [(s * -0.10, 0.02, a), (s * 0.26, 0.02, a), (s * 0.22, 0.26, a), (s * -0.06, 0.26, a)], 0.06, GREY, DARK)
+        panel(p, [(s * 0.02, 0.64, 0.24), (s * 0.30, 0.62, 0.24), (s * 0.30, 0.655, -0.24), (s * 0.02, 0.675, -0.24)], 0.08, GREY, DARK)
+        bar(p, (s * 0.655, -0.06, 0.20), (s * 0.665, -0.06, -0.20), 0.10, LAMP, "glow")
+        bar(p, (s * 0.60, 0.33, 0.36), (s * 0.62, 0.36, -0.34), 0.09, GREY)
+        for a in (0.27, -0.26):
+            c_ = (s * 0.64, -0.26, a)
+            box(p, c_, (0.06, 0.09, 0.09), LIGHT, 0.02)
+    w = piece("Wheel")
+    from mathutils import Matrix
+    w.m = Matrix.Rotation(math.pi / 2, 4, "Y")
+    rubber, tread = "#3a3f49", "#2c3038"
+    w.lathe([(0.40, -0.24), (0.60, -0.27), (0.70, -0.21), (0.70, 0.21), (0.60, 0.27), (0.40, 0.24)], [rubber, rubber, tread, rubber, rubber], 18, caps=False)
+    for s in (-1, 1):
+        w.lathe([(0.42, s * 0.22), (0.36, s * 0.24), (0.30, s * 0.12), (0.14, s * 0.10), (0.12, s * 0.24), (0.0, s * 0.25)][::s], [RED, RED_HIGH, RED_LOW, RED, LIGHT][::s], 12, caps=False)
+    for k in range(15):
+        an = TAU * k / 15
+        for s in (-1, 1):
+            w.m = Matrix.Rotation(an + (0.11 if s > 0 else -0.10), 4, "X") @ Matrix.Translation((0, 0, 0.70))
+            w.box((s * 0.14, 0, 0), (0.24, 0.13, 0.10), tread, 0.0, skip=("-z",))
+    w.m = Matrix.Identity(4)
+    s = piece("Snow")  # a great snowball, r 0.62
+    import random
+    luck = random.Random(4)
+    n, m = 10, 6
+    rows = [[(0, 0, -0.62)]] + [[(math.sin(math.pi * i / m) * math.cos(TAU * k / n) * (r := 0.62 * (0.93 + 0.12 * luck.random())), math.sin(math.pi * i / m) * math.sin(TAU * k / n) * r, -math.cos(math.pi * i / m) * r) for k in range(n)] for i in range(1, m)] + [[(0, 0, 0.62)]]
+    for i in range(m):
+        for k in range(n):
+            q = [rows[i][k % len(rows[i])], rows[i][(k + 1) % len(rows[i])], rows[i + 1][(k + 1) % len(rows[i + 1])], rows[i + 1][k % len(rows[i + 1])]]
+            q = [p for j, p in enumerate(q) if p != q[j - 1]]
+            s.face(q, ["#ffffff", "#eaf4ff", "#f6fbff"][(i * 2 + k) % 3], out=tuple(sum(p[j] for p in q) for j in range(3)))
+    return out
 
 
 if __name__ == "__main__":

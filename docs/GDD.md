@@ -809,10 +809,13 @@ Roboty i mech mają być **cool, a nie słodkie**, mech **nie wygląda jak pingw
 - Moce łączą się: woda i mróz robią ślizgawkę, świetliki oświetlają ciemne miejsca.
 - Cele: pomaganie (kociak, balonik, pożar), pierścienie, złote rybki, sława miasta bez końca, tajna baza.
 - Złoczyńcy śmieszni: małe łobuzy, Doktor Mors, Baron Mróz, Królowa Mew. Nikt nie ginie, przegrać się nie da.
-- Każdy pojazd jest inną częścią wielkiego mecha (nogi, skrzydła, ręce, głowa). Piątka: Robo-Pająk i myśliwiec (plecy, skrzydła), Robo-Goryl i ciężarówka (ramiona), Robo-Nosorożec i czołg ze świdrem (noga), Robo-Rekin (noga; na obrazku łódź podwodna, ale autorowi za bardzo przypomina rekina: propozycja to szeroki **poduszkowiec**, po wodzie i po ulicach), Robo-Tygrys i motocykl (głowa, miecz ze światła). Robocza nazwa mecha: **Gromotron**. Prompty: `docs/PROMPTY.md`, część 50.
+- Każdy pojazd jest inną częścią wielkiego mecha (nogi, skrzydła, ręce, głowa). Piątka: Robo-Pająk i myśliwiec (plecy, skrzydła), Robo-Goryl i ciężarówka (ramiona), Robo-Nosorożec i czołg ze świdrem (noga), Robo-Rekin (noga; zmienia się w **poduszkowiec**, decyzja autora: łódź podwodna za bardzo przypominała rekina; po wodzie i po ulicach, obrazki `robot_shark.jpg` i `robot_hovercraft_icon.jpg`), Robo-Tygrys i motocykl (głowa, miecz ze światła). Robocza nazwa mecha: **Gromotron**. Prompty: `docs/PROMPTY.md`, część 50.
 - **Roboty w grze (0.90.0):** pięć kryształów energii w mieście budzi robota. Od tej pory jest na własnym przycisku: spada z nieba tam, gdzie stoi bohater (i rozrzuca łobuzy), a koło zębate zmienia jego kształt.
   Nie ma paliwa ani czasu, nie da się go zepsuć. Wysiada się buzią bohatera, robot sam odlatuje. Robo-Pająk: chodzi po ulicach, ścianach i dachach, duży przycisk to wielki skok. Myśliwiec: leci tam, gdzie patrzy kamera, duży przycisk to beczka i dopalacz;
-  gdy dotknie ziemi, sam staje na nogi. Mały przycisk w obu: dwie rakiety, które same szukają celu. Kolejne roboty mogą się budzić za następne kryształy.
+  gdy dotknie ziemi, sam staje na nogi. Mały przycisk w obu: dwie rakiety, które same szukają celu. Kolejne roboty budzą się za następne kryształy.
+- **Robo-Goryl (0.91.0):** budzi się przy 10 kryształach (5 nowych). Galopuje na pięściach, wspina się po ścianach, duży przycisk to skok ponad domami, a drugi klik w powietrzu albo mocne lądowanie to uderzenie obiema pięściami
+  (fala rozrzuca łobuzy i bałwany, auta podskakują). Mały przycisk: skok prosto na cel. Ciężarówka: jeździ po ulicach, duży przycisk to turbo z ogniem z kominów, mały rzuca trzy śnieżne kule z wywrotki,
+  auta na drodze robią nad nią salto (nikt się nie zderza), pływa, a gdy goryl wpadnie do wody, sam się w nią zmienia. Od dwóch robotów przycisk rozwija ich buzie do wyboru; gra pamięta ostatniego.
 - Etapy: 1. miasto i radość z ruchu (Kapitan, Lina, Mrozik), 2. owady i woda, pomaganie i małe łobuzy, 3. pojazdy-roboty (najpierw robo-pająk) i baza, 4. reszta bohaterów,
   5. wielcy bossowie i wielki mech, sława bez końca.
 

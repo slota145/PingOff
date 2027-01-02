@@ -1350,7 +1350,7 @@ def hero():
     r = round(150 * big)
     names = "spider gorilla rhino shark tiger jet truck tank submarine bike shift rocket fist crystal mech".split()
     for i, name in enumerate(names):
-        if name not in ("spider", "jet", "shift", "rocket", "crystal"):  # the others wait for their robots
+        if name not in ("spider", "jet", "gorilla", "truck", "fist", "shift", "rocket", "crystal"):  # the others wait for their robots
             continue
         x, y = round((271 + i % 5 * 364.5) * big), round((284, 732, 1202)[i // 5] * big)
         part = art[y - r:y + r, x - r:x + r]

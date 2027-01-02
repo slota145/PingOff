@@ -3,6 +3,9 @@ extends Node3D
 ## The picture of a robot of the heroes: one machine whose parts fold from an animal (shape 0) into a vehicle (shape 1). What a robot is made of and how it folds
 ## is said in robots/<id>.gd; the rules are in hero_body.gd (robot, machine).
 
+## A sound it makes by itself.
+signal noise(clip: String)
+
 ## Seconds from one shape to the other.
 const CHANGE := 0.85
 
@@ -76,6 +79,11 @@ func _fold(name: String, k: float, moved: Vector3, turned: Vector3, size := 1.0)
 	_parts[name].transform = Transform3D(Basis.from_euler(turned * (1.0 - k)).scaled_local(Vector3.ONE * lerpf(size, 1.0, k)), _rest[name] + moved * (1.0 - k))
 
 
+## The same with a place of its own in the axes of the robot; bow = a way round on the way.
+func _place(name: String, k: float, at: Vector3, turned: Vector3, size := 1.0, bow := Vector3.ZERO) -> void:
+	_parts[name].transform = Transform3D(Basis.from_euler(turned * (1.0 - k)).scaled_local(Vector3.ONE * lerpf(size, 1.0, k)), at.lerp(_rest[name], k) + bow * sin(PI * k))
+
+
 ## As it looks when nobody sits in it; hanging = in the air.
 func pose(k: float, _hanging := false) -> void:
 	shape = k
@@ -88,6 +96,21 @@ func fresh() -> void:
 
 func show_at(delta: float, _body: HeroBody) -> void:
 	_time += delta
+
+
+## It comes down hard.
+func land(_hard: float) -> void:
+	pass
+
+
+## A roll in the air, if it can.
+func twirl() -> void:
+	pass
+
+
+## In which shape it goes home.
+func leaves_as() -> float:
+	return 1.0
 
 
 ## Somebody fires from it.

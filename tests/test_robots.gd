@@ -8,8 +8,8 @@ func _game(gems := 5) -> HeroGame:
 	return HeroGame.new([], 3, 0, HeroBook.CRYSTALS.keys().slice(0, gems))
 
 
-func _ride(game: HeroGame, machine := false) -> void:
-	game.body.board("spider")
+func _ride(game: HeroGame, machine := false, id := "spider") -> void:
+	game.body.board(id)
 	if game.body.machine != machine:
 		game.body.shift()
 
@@ -20,6 +20,8 @@ func run() -> void:
 	_test_walls()
 	_test_flying()
 	_test_rockets()
+	_test_gorilla()
+	_test_truck()
 	_test_anywhere()
 	await _test_scene()
 
@@ -28,7 +30,7 @@ func _test_crystals() -> void:
 	var game := _game(0)
 	for name in game.crystals:
 		check(not game.city.inside(game.crystals[name], 1.0), "crystal %s is free: %s" % [name, game.crystals[name]])
-	check(HeroBook.robots(4).is_empty() and HeroBook.robots(5) == ["spider"], "five crystals wake the spider")
+	check(HeroBook.robots(4).is_empty() and HeroBook.robots(9) == ["spider"] and HeroBook.robots(10) == ["spider", "gorilla"], "five crystals wake the spider, ten the gorilla")
 	game.call_robot("spider")
 	check(game.calling == "", "nobody comes without crystals")
 	var seen := [0]
@@ -147,15 +149,152 @@ func _test_rockets() -> void:
 			check(who.state == "dizzy", "no shield stops a rocket")
 
 
+## A leap, both fists, and everybody round it hops; up a wall; into the water it is a truck.
+func _test_gorilla() -> void:
+	var game := _game(10)
+	var body := game.body
+	body.at = Vector3(0, 0, 60)
+	_ride(game, false, "gorilla")
+	var seen := []
+	body.happened.connect(func(what: String, _data: Variant) -> void: seen.append(what))
+	for k in 30:
+		game.step(STEP)
+	check(body.state == "ground" and body.way() == "stomp", "it stands: %s" % body.state)
+	body.tap()
+	var high := 0.0
+	for k in 20:
+		game.step(STEP)
+		high = maxf(high, body.at.y)
+	body.tap()
+	check(high > 11.0 and body.pound, "a leap of %.1f m, then down" % high)
+	game.snowmen[0].at = body.at * Vector3(1, 0, 1) + Vector3(8, 0, 0)
+	game.snowmen[0].away = 0.0
+	for k in 20:
+		game.step(STEP)
+	check("pound" in seen and not body.pound and body.state == "ground" and game.snowmen[0].away > 0.0, "the ground shakes: %s" % [seen])
+	# onto one far away
+	for man in game.snowmen:
+		man.away = 99.0
+	body.at = Vector3(0, 0, 60)
+	body.rest = 0.0
+	game.snowmen[1].away = 0.0
+	game.snowmen[1].at = Vector3(4, 0, 15)
+	game.look_for(Vector3(0, 0, -1))
+	check(game.aims_at == "snowman" and game.power(Vector3(0, 0, -1)), "it aims: %s" % game.aims_at)
+	for k in 60:
+		game.step(STEP)
+	check(game.snowmen[1].away > 0.0 and body.at.distance_to(Vector3(4, 0, 15)) < 14.0, "and lands on it: %s" % body.at)
+	# cars hop when it lands beside them
+	var car := game.traffic.cars[0]
+	var tossed := [0]
+	game.car_tossed.connect(func(_car: HeroTraffic.Car) -> void: tossed[0] += 1)
+	body.at = car.at + Vector3(5, 20, 0)
+	body._go("air")
+	body._plunge()
+	for k in 20:
+		game.step(STEP)
+	check(tossed[0] > 0 and car.hop > 0.0, "the car hops: %d" % tossed[0])
+	for k in 40:
+		game.step(STEP)
+	check(car.hop == 0.0, "and stands again")
+	# a wall
+	body.at = Vector3(84, 0, 0)
+	body.speed = Vector3.ZERO
+	body.wish = Vector2(0, 1)
+	high = 0.0
+	for k in 120:
+		game.step(STEP)
+		high = maxf(high, body.at.y)
+	check(high > 15.0, "it climbs: %.1f" % high)
+	# the sea
+	body.wish = Vector2.ZERO
+	body.at = Vector3(0, 6, 400)
+	body.speed = Vector3.ZERO
+	body._go("air")
+	for k in 60:
+		game.step(STEP)
+	check(body.machine and body.state == "swim", "in the water it is a truck that swims: %s" % body.state)
+	body.wish = Vector2(0, -1)
+	for k in 400:
+		game.step(STEP)
+		if body.state == "ground":
+			break
+	check(body.machine and body.state == "ground", "and drives out on the shore: %s %s" % [body.state, body.at])
+
+
+func _test_truck() -> void:
+	var game := _game(10)
+	var body := game.body
+	body.at = Vector3(56, 0, 200)
+	_ride(game, true, "gorilla")
+	for k in 30:
+		game.step(STEP)
+	check(body.machine and body.state == "ground", "it stands on its wheels: %s" % body.state)
+	body.turn = PI
+	body.wish = Vector2(0, -1)
+	var from := body.at
+	for k in 90:
+		game.step(STEP)
+	check(from.distance_to(body.at) > 75.0 and body.fast() > 38.0, "it drives: %.0f m, %.0f m/s" % [from.distance_to(body.at), body.fast()])
+	body.tap()
+	body.hold = true
+	for k in 30:
+		game.step(STEP)
+	check(body.fast() > 62.0, "turbo: %.0f m/s" % body.fast())
+	body.hold = false
+	body.wish = Vector2(1, 0)
+	for k in 45:
+		game.step(STEP)
+	check(absf(wrapf(body.turn - PI / 2.0, -PI, PI)) < 0.2, "it turns: %.2f" % body.turn)
+	# through a car: it hops over, the truck drives on
+	body.wish = Vector2.ZERO
+	var car := game.traffic.cars[3]
+	body.speed = Vector3.ZERO
+	body.at = Vector3(car.at.x, 0, car.at.z) - Vector3(sin(car.turn), 0, cos(car.turn)) * 9.0
+	body.turn = car.turn
+	body._go("ground")
+	body.speed = body.front() * 45.0
+	for k in 6:
+		body.wish = Vector2(sin(car.turn), cos(car.turn))
+		game.step(STEP)
+	check(car.hop > 0.0, "the car hops over")
+	# three snowballs
+	body.at = Vector3(0, 0, 90)
+	body.turn = PI
+	body.speed = Vector3.ZERO
+	body.wish = Vector2.ZERO
+	body.rest = 0.0
+	for man in game.snowmen:
+		man.away = 99.0
+	game.snowmen[1].away = 0.0
+	game.snowmen[1].at = Vector3(3, 0, 50)
+	var splats := [0]
+	game.splat.connect(func(_at: Vector3) -> void: splats[0] += 1)
+	game.look_for(Vector3(0, 0, -1))
+	game.power(Vector3(0, 0, -1))
+	for k in 90:
+		game.step(STEP)
+	check(splats[0] == 3 and game.snowmen[1].away > 0.0, "three snowballs: %d" % splats[0])
+	body.shift()
+	for k in 40:
+		game.step(STEP)
+	check(not body.machine and body.state == "ground", "a gorilla again")
+	body.shift()
+	for k in 20:
+		body.at.y = 30.0
+		body.tap()
+	check(Vector2(body.speed.x, body.speed.z).length() < 75.0, "no endless turbo in the air: %.0f" % body.fast())
+
+
 ## Random fingers for a long time: never in a wall, never under the ground, never stuck in a shape.
 func _test_anywhere() -> void:
-	for seed_ in 4:
+	for seed_ in 8:
 		var luck := RandomNumberGenerator.new()
 		luck.seed = seed_
 		var game := _game()
 		var body := game.body
 		body.at = Vector3(0, 30, 0)
-		_ride(game, seed_ % 2 == 0)
+		_ride(game, seed_ % 2 == 0, "spider" if seed_ < 4 else "gorilla")
 		var bad := 0
 		var deep := 0
 		var far := 0.0
@@ -221,6 +360,33 @@ func _test_scene() -> void:
 	for k in 40:
 		await process_frame
 	check(game.body.robot == "spider", "it comes again")
+	# with two robots one chooses a face
+	pad.emit_signal("leave_pressed")
+	game.gems.assign(HeroBook.CRYSTALS.keys().slice(0, 10))
+	pad.set("robots", HeroBook.robots(10))
+	for k in 60:
+		await process_frame
+	pad.emit_signal("robot_pressed")
+	check(float(pad.get("robots_open")) > 0.0 and game.calling == "", "the faces unfold")
+	pad.emit_signal("robot_chosen", "gorilla")
+	for k in 40:
+		await process_frame
+	check(game.body.robot == "gorilla" and save.get("hero").robot == "gorilla", "the gorilla comes")
+	pad.emit_signal("power_pressed")
+	for k in 40:
+		await process_frame
+	pad.emit_signal("robot_pressed")
+	for k in 50:
+		await process_frame
+	check(game.body.machine and float(actor.get("robot").get("shape")) == 1.0, "a truck")
+	pad.emit_signal("move_pressed")
+	pad.emit_signal("power_pressed")
+	for k in 40:
+		await process_frame
+	pad.emit_signal("leave_pressed")
+	for k in 120:
+		await process_frame
+	check(actor.get("robot") == null and (actor.get("_home") as Array).is_empty(), "and it leaps home")
 	scene.queue_free()
 	save.set("hero", old)
 	await process_frame

@@ -1,5 +1,14 @@
 # Co nowego
 
+## 0.91.0 – Robo-Goryl!
+
+- **Drugi robot!** Znajdź 5 nowych kryształów (razem 10), a z nieba spadnie Robo-Goryl. Bije się w klatę i ryczy!
+- **Skacze ponad domami!** Kliknij drugi raz w powietrzu, a walnie w ziemię obiema pięściami. **BUM!**
+- Pięść wskakuje prosto na łobuza, nawet daleko. Po ścianach też się wspina!
+- **Koło zębate i robi się z niego wielka ciężarówka!** Rakieta to turbo z ogniem z rur, a śnieżka rzuca trzy wielkie kule.
+- **Auta przeskakują nad ciężarówką** i robią salto! Ciężarówka umie też pływać.
+- Masz dwa roboty? Kliknij przycisk robota i wybierz, który ma przylecieć.
+
 ## 0.90.0 – Robo-Pająk!
 
 - **Pierwszy robot!** Znajdź w mieście 5 świecących kryształów, a Robo-Pająk spadnie z nieba prosto do Ciebie.

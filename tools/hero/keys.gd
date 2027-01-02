@@ -14,8 +14,8 @@ func _go() -> void:
 	current_scene.start()
 	for id: String in ["rope", "ice", "captain", "robot"]:
 		if id == "robot":
-			current_scene.view.actor.summon("spider", 0.1)
-			current_scene.game.body.board("spider")
+			current_scene.view.actor.summon("gorilla", 0.1)
+			current_scene.game.body.board("gorilla")
 			current_scene.view.actor.boarded()
 		else:
 			current_scene.change_hero(id)

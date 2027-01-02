@@ -34,9 +34,14 @@ class Car:
 	var frozen := 0.0
 	var horn := 0.0
 	var squash := 0.0
+	## It hops over a truck: seconds left.
+	var hop := 0.0
+	var flips := 1.0
 
 
 var cars: Array[Car] = []
+## These were thrown up just now.
+var tossed: Array[Car] = []
 ## These beeped in this step.
 var beeps: Array[Car] = []
 
@@ -103,11 +108,34 @@ static func along(middle: Vector2, half: Vector2, corner: float, way: float) -> 
 	return Vector3(from.x, from.y, 0)
 
 
+const HOP := 1.05
+
+
+## All cars round a place hop up, turn over and come down on their wheels.
+func toss(at: Vector3, r: float, but: Car = null) -> void:
+	for car in cars:
+		if car == but or car.hop > 0.0 or absf(car.at.x - at.x) > r + 6.0 or absf(car.at.z - at.z) > r + 6.0:
+			continue
+		var front := Vector2(sin(car.turn), cos(car.turn))
+		var off := Vector2(at.x - car.at.x, at.z - car.at.z)
+		var u := maxf(0.0, absf(off.dot(front)) - float(KINDS[car.kind].long))
+		var v := maxf(0.0, absf(off.dot(Vector2(front.y, -front.x))) - float(KINDS[car.kind].wide))
+		if u * u + v * v < r * r:
+			car.hop = HOP
+			car.flips = 0.0 if car.kind in ["bus", "tram"] else 1.0 if off.dot(front) > 0.0 else -1.0
+			tossed.append(car)
+
+
 func step(delta: float, hero: Vector3, rides: Car = null) -> void:
 	beeps.clear()
+	tossed.clear()
 	for car in cars:
 		car.horn = maxf(0.0, car.horn - delta)
 		car.squash = maxf(0.0, car.squash - delta * 3.0)
+		if car.hop > 0.0:
+			car.hop = maxf(0.0, car.hop - delta)
+			if car.hop == 0.0:
+				car.squash = 1.0
 		car.frozen = maxf(0.0, car.frozen - delta)
 		var goal := car.full
 		if car.mate:
@@ -141,7 +169,7 @@ func step(delta: float, hero: Vector3, rides: Car = null) -> void:
 ## The roof under somebody at this place, if it is not over top: the car or null.
 func under(at: Vector3, top: float) -> Car:
 	for car in cars:
-		if absf(car.at.x - at.x) > 7.0 or absf(car.at.z - at.z) > 7.0:
+		if car.hop > 0.0 or absf(car.at.x - at.x) > 7.0 or absf(car.at.z - at.z) > 7.0:
 			continue
 		var kind: Dictionary = KINDS[car.kind]
 		if float(kind.tall) > top:
@@ -155,7 +183,7 @@ func under(at: Vector3, top: float) -> Car:
 ## Out of the side of a car.
 func push(at: Vector3, r: float, step_: float) -> Vector3:
 	for car in cars:
-		if absf(car.at.x - at.x) > 7.5 or absf(car.at.z - at.z) > 7.5:
+		if car.hop > 0.0 or absf(car.at.x - at.x) > 7.5 or absf(car.at.z - at.z) > 7.5:
 			continue
 		var kind: Dictionary = KINDS[car.kind]
 		if at.y + step_ >= float(kind.tall):

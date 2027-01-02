@@ -10,6 +10,9 @@ var penguin: Penguin
 var hero := ""
 var species := "kaniek"
 var beetle: HeroBeetle
+## A sound the robot makes by itself.
+signal noise(clip: String)
+
 ## The robot one sits in or that is falling down, and those that fly home again: [robot, seconds, its speed].
 var robot: HeroRobot
 var _home: Array[Array] = []
@@ -110,6 +113,7 @@ func summon(id: String, seconds: float) -> void:
 	robot = HeroRobot.make(id)
 	robot.top_level = true
 	add_child(robot)
+	robot.noise.connect(func(clip: String) -> void: noise.emit(clip))
 	_fall = seconds
 	_show_falling(0.0)
 
@@ -126,7 +130,7 @@ func boarded() -> void:
 func send_home() -> void:
 	if robot == null:
 		return
-	_home.append([robot, 0.0, body.front() * 12.0])
+	_home.append([robot, 0.0, body.front() * 12.0 if robot.leaves_as() > 0.5 else Vector3(0, 30, 0)])
 	robot = null
 	_marks.clear()
 
@@ -141,11 +145,11 @@ func _show_home(delta: float) -> void:
 	for one: Array in _home.duplicate():
 		var node: HeroRobot = one[0]
 		one[1] = float(one[1]) + delta
-		node.pose(minf(1.0, node.shape + delta / HeroRobot.CHANGE), true)
+		node.pose(move_toward(node.shape, node.leaves_as(), delta / HeroRobot.CHANGE), true)
 		one[2] = (one[2] as Vector3) * (1.0 + delta * 1.4) + Vector3(0, 34.0 * delta, 0)
 		node.global_position += (one[2] as Vector3) * delta
 		var way := (one[2] as Vector3).normalized()
-		if absf(way.y) < 0.97 and float(one[1]) > 0.3:
+		if node.leaves_as() > 0.5 and absf(way.y) < 0.97 and float(one[1]) > 0.3:
 			node.global_basis = node.global_basis.orthonormalized().slerp(Basis.looking_at(-way, Vector3.UP), 1.0 - exp(-4.0 * delta))
 		if float(one[1]) > 3.2:
 			node.queue_free()
@@ -168,8 +172,8 @@ func _show_pilot(delta: float) -> void:
 		_pivot.global_position = robot.global_position
 	_rope.hide()
 	_hook.hide()
-	_strong = move_toward(_strong, smoothstep(40.0, 70.0, body.fast()) if body.machine else 0.0, delta * 3.0)
-	_draw_trail(robot.global_position - robot.global_basis.z * 1.6, robot.global_basis.x, 4.2, Color("#9fe8ff"))
+	_strong = move_toward(_strong, smoothstep(40.0, 70.0, body.fast()) if body.machine else smoothstep(28.0, 50.0, body.fast()) if body.in_air() and body.way() == "stomp" else 0.0, delta * 3.0)
+	_draw_trail(robot.global_position - robot.global_basis.z * 1.6, robot.global_basis.x, 4.2 if body.way() != "drive" else 2.6, Color("#9fe8ff") if body.winged() else Color("#ffb35c"))
 	_show_shadow()
 
 

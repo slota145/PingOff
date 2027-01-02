@@ -10,6 +10,8 @@ signal hero_pressed(hero: String)
 ## Call the robot, or change its shape; and out of it.
 signal robot_pressed
 signal leave_pressed
+## One of several robots.
+signal robot_chosen(id: String)
 
 const STICK := 92.0
 const MOVE := 108.0
@@ -27,6 +29,9 @@ var hero := "captain"
 var open: Array[String] = []
 ## The robot one can call ("" = none yet), whether one sits in it, and as a vehicle.
 var robot := ""
+## All that are awake; with more than one the button unfolds their faces for a while.
+var robots: Array[String] = []
+var robots_open := 0.0
 var inside := false
 var machine := false
 ## Seconds the button of the robot asks to be touched.
@@ -79,6 +84,15 @@ func robot_at() -> Vector2:
 	return size - Vector2(150, 346)
 
 
+func robot_face_at(k: int) -> Vector2:
+	return robot_at() + Vector2(-142.0 * (robots.size() - 1 - k), -158)
+
+
+func unfold_robots() -> void:
+	robots_open = 0.0 if robots_open > 0.0 else 6.0
+	unfolded = 0.0
+
+
 func folds() -> bool:
 	return open.size() > 3
 
@@ -94,6 +108,7 @@ func fold_at() -> Vector2:
 func _process(delta: float) -> void:
 	_time += delta
 	unfolded = maxf(0.0, unfolded - delta)
+	robots_open = 0.0 if inside else maxf(0.0, robots_open - delta)
 	idle = 0.0 if _look_finger >= 0 else idle + delta
 	_press = move_toward(_press, 1.0 if holding else 0.0, delta * 9.0)
 	_hit = maxf(0.0, _hit - delta * 5.0)
@@ -148,7 +163,14 @@ func _touch(finger: int, at: Vector2) -> void:
 			return
 	elif folds() and at.distance_to(fold_at()) < FACE * 1.3:
 		unfolded = 0.0 if unfolded > 0.0 else 5.0
+		robots_open = 0.0
 		return
+	if robots_open > 0.0:
+		for k in robots.size():
+			if at.distance_to(robot_face_at(k)) < ROBOT * 1.15:
+				robots_open = 0.0
+				robot_chosen.emit(robots[k])
+				return
 	if not inside and open.size() > 1 and (unfolded > 0.0 or not folds()):
 		for k in open.size():
 			if at.distance_to(face_at(k)) < FACE * 1.2:
@@ -218,7 +240,7 @@ func _draw() -> void:
 		var kind: Dictionary = HeroBook.ROBOTS[robot]
 		color = kind.color
 		move = kind.machine_move if machine else kind.beast_move
-		strike = "robot_rocket"
+		strike = kind.machine_power if machine else kind.beast_power
 	var middle := move_at()
 	if ask > 0.0:  # touch me!
 		var t := fposmod(_time * 1.1, 1.0)
@@ -242,6 +264,12 @@ func _draw() -> void:
 		r = ROBOT * (1.0 - 0.14 * _robot_hit)
 		draw_circle(middle, r + 8.0, Color("#ffd23c"), true, -1.0, true)
 		_put("res://assets/ui/%s.png" % ("robot_shift" if inside else HeroBook.ROBOTS[robot].beast as String), middle, r * 2.1, Color.WHITE)
+	if robots_open > 0.0:
+		for k in robots.size():
+			middle = robot_face_at(k)
+			r = ROBOT + 2.0 * sin(_time * 5.0 + k)
+			draw_circle(middle, r + 8.0, Color("#ffd23c") if robots[k] == robot else Color.WHITE, true, -1.0, true)
+			_put("res://assets/ui/%s.png" % (HeroBook.ROBOTS[robots[k]].beast as String), middle, r * 2.1, Color.WHITE)
 	if high:
 		middle = down_at()
 		r = DOWN * (0.9 if down else 1.0)

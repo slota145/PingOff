@@ -34,7 +34,7 @@ func _go() -> void:
 	var camera := Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	var rows := ceili(float(count) / across)
-	camera.size = rows * 6.6 if count > 1 else 9.0
+	camera.size = maxf(rows * 6.6, across * 9.0 * root.size.y / root.size.x) if count > 1 else 9.0
 	camera.far = 200.0
 	root.add_child(camera)
 	camera.position = Vector3((across - 1) * 4.5, -(rows - 1) * 3.3, 60)
