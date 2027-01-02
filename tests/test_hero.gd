@@ -14,6 +14,12 @@ func run() -> void:
 	_wave()
 	_deeds()
 	_rascals()
+	_bolt()
+	_puff()
+	_robo()
+	_night()
+	_magic()
+	_throws()
 	await _scene()
 
 
@@ -36,7 +42,172 @@ func _city() -> void:
 	for at in game.coins:
 		check(not city.inside(at, 0.4), "a coin in the open: %s" % at)
 	check(not city.ray(Vector3(-28, 20, 0), Vector3(-28, 20, -120)).is_empty(), "the star tower stops a look")
-	check(HeroBook.open("captain", 0, 0) and not HeroBook.open("rope", 0, 0) and HeroBook.next(0, 0) == "rope" and HeroBook.next(99, 0) == "bugs" and HeroBook.next(99, 99) == "", "heroes open one after another")
+	check(HeroBook.open("captain", 0, 0) and not HeroBook.open("rope", 0, 0) and HeroBook.next(0, 0) == "rope" and HeroBook.next(99, 0) == "bugs" and HeroBook.next(14, 99) == "bolt" and HeroBook.next(99, 99) == "", "heroes open one after another")
+
+
+## Presses the button (or only holds it) and goes on for so many seconds.
+func _run(game: HeroGame, seconds: float, stick := Vector2.ZERO, hold := true, each := Callable()) -> void:
+	game.body.wish = stick
+	game.body.hold = hold
+	for k in int(seconds * 30.0):
+		game.step(1.0 / 30.0)
+		if each.is_valid():
+			each.call()
+
+
+func _bolt() -> void:
+	var game := _new("bolt", Vector3(56, 0.1, 20))
+	var body := game.body
+	_run(game, 0.3, Vector2.ZERO, false)
+	body.look_along(0.0, HeroBody.LEVEL)
+	body.tap()
+	_run(game, 1.5)
+	check(body.fast() > 50.0 and body.state == "ground" and body.at.z > 80.0, "the runner races: %.0f %s %s" % [body.fast(), body.state, body.at])
+	# over the bay and on it
+	body.at = Vector3(-60, 1.0, 245)
+	var wet := [0.0]
+	_run(game, 4.0, Vector2(0, 1), true, func() -> void:
+		if body.at.z > HeroCity.SHORE + 8.0 and body.state == "ground":
+			wet[0] += 1.0 / 30.0)
+	check(wet[0] > 1.0, "and runs on the water: %.1f s, %s %s" % [wet[0], body.at, body.state])
+	# up a house and over its roof
+	game = _new("bolt", Vector3(-28, 0.2, -50))
+	body = game.body
+	var top := [0.0]
+	_run(game, 5.0, Vector2(0, -1), true, func() -> void: top[0] = maxf(top[0], body.at.y))
+	check(top[0] > 30.0, "up the star tower it runs: %.0f m" % top[0])
+	body = _new("bolt", Vector3(-60, HeroCity.SEA, 330)).body
+	body.state = "swim"
+	for k in 30:
+		body.wish = Vector2(1, 0)
+		body.step(1.0 / 30.0)
+	check(body.state != "swim", "out of the water by itself: %s" % body.state)
+
+
+func _puff() -> void:
+	var game := _new("puff", Vector3(56, 0.1, 20))
+	var body := game.body
+	_run(game, 0.3, Vector2.ZERO, false)
+	var heard := []
+	body.happened.connect(func(what: String, _data: Variant) -> void: heard.append(what))
+	body.tap()
+	var top := [0.0]
+	_run(game, 7.0, Vector2(0, 0.3), true, func() -> void: top[0] = maxf(top[0], body.at.y))
+	check(top[0] > 28.0 and heard.count("spring") >= 3, "the ball of fur bounces higher and higher: %.0f m, %d times" % [top[0], heard.count("spring")])
+	_run(game, 7.0, Vector2.ZERO, false)
+	check(body.state == "ground", "and stands still if one lets go: %s" % body.state)
+	body.tap()
+	_run(game, 0.6, Vector2.ZERO, false)
+	body.tap()
+	_run(game, 1.0, Vector2.ZERO, false)
+	check("flop" in heard and "pound" in heard and body.at.y > 5.0, "a flop on the belly shakes the street and throws it up again")
+	game = _new("puff", Vector3(-28, 0.2, -60))
+	top[0] = 0.0
+	game.body.tap()
+	_run(game, 9.0, Vector2(0, -1), true, func() -> void: top[0] = maxf(top[0], game.body.at.y))
+	check(top[0] > 40.0, "no house is too tall for it: %.0f m" % top[0])
+
+
+func _robo() -> void:
+	var game := _new("robo", Vector3(56, 0.1, 20))
+	var body := game.body
+	_run(game, 0.3, Vector2.ZERO, false)
+	body.look_along(0.0, -0.3)
+	body.tap()
+	_run(game, 0.8)
+	var low := body.at.y
+	_run(game, 1.6)
+	check(body.state == "fly" and body.fast() > 55.0 and body.at.y > low + 15.0, "jets in the boots: %.0f m/s, %.0f m" % [body.fast(), body.at.y])
+	_run(game, 2.5, Vector2.ZERO, false)
+	var place := body.at
+	_run(game, 1.0, Vector2.ZERO, false)
+	check(body.at.distance_to(place) < 1.5, "let go, it hangs in the air: %.1f m" % body.at.distance_to(place))
+
+
+func _night() -> void:
+	var game := _new("night", Vector3(56, 0.1, -150))
+	var body := game.body
+	_run(game, 0.3, Vector2.ZERO, false)
+	body.look_along(0.0, HeroBody.LEVEL)
+	body.tap()
+	_run(game, 1.4, Vector2(0, 1))
+	check(body.state == "soar" and body.at.y > 8.0, "off it goes on its feathers: %s %.0f m" % [body.state, body.at.y])
+	_run(game, 3.0, Vector2(0, 1))
+	check(body.at.y > 18.0, "its wings beat as long as the button is down: %.0f m" % body.at.y)
+	body.at = Vector3(56, 90, -200)
+	body.speed = Vector3(0, 0, 25)
+	body.look_along(0.0, 0.9)
+	_run(game, 1.6, Vector2(0, 1), false)
+	var fast := body.fast()
+	var deep := body.at.y
+	check(fast > 42.0, "who dives gets fast: %.0f" % fast)
+	body.look_along(0.0, -0.5)
+	_run(game, 1.2, Vector2(0, 1), false)
+	check(body.at.y > deep + 4.0 and body.fast() < fast, "and up again with it: %.0f -> %.0f m" % [deep, body.at.y])
+	body.look_along(0.0, HeroBody.LEVEL)
+	body.at.y = 22.0
+	_run(game, 30.0, Vector2(0, 1), false, func() -> void:
+		if body.at.z > 200.0:
+			body.at.z = -200.0)
+	check(body.state in ["ground", "swim"], "in the end it lands softly: %s %s" % [body.state, body.at])
+
+
+func _magic() -> void:
+	var game := _new("magic", Vector3(56, 0.1, -150))
+	var body := game.body
+	_run(game, 0.3, Vector2.ZERO, false)
+	body.look_along(0.0, HeroBody.LEVEL)
+	var goal := body.portal_goal()
+	check(goal.distance_to(body.at) > 30.0, "a portal leads far: %s" % goal)
+	body.tap()
+	_run(game, 0.3, Vector2.ZERO, false)
+	check(body.at.distance_to(goal) < 4.0, "right to its mark: %s %s" % [body.at, goal])
+	# a house in the way: onto its roof
+	body.at = Vector3(-28, 1.0, -50)
+	body.state = "air"
+	body.look_along(PI, HeroBody.LEVEL)
+	goal = body.portal_goal()
+	body.tap()
+	_run(game, 0.3, Vector2.ZERO, false)
+	check(goal.y > 20.0 and body.at.y > 18.0, "through the wall it goes onto the roof: %.0f m" % body.at.y)
+	# at random all over the city: never inside a house
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 5
+	var stuck := 0
+	for k in 160:
+		body.look_along(dice.randf() * TAU, dice.randf_range(-0.6, 0.7))
+		body.tap()
+		_run(game, 0.5, Vector2.ZERO, k % 3 == 0)
+		if game.city.inside(body.at + Vector3(0, 1.0, 0), -0.2):
+			stuck += 1
+	check(stuck == 0, "no portal opens inside a house: %d" % stuck)
+
+
+## Every power of the later heroes hits something, and nothing it throws stays in the air.
+func _throws() -> void:
+	for hero: String in ["bolt", "puff", "robo", "night", "magic"]:
+		var game := _new(hero, Vector3(56, 0.1, 20))
+		var body := game.body
+		for k in 5:
+			game.snowmen[k].at = Vector3(56 + (k % 2) * 3.0, 0.1, 42 + 7 * k)
+			game.snowmen[k].away = 0.0
+		_run(game, 0.3, Vector2.ZERO, false)
+		body.look_along(0.0, HeroBody.LEVEL)
+		game.look_for(Vector3(0, 0, 1))
+		check(game.aim != Vector3.INF, "%s sees a snowman" % hero)
+		check(game.power(Vector3(0, 0, 1)), "%s has a power" % hero)
+		_run(game, 4.0, Vector2.ZERO, false)
+		var gone := 0
+		for k in 5:
+			gone += 1 if game.snowmen[k].away > 0.0 or game.snowmen[k].at.x < 50.0 else 0
+		check(gone >= (1 if hero == "magic" else 3), "%s hits them: %d" % [hero, gone])
+		game.aim = Vector3.INF
+		game._aim = []
+		game.aims_at = ""
+		body.rest = 0.0
+		game.power(Vector3(0.8, 0.1, 0.5).normalized())
+		_run(game, 5.0, Vector2.ZERO, false)
+		check(game.boulders.is_empty() and game.hauls.is_empty() and game.rockets.is_empty() and game.blades.is_empty(), "%s: everything comes down again" % hero)
 
 
 func _traffic() -> void:

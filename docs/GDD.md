@@ -836,6 +836,13 @@ Roboty i mech mają być **cool, a nie słodkie**, mech **nie wygląda jak pingw
   - Dotknięty robot ryczy, przycisk zmienia go w pojazd, a „Do akcji!” zabiera do miasta od razu z nim i z jego filmem. Tak samo z małym Gromotronem na podstawce.
   - Ekipa stoi na świecącej scenie: dotknięcie pingwina otwiera listę. Kto już tam stoi, zamienia się miejscem.
   - Do zabawy: zjeżdżalnia (gracz zjeżdża nią przy każdym wejściu), wielki ekran i akwarium.
+- **Pięciu nowych bohaterów (0.96.0):** każdy rusza się zupełnie inaczej. Otwierają się na przemian za rybki i serduszka.
+  - **Błyskawica** (15 rybek): bieg do ok. 250 km/h, po ścianach i wodzie, z dachu skacze dalej. Piorun skacze po siedmiu celach.
+  - **Wielki Puch** (10 serduszek): skoki jak piłka, z trzymanym przyciskiem coraz wyższe, także od ścian. Stuknięcie w powietrzu to klaps brzuchem. Śnieżna kula toczy się i rośnie.
+  - **Robo-Ping** (21 rybek): bez przycisku wisi w powietrzu, z przyciskiem jest rakietą. Pięć fajerwerków samo szuka celów.
+  - **Nocny Dziób** (15 serduszek): szybuje, w dół się rozpędza, w górę zwalnia, przycisk to machnięcie skrzydłami. Tęczowy bumerang oblatuje kilka celów i wraca.
+  - **Magik** (28 rybek): portal przenosi na 46 m, a gdy po drodze stoi dom, na jego dach; kółko pokazuje miejsce. Z portalu nad celem spada wielka ryba.
+  - Przyjaciele na scenie i w filmie Gromotrona noszą najnowsze zdobyte stroje.
 - **Wielcy przeciwnicy (0.94.0):** Doktor Mors (kroczący robot z rękawicami na sprężynach), Baron Mróz (dmuchawa śnieżna z armatą i ślimakiem) i Królowa Mew (balon ciągnięty przez mewy).
   Przychodzi jeden naraz: pierwszy po ok. 35 s zabawy, następny minutę po wygranej, zawsze ten pokonany najmniej razy. Chodzą po ulicach, a psotę zapowiada czerwone pole.
   Po każdej psocie maszyna jest zmęczona, świeci na złoto i traci więcej. Ma 3 albo 4 części, które odpadają; ostatniej nie da się trafić, póki są inne.

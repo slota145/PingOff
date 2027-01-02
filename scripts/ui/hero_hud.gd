@@ -162,23 +162,27 @@ func _make_choice() -> void:
 	sign_.position = Vector2(-10, -56)
 	sign_.size = Vector2(196, 52)
 	_choose.add_child(sign_)
-	var column := GridContainer.new()
+	var column := VBoxContainer.new()  # rows of four, the last one on the right, clear of the button
 	column.name = "Heroes"
-	column.columns = 2
-	column.add_theme_constant_override("h_separation", 10)
-	column.add_theme_constant_override("v_separation", 10)
+	column.add_theme_constant_override("separation", 10)
 	_choose.add_child(column)
 	column.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
 	column.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	column.grow_vertical = Control.GROW_DIRECTION_BOTH
 	column.offset_top = 48
 	column.offset_bottom = 48
+	var row: HBoxContainer
 	for hero in HeroBook.ORDER:
+		if _cards.size() % 4 == 0:
+			row = HBoxContainer.new()
+			row.alignment = BoxContainer.ALIGNMENT_END
+			row.add_theme_constant_override("separation", 10)
+			column.add_child(row)
 		var card := Button.new()
 		card.name = hero
-		card.custom_minimum_size = Vector2(206, 166)
+		card.custom_minimum_size = Vector2(166, 158)
 		card.pressed.connect(hero_chosen.emit.bind(hero))
-		column.add_child(card)
+		row.add_child(card)
 		_cards[hero] = card
 
 
@@ -189,7 +193,7 @@ func show_heroes(hero: String, fish: int, helps: int) -> void:
 			child.queue_free()
 		var open := HeroBook.open(id, fish, helps)
 		Ice.card(card, (HeroBook.HEROES[id].color as Color).lightened(0.62) if open else Ice.PAPER, Ice.GREEN if id == hero else Color.TRANSPARENT)
-		var face := Hud.picture_of(load("res://assets/ui/hero_face_%s.png" % id), 112)
+		var face := Hud.picture_of(load("res://assets/ui/hero_face_%s.png" % id), 104)
 		face.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		face.offset_top = 10
 		face.offset_bottom = -46
@@ -197,7 +201,7 @@ func show_heroes(hero: String, fish: int, helps: int) -> void:
 			face.modulate = Color(0.35, 0.47, 0.62, 0.75)
 		card.add_child(face)
 		if open:
-			var title := Ice.label("HERO_" + id.to_upper(), 25)
+			var title := Ice.label("HERO_" + id.to_upper(), 20 if tr("HERO_" + id.to_upper()).length() < 13 else 17)
 			title.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 			title.offset_top = -50
 			title.offset_bottom = -12
@@ -210,8 +214,8 @@ func show_heroes(hero: String, fish: int, helps: int) -> void:
 			line.offset_top = -62
 			line.offset_bottom = -8
 			var by_heart: bool = HeroBook.HEROES[id].has("helps")
-			line.add_child(Hud.picture_of(_heart if by_heart else _fish, 52))
-			line.add_child(Ice.label("%d/%d" % [helps if by_heart else fish, int(HeroBook.HEROES[id].get("helps" if by_heart else "fish"))], 34))
+			line.add_child(Hud.picture_of(_heart if by_heart else _fish, 46))
+			line.add_child(Ice.label("%d/%d" % [helps if by_heart else fish, int(HeroBook.HEROES[id].get("helps" if by_heart else "fish"))], 30))
 			card.add_child(line)
 	show_fish(fish)
 	show_helps(helps)

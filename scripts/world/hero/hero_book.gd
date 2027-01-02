@@ -9,8 +9,13 @@ const HEROES: Dictionary[String, Dictionary] = {
 	"ice": {"way": "slide", "fish": 10, "color": Color("#45b6ea"), "trail": Color("#d8f6ff"), "move": "hero_slide", "power": "hero_frost"},
 	"bugs": {"way": "buzz", "helps": 3, "color": Color("#6fae3c"), "trail": Color("#ffd93d"), "move": "hero_beetle", "power": "hero_bees"},
 	"wave": {"way": "surf", "helps": 6, "color": Color("#1fb0b8"), "trail": Color("#a5f3f5"), "move": "hero_wave", "power": "hero_water"},
+	"bolt": {"way": "run", "fish": 15, "color": Color("#e5392f"), "trail": Color("#ffe24a"), "move": "hero_shoe", "power": "hero_bolt"},
+	"puff": {"way": "leap", "helps": 10, "color": Color("#9a7350"), "trail": Color("#ffffff"), "move": "hero_paw", "power": "hero_snowball"},
+	"robo": {"way": "boost", "fish": 21, "color": Color("#2aa7b5"), "trail": Color("#6fe6ff"), "move": "hero_jet", "power": "hero_rocket"},
+	"night": {"way": "soar", "helps": 15, "color": Color("#34509e"), "trail": Color("#9db8ff"), "move": "hero_bat", "power": "hero_boomerang"},
+	"magic": {"way": "portal", "fish": 28, "color": Color("#7d3fc4"), "trail": Color("#ff9af0"), "move": "hero_portal", "power": "hero_crystal"},
 }
-const ORDER: Array[String] = ["captain", "rope", "ice", "bugs", "wave"]
+const ORDER: Array[String] = ["captain", "rope", "ice", "bugs", "wave", "bolt", "puff", "robo", "night", "magic"]
 ## The robots: how many crystals of energy wake one, its colour, how it gets about in its two shapes (beast: crawl, stomp, charge, glide, prowl; machine: jet, drive, drill, hover, ride), and the pictures of the
 ## shapes, of the button that moves it in each of them and of its power.
 const ROBOTS: Dictionary[String, Dictionary] = {
@@ -110,6 +115,18 @@ static func crew(own: String, chosen: Array, penguins: Array) -> Array[String]:
 		if out.size() < 4 and one is String and one != own and not one in out:
 			out.append(one)
 	return out
+
+
+## The suits of the four friends: the newest ones that are there, then those still to come.
+static func others(own: String, fish: int, helps: int) -> Array[String]:
+	var there: Array[String] = []
+	var later: Array[String] = []
+	for hero in ORDER:
+		if hero != own:
+			(there if open(hero, fish, helps) else later).append(hero)
+	there.reverse()
+	there.append_array(later)
+	return there.slice(0, 4)
 
 
 ## Who comes next, or "".

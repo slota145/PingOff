@@ -1,5 +1,14 @@
 # Co nowego
 
+## 0.96.0 – Pięciu nowych superbohaterów!
+
+- **Błyskawica** biega najszybciej na świecie: po ulicach, po ścianach, a nawet po wodzie! Jej moc to **piorun**, który skacze od łobuza do łobuza.
+- **Wielki Puch** skacze jak piłka. Trzymaj przycisk, a odbije się coraz wyżej! Rzuca **śnieżną kulą**, która toczy się i rośnie.
+- **Robo-Ping** lata na odrzutowych butach jak rakieta i strzela **fajerwerkami. BUM!**
+- **Nocny Dziób** szybuje na wielkich skrzydłach. Zanurkuj, a będzie pędził! Rzuca **tęczowym bumerangiem.**
+- **Magik** przeskakuje przez **portale.** Kółko pokazuje, gdzie wyskoczy. A z nieba zrzuca... **wielką rybę! PLASK!**
+- Nowych bohaterów odblokujesz za złote rybki i serduszka. Ich stroje czekają już w Twojej bazie!
+
 ## 0.95.0 – Tajna baza superbohaterów!
 
 - **Masz tajną bazę w lodowej jaskini!** Wejdziesz do niej z ekranu superbohaterów: dotknij jaskini z gwiazdką.

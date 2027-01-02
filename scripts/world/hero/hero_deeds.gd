@@ -373,7 +373,7 @@ func _fly_balls(delta: float, me: Vector3) -> void:
 func hit(who: Rascal, how: String) -> void:
 	if who.state != "busy" or who.safe > 0.0:
 		return
-	if who.guard > 0 and not how in ["robot", "rocket"]:  # no shield stops these
+	if who.guard > 0 and not how in ["robot", "rocket", "boulder", "flop"]:  # no shield stops these
 		who.guard -= 1
 		who.safe = 0.9
 		blocked.emit(who)

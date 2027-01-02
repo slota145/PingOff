@@ -106,7 +106,12 @@ func folds() -> bool:
 	return open.size() > 3
 
 
+## More than five stand in two rows, the lower one leaves room for the button of the robot.
 func face_at(k: int) -> Vector2:
+	if open.size() > 5:
+		var row := k / 5
+		var last := mini(4, open.size() - 1 - row * 5)
+		return Vector2(size.x - 62 - 228 * row - 114 * (last - k % 5), 182 + 112 * row)
 	return Vector2(size.x - (62 if folds() else 172) - 114 * (open.size() - 1 - k), 182 if folds() else 54)
 
 

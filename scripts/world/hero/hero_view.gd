@@ -45,6 +45,14 @@ var _gem_beams: MultiMesh
 var _rockets: MultiMesh
 var _balls: MultiMesh
 var _smoke := 0.0
+var _boulders: MultiMesh
+var _crackers: MultiMesh
+var _boomerangs: MultiMesh
+var _hauls: MultiMesh
+var _zap_look: StandardMaterial3D
+var _swirl_look: StandardMaterial3D
+## The portals over the great fish: the fish -> its portal.
+var _doors: Dictionary[HeroGame.Haul, MeshInstance3D] = {}
 var surf: HeroWave
 
 
@@ -76,6 +84,10 @@ func build(from: HeroGame, species: String) -> void:
 	foes.build(self)
 	surf = HeroWave.new()
 	add_child(surf)
+	_boulders = _many_of(CityKit.mesh("bot_brute", "Snow"), 4, true)
+	_crackers = _many("x_cracker", 12, false)
+	_boomerangs = _many("x_boomerang", 3, false)
+	_hauls = _many("foe_fish", 4, true)
 
 
 func _many(id: String, count: int, shade: bool) -> MultiMesh:
@@ -293,6 +305,8 @@ func _show_blades() -> void:
 	var n := 0
 	var m := 0
 	for blade: HeroGame.Blade in game.blades:
+		if blade.tour >= 0:
+			continue
 		if blade.wide:
 			if m < 4:
 				var size := 3.4 + 1.4 * smoothstep(0.0, 0.4, blade.time) if blade.huge else 1.1 + 1.1 * smoothstep(0.0, 0.4, blade.time)
@@ -344,6 +358,7 @@ func _show_rockets(delta: float) -> void:
 	var n := 0
 	var m := 0
 	var q := 0
+	var c := 0
 	for rocket: HeroGame.Rocket in game.rockets.slice(0, 12):
 		if rocket.fist:
 			continue
@@ -363,11 +378,19 @@ func _show_rockets(delta: float) -> void:
 			if puffs:
 				puff(rocket.at, 2, 1.5, Color.WHITE, 0.2, 0.4, 180.0)
 			continue
+		if rocket.spark > 0:
+			_crackers.set_instance_transform(c, Transform3D(Basis.looking_at(-way, Vector3.UP if absf(way.y) < 0.95 else Vector3.RIGHT) * Basis.from_scale(Vector3.ONE * 1.5), rocket.at))
+			c += 1
+			if puffs:
+				puff(rocket.at - way * 0.9, 3, 1.6, SPARKS[rocket.spark % SPARKS.size()], 0.15, 0.5, 180.0)
+				puff(rocket.at - way * 0.9, 1, 1.0, Color.WHITE, 0.13, 0.4, 180.0)
+			continue
 		_rockets.set_instance_transform(n, Transform3D(Basis.looking_at(-way, Vector3.UP if absf(way.y) < 0.95 else Vector3.RIGHT) * Basis(Vector3.BACK, _time * 9.0) * Basis.from_scale(Vector3.ONE * 1.5), rocket.at))
 		n += 1
 		if puffs:
 			puff(rocket.at - way * 0.8, 2, 1.2, Color("#fff3df"), 0.26, 0.45, 180.0)
 	_rockets.visible_instance_count = n
+	_crackers.visible_instance_count = c
 	_balls.visible_instance_count = m
 	_shells.visible_instance_count = q
 
@@ -753,6 +776,152 @@ func wave(at: Vector3, face: Vector3, color: Color, wide := 7.0, time := 0.45, t
 	tween.chain().tween_callback(node.queue_free)
 
 
+## Lightning along these points: it trembles three times and is gone.
+func lightning(points: PackedVector3Array) -> void:
+	if points.size() < 2:
+		return
+	if _zap_look == null:
+		_zap_look = StandardMaterial3D.new()
+		_zap_look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_zap_look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_zap_look.vertex_color_use_as_albedo = true
+		_zap_look.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var node := MeshInstance3D.new()
+	var mesh := ImmediateMesh.new()
+	node.mesh = mesh
+	node.material_override = _zap_look
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(node)
+	_draw_zap(mesh, points, 1.0)
+	var tween := node.create_tween()
+	for k in 4:
+		tween.tween_interval(0.07)
+		tween.tween_callback(_draw_zap.bind(mesh, points, 1.0 - 0.2 * (k + 1)))
+	tween.tween_interval(0.06)
+	tween.tween_callback(node.queue_free)
+
+
+func _draw_zap(mesh: ImmediateMesh, points: PackedVector3Array, strong: float) -> void:
+	mesh.clear_surfaces()
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in points.size() - 1:
+		var way := points[k + 1] - points[k]
+		var pieces := clampi(int(way.length() / 2.2), 2, 16)
+		for branch in 2:
+			var last := points[k]
+			for i in range(1, pieces + 1):
+				var next := points[k] + way * (float(i) / pieces)
+				if i < pieces:
+					next += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * (0.75 + 0.7 * branch)
+				_bar(mesh, last, next, (0.42 if branch == 0 else 0.16) * strong + 0.05, Color(1.0, 0.82, 0.16, 0.75))
+				if branch == 0:
+					_bar(mesh, last, next, 0.15 * strong + 0.03, Color(1, 1, 1, 1))
+				last = next
+	mesh.surface_end()
+
+
+## A flat stripe that looks at the eye.
+func _bar(mesh: ImmediateMesh, from: Vector3, to: Vector3, wide: float, color: Color) -> void:
+	var side := (to - from).cross(eye - from).normalized() * wide
+	mesh.surface_set_color(color)
+	for p: Vector3 in [from - side, from + side, to + side, from - side, to + side, to - side]:
+		mesh.surface_add_vertex(p)
+
+
+## The whirl of a portal looking that way; it opens, turns and closes (life 0: it stays).
+func portal(at: Vector3, face: Vector3, wide := 2.6, life := 0.5) -> MeshInstance3D:
+	if _swirl_look == null:
+		_swirl_look = StandardMaterial3D.new()
+		_swirl_look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_swirl_look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_swirl_look.albedo_texture = load("res://assets/ui/hero_swirl.png")
+		_swirl_look.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var node := MeshInstance3D.new()
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2.ONE * 2.0
+	node.mesh = mesh
+	node.material_override = _swirl_look
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var holder := Node3D.new()
+	holder.position = at
+	var out := face.normalized() if face.length() > 0.1 else Vector3.BACK
+	holder.basis = Basis.looking_at(out, Vector3.UP if absf(out.y) < 0.95 else Vector3.RIGHT)
+	add_child(holder)
+	holder.add_child(node)
+	node.scale = Vector3.ONE * 0.05
+	var turn := node.create_tween().set_loops()
+	turn.tween_property(node, "rotation:z", TAU, 0.8).from(0.0)
+	var tween := holder.create_tween()
+	tween.tween_property(holder, "scale", Vector3.ONE * wide * 20.0, 0.13).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if life > 0.0:
+		tween.tween_interval(life)
+		tween.tween_property(holder, "scale", Vector3.ONE * 0.01, 0.16)
+		tween.tween_callback(holder.queue_free)
+	return node
+
+
+func _close(door: MeshInstance3D) -> void:
+	if not is_instance_valid(door):
+		return
+	var holder := door.get_parent() as Node3D
+	var tween := holder.create_tween()
+	tween.tween_property(holder, "scale", Vector3.ONE * 0.01, 0.16)
+	tween.tween_callback(holder.queue_free)
+
+
+## What the later heroes throw.
+func _show_thrown() -> void:
+	var n := 0
+	for ball: HeroGame.Boulder in game.boulders.slice(0, 4):
+		var flat := Vector3(ball.speed.x, 0, ball.speed.z)
+		var axis := Vector3.UP.cross(flat).normalized() if flat.length() > 0.5 else Vector3.RIGHT
+		_boulders.set_instance_transform(n, Transform3D(Basis(axis, ball.time * flat.length() / ball.size * 0.8).scaled(Vector3.ONE * ball.size / _ball_size()), ball.at))
+		n += 1
+		if _beat % 3 == 0:
+			puff(ball.at - Vector3(0, ball.size * 0.7, 0), 4, 5.0, Color.WHITE, 0.16 + ball.size * 0.08, 0.6)
+	_boulders.visible_instance_count = n
+	n = 0
+	for blade: HeroGame.Blade in game.blades:
+		if blade.tour >= 0:
+			if n < 3:
+				_boomerangs.set_instance_transform(n, Transform3D(Basis(Vector3.RIGHT, 0.25) * Basis(Vector3.UP, _time * 26.0).scaled(Vector3.ONE * 2.0), blade.at))
+				n += 1
+			if _beat % 2 == 0:
+				puff(blade.at, 2, 1.0, SPARKS[(_beat / 2) % SPARKS.size()], 0.17, 0.5, 180.0)
+	_boomerangs.visible_instance_count = n
+	n = 0
+	for haul: HeroGame.Haul in game.hauls.slice(0, 4):
+		if not _doors.has(haul):
+			_doors[haul] = portal(haul.to + Vector3(0, 13.6, 0), Vector3.UP, 3.0, 0.0)
+		if haul.time < 0.15:
+			continue
+		var flat := 1.0 if haul.lies <= 0.0 else 1.0 - 0.35 * maxf(0.0, (haul.lies - 0.6) / 0.3)
+		var gone := clampf(haul.lies / 0.2, 0.0, 1.0) if haul.lies > 0.0 else clampf((haul.time - 0.1) / 0.15, 0.1, 1.0)
+		var wag := 0.22 * sin(_time * 26.0) if haul.lies > 0.0 else 0.0
+		_hauls.set_instance_transform(n, Transform3D(Basis(Vector3.UP, haul.to.x + wag) * Basis(Vector3.BACK, 0.25 * sin(_time * 19.0) if haul.lies > 0.0 else -0.5) * Basis.from_scale(Vector3(1.0, flat, 1.0) * _fish_size() * gone), haul.at))
+		n += 1
+	_hauls.visible_instance_count = n
+	for haul: HeroGame.Haul in _doors.keys():
+		if _doors[haul] != null and haul.lies > 0.0 and haul.lies < 0.65:
+			_close(_doors[haul])
+			_doors[haul] = null
+		if not haul in game.hauls:
+			if _doors[haul] != null:
+				_close(_doors[haul])
+			_doors.erase(haul)
+
+
+const SPARKS: Array[Color] = [Color("#ff5b5b"), Color("#ffb02e"), Color("#ffe24a"), Color("#6fe06a"), Color("#58b8ff"), Color("#c07bff")]
+
+
+func _ball_size() -> float:
+	return maxf(_boulders.mesh.get_aabb().size.y * 0.5, 0.01)
+
+
+func _fish_size() -> float:
+	return 4.2 / maxf(_hauls.mesh.get_aabb().get_longest_axis_size(), 0.01)
+
+
 ## Icy breath: a fan of snow flies ahead and crystals grow where it ends.
 func breath(to: Vector3) -> void:
 	var from := actor.middle()
@@ -801,6 +970,7 @@ func show_at(delta: float, from: Vector3) -> void:
 	_show_heaps(delta)
 	_show_tides()
 	_show_blades()
+	_show_thrown()
 	_show_mech()
 	_show_men()
 	_show_rings()

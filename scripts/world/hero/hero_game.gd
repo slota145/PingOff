@@ -4,7 +4,7 @@ extends RefCounted
 
 signal coin(number: int)
 signal fish_found(name: String)
-## how: bump, dash, zip, frost, bees, water, rocket, robot
+## how: bump, dash, zip, frost, bees, water, rocket, robot, bolt, boulder, flop (a great fish)
 signal crystal_found(name: String)
 ## A robot is on its way, has landed, its rocket bursts.
 signal robot_called(id: String)
@@ -73,6 +73,8 @@ class Rocket:
 	## A great snowball instead, or the shell of the tank.
 	var snow := false
 	var shell := false
+	## A firework: its colour, 1..
+	var spark := 0
 	## The fist of the mech, and whether it is on its way home.
 	var fist := false
 	var back := false
@@ -86,6 +88,9 @@ class Blade:
 	var time := 0.0
 	var gone := 0.0
 	var wide := false
+	## The boomerang: how many it still visits (-1: it is none), and where it has been.
+	var tour := -1
+	var seen: Array[Vector3] = []
 	## From the sword of the mech.
 	var huge := false
 	var back := false
@@ -104,6 +109,32 @@ class Quake:
 	var aim := Vector3.INF
 
 
+## The great snowball of the ball of fur: it flies a little way and rolls on, bigger and bigger.
+class Boulder:
+	var at: Vector3
+	var speed: Vector3
+	var size := 0.8
+	var time := 0.0
+	var rolls := false
+
+
+## A fish as big as a car that falls out of a portal onto somebody.
+class Haul:
+	var at: Vector3
+	var to: Vector3
+	var goal: Array = []
+	var time := 0.0
+	var fast := 0.0
+	var lies := 0.0
+
+
+## Lightning from one to the next; a firework has burst in one of its colours; the great fish has fallen on something.
+signal zapped(points: PackedVector3Array)
+signal popped(at: Vector3, color: int)
+signal flopped(at: Vector3)
+
+var boulders: Array[Boulder] = []
+var hauls: Array[Haul] = []
 var city := HeroCity.new()
 var traffic := HeroTraffic.new()
 var body: HeroBody
@@ -255,6 +286,8 @@ func step(delta: float) -> void:
 	_fly_rockets(delta)
 	_shake(delta)
 	_fly_blades(delta)
+	_roll(delta)
+	_fall_down(delta)
 	if body.pouncing():
 		_blast(body.at + Vector3(0, 1.0, 0) + body.front() * 1.5, 5.5, "robot")
 
@@ -362,7 +395,7 @@ func _blast(at: Vector3, r: float, how: String) -> void:
 
 
 ## Two rockets or three snowballs, each for somebody of its own.
-func _launch(way: Vector3, snow := false) -> void:
+func _launch(way: Vector3, snow := false, sparks := 0) -> void:
 	var from := body.at + Vector3(0, 2.0, 0) if not snow else body.at + Vector3(0, 3.2, 0) - body.front() * 1.4
 	var goals: Array[Array] = []
 	for one in _foes():
@@ -371,14 +404,18 @@ func _launch(way: Vector3, snow := false) -> void:
 			goals.append([to.length() * (2.0 - to.normalized().dot(way)) * (1.5 if one[1] == "snowman" else 1.0), one])
 	goals.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var side := way.cross(Vector3.UP).normalized() if absf(way.y) < 0.95 else Vector3.RIGHT
-	for k in (3 if snow else 2):
+	for k in (sparks if sparks > 0 else 3 if snow else 2):
 		var rocket := Rocket.new()
 		rocket.snow = snow
 		_side = -_side if k < 2 else 0.0
 		rocket.at = from + side * _side * 0.7
 		rocket.speed = (way + side * _side * 0.22 + Vector3.UP * (0.45 if snow else 0.12)).normalized() * ROCKET_START + body.speed * 0.5
+		if sparks > 0:
+			rocket.spark = k + 1
+			rocket.at = from + Vector3(0, 0.3, 0) + side * (k - (sparks - 1) / 2.0) * 0.5
+			rocket.speed = (way + side * (k - (sparks - 1) / 2.0) * 0.3 + Vector3.UP * (0.25 + 0.15 * (k % 2))).normalized() * (ROCKET_START - 14.0) + body.speed * 0.5
 		if not goals.is_empty():
-			rocket.goal = goals[mini(k, goals.size() - 1)][1]
+			rocket.goal = goals[mini(k, goals.size() - 1)][1] if sparks == 0 else goals[k % goals.size()][1]
 		rockets.append(rocket)
 	if _side == 0.0:
 		_side = 1.0
@@ -490,6 +527,13 @@ func _fly_blades(delta: float) -> void:
 			_blast(to, 7.0 if blade.wide else 4.5, "rocket")
 			sliced.emit(to)
 			blade.goal = []
+			if blade.tour > 0:  # and on to the next one
+				blade.tour -= 1
+				blade.seen.append(to)
+				blade.goal = _next_to(blade.at, 42.0, blade.seen)
+				blade.time = 0.0
+				blade.back = blade.goal.is_empty()
+				continue
 			if not blade.wide:
 				blade.back = true
 			continue
@@ -504,6 +548,128 @@ func _fly_blades(delta: float) -> void:
 					blade.back = true
 		elif blade.time > 2.5:
 			blades.erase(blade)
+
+
+# --- what the later heroes throw ---
+
+## The nearest one to a place that has not had its turn yet, as in _foes(), or empty.
+func _next_to(at: Vector3, far: float, seen: Array[Vector3]) -> Array:
+	var out := []
+	for one in _foes():
+		var off := at.distance_to(one[0])
+		if off < far and not seen.any(func(place: Vector3) -> bool: return place.distance_to(one[0]) < 1.5):
+			far = off
+			out = one
+	return out
+
+
+## Lightning jumps from one to the next, as long as somebody is near.
+func _zap(way: Vector3) -> void:
+	var points := PackedVector3Array([body.at + Vector3(0, 1.2, 0) + body.front() * 0.6])
+	var goal := _aim if aim != Vector3.INF else []
+	if goal.is_empty():
+		var end := points[0] + way * 48.0
+		var hit := city.ray(points[0], end)
+		end = points[0].lerp(end, float(hit[0])) if hit else end
+		end.y = maxf(end.y, maxf(city.ground(end.x, end.z, end.y + 1.0), HeroCity.SEA) + 0.3)
+		points.append(end)
+		_blast(end, 6.0, "bolt")
+	var seen: Array[Vector3] = []
+	while not goal.is_empty() and seen.size() < 7:
+		var at := _where(goal)
+		seen.append(at)
+		points.append(at)
+		_blast(at, 2.6, "bolt")
+		goal = _next_to(at, 34.0, seen)
+	zapped.emit(points)
+
+
+const HEAVY := 32.0
+
+
+func _hurl(way: Vector3) -> void:
+	var ball := Boulder.new()
+	ball.at = body.at + Vector3(0, 2.4, 0) + body.front() * 0.8
+	if aim != Vector3.INF:  # in a bow right onto it
+		var off := aim - ball.at
+		var flat := Vector3(off.x, 0, off.z)
+		var long := clampf(flat.length() / 50.0, 0.25, 1.5)
+		ball.speed = flat / long + Vector3.UP * (off.y / long + HEAVY * long / 2.0)
+	else:
+		var flat := Vector3(way.x, 0, way.z)
+		ball.speed = (flat.normalized() if flat.length() > 0.1 else body.front()) * 46.0 + Vector3.UP * clampf(way.y * 50.0, -14.0, 30.0)
+	boulders.append(ball)
+
+
+func _roll(delta: float) -> void:
+	for ball: Boulder in boulders.duplicate():
+		ball.time += delta
+		ball.size = minf(0.8 + ball.time * (2.4 if ball.rolls else 1.0), 3.3)
+		ball.speed.y -= HEAVY * delta
+		var next := ball.at + ball.speed * delta
+		var wall := city.ray(ball.at, next)
+		var low := maxf(city.ground(next.x, next.z, maxf(next.y, ball.at.y) + 0.6), HeroCity.SEA)
+		if next.y < low + ball.size:
+			if not ball.rolls:
+				ball.rolls = true
+				splat.emit(Vector3(next.x, low + 0.5, next.z))
+			if ball.speed.y < 0.0:
+				ball.speed.y = 0.0
+			next.y = low + ball.size
+			var flat := Vector3(ball.speed.x, 0, ball.speed.z)
+			ball.speed = (flat.normalized() if flat.length() > 1.0 else body.front()) * maxf(flat.length(), 34.0) + Vector3.UP * ball.speed.y
+			wall = city.ray(ball.at, Vector3(next.x, ball.at.y, next.z) + flat.normalized() * ball.size * 0.5)
+		ball.at = next
+		_blast(ball.at, ball.size + 2.0, "boulder")
+		if ball.at.y < 5.0:
+			traffic.toss(ball.at, ball.size + 1.0, body.rides)
+		if wall or ball.time > 2.8:
+			_blast(ball.at, ball.size + 4.0, "boulder")
+			splat.emit(ball.at)
+			boulders.erase(ball)
+
+
+## A portal opens high over somebody, and out of it falls a fish.
+func _conjure(look: Vector3) -> void:
+	var haul := Haul.new()
+	if aim != Vector3.INF and not _aim.is_empty():
+		haul.goal = _aim
+		haul.to = aim
+	else:
+		var from := body.at + Vector3(0, 1.2, 0)
+		var to := from + look * 30.0
+		var hit := city.ray(from, to)
+		to = from.lerp(to, maxf(float(hit[0]) - 0.05, 0.0)) if hit else to
+		to.y = maxf(city.ground(to.x, to.z, to.y + 1.0), HeroCity.SEA) + 0.6
+		haul.to = to
+	haul.at = haul.to + Vector3(0, 13.0, 0)
+	hauls.append(haul)
+
+
+func _fall_down(delta: float) -> void:
+	for haul: Haul in hauls.duplicate():
+		haul.time += delta
+		if haul.lies > 0.0:  # a few flaps of its tail, and it is gone through the floor
+			haul.lies -= delta
+			if haul.lies <= 0.0:
+				hauls.erase(haul)
+			continue
+		if not haul.goal.is_empty():
+			if _still_there(haul.goal):
+				haul.to = _where(haul.goal)
+			else:
+				haul.goal = []
+		if haul.time < 0.22:
+			haul.at = haul.to + Vector3(0, 13.0, 0)
+			continue
+		haul.fast += 110.0 * delta
+		haul.at = Vector3(haul.to.x, maxf(haul.at.y - haul.fast * delta, haul.to.y), haul.to.z)
+		if haul.at.y <= haul.to.y + 0.1:
+			haul.lies = 0.9
+			_blast(haul.at, 7.5, "flop")
+			if haul.at.y < 4.0:
+				traffic.toss(haul.at, 4.0, body.rides)
+			flopped.emit(haul.at)
 
 
 const QUAKE := 75.0
@@ -613,6 +779,8 @@ func _fly_rockets(delta: float) -> void:
 				boomed.emit(rocket.at)
 			elif rocket.snow:
 				splat.emit(rocket.at)
+			elif rocket.spark > 0:
+				popped.emit(rocket.at, rocket.spark)
 			else:
 				burst.emit(rocket.at)
 
@@ -837,6 +1005,18 @@ func _on_body(what: String, data: Variant) -> void:
 		"stamp": _stamp(data)
 		"tide": _stamp(data, true)
 		"blades": _throw_blades(data)
+		"bolt": _zap(data)
+		"boulder": _hurl(data)
+		"fireworks": _launch(data, false, 5)
+		"boomerang":
+			var blade := Blade.new()
+			blade.tour = 6
+			blade.at = body.at + Vector3(0, 1.4, 0)
+			blade.way = data
+			blade.goal = _aim if aim != Vector3.INF else []
+			blades.append(blade)
+		"trick": _conjure(data)
+		"zoom": _blast(body.at + Vector3(0, 1.0, 0), 4.0, "bolt")
 		"slash": _slash(data)
 		"bite": _blast(body.at + Vector3(0, 0.8, 0) + body.front() * 1.5, 7.5, "robot")
 		"cushion":

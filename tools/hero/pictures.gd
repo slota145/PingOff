@@ -41,7 +41,7 @@ func _go() -> void:
 		who.rotation.y = -0.3
 		(load("res://scripts/world/hero/hero_suit.gd") as GDScript).call("wear", who, hero)
 		who.set("wings", 0.7)
-		for shot: Array in [["face", 1.26, 2.75, 160], ["full", 0.93, 5.2, 512]]:
+		for shot: Array in [["face", 1.26, 2.75, 160], ["full", 0.93 if hero != "bolt" else 1.04, 5.2 if hero != "bolt" else 5.75, 512]]:
 			camera.position = Vector3(0, float(shot[1]) + 0.05, shot[2])
 			camera.look_at(Vector3(0, shot[1], 0))
 			for k in 6:

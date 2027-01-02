@@ -510,7 +510,7 @@ func strength(how: String) -> float:
 	var out := 3.4 if body.giant() else 2.4 if body.robot != "" else 1.6
 	if how == "dash":
 		out *= 1.7
-	elif how in ["water", "frost"]:
+	elif how in ["water", "frost", "bolt", "boulder", "flop"]:
 		out *= 1.5
 	if now and now.state == "open":
 		out *= 1.6

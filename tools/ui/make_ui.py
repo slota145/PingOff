@@ -1335,7 +1335,7 @@ def hero():
     art = reference("hero_icons")
     names = ("cape rope slide wings wave shoe paw jet bat portal up down glove knot frost bees water bolt snowball rocket boomerang crystal beetle bubble "
              "kitten flame ring fish masked cave").split()
-    ready = ("cape", "rope", "slide", "down", "glove", "knot", "frost", "fish", "wave", "bees", "water", "kitten", "flame", "masked", "beetle", "up", "cave")  # the others wait for their heroes
+    ready = ("cape", "rope", "slide", "down", "glove", "knot", "frost", "fish", "wave", "bees", "water", "kitten", "flame", "masked", "beetle", "up", "cave", "shoe", "paw", "jet", "bat", "portal", "bolt", "snowball", "rocket", "boomerang", "crystal")  # the rest is not needed yet
     r = 150
     for i, name in enumerate(names):
         if name not in ready:
@@ -1345,6 +1345,11 @@ def hero():
         ys, xs = np.mgrid[0:2 * r, 0:2 * r]
         mask = np.clip(145.5 - np.hypot(xs - r, ys - r), 0, 1).astype(np.float32)
         save("hero_" + name, np.dstack([cv2.resize(part, (208, 208), interpolation=cv2.INTER_AREA), (cv2.resize(mask, (208, 208), interpolation=cv2.INTER_AREA) * 255).astype(np.uint8)]))
+    x, y, r = round((278 + 3 * 331.3) * 1.0416), round((226 + 302.3) * 1.0416), 104  # only the whirl of the portal, soft at its edge
+    part = cv2.resize(art[y - r:y + r, x - r:x + r], (256, 256), interpolation=cv2.INTER_AREA).astype(np.float32)
+    ys, xs = np.mgrid[0:256, 0:256]
+    far = np.hypot(xs - 127.5, ys - 127.5) / 128
+    save("hero_swirl", np.dstack([part, 255 * np.clip((1.0 - far) / 0.22, 0, 1)]).astype(np.uint8))
     art = reference("hero_base")  # the picture on the great screen of the base
     k = art.shape[1] / 2576
     cv2.imwrite(os.path.join(OUT, "hero_screen.jpg"), cv2.resize(art[round(272 * k):round(628 * k), round(966 * k):round(1766 * k)], (1024, 456), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 88])

@@ -231,6 +231,7 @@ func _ride(what: String, parts: PackedStringArray) -> void:
 		scene.call("_see", 1.0)
 	elif not "stand" in words:
 		scene.call("_see", 1.0)
+		body.set("wish", Vector2(sin(float(body.get("turn"))), cos(float(body.get("turn")))) if "stand" not in words else Vector2.ZERO)
 		body.call("tap")
 	for word in words:
 		if word.begins_with("look"):  # look-0.6 = up, look0.6 = down

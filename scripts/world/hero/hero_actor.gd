@@ -33,6 +33,11 @@ var _shadow: MeshInstance3D
 var _spin := 0.0
 var _squash := 0.0
 var _up := Vector3.UP
+## Somersaults of the ball of fur, the spread feathers [near half, far half] on both sides, the fire of the jets.
+var _flip := 0.0
+var _feathers: Array[Node3D] = []
+var _beat := 0.0
+var _flames: Array[Node3D] = []
 var _time := 0.0
 
 
@@ -104,6 +109,22 @@ func dress(as_hero: String, who := "") -> void:
 	if is_instance_valid(beetle):
 		beetle.queue_free()
 		beetle = null
+	for side in _feathers:
+		side.queue_free()
+	_feathers.clear()
+	_flames.clear()
+	_flip = 0.0
+	if hero == "night":
+		for side: float in [-1.0, 1.0]:
+			var wing := CityKit.make("x_capewing")
+			wing.scale = Vector3(side, 1, 1)
+			wing.hide()
+			_pivot.add_child(wing)
+			_feathers.append(wing)
+	elif hero == "robo":
+		for flame: Node3D in penguin.find_children("Flame*", "Node3D", true, false):
+			if flame.get_parent() and flame.get_parent().name == "Jetpack" or "Jetpack" in str(penguin.get_path_to(flame)):
+				_flames.append(flame)
 	if hero == "bugs":
 		beetle = HeroBeetle.new()
 		_pivot.add_child(beetle)
@@ -225,6 +246,16 @@ func land(hard: float) -> void:
 	_squash = clampf(hard / 40.0, 0.1, 0.42)
 
 
+## The ball of fur turns head over heels.
+func tumble() -> void:
+	_flip = TAU
+
+
+## One strong beat of the feathers.
+func flap() -> void:
+	_beat = 1.0
+
+
 func flash(strong := 1.0) -> void:
 	_strong = maxf(_strong, strong)
 
@@ -267,13 +298,35 @@ func show_at(delta: float) -> void:
 			penguin.walked += flat * delta
 			roll *= 0.22
 			if flat > 9.0:
-				up = (Vector3.UP + front * 0.22).normalized()
+				up = (Vector3.UP + front * (0.22 if hero != "bolt" else lerpf(0.22, 0.62, smoothstep(20.0, 55.0, flat)))).normalized()
+			if hero == "bolt" and flat > 20.0:  # its wings stretch back, its feet are only a blur
+				wings = 0.95
+				roll = body.lean * 0.55
+			elif hero == "magic":  # it floats along
+				waddle = 0.0
+				wings = 0.35 + 0.12 * sin(_time * 3.0)
+				up = (Vector3.UP + front * 0.02 * flat).normalized()
 		"air":
 			wings = 0.75 + 0.35 * sin(_time * 22.0) if body.speed.y < -2.0 else 0.9
 			roll *= 0.3
 			up = (Vector3.UP + front * clampf(body.speed.y * 0.02, -0.3, 0.3)).normalized()
+			if hero == "puff" and body.pound:
+				stance = "belly"
+				wings = 1.2
+				roll = 0.0
+			elif hero == "magic":
+				wings = 0.8 + 0.1 * sin(_time * 6.0)
+		"soar", "blink":
+			stance = "belly"
+			ahead = body.speed.normalized() if fast > 1.0 else front
+			roll *= 1.05
+			wings = 1.0
 		"fly":
-			if fast > 9.0:
+			if hero == "robo" and fast < 32.0:  # stands on its jets
+				wings = 0.5
+				roll *= 0.4
+				up = (Vector3.UP + Vector3(body.speed.x, 0, body.speed.z) * 0.022).normalized()
+			elif fast > 9.0:
 				stance = "belly"
 				ahead = body.speed.normalized()
 				roll *= 0.95
@@ -328,10 +381,13 @@ func show_at(delta: float) -> void:
 	if stance != "stand":
 		turned.y = ahead.cross(side).normalized()
 	turned = turned.orthonormalized() * Basis(Vector3.BACK, roll)
+	if _flip > 0.0:
+		_flip = maxf(0.0, _flip - delta * 11.0)
+		turned = turned * Basis(Vector3.RIGHT, -_flip)
 	if _spin > 0.0:
 		_spin = maxf(0.0, _spin - delta * 16.0)
 		turned = turned * Basis(Vector3.UP, _spin)
-	_pivot.quaternion = _pivot.quaternion.slerp(turned.get_rotation_quaternion(), 1.0 - exp(-15.0 * delta)) if _spin <= 0.0 else turned.get_rotation_quaternion()
+	_pivot.quaternion = _pivot.quaternion.slerp(turned.get_rotation_quaternion(), 1.0 - exp(-15.0 * delta)) if _spin <= 0.0 and _flip <= 0.0 else turned.get_rotation_quaternion()
 	# standing it turns round its middle, lying round its heart
 	var low := 0.95 if stance == "stand" else 0.52
 	_pivot.position.y = lerpf(_pivot.position.y, low if body.state != "wall" else 0.95, 1.0 - exp(-12.0 * delta))
@@ -343,6 +399,15 @@ func show_at(delta: float) -> void:
 		beetle.show_at(delta, body)
 	else:
 		penguin.position = Vector3(0, -_pivot.position.y, 0)
+	if hero == "magic" and body.state == "ground":
+		penguin.position.y += 0.22 + 0.06 * sin(_time * 2.6)
+	_pivot.visible = body.state != "blink"
+	_show_feathers(delta)
+	for k in _flames.size():
+		if is_instance_valid(_flames[k]):
+			_flames[k].visible = body.state == "fly"
+			var hot := 1.9 if body.hold else 0.85
+			_flames[k].scale = Vector3(1.15, hot * (1.0 + 0.16 * sin(_time * 41.0 + k * 2.0)), 1.15)
 	_squash = maxf(0.0, _squash - delta * 1.6)
 	var flatter := 1.0 - _squash * absf(cos(_squash * 9.0))
 	penguin.scale = Vector3(2.0 - flatter, flatter, 2.0 - flatter) * SIZE if _squash > 0.0 else Vector3.ONE * SIZE
@@ -351,9 +416,31 @@ func show_at(delta: float) -> void:
 	_show_shadow()
 
 
+## Spread they carry, in a dive they fold back, with a beat they go up and down.
+func _show_feathers(delta: float) -> void:
+	if _feathers.is_empty():
+		return
+	_beat = maxf(0.0, _beat - delta * 2.1)
+	var on := body.state == "soar"
+	var cape: Node3D = penguin.clothes.get("cape")
+	if is_instance_valid(cape):
+		cape.visible = not on
+	var folded := clampf(-body.speed.y / maxf(body.fast(), 1.0) * 1.1 - 0.25, 0.0, 0.75)
+	var up := 0.16 + 0.04 * sin(_time * 3.1) + 0.85 * sin(_beat * TAU) * _beat
+	for k in 2:
+		var side := -1.0 if k == 0 else 1.0
+		var wing := _feathers[k]
+		wing.visible = on
+		wing.position = Vector3(side * 0.20, 0.36, 0.28)
+		wing.rotation = Vector3(0, side * folded, side * up)
+		var far := wing.find_child("WingB", true, false) as Node3D
+		if far:
+			far.rotation = Vector3(0, folded * 0.9, up * 0.7)
+
+
 ## near = how far the eye is: pressed against a wall it looks through the hero.
 func seen_from(eye: Vector3) -> void:
-	_pivot.visible = eye.distance_to(middle()) > (2.0 if body.robot == "" else 8.0 if body.giant() else 3.0)
+	_pivot.visible = body.state != "blink" and eye.distance_to(middle()) > (2.0 if body.robot == "" else 8.0 if body.giant() else 3.0)
 	if robot and body.robot != "":
 		robot.visible = _pivot.visible
 
@@ -384,12 +471,14 @@ func _show_rope(delta: float) -> void:
 func _show_trail(delta: float) -> void:
 	var fast := body.fast()
 	var want := 0.0
-	if body.state in ["fly", "swing", "air"]:
+	if body.state in ["fly", "swing", "air", "soar"]:
 		want = smoothstep(18.0, 40.0, fast)
+	elif hero == "bolt":
+		want = 1.5 * smoothstep(22.0, 58.0, fast)
 	elif body.state in ["dash", "zip"]:
 		want = 1.6
 	_strong = move_toward(_strong, want, delta * (6.0 if want > _strong else 2.5))
-	_draw_trail(_pivot.global_position, _pivot.global_basis.x, 0.62, HeroBook.HEROES[hero].trail)
+	_draw_trail(_pivot.global_position, _pivot.global_basis.x, 0.62 if hero != "night" or body.state != "soar" else 1.9, HeroBook.HEROES[hero].trail)
 
 
 func _draw_trail(from: Vector3, across: Vector3, out: float, color: Color) -> void:

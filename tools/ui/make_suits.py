@@ -193,8 +193,152 @@ def waves():
     save(im, "wave")
 
 
-captain()
-rope()
-ice()
-bugs()
-waves()
+def bolt():
+    """Red and yellow, with lightning all round."""
+    im, d = start("#e8403a", "#b92a28")
+    for c in (0, W / 2, W):  # the yellow chest and back
+        d.polygon(pt((c - 150, 0), (c + 150, 0), (c + 118, 190), (c + 40, 262), (c - 40, 262), (c - 118, 190)), "#b5801a")
+        d.polygon(pt((c - 140, 0), (c + 140, 0), (c + 108, 184), (c + 34, 250), (c - 34, 250), (c - 108, 184)), "#ffd23c")
+    for c in (256, 768):
+        for k in range(3):
+            y = 70 + 86 * k
+            d.polygon(pt((c - 84, y + 26), (c + 10, y - 18), (c + 2, y + 10), (c + 84, y - 22), (c - 6, y + 34), (c, y + 8)), "#ffd23c")
+    d.rectangle([0, 286 * K, W * K, 322 * K], "#8f1f1f")
+    d.rectangle([0, 290 * K, W * K, 318 * K], "#ffcf30")
+    for k, color in ((1.0, "#8f1f1f"), (0.72, "#ffffff"), (0.48, "#33b7f0")):  # one great zigzag right across
+        w = 27 * k
+        way = [(372, 186), (456, 84), (504, 158), (560, 66), (652, 128)]
+        line(d, way, color, w * 1.7)
+    d.rectangle([0, 0, W * K, 22 * K], "#8f1f1f")
+    save(im, "bolt")
+
+
+def puff():
+    """White fur with a broad belt."""
+    import random
+    dice = random.Random(8)
+    im, d = start("#fffaf0", "#eadfce")
+    for y in range(20, H + 30, 17):
+        for k in range(46):
+            x = k * W / 45 + dice.uniform(-9, 9)
+            h = dice.uniform(20, 34)
+            w = dice.uniform(8, 12)
+            lean = dice.uniform(-7, 7)
+            d.polygon(pt((x - w, y - h * 0.4), (x + w, y - h * 0.4), (x + lean, y + h)), dice.choice(("#fffdf8", "#f4ead9", "#eadcc6", "#fbf3e6")))
+            line(d, [(x + w * 0.5, y - h * 0.2), (x + lean, y + h)], "#dccbb1", 1.6)
+    d.rectangle([0, 246 * K, W * K, 304 * K], "#5f3a1d")
+    d.rectangle([0, 251 * K, W * K, 299 * K], "#8f5b30")
+    d.rectangle([0, 256 * K, W * K, 262 * K], "#b07845")
+    for x in range(40, W, 64):
+        ellipse(d, x, 275, 6, 6, "#f0c34e", "#5f3a1d", 2)
+    d.rounded_rectangle([(512 - 60) * K, 232 * K, (512 + 60) * K, 318 * K], 16 * K, "#a8701a")
+    d.rounded_rectangle([(512 - 53) * K, 239 * K, (512 + 53) * K, 311 * K], 12 * K, "#ffcf45")
+    ellipse(d, 512, 284, 19, 15, "#a8701a")  # a paw
+    for x, y in ((488, 266), (504, 256), (521, 256), (537, 266)):
+        ellipse(d, x, y, 7.5, 9, "#a8701a")
+    save(im, "puff")
+
+
+def robo():
+    """Plates of silver, a shining lamp on the chest."""
+    im, d = start("#c6d3de", "#93a5b5")
+    for c in (0, W / 2, W):
+        d.polygon(pt((c - 170, 0), (c + 170, 0), (c + 150, 150), (c + 96, 218), (c - 96, 218), (c - 150, 150)), "#6e8092")
+        d.polygon(pt((c - 160, 0), (c + 160, 0), (c + 141, 146), (c + 91, 209), (c - 91, 209), (c - 141, 146)), "#e9f0f5")
+    for c in (256, 768):
+        d.rounded_rectangle([(c - 60) * K, 50 * K, (c + 60) * K, 190 * K], 18 * K, "#2b9aa6")
+        d.rounded_rectangle([(c - 51) * K, 59 * K, (c + 51) * K, 181 * K], 13 * K, "#37c4cf")
+        for k in range(3):
+            d.rounded_rectangle([(c - 32) * K, (82 + 32 * k) * K, (c + 32) * K, (94 + 32 * k) * K], 6 * K, "#1f7682")
+    for y in (236, 300):
+        line(d, [(0, y), (W, y)], "#6e8092", 5)
+    for k in range(8):
+        x = 64 + 128 * k
+        line(d, [(x, 236), (x, 300)], "#6e8092", 5)
+        ellipse(d, x - 52, 250, 5, 5, "#5b6c7c")
+        ellipse(d, x + 52, 250, 5, 5, "#5b6c7c")
+        ellipse(d, x - 52, 288, 5, 5, "#5b6c7c")
+        ellipse(d, x + 52, 288, 5, 5, "#5b6c7c")
+    for r, c in ((70, "#5b6c7c"), (60, "#dfe8ee"), (50, "#1b8fb0"), (42, "#43dcf2"), (30, "#9ff6ff"), (17, "#ffffff")):
+        ellipse(d, 512, 112, r, r, c)
+    d.rectangle([0, 0, W * K, 18 * K], "#37c4cf")
+    d.rectangle([0, 18 * K, W * K, 23 * K], "#5b6c7c")
+    save(im, "robo")
+
+
+def night():
+    """The night sky: feathers below, the moon and a little bird before it on the chest."""
+    import random
+    dice = random.Random(3)
+    im, d = start("#33509c", "#203268")
+    d.polygon(pt(*[(512 + 168 * math.cos(math.tau * k / 50), 262 + 218 * math.sin(math.tau * k / 50)) for k in range(50)]), "#9fb0d2")
+    for j in range(7):
+        for k in range(-5, 6):
+            x, y = 512 + k * 34 + (17 if j % 2 else 0), 150 + 38 * j
+            if ((x - 512) / 158) ** 2 + ((y - 262) / 208) ** 2 > 0.9:
+                continue
+            d.polygon(pt((x - 15, y - 12), (x + 15, y - 12), (x + 9, y + 12), (x, y + 21), (x - 9, y + 12)), "#8a9cc4")
+            line(d, [(x - 12, y + 7), (x, y + 20), (x + 12, y + 7)], "#c5d1ea", 2.6)
+    for k in range(46):
+        x, y = dice.uniform(0, W), dice.uniform(34, H - 20)
+        if abs(x - 512) < 185:
+            continue
+        r = dice.choice((2, 2.6, 3.4, 5.5))
+        if r > 5:
+            d.polygon(pt(*[(x + math.sin(math.tau * i / 8) * (11 if i % 2 == 0 else 3), y - math.cos(math.tau * i / 8) * (11 if i % 2 == 0 else 3)) for i in range(8)]), "#ffe27a")
+        else:
+            ellipse(d, x, y, r, r, "#f4f0cf")
+    # a lying moon and a star over it
+    bow = [(512 + 74 * math.cos(math.pi * k / 24), 88 + 74 * math.sin(math.pi * k / 24)) for k in range(25)] + [(512 - 74 * math.cos(math.pi * k / 24), 88 + 40 * math.sin(math.pi * k / 24)) for k in range(25)]
+    d.polygon(pt(*[(512 + (x - 512) * 1.08, 112 + (y - 112) * 1.18) for x, y in bow]), "#c98a1e")
+    d.polygon(pt(*bow), "#ffe07a")
+    star_at(d, 512, 78, 38, "#c98a1e")
+    star_at(d, 512, 78, 30, "#fff3b8")
+    d.rectangle([0, 278 * K, W * K, 304 * K], "#15204a")
+    d.rectangle([0, 282 * K, W * K, 300 * K], "#7f9be6")
+    for x in range(0, W + 1, 128):
+        star_at(d, x, 292, 24, "#15204a")
+        star_at(d, x, 292, 18, "#ffe07a")
+    d.rectangle([0, 0, W * K, 20 * K], "#1b2a58")
+    save(im, "night")
+
+
+def star_at(d, x, y, r, color, turn=0.0, thin=0.45):
+    d.polygon(pt(*[(x + math.sin(math.tau * i / 10 + turn) * r * (1 if i % 2 == 0 else thin), y - math.cos(math.tau * i / 10 + turn) * r * (1 if i % 2 == 0 else thin)) for i in range(10)]), color)
+
+
+def moon_at(im, d, x, y, r, color, back):
+    ellipse(d, x, y, r, r, color)
+    ellipse(d, x + r * 0.42, y - r * 0.16, r * 0.8, r * 0.8, back)
+
+
+def magic():
+    """A violet robe with stars and moons and a golden hem."""
+    im, d = start("#7d42c4", "#7d42c4")
+    d.polygon(pt((452, 0), (572, 0), (606, H), (418, H)), "#56288f")
+    for s in (-1, 1):
+        line(d, [(512 + s * 60, 0), (512 + s * 94, H)], "#a8701a", 17)
+        line(d, [(512 + s * 60, 0), (512 + s * 94, H)], "#ffcb45", 11)
+    for k, (x, y) in enumerate(((60, 90), (190, 60), (310, 130), (130, 200), (260, 250), (380, 70), (376, 240), (40, 280), (650, 90), (770, 60), (700, 210), (860, 140), (960, 70), (800, 270), (930, 240), (640, 280))):
+        if k % 3 == 2:
+            moon_at(im, d, x, y, 27, "#ffdc6a", "#7d42c4")
+        else:
+            star_at(d, x, y, 24 if k % 2 else 32, "#ffdc6a", 0.2 * (k % 5 - 2))
+    import random
+    dice = random.Random(2)
+    for k in range(60):
+        x, y = dice.uniform(0, W), dice.uniform(20, H - 60)
+        ellipse(d, x, y, 2.4, 2.4, "#d9b8ff")
+    star_at(d, 512, 170, 30, "#ffdc6a")
+    star_at(d, 512, 262, 22, "#ffdc6a")
+    d.rectangle([0, 330 * K, W * K, 366 * K], "#a8701a")
+    d.rectangle([0, 334 * K, W * K, 362 * K], "#ffcb45")
+    for x in range(0, W + 1, 32):
+        ellipse(d, x, 348, 6, 6, "#fff0b0")
+    d.rectangle([0, 0, W * K, 20 * K], "#ffcb45")
+    save(im, "magic")
+
+
+if __name__ == "__main__":
+    for make in (captain, rope, ice, bugs, waves, bolt, puff, robo, night, magic):
+        make()

@@ -10,7 +10,14 @@ const SUITS: Dictionary[String, Dictionary] = {
 	"ice": {"sleeve": Color("#e4f5fd"), "boot": Color("#7ccbf0"), "wears": {"icecrown": Color.WHITE, "cape": Color("#a5dcf5")}},
 	"bugs": {"sleeve": Color("#353d52"), "boot": Color("#f5922e"), "wears": {"bughelmet": Color.WHITE}},
 	"wave": {"sleeve": Color("#2fb6c0"), "boot": Color("#f5922e"), "wears": {"bubble": Color.WHITE, "cape": Color("#4fcfd3")}},
+	"bolt": {"sleeve": Color("#e8403a"), "boot": Color("#ffcf30"), "wears": {"bolthelmet": Color.WHITE, "goggles": Color("#f5872a")}},
+	"puff": {"sleeve": Color("#fbf3e6"), "boot": Color("#8f5b30"), "wears": {"puffhood": Color.WHITE}},
+	"robo": {"sleeve": Color("#b9c8d4"), "boot": Color("#6e8092"), "wears": {"robohelmet": Color.WHITE}},
+	"night": {"sleeve": Color("#2c4484"), "boot": Color("#ffcb3d"), "wears": {"nighthood": Color.WHITE, "goggles": Color("#ffcb3d"), "cape": Color("#2c4484")}},
+	"magic": {"sleeve": Color("#7d42c4"), "boot": Color("#ffcb45"), "wears": {"magiccap": Color.WHITE}},
 }
+## Headgear that comes in its own colours.
+const PAINTED: Array[String] = ["icecrown", "bughelmet", "bubble", "bolthelmet", "puffhood", "robohelmet", "nighthood", "magiccap"]
 const GLOW := 0.28
 const ROUND := 32
 const ROWS := 12
@@ -55,9 +62,14 @@ static func wear(who: Penguin, hero: String) -> void:
 			if part.name.begins_with("Glass"):
 				part.material_override = _glass()
 				part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			elif id in ["icecrown", "bughelmet", "bubble"]:
+			elif id in PAINTED:
 				for i in part.mesh.get_surface_count():
-					(part.mesh.surface_get_material(i) as StandardMaterial3D).vertex_color_use_as_albedo = true
+					var own := part.mesh.surface_get_material(i) as StandardMaterial3D
+					own.vertex_color_use_as_albedo = true
+					if id in PAINTED.slice(3):  # no hero stands in the dark
+						own.emission_enabled = true
+						own.emission = Color("#fff3e0") if id == "puffhood" else Color(0.5, 0.5, 0.55)
+						own.emission_energy_multiplier = 0.26 if id == "puffhood" else 0.14
 			elif id == "goggles":
 				_tint(part, suit.wears[id])
 			else:
@@ -66,6 +78,8 @@ static func wear(who: Penguin, hero: String) -> void:
 	wrap.name = "HeroSuit"
 	wrap.mesh = _wrap(who.species)
 	wrap.material_override = _cloth(hero)
+	if hero == "puff":  # so much fur
+		wrap.scale = Vector3(1.13, 1.0, 1.13)
 	body.add_child(wrap)
 	for wing: String in ["WingL", "WingR"]:
 		for part in _meshes(who.part(wing)):
@@ -94,6 +108,82 @@ static func wear(who: Penguin, hero: String) -> void:
 		collar.position = Vector3(0, fold.y - 0.01, 0)
 		collar.scale = Vector3(measured.fold(PI / 2.0).x * 0.98, 0.28, (fold.x + measured.fold(PI).x) * 0.49)
 		body.add_child(collar)
+	elif hero == "puff":
+		for wing: String in ["WingL", "WingR"]:
+			_on_wing(who.part(wing), "x_mitten", 0.86, 1.25, Color.TRANSPARENT)
+	elif hero == "robo":
+		var measured := WearBody._body(who.species, "neck")
+		var back := measured.fold(PI)
+		var high := back.y - 0.30 * measured.long
+		var pack := CityKit.make("x_jetpack")
+		pack.name = "Jetpack"
+		pack.position = Vector3(0, high, -measured.reach(PI, high) - 0.02)
+		pack.scale = Vector3.ONE * clampf(measured.neck, 0.8, 1.2) * 1.1
+		for flame: Node3D in pack.find_children("Flame*", "Node3D", true, false):  # the fire burns only in flight (hero_actor.gd)
+			flame.hide()
+		body.add_child(pack)
+	elif hero == "magic":
+		_magic(who, body)
+
+
+## A tall collar, a crystal on the chest and a ring of light round each wing.
+static func _magic(who: Penguin, body: Node3D) -> void:
+	var measured := WearBody._body(who.species, "neck")
+	var fold := measured.fold(0.0)
+	var collar := CityKit.make("x_tallcollar")
+	collar.position = Vector3(0, fold.y + 0.01, 0)
+	collar.scale = Vector3(measured.fold(PI / 2.0).x * 1.08, 0.62, (fold.x + measured.fold(PI).x) * 0.54)
+	body.add_child(collar)
+	var gem := CityKit.make("x_gem")
+	var y := fold.y - 0.13 * measured.long
+	gem.position = Vector3(0, y, measured.reach(0.0, y) + 0.08)
+	gem.scale = Vector3.ONE * 1.15
+	body.add_child(gem)
+	_on_wing(who.part("WingL"), "x_halo", 0.55, 1.6, Color("#ffc93d"))
+	_on_wing(who.part("WingR"), "x_halo", 0.55, 1.6, Color("#ff5cc0"))
+
+
+## Something round the wing: so far down (0 the shoulder, 1 the tip), so many times as wide as the wing there.
+static func _on_wing(wing: Node3D, id: String, down: float, size: float, color: Color) -> void:
+	var parts := _meshes(wing)
+	if parts.is_empty():
+		return
+	var box := parts[0].mesh.get_aabb()
+	var y := box.end.y - box.size.y * down
+	var middle := Vector3.ZERO
+	var low := Vector3.INF
+	var high := -Vector3.INF
+	var count := 0
+	for i in parts[0].mesh.get_surface_count():
+		for p: Vector3 in parts[0].mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+			if absf(p.y - y) < box.size.y * 0.13:
+				middle += p
+				low = low.min(p)
+				high = high.max(p)
+				count += 1
+	if count == 0:
+		return
+	var thing := CityKit.make(id)
+	for part in _meshes(thing):
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if color.a > 0.0:
+			part.material_override = shine(color)
+	middle /= count
+	thing.position = Vector3(middle.x, y, middle.z)
+	var wide := maxf(high.x - low.x, high.z - low.z) * 0.5
+	thing.scale = Vector3.ONE * maxf(wide * size / (0.26 if id == "x_halo" else 0.125), 0.3)
+	parts[0].add_child(thing)
+
+
+## A colour that shines by itself.
+static func shine(color: Color) -> StandardMaterial3D:
+	var key := "shine" + color.to_html()
+	if not _looks.has(key):
+		var out := StandardMaterial3D.new()
+		out.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		out.albedo_color = color
+		_looks[key] = out
+	return _looks[key]
 
 
 ## Four shining wings on the back, a ladybird on one shoulder and a bee on the other.

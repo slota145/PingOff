@@ -25,8 +25,8 @@ QUIET |= {"hugs_tick": 0.12, "hugs_stop": 0.17, "hugs_throw": 0.13, "hugs_chest_
 LOOPS |= {"sea_storm_loop": 1.5}
 QUIET |= {"sea_storm_loop": 0.08, "sea_thunder": 0.14, "sea_surf": 0.11, "sea_rainbow": 0.15}
 QUIET |= {"sea_swing": 0.15, "sea_arrr": 0.15, "sea_board": 0.16, "sea_overboard": 0.14}
-LOOPS |= {"robot_bike_loop": 1.0, "robot_hover_loop": 1.0, "robot_tank_loop": 1.0, "robot_drill_loop": 0.8, "robot_truck_loop": 1.0, "robot_jet_loop": 1.0, "hero_wind_loop": 1.0, "hero_buzz_loop": 0.5, "hero_wave_loop": 0.9, "hero_ice_loop": 0.8, "hero_city_loop": 1.5}
-QUIET |= {"robot_bike_loop": 0.09, "robot_hover_loop": 0.09, "robot_tank_loop": 0.10, "robot_drill_loop": 0.10, "robot_truck_loop": 0.10, "robot_hop": 0.12, "robot_jet_loop": 0.10, "robot_call": 0.12, "robot_step": 0.12, "hero_wind_loop": 0.09, "hero_buzz_loop": 0.09, "hero_wave_loop": 0.09, "hero_bees": 0.13, "hero_jet": 0.13, "hero_meow": 0.13, "hero_hiss": 0.12, "hero_ice_loop": 0.07, "hero_city_loop": 0.06, "hero_ring": 0.13}
+LOOPS |= {"robot_bike_loop": 1.0, "robot_hover_loop": 1.0, "robot_tank_loop": 1.0, "robot_drill_loop": 0.8, "robot_truck_loop": 1.0, "robot_jet_loop": 1.0, "hero_wind_loop": 1.0, "hero_run_loop": 0.9, "hero_buzz_loop": 0.5, "hero_wave_loop": 0.9, "hero_ice_loop": 0.8, "hero_city_loop": 1.5}
+QUIET |= {"robot_bike_loop": 0.09, "robot_hover_loop": 0.09, "robot_tank_loop": 0.10, "robot_drill_loop": 0.10, "robot_truck_loop": 0.10, "robot_hop": 0.12, "robot_jet_loop": 0.10, "robot_call": 0.12, "robot_step": 0.12, "hero_wind_loop": 0.09, "hero_run_loop": 0.09, "hero_flap": 0.15, "hero_boomerang": 0.15, "hero_buzz_loop": 0.09, "hero_wave_loop": 0.09, "hero_bees": 0.13, "hero_jet": 0.13, "hero_meow": 0.13, "hero_hiss": 0.12, "hero_ice_loop": 0.07, "hero_city_loop": 0.06, "hero_ring": 0.13}
 # Blows have to come at once: [seconds of the clip that stay (from, to), how much of the same played so many times faster on top (small speakers have no bass)]
 QUIET |= {"foe_mors": 0.17, "foe_baron": 0.17, "foe_queen": 0.13, "foe_tired": 0.12, "foe_deflate": 0.13, "foe_comes": 0.16}
 LOOPS |= {"base_loop": 1.5}

@@ -9,6 +9,8 @@ const R := 11.0
 const UP := 4.4
 const RING := 10.9
 const STEP := PI / 5.0
+## Between two cases on the gallery.
+const CASE := 0.279
 const STAGE := Vector3(0, 0, 3.1)
 const STAND := Vector3(-8.1, 0, 4.7)
 const SCREEN := Vector3(-11.9, 0, 9.6)
@@ -134,8 +136,15 @@ func _light() -> void:
 	add_child(sun)
 
 
+static func case_turn(k: int) -> float:
+	return (k - (HeroBook.ORDER.size() - 1) / 2.0) * CASE
+
+
 static func round_at(k: int, r: float) -> Vector3:
-	var a := (k - 2) * STEP
+	return _around((k - 2) * STEP, r)
+
+
+static func _around(a: float, r: float) -> Vector3:
 	return Vector3(sin(a) * r, 0, -cos(a) * r)
 
 
@@ -211,8 +220,8 @@ static func _no_shadow(what: Node3D) -> void:
 func _case(k: int) -> void:
 	var id := HeroBook.ORDER[k]
 	var got := HeroBook.open(id, fish, helps)
-	var at := round_at(k, RING) + Vector3(0, UP + 0.35, 0)
-	var case := _put("base_case", at, -(k - 2) * STEP * 0.8)
+	var at := _around(case_turn(k), RING) + Vector3(0, UP + 0.35, 0)
+	var case := _put("base_case", at, -case_turn(k) * 0.9)
 	_tint(case, (HeroBook.HEROES[id].color as Color).lightened(0.2) if got else SLEEPS)
 	var who := Penguin.new()
 	who.species = "kaniek"
@@ -229,13 +238,39 @@ func _case(k: int) -> void:
 	for side: String in ["EyeL", "EyeR", "HappyL", "HappyR"]:
 		(who.part(side) as Node3D).hide()
 	HeroSuit.wear(who, id)
+	for side: String in ["EyeL", "EyeR"]:  # blind eyes of chalk: a plain ball will do
+		_plain(who.part(side) as Node3D, chalk)
 	who.wings = 0.12
 	if not got:
 		_darken(who)
 	_no_shadow(who)
 	_cases.append(case)
 	_dummies.append(who)
-	goals.append(["suit", k, at + Vector3(0, 2.0, 0), 1.9])
+	goals.append(["suit", k, at + Vector3(0, 2.0, 0), 1.45])
+
+
+static func _plain(eye: Node3D, look: Material) -> void:
+	var parts: Array[MeshInstance3D] = []
+	parts.assign(eye.find_children("*", "MeshInstance3D", true, false))
+	if eye is MeshInstance3D:
+		parts.push_front(eye as MeshInstance3D)
+	if parts.is_empty() or parts[0].mesh == null:
+		return
+	var box := parts[0].mesh.get_aabb()
+	var round_ := SphereMesh.new()
+	round_.radial_segments = 14
+	round_.rings = 7
+	round_.radius = 0.5
+	round_.height = 1.0
+	var ball := MeshInstance3D.new()
+	ball.mesh = round_
+	ball.material_override = look
+	ball.position = box.get_center()
+	ball.scale = box.size
+	for part in parts.slice(1):
+		part.hide()
+	parts[0].mesh = null
+	parts[0].add_child(ball)
 
 
 ## The player beside a case, in the suit.
@@ -245,7 +280,7 @@ func _try_on(k: int) -> void:
 	_hero_at = "case"
 	team[0].get_parent().remove_child(team[0])
 	case.add_child(team[0])
-	team[0].position = Vector3(1.95, 0.02, 0.55)
+	team[0].position = Vector3(1.55, 0.02, 1.05)
 	team[0].rotation = Vector3(0, -0.35, 0)
 	team[0].scale = Vector3.ONE * TALL
 	team[0].stance = "stand"
@@ -272,7 +307,7 @@ func wear(hero: String) -> void:
 func _suit_of(n: int) -> String:
 	if n == 0:
 		return Save.hero.hero
-	return HeroBook.ORDER.filter(func(one: String) -> bool: return one != Save.hero.hero)[n - 1]
+	return HeroBook.others(Save.hero.hero, fish, helps)[n - 1]
 
 
 ## A fresh penguin in its suit, where the old one was.
@@ -636,7 +671,7 @@ func _marks() -> void:
 		var id := HeroBook.ORDER[k]
 		if not HeroBook.open(id, fish, helps):
 			var by_heart: bool = HeroBook.HEROES[id].has("helps")
-			hud.add_mark("suit", k, (goals_at("suit", k) + Vector3(0, -1.0, 0)) * BIG, "res://assets/ui/hugs_heart.png" if by_heart else "res://assets/ui/hero_fish.png",
+			hud.add_mark("suit", k, (goals_at("suit", k) + Vector3(0, -1.0 if k % 2 == 1 else 0.35, 0)) * BIG, "res://assets/ui/hugs_heart.png" if by_heart else "res://assets/ui/hero_fish.png",
 				"%d/%d" % [helps if by_heart else fish, int(HeroBook.HEROES[id].get("helps" if by_heart else "fish"))])
 	for k in 5:
 		if not _awake(k):
@@ -660,12 +695,12 @@ func _process(delta: float) -> void:
 	if _still > 0:
 		_still -= 1
 	elif not _dummies.is_empty():  # dummies do not breathe: one mesh is enough
-		for who in _dummies:
-			var still := HeroStill.bake(who)
-			who.get_parent().add_child(still)
-			still.transform = who.transform
-			who.queue_free()
-		_dummies.clear()
+		_still = 2  # one after the other, or the picture would stop
+		var who: Penguin = _dummies.pop_back()
+		var still := HeroStill.bake(who)
+		who.get_parent().add_child(still)
+		still.transform = who.transform
+		who.queue_free()
 	_look_on(delta)
 	if _ride > 0.0:
 		_slide_on(delta)

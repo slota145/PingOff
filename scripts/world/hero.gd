@@ -35,6 +35,7 @@ var _tank: AudioStreamPlayer
 var _drill: AudioStreamPlayer
 var _hover: AudioStreamPlayer
 var _bike: AudioStreamPlayer
+var _run: AudioStreamPlayer
 var _bank := 0
 var _bank_time := 0.0
 var _calm: Dictionary[String, float] = {}
@@ -108,8 +109,9 @@ func _ready() -> void:
 	_drill = Sounds.loop(self, "robot_drill_loop", -60.0)
 	_hover = Sounds.loop(self, "robot_hover_loop", -60.0)
 	_bike = Sounds.loop(self, "robot_bike_loop", -60.0)
+	_run = Sounds.loop(self, "hero_run_loop", -60.0)
 	var street := Sounds.loop(self, "hero_city_loop", -19.0)
-	for loop: AudioStreamPlayer in [_wind, _ice, _buzz, _water, _jet, _truck, _tank, _drill, _hover, _bike, street]:
+	for loop: AudioStreamPlayer in [_wind, _ice, _buzz, _water, _jet, _truck, _tank, _drill, _hover, _bike, _run, street]:
 		loop.play()
 	_listen()
 	hud.show_runner(favourite, Save.penguins.size() > 1)
@@ -249,7 +251,7 @@ func _begin_film(id: String) -> void:
 		var along := Vector3(0, 0, -signf(_film.spot.z)) if absf(_film.spot.z) > absf(_film.spot.x) else Vector3(-signf(_film.spot.x), 0, 0)
 		_film.ahead = along
 		var friends := HeroBook.crew(favourite, Save.hero.crew, Save.penguins)
-		var suits := HeroBook.ORDER.filter(func(one: String) -> bool: return one != body.hero)
+		var suits := HeroBook.others(body.hero, game.found.size(), game.deeds.helps)
 		for k in 4:
 			_film.crew.append([suits[k], friends[k]])
 		body.at = _film.spot
@@ -651,9 +653,37 @@ func _listen() -> void:
 	game.course_over.connect(_on_course_over)
 	game.froze.connect(func(_car: HeroTraffic.Car) -> void: _say("ice_freeze", -8.0, 1.0, 0.3))
 	game.body.happened.connect(_on_body)
+	_listen_throws()
 	_listen_deeds()
 	_listen_robots()
 	_listen_foes()
+
+
+## What the later heroes do with their powers.
+func _listen_throws() -> void:
+	game.zapped.connect(func(points: PackedVector3Array) -> void:
+		view.lightning(points)
+		_say("hero_zap", -3.0, randf_range(0.95, 1.1), 0.05)
+		for k in range(1, points.size()):
+			view.puff(points[k], 12, 10.0, Color("#ffe24a"), 0.13, 0.5, 180.0)
+			view.wave(points[k], camera.global_position - points[k], Color("#fff3a0"), 4.0, 0.25)
+		Buzz.go(20 + 8 * points.size()))
+	game.popped.connect(func(at: Vector3, color: int) -> void:
+		_say("hero_firework", -5.0, randf_range(0.9, 1.2), 0.07)
+		var one := HeroView.SPARKS[color % HeroView.SPARKS.size()]
+		view.puff(at, 34, 17.0, one, 0.22, 1.0, 180.0)
+		view.puff(at, 16, 9.0, one.lightened(0.6), 0.16, 1.1, 180.0)
+		view.wave(at, camera.global_position - at, one.lightened(0.4), 9.0, 0.4)
+		if at.distance_to(game.body.at) < 50.0:
+			Buzz.go(20))
+	game.flopped.connect(func(at: Vector3) -> void:
+		_say("belly_flop", -2.0, 0.9, 0.05)
+		_say("splash", -6.0, 0.9, 0.05)
+		view.puff(at, 34, 13.0, Color("#bfeaff"), 0.28, 0.9, 85.0)
+		view.puff(at, 14, 9.0, Color("#ff9af0"), 0.18, 0.7, 180.0)
+		view.wave(at, Vector3.UP, Color.WHITE, 11.0, 0.45)
+		if at.distance_to(game.body.at) < 60.0:
+			Buzz.go(45))
 
 
 func _listen_deeds() -> void:
@@ -813,7 +843,7 @@ func _on_body(what: String, data: Variant) -> void:
 		"pound":
 			if view.actor.robot:
 				view.actor.robot.call("slam")
-			Sounds.play(self, "robot_stomp", -1.0, randf_range(0.94, 1.06))
+			Sounds.play(self, "robot_stomp", -1.0 if body.robot != "" else -5.0, randf_range(0.94, 1.06) * (1.0 if body.robot != "" else 1.2))
 			var out := body.wall if body.state == "wall" else Vector3.UP
 			var from := body.at + out * 0.4 + body.front() * (1.6 if out == Vector3.UP else 0.0)
 			view.puff(from, 40, 15.0, Color.WHITE, 0.34, 0.9, 85.0)
@@ -1025,6 +1055,63 @@ func _on_body(what: String, data: Variant) -> void:
 			_say("snow_step", -8.0, 0.8, 0.2)
 		"wind":
 			_say("rise", -9.0, 1.0, 1.0)
+		"zoom":
+			Sounds.play(self, "hero_zoom", -4.0, randf_range(0.95, 1.1))
+			view.actor.flash(1.6)
+			view.puff(body.at, 26, 11.0, Color.WHITE, 0.22, 0.6, 70.0, -body.front() + Vector3.UP * 0.5)
+			view.puff(middle, 14, 9.0, Color("#ffe24a"), 0.12, 0.5, 180.0)
+			view.wave(middle, body.front(), Color("#ffe24a"), 6.0, 0.35)
+			Buzz.go(30)
+		"hop":
+			_say("hero_up", -9.0, 1.3, 0.1)
+			view.puff(body.at, 10, 6.0, Color.WHITE, 0.17, 0.5)
+		"spring":
+			var strong: float = data
+			_say("hero_bounce", -4.0, clampf(1.5 - strong * 0.015, 0.7, 1.1), 0.05)
+			if strong > 32.0:
+				view.actor.tumble()
+			view.actor.land(strong * 0.5)
+			view.puff(body.at, 12 + int(strong * 0.4), 5.0 + strong * 0.15, Color.WHITE, 0.24, 0.7)
+			view.wave(body.at + Vector3(0, 0.3, 0), Vector3.UP, Color.WHITE, 3.0 + strong * 0.14, 0.4)
+			Buzz.go(15 + int(strong * 0.5))
+		"flop":
+			Sounds.play(self, "hero_up", -7.0, 0.6)
+			view.wave(middle, Vector3.UP, Color.WHITE, 5.0, 0.3)
+		"burst":
+			Sounds.play(self, "robot_rocket", -7.0, 1.25)
+			view.actor.whirl()
+			view.puff(middle - body.ahead(), 18, 11.0, Color("#8ff4ff"), 0.2, 0.5, 40.0, -body.ahead())
+			view.wave(middle, body.ahead(), Color("#8ff4ff"), 6.0, 0.35)
+			Buzz.go(25)
+		"flap":
+			_say("hero_flap", -5.0, randf_range(0.92, 1.1), 0.1)
+			view.actor.flap()
+			view.puff(middle + Vector3(0, -0.6, 0), 6, 7.0, Color("#dfe9ff"), 0.17, 0.5, 60.0, Vector3.DOWN)
+			Buzz.go(10)
+		"portal_in":
+			_say("hero_portal", -6.0, randf_range(0.95, 1.15), 0.1)
+			view.portal(middle, body.target - body.at, 1.9, 0.12)
+			view.puff(middle, 12, 7.0, Color("#ff9af0"), 0.14, 0.5, 180.0)
+			Buzz.go(15)
+		"portal_out":
+			view.portal(middle - body.front() * 0.5, body.front(), 1.9, 0.16)
+			view.puff(middle, 14, 8.0, Color("#8fe8ff"), 0.14, 0.6, 180.0)
+			view.puff(middle, 8, 6.0, HeroView.GOLD, 0.13, 0.6, 180.0)
+		"boulder":
+			Sounds.play(self, "hero_up", -6.0, 0.7)
+			view.puff(middle + Vector3(0, 1.0, 0), 16, 8.0, Color.WHITE, 0.24, 0.5, 180.0)
+			Buzz.go(25)
+		"fireworks":
+			Sounds.play(self, "robot_rocket", -4.0, 1.1)
+			view.puff(middle + Vector3(0, 0.6, 0), 14, 6.0, Color("#fff3c0"), 0.09, 0.4, 180.0)
+			Buzz.go(25)
+		"boomerang":
+			Sounds.play(self, "hero_boomerang", -3.0)
+			Buzz.go(15)
+		"trick":
+			_say("hero_portal", -4.0, 0.8, 0.1)
+			view.puff(middle + Vector3(0, 1.0, 0), 14, 7.0, Color("#ff9af0"), 0.14, 0.6, 180.0)
+			Buzz.go(15)
 
 
 func _power() -> void:
@@ -1042,7 +1129,7 @@ func _look() -> Vector3:
 
 func _turn_view(by: Vector2) -> void:
 	around = wrapf(around - by.x * 3.4, -PI, PI)
-	var free := game.body.state in ["fly", "slide", "swing"] or game.body.jets > 0.0  # there the eye is the way one goes
+	var free := game.body.state in ["fly", "slide", "swing", "soar"] or game.body.way() == "portal" or game.body.jets > 0.0  # there the eye is the way one goes
 	steep = clampf(steep + by.y * (2.7 if free else 2.2), -1.2 if free else -0.75, 1.2)
 
 
@@ -1118,6 +1205,19 @@ func _play(delta: float) -> void:
 				if wet:
 					for side: float in [-1.0, 1.0]:
 						view.puff(body.at + body.front() * 2.0 + body.front().cross(Vector3.UP) * side * 2.0, 3, 6.0, Color.WHITE, 0.2, 0.5, 40.0, body.front().cross(Vector3.UP) * side + Vector3.UP * 0.6)
+		elif body.state == "ground" and body.hero == "bolt" and body.fast() > 22.0:
+			_steps += body.fast() * delta
+			if _steps > 2.2:
+				_steps = 0.0
+				var wet := body.at.y < HeroCity.SEA + 0.5
+				view.puff(body.at - body.front() * 0.5, 7 if wet else 3, 6.0 if wet else 3.5, Color("#d5f2ff") if wet else Color.WHITE, 0.19, 0.5)
+				if randf() < 0.5:
+					view.puff(view.actor.middle(), 2, 4.0, Color("#ffe24a"), 0.1, 0.4, 180.0)
+		elif body.state == "ground" and body.hero == "magic":  # it touches nothing
+			_steps += body.fast() * delta
+			if _steps > 2.0:
+				_steps = 0.0
+				view.puff(body.at + Vector3(0, 0.2, 0), 2, 1.5, [Color("#ff9af0"), HeroView.GOLD][randi() % 2], 0.12, 0.7, 180.0)
 		elif body.state == "ground" and body.fast() > 6.0:
 			_steps += body.fast() * delta
 			if _steps > (3.6 if body.hero == "bugs" else 2.7):
@@ -1166,7 +1266,7 @@ func _see(delta: float) -> void:
 		var follow := clampf(fast / 22.0, 0.0, 1.0) * (0.5 if body.state == "wall" else 1.0)
 		if body.state != "wall":
 			around = lerp_angle(around, body.turn, 1.0 - exp(-2.3 * follow * delta))
-		if body.state in ["fly", "slide"] or body.jets > 0.0:
+		if body.state in ["fly", "slide", "soar"] or body.jets > 0.0 or body.way() == "portal" and body.in_air():
 			# the way one flies stays as it was set; only low over the ground and under the sky it levels out
 			var low := body.at.y - maxf(game.city.ground(body.at.x, body.at.z, body.at.y + 1.0), HeroCity.SEA)
 			if low < 2.0 and body.rise < 0.0 and not body.down or body.at.y > HeroBook.ROOF - 2.0 and body.rise > 0.0:
@@ -1187,7 +1287,7 @@ func _see(delta: float) -> void:
 	_nod = lerpf(_nod, nod, 1.0 - exp(-4.0 * delta))
 	var steep := clampf(self.steep + _nod, -1.25, 1.25)
 	var dir := Vector3(sin(around) * cos(steep), -sin(steep), cos(around) * cos(steep))
-	var far := (FAR + (1.6 if body.hero in ["bugs", "wave"] else 0.0)) if state != "choose" else 6.4 if body.hero == "bugs" else 4.6
+	var far := (FAR + (1.6 if body.hero in ["bugs", "wave", "bolt", "puff", "night"] else 0.0)) if state != "choose" else 6.4 if body.hero == "bugs" else 4.6
 	if body.robot != "":
 		far = 34.0 if body.giant() else 12.5 if body.machine else 11.0
 	far += smoothstep(24.0, 60.0, fast) * (6.0 if body.giant() else 1.8)
@@ -1231,7 +1331,10 @@ func _sound(delta: float) -> void:
 	_buzz.pitch_scale = lerpf(0.9, 1.25, smoothstep(0.0, 36.0, fast))
 	var wet := state == "play" and me.state == "surf"
 	_water.volume_db = lerpf(_water.volume_db, lerpf(-19.0, -9.0, smoothstep(4.0, 34.0, fast)) if wet else -60.0, 1.0 - exp(-(7.0 if wet else 3.0) * delta))
-	var engine := state == "play" and (me.way() == "jet" or me.jets > 0.0)
+	var feet := state == "play" and me.way() == "run" and me.state in ["ground", "wall"] and me.fast() > 16.0
+	_run.volume_db = lerpf(_run.volume_db, lerpf(-15.0, -7.0, smoothstep(16.0, 62.0, me.fast())) if feet else -60.0, 1.0 - exp(-(9.0 if feet else 5.0) * delta))
+	_run.pitch_scale = lerpf(0.8, 1.35, smoothstep(16.0, 66.0, me.fast()))
+	var engine := state == "play" and (me.way() == "jet" or me.jets > 0.0 or me.way() == "boost" and me.state == "fly" and me.hold)
 	_jet.volume_db = lerpf(_jet.volume_db, lerpf(-17.0, -7.0, smoothstep(10.0, 90.0, fast)) if engine else -60.0, 1.0 - exp(-(7.0 if engine else 4.0) * delta))
 	_jet.pitch_scale = lerpf(0.75, 1.3, smoothstep(0.0, 95.0, fast))
 	var tracks := state == "play" and me.way() == "drill" and me.state != "dig"
@@ -1250,7 +1353,10 @@ func _sound(delta: float) -> void:
 	_truck.volume_db = lerpf(_truck.volume_db, lerpf(-16.0, -8.0, smoothstep(2.0, 60.0, me.fast())) if drives else -60.0, 1.0 - exp(-(7.0 if drives else 4.0) * delta))
 	_truck.pitch_scale = lerpf(0.7, 1.7, smoothstep(0.0, 80.0, me.fast()))
 	var limit := 76.0 if me.robot != "" else 50.0
-	var quick := game.body.state == "fly" and fast > limit
+	if me.way() == "run" and state == "play":
+		fast = me.fast()
+		limit = 58.0
+	var quick := (me.state in ["fly", "soar"] or me.way() == "run") and fast > limit
 	if quick and not _quick:
 		_say("hero_boom", -5.0, 1.0, 1.5)
 		view.wave(view.actor.middle(), game.body.speed, Color.WHITE, 9.0, 0.5)
@@ -1269,7 +1375,11 @@ func _screen_things(delta: float) -> void:
 	pad.machine = game.body.machine
 	pad.rest_third = clampf(game.body.beam_rest / 4.0, 0.0, 1.0) if game.body.giant() else 0.0
 	pad.spot = Vector2.INF
-	if game.body.state in ["fly", "slide"] or game.body.jets > 0.0:
+	if game.body.way() == "portal":  # right there the portal opens
+		var there := game.body.portal_goal() + Vector3(0, 0.9, 0)
+		if game.body.state != "blink" and not camera.is_position_behind(there):
+			pad.spot = pad.get_global_transform_with_canvas().affine_inverse() * camera.unproject_position(there)
+	elif game.body.state in ["fly", "slide", "soar"] or game.body.jets > 0.0:
 		var far := game.body.at + Vector3(0, 0.9, 0) + game.body.ahead() * 70.0
 		if not camera.is_position_behind(far):
 			pad.spot = pad.get_global_transform_with_canvas().affine_inverse() * camera.unproject_position(far)
