@@ -48,10 +48,16 @@ func shake() -> void:
 
 
 ## Coins jump out of a point of the screen and fly here; the number grows as they arrive.
-func coins_from(layer: Control, at: Vector2, count: int) -> void:
+## So many are still on their way.
+func coming() -> int:
+	return _coming
+
+
+## most = so many coins fly, each of them may stand for several.
+func coins_from(layer: Control, at: Vector2, count: int, most := 30) -> void:
 	_coming += count
 	_refresh()
-	var pieces := mini(count, 30)  # a treasure: every coin stands for a few
+	var pieces := mini(count, most)  # a treasure: every coin stands for a few
 	var goal := global_position + Vector2(56, 58)
 	for i in pieces:
 		var worth := count * (i + 1) / pieces - count * i / pieces

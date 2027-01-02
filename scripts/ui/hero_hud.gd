@@ -451,7 +451,7 @@ func show_helps(helps: int) -> void:
 
 
 func coins_from(at: Vector2, count: int) -> void:
-	_bar.coins_from(_root, at, count)
+	_bar.coins_from(_root, at, count, 30 if _bar.coming() < 12 else maxi(1, count / 4))  # after a mighty blow one still wants to see something
 
 
 func _make_clock() -> void:

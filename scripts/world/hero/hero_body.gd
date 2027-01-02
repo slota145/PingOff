@@ -59,6 +59,9 @@ var beam := 0.0
 var beam_rest := 0.0
 var _strokes := 0
 var rest := 0.0
+## How far the power that begins now has been charged, and the comet that still flies.
+var might := 0.0
+var mega := 0.0
 ## For how long it has been pushing forward.
 var _eager := 0.0
 var _bend := 0.0
@@ -833,9 +836,19 @@ func _plunge() -> void:
 
 
 ## The button with the power. target = something in front worth hitting, or INF.
-func power(aim: Vector3, look: Vector3) -> bool:
+## strong = how far it has been charged, 0..1.
+func power(aim: Vector3, look: Vector3, strong := 0.0) -> bool:
 	if rest > 0.0:
 		return false
+	might = strong if robot == "" else 0.0
+	var ok := _power(aim, look)
+	if might > 0.0:
+		rest = 1.1
+	might = 0.0
+	return ok
+
+
+func _power(aim: Vector3, look: Vector3) -> bool:
 	var toward := (aim - at - Vector3(0, 0.8, 0)) if aim != Vector3.INF else look
 	match way():
 		"run":
@@ -928,13 +941,18 @@ func power(aim: Vector3, look: Vector3) -> bool:
 			happened.emit("leap", at)
 		"fly":
 			rest = 0.9
-			speed = toward.normalized() * 78.0
+			speed = toward.normalized() * (78.0 if might <= 0.0 else HeroMight.COMET)
+			mega = might
 			if state in ["ground", "swim"] and speed.y < 2.0:
 				speed.y = 2.0
 			_face(speed)
 			rides = null
 			_go("dash")
 			happened.emit("dash", at)
+		"swing" when might > 0.0:
+			if state == "ground":
+				_face(toward)
+			happened.emit("net", toward.normalized())
 		"swing":
 			rest = 0.7
 			if aim == Vector3.INF:
@@ -1598,8 +1616,8 @@ func _dash(delta: float) -> void:
 	if at.y < floor_ + 0.1:
 		at.y = floor_ + 0.1
 		speed.y = maxf(speed.y, 0.0)
-	if time > 0.42:
-		speed = speed.normalized() * 34.0
+	if time > (0.42 if mega <= 0.0 else 0.45 + 0.6 * mega):
+		speed = speed.normalized() * (34.0 if mega <= 0.0 else 42.0)
 		_eager = 2.0
 		_go("fly")
 		_low(false)

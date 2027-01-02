@@ -22,9 +22,9 @@ signal left(who: Villain)
 const ORDER: Array[String] = ["mors", "frost", "gull"]
 ## parts: [name, health, how wide]; the last one can be hit only when the others are gone. high = how high above the street it flies.
 const KINDS: Dictionary[String, Dictionary] = {
-	"mors": {"parts": [["glove_l", 17.0, 3.0], ["glove_r", 17.0, 3.0], ["grill", 14.0, 2.8], ["dome", 20.0, 5.5]], "fast": 7.0, "color": Color("#3fb9ae"), "high": 0.0},
-	"frost": {"parts": [["cannon", 20.0, 3.4], ["auger", 20.0, 4.6], ["engine", 26.0, 4.0]], "fast": 9.0, "color": Color("#8fd6f2"), "high": 0.0},
-	"gull": {"parts": [["birds_l", 18.0, 4.5], ["birds_r", 18.0, 4.5], ["balloon", 26.0, 8.0]], "fast": 6.5, "color": Color("#b36fd0"), "high": 14.0},
+	"mors": {"parts": [["glove_l", 23.0, 3.0], ["glove_r", 23.0, 3.0], ["grill", 19.0, 2.8], ["dome", 27.0, 5.5]], "fast": 7.0, "color": Color("#3fb9ae"), "high": 0.0},
+	"frost": {"parts": [["cannon", 27.0, 3.4], ["auger", 27.0, 4.6], ["engine", 35.0, 4.0]], "fast": 9.0, "color": Color("#8fd6f2"), "high": 0.0},
+	"gull": {"parts": [["birds_l", 24.0, 4.5], ["birds_r", 24.0, 4.5], ["balloon", 35.0, 8.0]], "fast": 6.5, "color": Color("#b36fd0"), "high": 14.0},
 }
 ## Seconds.
 const FIRST := 35.0
@@ -493,7 +493,9 @@ func _touch() -> void:
 	for part in now.parts:
 		if not part.gone and not (part.locked and _others()) and part.at.distance_to(body.heart()) < part.size + 1.6 + body.wide():
 			if part.safe <= 0.0:
+				boost = HeroMight.ONE if body.mega > 0.0 else 1.0
 				hit(part, "dash")
+				boost = 1.0
 			if body.state in ["dash", "zip"]:
 				chased = null
 				body.bounce(part.at)
@@ -505,6 +507,10 @@ func _others() -> bool:
 
 
 # --- what the heroes do ---
+
+## How much harder a charged power hits.
+var boost := 1.0
+
 
 func strength(how: String) -> float:
 	var out := 3.4 if body.giant() else 2.4 if body.robot != "" else 1.6
@@ -526,7 +532,7 @@ func hit(part: Part, how: String) -> void:
 			clanged.emit(part)
 		return
 	part.safe = 0.3
-	var strong := strength(how)
+	var strong := strength(how) * boost
 	part.health = maxf(0.0, part.health - strong)
 	hurt.emit(part, strong)
 	if part.health > 0.0:

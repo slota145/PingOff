@@ -77,6 +77,8 @@ class Rocket:
 	var spark := 0
 	## The fist of the mech, and whether it is on its way home.
 	var fist := false
+	## From a charged power: how much harder it hits (0 = it is an ordinary one). Blades, boulders and fish as well.
+	var might := 0.0
 	var back := false
 
 
@@ -90,6 +92,7 @@ class Blade:
 	var wide := false
 	## The boomerang: how many it still visits (-1: it is none), and where it has been.
 	var tour := -1
+	var might := 0.0
 	var seen: Array[Vector3] = []
 	## From the sword of the mech.
 	var huge := false
@@ -116,6 +119,8 @@ class Boulder:
 	var size := 0.8
 	var time := 0.0
 	var rolls := false
+	var might := 0.0
+	var bounces := 0
 
 
 ## A fish as big as a car that falls out of a portal onto somebody.
@@ -126,6 +131,7 @@ class Haul:
 	var time := 0.0
 	var fast := 0.0
 	var lies := 0.0
+	var might := 0.0
 
 
 ## Lightning from one to the next; a firework has burst in one of its colours; the great fish has fallen on something.
@@ -135,6 +141,7 @@ signal flopped(at: Vector3)
 
 var boulders: Array[Boulder] = []
 var hauls: Array[Haul] = []
+var might := HeroMight.new()
 var city := HeroCity.new()
 var traffic := HeroTraffic.new()
 var body: HeroBody
@@ -233,7 +240,7 @@ func _lay_coins() -> void:
 
 
 func step(delta: float) -> void:
-	if (deeds.chased or villains.chased) and body.state in ["dash", "zip"]:  # it runs, the hero follows
+	if (deeds.chased or villains.chased) and body.state in ["dash", "zip"] and body.mega <= 0.0:  # it runs, the hero follows
 		var to := deeds.chased.middle() if deeds.chased else villains.chased.at
 		body.target = to
 		if body.state == "dash":
@@ -288,6 +295,7 @@ func step(delta: float) -> void:
 	_fly_blades(delta)
 	_roll(delta)
 	_fall_down(delta)
+	might.step(delta, self)
 	if body.pouncing():
 		_blast(body.at + Vector3(0, 1.0, 0) + body.front() * 1.5, 5.5, "robot")
 
@@ -386,11 +394,21 @@ func _stroke(what: String, way: Vector3) -> void:
 	stroke.emit(what)
 
 
-func _blast(at: Vector3, r: float, how: String) -> void:
-	deeds.strike(at, r, how)
-	villains.sweep(at, at, r, how)
+## might > 0: everybody flies far away, and machines are hit so many times harder.
+func _blast(at: Vector3, r: float, how: String, might_ := 0.0) -> void:
+	wash(at, at, r, how, might_, might_ > 0.0)
+
+
+## Along a line; fling = it sends the rascals flying.
+func wash(from: Vector3, to: Vector3, r: float, how: String, hard := 0.0, fling := false) -> void:
+	deeds.blow = from if fling else Vector3.INF
+	villains.boost = hard if hard > 0.0 else 1.0
+	deeds.sweep(from, to, r, how)
+	villains.sweep(from, to, r, how)
+	deeds.blow = Vector3.INF
+	villains.boost = 1.0
 	for k in snowmen.size():
-		if snowmen[k].away <= 0.0 and snowmen[k].at.distance_to(at) < r:
+		if snowmen[k].away <= 0.0 and Geometry3D.get_closest_point_to_segment(snowmen[k].at, from, to).distance_to(snowmen[k].at) < r:
 			smash(k, how)
 
 
@@ -520,11 +538,11 @@ func _fly_blades(delta: float) -> void:
 			if near or blade.time > 3.0:
 				blades.erase(blade)
 			continue
-		_blast(blade.at, 10.0 if blade.huge else 6.0 if blade.wide else 3.2, "rocket")
+		_blast(blade.at, 10.0 if blade.huge else 6.0 if blade.wide else 4.2 if blade.might > 0.0 else 3.2, "rocket", blade.might)
 		if blade.wide and blade.at.y < 4.0:
 			traffic.toss(blade.at, 3.0, body.rides)
 		if near:
-			_blast(to, 7.0 if blade.wide else 4.5, "rocket")
+			_blast(to, 7.0 if blade.wide else 5.5 if blade.might > 0.0 else 4.5, "rocket", blade.might)
 			sliced.emit(to)
 			blade.goal = []
 			if blade.tour > 0:  # and on to the next one
@@ -587,9 +605,13 @@ func _zap(way: Vector3) -> void:
 const HEAVY := 32.0
 
 
-func _hurl(way: Vector3) -> void:
+func _hurl(way: Vector3, strong := 0.0) -> void:
 	var ball := Boulder.new()
 	ball.at = body.at + Vector3(0, 2.4, 0) + body.front() * 0.8
+	if strong > 0.0:  # it has grown over the head
+		ball.might = strong
+		ball.size = held(strong)
+		ball.at = body.at + Vector3(0, 2.0 + ball.size, 0)
 	if aim != Vector3.INF:  # in a bow right onto it
 		var off := aim - ball.at
 		var flat := Vector3(off.x, 0, off.z)
@@ -601,10 +623,18 @@ func _hurl(way: Vector3) -> void:
 	boulders.append(ball)
 
 
+## How big the snowball over the head is while it grows.
+static func held(strong: float) -> float:
+	return 0.5 + 3.0 * strong
+
+
 func _roll(delta: float) -> void:
 	for ball: Boulder in boulders.duplicate():
 		ball.time += delta
-		ball.size = minf(0.8 + ball.time * (2.4 if ball.rolls else 1.0), 3.3)
+		if ball.might > 0.0:
+			ball.size = minf(ball.size + 1.6 * delta, 4.0 + 2.2 * ball.might)
+		else:
+			ball.size = minf(0.8 + ball.time * (2.4 if ball.rolls else 1.0), 3.3)
 		ball.speed.y -= HEAVY * delta
 		var next := ball.at + ball.speed * delta
 		var wall := city.ray(ball.at, next)
@@ -619,12 +649,24 @@ func _roll(delta: float) -> void:
 			var flat := Vector3(ball.speed.x, 0, ball.speed.z)
 			ball.speed = (flat.normalized() if flat.length() > 1.0 else body.front()) * maxf(flat.length(), 34.0) + Vector3.UP * ball.speed.y
 			wall = city.ray(ball.at, Vector3(next.x, ball.at.y, next.z) + flat.normalized() * ball.size * 0.5)
+		if wall and ball.might > 0.0 and ball.bounces < 3 and ball.time < 3.0:  # off the house and on down the street
+			ball.bounces += 1
+			next = ball.at
+			var out := Vector3(wall[1].x, 0, wall[1].z).normalized()
+			if out.length() > 0.5:
+				ball.speed = ball.speed.bounce(out) if absf(ball.speed.normalized().dot(out)) > 0.5 else ball.speed.slide(out)
+				splat.emit(ball.at - out * ball.size * 0.7)
+				wall = []
 		ball.at = next
-		_blast(ball.at, ball.size + 2.0, "boulder")
+		_blast(ball.at, ball.size + 2.0, "boulder", 2.5 if ball.might > 0.0 else 0.0)
 		if ball.at.y < 5.0:
 			traffic.toss(ball.at, ball.size + 1.0, body.rides)
-		if wall or ball.time > 2.8:
-			_blast(ball.at, ball.size + 4.0, "boulder")
+		if wall or ball.time > (3.6 if ball.might > 0.0 else 2.8):
+			if ball.might > 0.0:
+				might.blow(ball.at, ball.size + 7.0, "boulder", HeroMight.ONE, self)
+				might.struck.emit(Vector3(ball.at.x, maxf(0.0, ball.at.y - ball.size), ball.at.z), ball.size + 7.0)
+			else:
+				_blast(ball.at, ball.size + 4.0, "boulder")
 			splat.emit(ball.at)
 			boulders.erase(ball)
 
@@ -666,7 +708,7 @@ func _fall_down(delta: float) -> void:
 		haul.at = Vector3(haul.to.x, maxf(haul.at.y - haul.fast * delta, haul.to.y), haul.to.z)
 		if haul.at.y <= haul.to.y + 0.1:
 			haul.lies = 0.9
-			_blast(haul.at, 7.5, "flop")
+			_blast(haul.at, 7.5, "flop", haul.might)
 			if haul.at.y < 4.0:
 				traffic.toss(haul.at, 4.0, body.rides)
 			flopped.emit(haul.at)
@@ -772,7 +814,7 @@ func _fly_rockets(delta: float) -> void:
 				rocket.time = 0.0
 			else:
 				rockets.erase(rocket)
-			_blast(rocket.at, HeroBook.BLAST if not rocket.shell else SHELL, "rocket")
+			_blast(rocket.at, HeroBook.BLAST + (2.0 if rocket.might > 0.0 else 0.0) if not rocket.shell else SHELL, "rocket", rocket.might)
 			if rocket.shell:
 				if rocket.at.y < 6.0:
 					traffic.toss(rocket.at, 7.0, body.rides)
@@ -900,10 +942,11 @@ func _foes() -> Array[Array]:
 	return out
 
 
-func power(look: Vector3) -> bool:
+## strong: how far the power has been charged, 0..1.
+func power(look: Vector3, strong := 0.0) -> bool:
 	deeds.chased = _aim[2] if aims_at == "rascal" and not _aim.is_empty() else null
 	villains.chased = _aim[2] if aims_at == "villain" and not _aim.is_empty() else null
-	return body.power(aim, look)
+	return body.power(aim, look, strong)
 
 
 # --- bees ---
@@ -933,6 +976,31 @@ func _swarm(way: Vector3) -> void:
 			bee.what = goals[k][1]
 			bee.goal = goals[k][2]
 		bees.append(bee)
+
+
+## One more bee out of the endless swarm, for somebody no other bee is after.
+func one_bee(way: Vector3, number: int) -> void:
+	var from := body.at + Vector3(0, 1.8, 0)
+	var bee := Bee.new()
+	bee.at = from
+	var side := way.cross(Vector3.UP).normalized() if absf(way.y) < 0.95 else Vector3.RIGHT
+	bee.speed = (way + side * sin(number * 2.1) * 0.9 + Vector3.UP * (0.25 + 0.5 * absf(cos(number * 1.7)))).normalized() * BEE_FAST
+	var far := INF
+	for one in _foes():
+		var to: Vector3 = one[0] - from
+		var off := to.length() * (1.6 if one[1] == "snowman" else 1.0)
+		if off < far and to.length() < 75.0 and (to.normalized().dot(way) > -0.2 or to.length() < 18.0) and (one[1] == "villain" or not bees.any(func(other: Bee) -> bool: return other.what == one[1] and other.goal == one[2])):
+			far = off
+			bee.what = one[1]
+			bee.goal = one[2]
+	if bee.what == "":
+		for k in coins.size():
+			var off := coins[k].distance_to(from)
+			if coin_away[k] <= 0.0 and off < minf(far, 45.0) and not bees.any(func(other: Bee) -> bool: return other.what == "coin" and other.goal == k):
+				far = off
+				bee.what = "coin"
+				bee.goal = k
+	bees.append(bee)
 
 
 func _buzz(delta: float) -> void:
@@ -995,6 +1063,9 @@ func _pour(way: Vector3) -> void:
 
 
 func _on_body(what: String, data: Variant) -> void:
+	if body.might > 0.0 and what in ["net", "bolt", "boulder", "fireworks", "boomerang", "trick"]:
+		might.burst(what, data, body.might, self)
+		return
 	match what:
 		"bees": _swarm(data)
 		"cut", "chop", "fist": _stroke(what, data)

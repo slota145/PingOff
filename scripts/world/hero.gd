@@ -57,6 +57,10 @@ var _foe_film := ""
 var _tower := 0.0
 ## A robot comes with a film the first time and then every so many times.
 const FILMS := 7
+## So often the power button is held until it stops asking for it.
+const HELD := 3
+## Seconds of slow motion left; below zero it rests from it.
+var _slow := -2.0
 const FILMS_MECH := 4
 
 
@@ -75,7 +79,11 @@ func _ready() -> void:
 	hud.pad.move_pressed.connect(func() -> void:
 		if state == "play":
 			game.body.tap())
-	hud.pad.power_pressed.connect(_power)
+	hud.pad.power_pressed.connect(_press_power)
+	hud.pad.power_released.connect(_release_power)
+	hud.pad.power_dropped.connect(func() -> void:
+		if game:
+			game.might.drop())
 	hud.pad.hero_pressed.connect(change_hero)
 	hud.pad.turned.connect(_turn_view)
 	hud.pad.robot_pressed.connect(_robot)
@@ -93,7 +101,7 @@ func _ready() -> void:
 	hud.trail_chosen.connect(func() -> void: view.trail.set_kind(Save.hero.trail))
 	if not favourite in Save.penguins:
 		favourite = Save.penguins[0] if not Save.penguins.is_empty() else "kaniek"
-	(Save.hero as Dictionary).merge({"calls": {}, "films": false, "foes": {}, "crew": [], "fame": 0, "medal": 1, "trail": ""})
+	(Save.hero as Dictionary).merge({"calls": {}, "films": false, "foes": {}, "crew": [], "fame": 0, "medal": 1, "trail": "", "held": 0})
 	game = HeroGame.new(Save.hero.found, randi(), Save.hero.helps, Save.hero.gems)
 	game.body.hero = Save.hero.hero
 	game.villains.wins = Save.hero.foes
@@ -515,6 +523,7 @@ func _listen_robots() -> void:
 func change_hero(hero: String) -> void:
 	if state == "card" or hero == game.body.hero or game.body.robot != "" or not HeroBook.open(hero, game.found.size(), game.deeds.helps):
 		return
+	game.might.drop()
 	game.body.change(hero)
 	view.actor.dress(hero)
 	view.actor.whirl()
@@ -667,10 +676,34 @@ func _listen() -> void:
 	game.froze.connect(func(_car: HeroTraffic.Car) -> void: _say("ice_freeze", -8.0, 1.0, 0.3))
 	game.body.happened.connect(_on_body)
 	_listen_throws()
+	_listen_might()
 	_listen_deeds()
 	_listen_robots()
 	_listen_foes()
 	view.glory.burst.connect(func(at: Vector3, color: int) -> void: game.popped.emit(at, color))
+
+
+## The pictures and sounds of charged powers are in hero_might_view.gd.
+func _listen_might() -> void:
+	game.might.let_go.connect(func(charge: float) -> void:
+		if charge >= 0.9:
+			_breathless(0.13))
+	game.might.struck.connect(func(at: Vector3, _r: float) -> void:
+		if at.distance_to(game.body.at) < 70.0:
+			_slow = 0.16 if _slow <= 0.0 else _slow)
+	game.deeds.fell.connect(func(who: HeroDeeds.Rascal) -> void:
+		if who.at.distance_to(game.body.at) < 70.0:
+			_say("snow_pop", -8.0, 0.75, 0.06)
+			view.puff(who.at, 12, 6.0, Color.WHITE, 0.24, 0.6, 85.0))
+
+
+## All the rascals at once: that is worth a word.
+func _gang_near() -> void:
+	for deed in game.deeds.deeds:
+		if deed.big and deed.state == "wait" and not deed.met and deed.at.distance_to(game.body.at) < 75.0 and not hud.busy():
+			deed.met = true
+			hud.shout("HERO_BIG_GANG", Color("#ff9a7a"), 0.3)
+			Sounds.play(self, "foe_comes", -9.0, 1.3)
 
 
 ## What the later heroes do with their powers.
@@ -752,7 +785,7 @@ func _on_help(deed: HeroDeeds.Deed) -> void:
 	if deed.kind == "kitten":
 		_say("hero_meow", -6.0, 1.15)
 	hud.shout("HERO_HELP" if deed.kind != "gang" else "HERO_GANG", Color("#ffb3cd"), 0.3)
-	_earn(HeroBook.HELP_COINS, view.actor.middle())
+	_earn(HeroBook.HELP_COINS * (3 if deed.big else 1), view.actor.middle())
 	Buzz.go(40)
 	_thank(0)
 	_fame("gang" if deed.kind == "gang" else "help")
@@ -1173,10 +1206,42 @@ func _on_body(what: String, data: Variant) -> void:
 			Buzz.go(15)
 
 
+## Down and up again at once.
 func _power() -> void:
-	if state != "play" or not game.body.rest <= 0.0:
+	_press_power()
+	_release_power()
+
+
+func _press_power() -> void:
+	if state == "play":
+		game.might.press(game, _look())
+
+
+func _release_power() -> void:
+	if state != "play":
+		game.might.drop()
 		return
-	game.power(_look())
+	var mighty := game.might.streaming or game.might.charge >= HeroMight.LEAST
+	game.might.release(game, _look())
+	if game.body.robot != "":
+		return
+	if mighty:
+		_learned()
+	elif int(Save.hero.held) < HELD and _calm.get("hold", 0.0) <= 0.0:
+		_calm["hold"] = 14.0
+		hud.shout("HERO_HOLD", HeroView.GOLD, 0.3)
+
+
+## Who has held the button a few times need not be told any more.
+func _learned() -> void:
+	if int(Save.hero.held) < HELD:
+		Save.hero.held += 1
+
+
+## For a moment the world holds its breath.
+func _breathless(seconds: float) -> void:
+	if _slow <= -1.0 and state == "play":
+		_slow = seconds
 
 
 # --- every frame ---
@@ -1194,6 +1259,9 @@ func _turn_view(by: Vector2) -> void:
 
 func _process(delta: float) -> void:
 	delta = minf(delta, 0.05)
+	_slow = maxf(-2.0, _slow - delta)
+	if _slow > 0.0 and state == "play":
+		delta *= 0.22
 	for clip in _calm:
 		_calm[clip] = maxf(0.0, _calm[clip] - delta)
 	_tune_time = maxf(0.0, _tune_time - delta)
@@ -1430,6 +1498,10 @@ func _screen_things(delta: float) -> void:
 	var pad := hud.pad
 	pad.rest = clampf(game.body.rest, 0.0, 1.0)
 	pad.aimed = game.aim != Vector3.INF
+	pad.charge = game.might.charge
+	pad.streaming = game.might.streaming
+	pad.ask_hold = int(Save.hero.held) < HELD
+	_gang_near()
 	pad.high = game.body.flying()
 	pad.inside = game.body.robot != ""
 	pad.machine = game.body.machine

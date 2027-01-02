@@ -1,5 +1,14 @@
 # Co nowego
 
+## 0.98.0 – Ładowanie mocy!
+
+- **Przytrzymaj guzik mocy!** Dookoła niego rośnie złote kółko, a bohater zaczyna świecić. Puść i... **BUUUM!**
+- **Kapitan Płetwa** leci jak kometa przez wszystkich łobuzów, **Pingwin-Lina** łapie całą bandę w sieć, a **Błyskawica** wywołuje prawdziwą burzę!
+- **Wielki Puch** robi śnieżną kulę **wielką jak dom,** Robo-Ping odpala dwanaście rakiet naraz, Nocny Dziób rzuca pięć bumerangów, a u Magika z nieba **pada deszcz wielkich ryb!**
+- **Mrozik, Władca Owadów i Kapitan Fala** używają mocy bez końca, dopóki trzymasz guzik: lodowy oddech, rój pszczół i woda jak z wozu strażackiego!
+- Po mieście biega czasem **cała wielka banda łobuzów.** Jeden naładowany cios i wszyscy fruną!
+- Krótkie stuknięcie działa tak jak dawniej.
+
 ## 0.97.0 – Sława miasta bez końca!
 
 - Za każde pomaganie, pokonanych łobuzów, kółka i złote rybki lecą **gwiazdki sławy.** Uzbieraj ich dużo, a dostaniesz **nową odznakę!** Odznaki nigdy się nie kończą.

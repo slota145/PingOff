@@ -1876,3 +1876,11 @@ Dołącz `docs/references/robot_icons.jpg` i gotowy obrazek z 50e.
 ```text
 One single round game button, square picture, exactly the same ice rim, snow and light background as the buttons in the first attached picture. Inside one big simple picture: the teal and white hovercraft exactly as in the second attached picture, front three quarter view, with its two big round fans. Plain light grey background, nothing else. Original design, no text, no letters, no numbers, no logos, no watermark.
 ```
+
+## 51. Drugie umiejętności bohaterów (ikonki)
+
+Dołącz `docs/references/hero_icons.jpg`. Kolejność: laser z oczu, kręcenie na linie, lodowe kolce, tornado motyli, tsunami; spowolniony czas, ryk, promień z piersi, nietoperze, unoszenie w powietrze.
+
+```text
+Sheet of round game buttons for a cute penguin superhero mobile game for small children, landscape 16:9, a clean grid of exactly 5 columns and 2 rows, 10 separate round buttons, all exactly the same size, clearly separated, nothing overlapping, exactly the same style, ice rim and light background as in the attached picture, one big simple picture inside each, very powerful and dynamic, bright glowing colours, easy to tell apart when small. Row 1: two bright red and orange laser beams shooting forward from a pair of glowing eyes in a red hero mask; a small snowman whirling round in a circle on a green rope with motion lines; a row of huge sharp blue ice spikes bursting out of a street; a tall whirlwind made of many colourful butterflies; a giant curling tsunami wave with white foam. Row 2: a big round stopwatch with a yellow lightning bolt across it and frozen motion rings; a roaring fluffy white snow creature with a wide open mouth and big sound waves; a round glowing cyan power core in a metal chest plate shooting a thick beam of light; a swarm of little cute purple bats flying out of a puff of dark violet smoke; a small car, a snowman and a hat floating upwards in violet magic light with sparkles. Original design, no text, no letters, no numbers, no logos, no watermark.
+```

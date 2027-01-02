@@ -1,12 +1,16 @@
 extends "res://tests/test_base.gd"
 ## The great foes of the city: they come, walk, play their pranks, lose their parts and fly home; every hero and every robot can beat them.
-## -- <hero or robot> ... only fights with these.
+## -- <hero or robot> ... only fights with these; held = with the power button held down.
 
 const DT := 1.0 / 30.0
+
+var _held := false
 
 
 func run() -> void:
 	var only := OS.get_cmdline_user_args()
+	_held = "held" in only
+	only.remove_at(only.find("held")) if _held else false
 	if only.is_empty():
 		_test_order()
 		_test_pranks()
@@ -166,7 +170,12 @@ func _fight(who: String, id: String) -> void:
 		if game.body.state == "ground" and to.y > 12.0 and fmod(time, 1.2) < DT:
 			game.body.tap()
 		game.look_for(look)
-		if fmod(time, 0.25) < DT:  # as quick as small fingers
+		if _held:
+			if not game.might.pressing:
+				game.might.press(game, look)
+			elif game.might.full and to.distance_to(game.body.at) < 55.0:
+				game.might.release(game, look)
+		elif fmod(time, 0.25) < DT:  # as quick as small fingers
 			game.power(look)
 		game.step(DT)
 	print("  %s against %s: %.0f s" % [who, id, time])

@@ -1058,11 +1058,11 @@ static func _known_hugs(saved: Variant) -> Dictionary:
 
 # --- the superheroes ---
 
-## fame = stars, medal = the last one that was shown, trail = the pictures behind the hero;
+## held = how often the power button has been held down (up to HELD in hero.gd it asks for it), fame = stars, medal = the last one that was shown, trail = the pictures behind the hero;
 ## found = names of the golden fish (HeroBook.FISH), gems = of the crystals (CRYSTALS), hero = the suit worn last, films = every robot comes with a film, crew = the friends chosen in the base, foes = how often each great foe was beaten, helps = good deeds, stars = course: best number of stars.
 static func _known_hero(saved: Variant) -> Dictionary:
 	var data: Dictionary = saved if saved is Dictionary else {}
-	var out_ := {"found": [], "hero": "captain", "stars": {}, "helps": 0, "gems": [], "robot": "", "calls": {}, "films": false, "foes": {}, "crew": [], "fame": clampi(int(_number(data.get("fame"))), 0, 999999), "medal": 1, "trail": ""}
+	var out_ := {"found": [], "hero": "captain", "stars": {}, "helps": 0, "gems": [], "robot": "", "calls": {}, "films": false, "foes": {}, "crew": [], "fame": clampi(int(_number(data.get("fame"))), 0, 999999), "medal": 1, "trail": "", "held": clampi(int(_number(data.get("held", 0))), 0, 9)}
 	var rank_: int = _sea_rank(out_.fame).rank
 	out_.medal = clampi(int(_number(data.get("medal", 1))), 1, rank_)
 	if data.get("trail") is String and Catalog.HERO_TRAILS.has(data.trail) and Catalog.HERO_TRAILS[data.trail] <= rank_:

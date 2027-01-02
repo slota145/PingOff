@@ -6,6 +6,9 @@ extends Control
 signal turned(by: Vector2)
 signal move_pressed
 signal power_pressed
+## The thumb is up again; or it has been taken away by something else (a card, a film): then nothing happens.
+signal power_released
+signal power_dropped
 signal hero_pressed(hero: String)
 ## Call the robot, or change its shape; and out of it.
 signal robot_pressed
@@ -51,6 +54,10 @@ var spot := Vector2.INF
 ## How much of the rest of the power is still to come, 0..1, and whether it would hit something.
 var rest := 0.0
 var aimed := false
+## How far the power is charged, whether it pours out now, and seconds the button asks to be held.
+var charge := 0.0
+var streaming := false
+var ask_hold := false
 ## Seconds the big button asks to be touched.
 var ask := 0.0
 var _art: Dictionary[String, Texture2D] = {}
@@ -60,6 +67,7 @@ var _stick_from := Vector2.ZERO
 var _look_finger := -1
 var _move_finger := -1
 var _down_finger := -1
+var _power_finger := -1
 var _press := 0.0
 var _hit := 0.0
 var _time := 0.0
@@ -124,6 +132,8 @@ func _process(delta: float) -> void:
 	unfolded = maxf(0.0, unfolded - delta)
 	robots_open = 0.0 if inside else maxf(0.0, robots_open - delta)
 	idle = 0.0 if _look_finger >= 0 else idle + delta
+	if _power_finger >= 0:
+		_hit = maxf(_hit, 0.5)
 	_press = move_toward(_press, 1.0 if holding else 0.0, delta * 9.0)
 	_hit = maxf(0.0, _hit - delta * 5.0)
 	_robot_hit = maxf(0.0, _robot_hit - delta * 4.0)
@@ -138,6 +148,9 @@ func let_go() -> void:
 	stick = Vector2.ZERO
 	holding = false
 	down = false
+	if _power_finger >= 0:
+		_power_finger = -1
+		power_dropped.emit()
 
 
 func _notification(what: int) -> void:
@@ -165,7 +178,7 @@ func _input(event: InputEvent) -> void:
 			_stick_from = at - way.normalized() * STICK
 			way = way.normalized()
 		stick = way if way.length() > 0.14 else Vector2.ZERO
-	elif drag.index == _look_finger or drag.index == _move_finger:
+	elif drag.index == _look_finger or drag.index == _move_finger or drag.index == _power_finger:
 		idle = 0.0
 		turned.emit(drag.relative / maxf(1.0, get_viewport_rect().size.y))
 
@@ -211,11 +224,10 @@ func _touch(finger: int, at: Vector2) -> void:
 		robot_pressed.emit()
 		if _look_finger < 0:
 			_look_finger = finger
-	elif at.distance_to(power_at()) < POWER * 1.3:
+	elif at.distance_to(power_at()) < POWER * 1.3 and _power_finger < 0:
 		_hit = 1.0
+		_power_finger = finger  # dragged it turns the view as well
 		power_pressed.emit()
-		if _look_finger < 0:
-			_look_finger = finger
 	elif at.distance_to(move_at()) < MOVE * 1.4 and _move_finger < 0:
 		_move_finger = finger
 		holding = true
@@ -234,6 +246,10 @@ func _release(finger: int) -> void:
 	if finger == _move_finger:
 		_move_finger = -1
 		holding = false
+	if finger == _power_finger:
+		_power_finger = -1
+		_hit = maxf(_hit, 0.6)
+		power_released.emit()
 	if finger == _down_finger:
 		_down_finger = -1
 		down = false
@@ -269,11 +285,24 @@ func _draw() -> void:
 	draw_arc(middle, r, 0, TAU, 48, Color.WHITE, 8.0, true)
 	_put("res://assets/ui/%s.png" % move, middle, r * 1.78, Color.WHITE)
 	middle = power_at()
-	r = POWER * (1.0 - 0.12 * _hit)
+	r = POWER * (1.0 - 0.12 * _hit + 0.16 * charge)
+	if charge >= 1.0:
+		r *= 1.0 + 0.03 * sin(_time * 30.0)
+	if ask_hold and _power_finger < 0 and not inside:  # hold me!
+		var t := fposmod(_time * 0.7, 1.0)
+		draw_arc(middle, POWER + 20.0, -PI / 2.0, -PI / 2.0 + TAU * minf(1.0, t * 1.25), 48, Color(1, 0.9, 0.3, 0.95 * (1.0 - smoothstep(0.85, 1.0, t))), 12.0, true)
 	draw_circle(middle, r + 9.0, Color("#ffd23c") if aimed and rest <= 0.0 else Color(0.10, 0.27, 0.48, 0.30), true, -1.0, true)
 	_put("res://assets/ui/%s.png" % strike, middle, r * 2.1, Color.WHITE if rest <= 0.0 else Color(0.72, 0.80, 0.9))
 	if rest > 0.0:
 		draw_arc(middle, r, -PI / 2.0, -PI / 2.0 + TAU * (1.0 - rest), 40, Color.WHITE, 9.0, true)
+	if charge > 0.0:  # full: it only waits for the thumb to go up
+		var bright := Color("#ffd23c") if charge < 1.0 else Color("#ffd23c").lerp(Color.WHITE, 0.5 + 0.5 * sin(_time * 22.0))
+		draw_arc(middle, r + 17.0, 0, TAU, 56, Color(0.10, 0.27, 0.48, 0.45), 20.0, true)
+		draw_arc(middle, r + 17.0, -PI / 2.0, -PI / 2.0 + TAU * charge, 56, bright, 15.0, true)
+	elif streaming:
+		for k in 3:
+			var a := _time * 6.0 + TAU * k / 3.0
+			draw_arc(middle, r + 16.0, a, a + 1.3, 18, Color("#ffd23c"), 13.0, true)
 	if robot != "":
 		middle = robot_at()
 		if ask_robot > 0.0:

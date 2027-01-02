@@ -57,6 +57,8 @@ var surf: HeroWave
 ## The proud city; the pictures behind the hero.
 var glory: HeroGlory
 var trail: SeaFoam
+var mighty: HeroMightView
+var _giants: MultiMesh
 
 
 func build(from: HeroGame, species: String) -> void:
@@ -93,9 +95,13 @@ func build(from: HeroGame, species: String) -> void:
 	trail = SeaFoam.new()
 	add_child(trail)
 	_boulders = _many_of(CityKit.mesh("bot_brute", "Snow"), 4, true)
-	_crackers = _many("x_cracker", 12, false)
-	_boomerangs = _many("x_boomerang", 3, false)
-	_hauls = _many("foe_fish", 4, true)
+	_crackers = _many("x_cracker", 18, false)
+	_boomerangs = _many("x_boomerang", 8, false)
+	_hauls = _many("foe_fish", 12, true)
+	_giants = _many_of(HeroMightView.snowball(), 3, true)
+	mighty = HeroMightView.new()
+	add_child(mighty)
+	mighty.build(self)
 
 
 func _many(id: String, count: int, shade: bool) -> MultiMesh:
@@ -367,7 +373,7 @@ func _show_rockets(delta: float) -> void:
 	var m := 0
 	var q := 0
 	var c := 0
-	for rocket: HeroGame.Rocket in game.rockets.slice(0, 12):
+	for rocket: HeroGame.Rocket in game.rockets.slice(0, 18):
 		if rocket.fist:
 			continue
 		var way := rocket.speed.normalized()
@@ -884,25 +890,34 @@ func _close(door: MeshInstance3D) -> void:
 ## What the later heroes throw.
 func _show_thrown() -> void:
 	var n := 0
+	var great := 0
 	for ball: HeroGame.Boulder in game.boulders.slice(0, 4):
 		var flat := Vector3(ball.speed.x, 0, ball.speed.z)
 		var axis := Vector3.UP.cross(flat).normalized() if flat.length() > 0.5 else Vector3.RIGHT
-		_boulders.set_instance_transform(n, Transform3D(Basis(axis, ball.time * flat.length() / ball.size * 0.8).scaled(Vector3.ONE * ball.size / _ball_size()), ball.at))
-		n += 1
+		if ball.might > 0.0:
+			if great < 3:
+				_giants.set_instance_transform(great, Transform3D(Basis(axis, ball.time * 6.5).scaled(Vector3.ONE * ball.size), ball.at))
+				great += 1
+		else:
+			_boulders.set_instance_transform(n, Transform3D(Basis(axis, ball.time * flat.length() / ball.size * 0.8).scaled(Vector3.ONE * ball.size / _ball_size()), ball.at))
+			n += 1
 		if _beat % 3 == 0:
-			puff(ball.at - Vector3(0, ball.size * 0.7, 0), 4, 5.0, Color.WHITE, 0.16 + ball.size * 0.08, 0.6)
+			puff(ball.at - Vector3(0, ball.size * 0.7, 0), 4 if ball.might <= 0.0 else 9, 5.0 + ball.size, Color.WHITE, 0.16 + ball.size * 0.08, 0.6)
 	_boulders.visible_instance_count = n
+	_giants.visible_instance_count = great
 	n = 0
 	for blade: HeroGame.Blade in game.blades:
 		if blade.tour >= 0:
-			if n < 3:
-				_boomerangs.set_instance_transform(n, Transform3D(Basis(Vector3.RIGHT, 0.25) * Basis(Vector3.UP, _time * 26.0).scaled(Vector3.ONE * 2.0), blade.at))
+			if n < 8:
+				_boomerangs.set_instance_transform(n, Transform3D(Basis(Vector3.RIGHT, 0.25) * Basis(Vector3.UP, _time * 26.0).scaled(Vector3.ONE * (2.0 if blade.might <= 0.0 else 3.2)), blade.at))
 				n += 1
 			if _beat % 2 == 0:
 				puff(blade.at, 2, 1.0, SPARKS[(_beat / 2) % SPARKS.size()], 0.17, 0.5, 180.0)
 	_boomerangs.visible_instance_count = n
 	n = 0
-	for haul: HeroGame.Haul in game.hauls.slice(0, 4):
+	for haul: HeroGame.Haul in game.hauls.slice(0, 12):
+		if haul.time < 0.0:
+			continue
 		if not _doors.has(haul):
 			_doors[haul] = portal(haul.to + Vector3(0, 13.6, 0), Vector3.UP, 3.0, 0.0)
 		if haul.time < 0.15:
@@ -910,7 +925,7 @@ func _show_thrown() -> void:
 		var flat := 1.0 if haul.lies <= 0.0 else 1.0 - 0.35 * maxf(0.0, (haul.lies - 0.6) / 0.3)
 		var gone := clampf(haul.lies / 0.2, 0.0, 1.0) if haul.lies > 0.0 else clampf((haul.time - 0.1) / 0.15, 0.1, 1.0)
 		var wag := 0.22 * sin(_time * 26.0) if haul.lies > 0.0 else 0.0
-		_hauls.set_instance_transform(n, Transform3D(Basis(Vector3.UP, haul.to.x + wag) * Basis(Vector3.BACK, 0.25 * sin(_time * 19.0) if haul.lies > 0.0 else -0.5) * Basis.from_scale(Vector3(1.0, flat, 1.0) * _fish_size() * gone), haul.at))
+		_hauls.set_instance_transform(n, Transform3D(Basis(Vector3.UP, haul.to.x + wag) * Basis(Vector3.BACK, 0.25 * sin(_time * 19.0) if haul.lies > 0.0 else -0.5) * Basis.from_scale(Vector3(1.0, flat, 1.0) * _fish_size() * gone * (1.0 if haul.might <= 0.0 else 1.6)), haul.at))
 		n += 1
 	_hauls.visible_instance_count = n
 	for haul: HeroGame.Haul in _doors.keys():
@@ -993,6 +1008,7 @@ func show_at(delta: float, from: Vector3) -> void:
 	folk.show_at(delta)
 	foes.show_at(delta)
 	surf.show_at(delta, game.body, self)
+	mighty.show_at(delta)
 	glory.step(delta)
 	var big := 6.0 if game.body.giant() else 2.4 if game.body.robot != "" else 1.0
 	trail.follow(delta, actor.middle() if game.body.robot == "" else game.body.at + Vector3(0, big, 0), game.body.speed, Basis.looking_at(-(eye - game.body.at).normalized()) if eye.distance_to(game.body.at) > 0.1 else Basis.IDENTITY, big, game.body.state != "blink", eye)

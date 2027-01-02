@@ -11,11 +11,15 @@ signal flame_out(at: Vector3)
 signal blocked(who: Rascal)
 signal beaten(who: Rascal, how: String)
 signal left(who: Rascal)
+## It has come down again after a mighty blow.
+signal fell(who: Rascal)
 signal threw(from: Vector3)
 signal splat(at: Vector3, on_hero: bool)
 
 const KINDS: Array[String] = ["kitten", "gang", "balloon", "fire", "granny"]
 const GANG: Array[String] = ["r_sack", "r_coon", "r_robot", "r_gull", "r_bucket"]
+## A whole crowd runs about together: nobody has to look for them one by one.
+const CROWD: Array[String] = ["r_robot", "r_sack", "r_bucket", "r_gull", "r_sack", "r_coon", "r_robot", "r_bucket", "r_gull", "r_sack"]
 const AT_ONCE := 4
 const REACH := 3.6
 const BALL_FALL := 9.0
@@ -36,6 +40,10 @@ class Rascal:
 	var way := 0.0
 	var sign_ := 1.0
 	var throws := 2.0
+	## A mighty blow has sent it flying.
+	var push := Vector3.ZERO
+	## It runs with a crowd, and all of a crowd run as fast.
+	var crowd := false
 
 	func middle() -> Vector3:
 		return at + Vector3(0, 0.2 if kind == "r_gull" else 1.3, 0)
@@ -55,6 +63,9 @@ class Deed:
 	var heat: Array[float] = []
 	var gang: Array[Rascal] = []
 	var far := 0.0
+	## A whole crowd of rascals.
+	var big := false
+	var met := false
 
 	func burning() -> int:
 		return heat.filter(func(one: float) -> bool: return one >= 1.0).size()
@@ -78,6 +89,9 @@ var balls: Array[Ball] = []
 var helps := 0
 ## The rascal the hero is flying at.
 var chased: Rascal
+## A mighty blow comes from here (INF: none) and sends them flying, or pulls them together.
+var blow := Vector3.INF
+var pull := false
 var _next := 0
 var _wait := 0.0
 var _luck: RandomNumberGenerator
@@ -190,14 +204,18 @@ func _gang(deed: Deed, near: float, far: float) -> bool:
 			continue
 		deed.at = block
 		var first := _luck.randi() % GANG.size()
+		deed.big = (_next / KINDS.size()) % 2 == 1 and helps >= 5  # every other time all of them
 		var count := 3 if helps < 5 else 4 if helps < 14 else 5
+		if deed.big:
+			count = 8 if helps < 20 else 9 if helps < 40 else 10
 		for k in count:
 			var who := Rascal.new()
-			who.kind = GANG[(first + k) % GANG.size()]
+			who.kind = GANG[(first + k) % GANG.size()] if not deed.big else CROWD[k % CROWD.size()]
+			who.crowd = deed.big
 			who.guard = 1 if who.kind == "r_bucket" else 0
 			who.block = block
-			who.way = 40.0 * k + _luck.randf() * 12.0
-			who.sign_ = 1.0 if who.kind == "r_robot" or k % 2 == 0 else -1.0
+			who.way = 40.0 * k + _luck.randf() * 12.0 if not deed.big else 2.6 * k + _luck.randf() * 0.8
+			who.sign_ = 1.0 if who.kind == "r_robot" or k % 2 == 0 or deed.big else -1.0
 			who.throws = 1.0 + _luck.randf()
 			if who.kind == "r_coon":
 				for n in 4:
@@ -296,6 +314,9 @@ func _live(who: Rascal, delta: float, me: Vector3) -> void:
 				hit(who, "robot" if body.robot != "" else body.state if body.state in ["dash", "zip"] else "bump")
 		"dizzy":
 			var floor_ := maxf(city.ground(who.at.x, who.at.z, who.at.y + 0.5), HeroCity.SEA) + (0.55 if who.kind == "r_gull" else 0.0)
+			if who.push != Vector3.ZERO:
+				_sail(who, delta, floor_)
+				return
 			who.at.y = maxf(floor_, who.at.y - 9.0 * delta)
 			if who.time > 2.2:
 				who.state = "bye"
@@ -304,6 +325,22 @@ func _live(who: Rascal, delta: float, me: Vector3) -> void:
 			if who.time > 1.5:
 				who.state = "gone"
 				left.emit(who)
+
+
+## Through the air in a great bow, never into a house; down it sits and sees stars.
+func _sail(who: Rascal, delta: float, floor_: float) -> void:
+	who.time = 0.0
+	who.push.y -= 32.0 * delta
+	var next := who.at + who.push * delta
+	var hit := city.ray(who.at + Vector3(0, 0.8, 0), next + Vector3(0, 0.8, 0) + Vector3(who.push.x, 0, who.push.z).normalized() * 0.8)
+	if hit:
+		who.push = Vector3(0, who.push.y, 0)
+		next = Vector3(who.at.x, next.y, who.at.z)
+	who.at = next
+	if who.push.y < 0.0 and who.at.y <= floor_ + 0.05:
+		who.at.y = floor_
+		who.push = Vector3.ZERO
+		fell.emit(who)
 
 
 func _move(who: Rascal, delta: float) -> void:
@@ -331,6 +368,8 @@ func _move(who: Rascal, delta: float) -> void:
 
 
 func _go_along(who: Rascal, middle: Vector2, half: float, high: float, delta: float) -> void:
+	if who.crowd:
+		who.fast = lerpf(4.0, 8.0, 1.0 - smoothstep(18.0, 34.0, who.at.distance_to(body.at))) * (20.6 / half if who.kind == "r_gull" else 1.0)
 	who.way += who.fast * who.sign_ * delta
 	var p := HeroTraffic.along(middle, Vector2.ONE * half, 4.0 if who.kind != "r_gull" else 16.0, who.way)
 	who.at = Vector3(p.x, high, p.y)
@@ -373,13 +412,19 @@ func _fly_balls(delta: float, me: Vector3) -> void:
 func hit(who: Rascal, how: String) -> void:
 	if who.state != "busy" or who.safe > 0.0:
 		return
-	if who.guard > 0 and not how in ["robot", "rocket", "boulder", "flop"]:  # no shield stops these
+	if who.guard > 0 and blow == Vector3.INF and not how in ["robot", "rocket", "boulder", "flop"]:  # no shield stops these
 		who.guard -= 1
 		who.safe = 0.9
 		blocked.emit(who)
 		return
 	who.state = "dizzy"
 	who.time = 0.0
+	if blow != Vector3.INF:
+		var off := Vector3(who.at.x - blow.x, 0, who.at.z - blow.z)
+		if pull:
+			who.push = -off * 1.5 + Vector3.UP * 7.0
+		else:
+			who.push = (off.normalized() if off.length() > 0.5 else Vector3(sin(who.turn), 0, cos(who.turn))) * (15.0 + 6.0 * absf(sin(who.way))) + Vector3.UP * (15.0 + 5.0 * absf(cos(who.way)))
 	beaten.emit(who, how)
 
 

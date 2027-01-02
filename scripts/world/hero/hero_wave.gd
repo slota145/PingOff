@@ -78,6 +78,23 @@ func show_at(delta: float, body: HeroBody, view: HeroView) -> void:
 
 ## Water shoots from one place to another, splashes and is gone.
 func pour(from: Vector3, to: Vector3) -> void:
+	var node := _water()
+	var wet := node.material_override as ShaderMaterial
+	var way := to - from
+	var up := way.normalized()
+	var side := up.cross(Vector3.RIGHT if absf(up.x) < 0.9 else Vector3.UP).normalized()
+	var put := func(t: float) -> void:
+		var long := maxf(0.2, way.length() * minf(1.0, t * 4.5))
+		var wide := 0.5 * (1.0 - smoothstep(0.75, 1.0, t))
+		node.global_transform = Transform3D(Basis(side * wide, up * long, side.cross(up) * wide), from + up * long / 2.0)
+		wet.set_shader_parameter("fade", smoothstep(0.6, 1.0, t))
+	put.call(0.01)
+	var tween := node.create_tween()
+	tween.tween_method(put, 0.01, 1.0, 0.55)
+	tween.tween_callback(node.queue_free)
+
+
+func _water() -> MeshInstance3D:
 	var node := MeshInstance3D.new()
 	var tube := CylinderMesh.new()
 	tube.top_radius = 1.0
@@ -107,15 +124,25 @@ func pour(from: Vector3, to: Vector3) -> void:
 	node.material_override = wet
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
+	return node
+
+
+var _hose: MeshInstance3D
+
+
+## The stream that goes on and on, as from a fire engine.
+func hose(from: Vector3, to: Vector3, on: bool, wide := 0.75) -> void:
+	if not on:
+		if _hose:
+			_hose.hide()
+		return
+	if _hose == null:
+		_hose = _water()
 	var way := to - from
+	if way.length() < 0.5:
+		_hose.hide()
+		return
 	var up := way.normalized()
 	var side := up.cross(Vector3.RIGHT if absf(up.x) < 0.9 else Vector3.UP).normalized()
-	var put := func(t: float) -> void:
-		var long := maxf(0.2, way.length() * minf(1.0, t * 4.5))
-		var wide := 0.5 * (1.0 - smoothstep(0.75, 1.0, t))
-		node.global_transform = Transform3D(Basis(side * wide, up * long, side.cross(up) * wide), from + up * long / 2.0)
-		wet.set_shader_parameter("fade", smoothstep(0.6, 1.0, t))
-	put.call(0.01)
-	var tween := node.create_tween()
-	tween.tween_method(put, 0.01, 1.0, 0.55)
-	tween.tween_callback(node.queue_free)
+	_hose.global_transform = Transform3D(Basis(side * wide, way, side.cross(up) * wide), (from + to) / 2.0)
+	_hose.show()

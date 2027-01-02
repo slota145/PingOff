@@ -98,7 +98,7 @@ func show_at(delta: float) -> void:
 ## Only who is near casts a shadow.
 func _shade(nodes: Array) -> void:
 	for node: Node3D in nodes:
-		var near := node.global_position.distance_squared_to(view.eye) < 40.0 * 40.0
+		var near := node.global_position.distance_squared_to(view.eye) < (40.0 * 40.0 if nodes.size() < 7 else 18.0 * 18.0)
 		if near == node.get_meta("near", true):
 			continue
 		node.set_meta("near", near)

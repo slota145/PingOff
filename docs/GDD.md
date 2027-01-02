@@ -836,6 +836,12 @@ Roboty i mech mają być **cool, a nie słodkie**, mech **nie wygląda jak pingw
   - Dotknięty robot ryczy, przycisk zmienia go w pojazd, a „Do akcji!” zabiera do miasta od razu z nim i z jego filmem. Tak samo z małym Gromotronem na podstawce.
   - Ekipa stoi na świecącej scenie: dotknięcie pingwina otwiera listę. Kto już tam stoi, zamienia się miejscem.
   - Do zabawy: zjeżdżalnia (gracz zjeżdża nią przy każdym wejściu), wielki ekran i akwarium.
+- **Ładowanie mocy (0.98.0), ustalone z autorem:** gracz ma czuć się naprawdę potężny. Krótkie stuknięcie działa jak dawniej, a przytrzymanie (1,3 s do pełna) ładuje: złote kółko na guziku, poświata, buczenie, wibracje.
+  Po puszczeniu: Kapitan Płetwa = kometa przez wszystkich, Lina = sieć na całą bandę, Błyskawica = burza, Puch = kula wielka jak dom, Robo-Ping = 12 rakiet, Nocny Dziób = 5 bumerangów, Magik = deszcz ryb.
+  Mrozik, Władca Owadów i Fala nie ładują, tylko używają mocy bez końca. Naładowany cios na chwilę zwalnia czas, łamie ulicę, podrzuca auta, a łobuzy fruną i siadają z gwiazdkami nad głową (nikomu nic się nie dzieje).
+  Co drugi gang to wielka banda (8–10, od 5 serduszek), biegnie razem i daje potrójną nagrodę. Wielcy przeciwnicy mają o jedną trzecią więcej zdrowia. Roboty na razie nie ładują.
+- **Druga umiejętność (ustalone, następny etap):** własny guzik dla każdego bohatera, od razu otwarta: laser z oczu, kręcenie łobuzem na linie, lodowe kolce na całą ulicę, tornado motyli, tsunami; spowolniony czas, ryk, promień z piersi,
+  nietoperze i zniknięcie w dymie, podnoszenie wszystkiego w powietrze. Ikonki: `docs/PROMPTY.md`, część 51.
 - **Sława miasta bez końca (0.97.0), ustalone z autorem:** gwiazdki za pomaganie (2), łobuzów (3), wielkich przeciwników (8), kółka (2), rybki, kryształy i co piątego bałwana (1). Odznaki nie mają końca.
   Prezenty na zmianę: 15 smug za bohaterem (do odznaki 30), dumne miasto (3 plakaty, 5 pomnik, 7 kibice z chorągiewkami, 9 fajerwerki, 11 wielki balon), a pomiędzy i potem monety.
   Plakaty, pomnik i balon zawsze pokazują bohatera, którym właśnie gramy. Pomnik rośnie z każdą odznaką, a co pięć odznak jest z czegoś innego: śnieg, brąz, srebro, złoto, kryształ, tęcza.

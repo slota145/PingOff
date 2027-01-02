@@ -218,7 +218,7 @@ func _ride(what: String, parts: PackedStringArray) -> void:
 	var deeds: RefCounted = scene.get("game").get("deeds")
 	for word in words:
 		if word.begins_with("deed-"):  # deed-<kind>[-with]: right beside somebody who needs help
-			deeds.set("_next", ["kitten", "gang", "balloon", "fire", "granny"].find(word.get_slice("-", 1)))
+			deeds.set("_next", ["kitten", "gang", "balloon", "fire", "granny"].find(word.get_slice("-", 1)) + (5 if "crowd" in words else 0))
 			deeds.call("_begin", 60.0, 200.0)
 			for deed: RefCounted in (deeds.get("deeds") as Array).slice(-1):
 				if deed.get("kind") != word.get_slice("-", 1):
@@ -232,6 +232,11 @@ func _ride(what: String, parts: PackedStringArray) -> void:
 					side = to - (first.get("block") as Vector3)
 					side = Vector3(side.x, 0, side.z).normalized() * 9.0
 				body.set("at", to if word.ends_with("with") else to + side + Vector3(0, 1.0, 0))
+				if "crowd" in words:  # behind all of them, in the street
+					var last: RefCounted = (deed.get("gang") as Array)[1]
+					var ahead_ := Vector3(sin(float(last.get("turn"))), 0, cos(float(last.get("turn"))))
+					side = -ahead_ * 17.0 + Vector3(0, 0, 0)
+					body.set("at", (last.get("at") as Vector3) + side + Vector3(0, 0.2, 0) + ((last.get("at") as Vector3) - (last.get("block") as Vector3)).slide(Vector3.UP).slide(ahead_).normalized() * 3.0)
 				var turn := atan2(-side.x, -side.z)
 				body.set("turn", turn)
 				body.set("_heading", turn)
@@ -302,6 +307,19 @@ func _ride(what: String, parts: PackedStringArray) -> void:
 		await process_frame
 		if "row" in words and k % 12 == 11:
 			await _shot("%s_%03d" % [parts[0], k])
+	for word in words:
+		if word.begins_with("might"):  # might[<frames between shots>]: the button held down, then let go
+			var gap := maxi(1, int(word.substr(5)))
+			pad.call("_touch", 9, pad.call("power_at"))
+			await _wait(44)
+			await _shot(parts[0] + "_held")
+			if pad.get("streaming"):
+				await _wait(12)
+				await _shot(parts[0] + "_stream")
+			pad.call("_release", 9)
+			for k in 5:
+				await _wait(gap)
+				await _shot("%s_%d" % [parts[0], k])
 	if "power" in words:
 		scene.call("_power")
 		if "soon" in words:
