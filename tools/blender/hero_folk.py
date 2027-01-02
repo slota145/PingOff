@@ -533,4 +533,5 @@ def x_collar():
     return c
 
 
-build(THINGS, "folk")
+if __name__ == "__main__":
+    build(THINGS, "folk")

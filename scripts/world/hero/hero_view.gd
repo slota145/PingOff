@@ -39,6 +39,7 @@ var _ice_look: StandardMaterial3D
 var _last_ice := Vector3.INF
 var _spray := 0.0
 var folk: HeroFolk
+var foes: HeroVillainView
 var _gems: MultiMesh
 var _gem_beams: MultiMesh
 var _rockets: MultiMesh
@@ -70,6 +71,9 @@ func build(from: HeroGame, species: String) -> void:
 	folk = HeroFolk.new()
 	add_child(folk)
 	folk.build(game, actor, self)
+	foes = HeroVillainView.new()
+	add_child(foes)
+	foes.build(self)
 	surf = HeroWave.new()
 	add_child(surf)
 
@@ -552,14 +556,14 @@ func _make_mark() -> void:
 
 
 func _show_mark() -> void:
-	_mark.visible = game.aim != Vector3.INF and not game.body.state in ["dash", "zip"]
+	_mark.visible = rings and game.aim != Vector3.INF and not game.body.state in ["dash", "zip"]
 	if not _mark.visible:
 		return
 	var away := game.aim - eye
 	var far := maxf(away.length(), 1.0)
 	var size := maxf(0.9, far * 0.032) * (1.0 + 0.08 * sin(_time * 8.0))
 	_mark.transform = Transform3D(Basis.looking_at(away / far, Vector3.UP if absf(away.y / far) < 0.97 else Vector3.RIGHT) * Basis(Vector3.BACK, _time * 1.5) * Basis.from_scale(Vector3.ONE * size), game.aim - away / far * 1.0)
-	(_mark.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.33, 0.25, 0.95) if game.aims_at in ["snowman", "rascal", "flame"] else Color(1, 1, 1, 0.75)
+	(_mark.material_override as StandardMaterial3D).albedo_color = Color(1.0, 0.33, 0.25, 0.95) if game.aims_at in ["snowman", "rascal", "flame", "villain"] else Color(1, 1, 1, 0.75)
 
 
 # --- walkers ---
@@ -805,4 +809,5 @@ func show_at(delta: float, from: Vector3) -> void:
 	_show_ice(delta)
 	actor.show_at(delta)
 	folk.show_at(delta)
+	foes.show_at(delta)
 	surf.show_at(delta, game.body, self)

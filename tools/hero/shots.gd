@@ -1,6 +1,7 @@
 extends SceneTree
 ## Pictures of the game of the heroes (under Vulkan): tools/hero/shots.gd -- <folder> [who=<penguin>] [fish=<how many found>] <what> ...
 ## film:<robot>[:<frames between the pictures>[:<from>[:<to>[:weigh]]]], choose, card:<hero>, or a ride: <hero>:<frames>[:<x,y,z,turn in degrees>][:<word>,...]   words: robot-beast[-<robot>], robot-machine[-<robot>], robots (their faces), call (the robot comes), shift (changes its shape), quiet (no tap at first), hold, still, left, right, power (pressed at the end; soon: six more pictures right after it), stand, down,
+## foe-<mors|frost|gull>[-<prank>|open[-<parts gone>]] (right in front of a great foe), foe:<id>:<come|end>[:<frames between the pictures>] = its films
 ## swing (lets go and pulls by itself), row (a picture every 12 frames), fast (already at full speed), side (seen from the side), weigh (triangles and draws)
 
 var scene: Node
@@ -81,8 +82,43 @@ func _go() -> void:
 		if parts[0] == "film":  # film:<robot>[:<frames between the pictures>[:<from>[:<to>[:weigh]]]]
 			await _film(parts)
 			continue
+		if parts[0] == "foe":
+			await _foe(parts)
+			continue
 		await _ride(what, parts)
 	quit()
+
+
+func _foe(parts: PackedStringArray) -> void:
+	_open("captain")
+	await _wait(6)
+	var foes: RefCounted = scene.get("game").get("villains")
+	var body: RefCounted = scene.get("game").get("body")
+	body.set("at", Vector3(56, 0.2, 100))
+	scene.call("start")
+	await _wait(4)
+	foes.call("call_in", parts[1], Vector3(56, 0, 56))
+	if parts[2] == "end":
+		await _wait(3)
+		scene.get("_film").call("skip")
+		await _wait(30)
+		for part: RefCounted in foes.get("now").get("parts"):
+			part.set("health", 0.1)
+			part.set("safe", 0.0)
+			foes.call("hit", part, "dash")
+	var every := int(parts[3]) if parts.size() > 3 else 12
+	await _wait(2)
+	var k := 0
+	while scene.get("state") == "film":
+		await process_frame
+		k += 1
+		if k % every == 0:
+			await _shot("foe_%s_%03d" % [parts[1], k])
+			k += 3
+			if "weigh" in parts:
+				print(k, " triangles ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
+	await _wait(20)
+	await _shot("after")
 
 
 func _film(parts: PackedStringArray) -> void:
@@ -148,6 +184,30 @@ func _ride(what: String, parts: PackedStringArray) -> void:
 				body.set("_heading", turn)
 				scene.set("around", turn)
 				break
+	for word in words:
+		if word.begins_with("foe-"):
+			var foes: RefCounted = scene.get("game").get("villains")
+			var id := word.get_slice("-", 1)
+			(foes.get("wins") as Dictionary)[id] = 1
+			foes.call("call_in", id, (body.get("at") as Vector3) + (body.call("front") as Vector3) * 45.0)
+			var now: RefCounted = foes.get("now")
+			now.set("turn", float(body.get("turn")) + PI)
+			for k in 60:
+				foes.call("step", 1.0 / 30.0)
+			now.set("state", "walk")
+			if word.count("-") > 2:
+				for k in int(word.get_slice("-", 3)):
+					var part: RefCounted = now.get("parts")[k]
+					part.set("health", 0.1)
+					part.set("safe", 0.0)
+					foes.call("hit", part, "dash")
+			if word.count("-") > 1:
+				var what_ := word.get_slice("-", 2)
+				for k in 12:
+					foes.call("_go", "open" if what_ == "open" else "aim")
+					if what_ in ["open", now.get("prank")]:
+						break
+					(foes.get("marks") as Array).clear()
 	if "fast" in words:
 		body.set("speed", (body.call("front") as Vector3) * 50.0)
 		body.set("_eager", 3.0)

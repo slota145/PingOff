@@ -1,5 +1,17 @@
 # Co nowego
 
+## 0.94.0 – Wielcy przeciwnicy!
+
+- **Uwaga, do miasta przychodzą olbrzymy!** Jest ich trzech i każdy ma swoją wielką maszynę.
+- **Doktor Mors** chodzi po ulicach ogromnym robotem i bije rękawicami na sprężynach. **BOING!**
+- **Baron Mróz** jedzie wielką dmuchawą. Strzela śnieżnymi kulami i wystrzeliwuje bałwany!
+- **Królowa Mew** lata balonem, ciągną go mewy w czapkach marynarzy, a z nieba lecą ryby!
+- **Czerwone pole na ulicy?** Uciekaj, zaraz coś tam spadnie!
+- **Maszyna świeci na złoto?** Jest zmęczona, atakuj teraz!
+- **Maszyny rozpadają się na kawałki!** Odpada rękawica, armata, a na końcu wszystko robi **BUM!**
+- Walczyć może każdy bohater i każdy robot, ale najlepszy na olbrzyma jest **Gromotron!**
+- Za wygraną jest 60 monet i 2 serduszka.
+
 ## 0.93.0 – Wielka drużyna robotów!
 
 - **Robo-Rekin!** Znajdź 5 nowych kryształów (razem 20) i płyń po mieście jak po morzu!

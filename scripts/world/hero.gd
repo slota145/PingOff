@@ -43,6 +43,10 @@ var _new := ""
 var _steps := 0.0
 var _rest := 1.0
 var _film: HeroFilm
+## A film of a great foe that begins after this step: come or end.
+var _foe_film := ""
+## How far the eye has gone up because two giants fight.
+var _tower := 0.0
 ## A robot comes with a film the first time and then every so many times.
 const FILMS := 7
 const FILMS_MECH := 4
@@ -77,9 +81,10 @@ func _ready() -> void:
 	hud.pad.leave_pressed.connect(_leave_robot)
 	if not favourite in Save.penguins:
 		favourite = Save.penguins[0] if not Save.penguins.is_empty() else "kaniek"
-	(Save.hero as Dictionary).merge({"calls": {}, "films": false})
+	(Save.hero as Dictionary).merge({"calls": {}, "films": false, "foes": {}})
 	game = HeroGame.new(Save.hero.found, randi(), Save.hero.helps, Save.hero.gems)
 	game.body.hero = Save.hero.hero
+	game.villains.wins = Save.hero.foes
 	town = HeroTown.new()
 	add_child(town)
 	town.build(game.city)
@@ -137,6 +142,7 @@ func start() -> void:
 	if state != "choose":
 		return
 	state = "play"
+	game.villains.awake = true
 	view.rings = true
 	hud.set_running()
 	hud.pad.hero = game.body.hero
@@ -309,6 +315,74 @@ func _leave_robot() -> void:
 	Sounds.play(self, "robot_shift", -7.0, 1.15)
 	Sounds.play(self, "hero_up", -8.0)
 	view.puff(view.actor.middle(), 16, 6.0, Color.WHITE, 0.2, 0.6, 180.0)
+
+
+# --- the great foes ---
+
+func _listen_foes() -> void:
+	game.villains.came.connect(func(who: HeroVillains.Villain) -> void:
+		if game.course < 0 and (who.level == 0 or Save.hero.films):
+			_foe_film = "come"
+			return
+		Sounds.play(self, "foe_comes", -5.0)
+		hud.shout("FOE_" + who.id.to_upper(), (HeroVillains.KINDS[who.id].color as Color).lightened(0.35)))
+	game.villains.beaten.connect(func(_who: HeroVillains.Villain) -> void: _foe_film = "end")
+
+
+## It comes, or it is beaten: everything else waits for a few seconds.
+func _begin_foe_film() -> void:
+	var ending := _foe_film == "end"
+	_foe_film = ""
+	if state != "play" or game.villains.now == null:
+		return
+	if not ending:
+		Game.music.play("foe_song")
+	var film := HeroFoeFilm.new()
+	_film = film
+	state = "film"
+	film.said.connect(func(clip: String, loud: float, pitch: float) -> void: Sounds.play(self, clip, loud, pitch))
+	film.titled.connect(hud.film_title)
+	film.shook.connect(func(strong: int) -> void: Buzz.go(strong))
+	film.over.connect(_end_foe_film)
+	hud.show_film(true)
+	view.rings = false
+	add_child(film)
+	film.begin_foe(game.villains.now, ending, view, camera)
+
+
+func _end_foe_film() -> void:
+	if state != "film":
+		return
+	var ending := (_film as HeroFoeFilm).ending
+	state = "play"
+	view.rings = true
+	hud.show_film(false)
+	hud.pad.show()
+	_film.queue_free()
+	_film = null
+	if not ending:
+		around = atan2(game.villains.now.at.x - game.body.at.x, game.villains.now.at.z - game.body.at.z)
+		steep = 0.02
+	_see(1.0)
+	if not ending:
+		if game.body.robot == "" and not hud.pad.robots.is_empty():
+			hud.pad.ask_robot = 1.0  # a good time for something great
+		return
+	hud.shout("FOE_WON", HeroView.GOLD)
+	Sounds.play(self, "fanfare", -4.0)
+	view.folk.hearts(view.actor.middle() + Vector3(0, 2.0, 0))
+	_earn(HeroBook.FOE_COINS, view.actor.middle())
+	_thank(HeroBook.FOE_HELPS)
+	bank()
+
+
+## Quite another music near a great foe.
+func _pick_song() -> void:
+	var who := game.villains.now
+	var far := who.at.distance_to(game.body.at) if who and who.state != "beaten" else INF
+	var want := "foe_song" if far < (190.0 if Game.music.song == "foe_song" else 130.0) else "hero_song"
+	if Game.music.song != want:
+		Game.music.play(want)
 
 
 func _listen_robots() -> void:
@@ -573,6 +647,7 @@ func _listen() -> void:
 	game.body.happened.connect(_on_body)
 	_listen_deeds()
 	_listen_robots()
+	_listen_foes()
 
 
 func _listen_deeds() -> void:
@@ -629,13 +704,21 @@ func _on_help(deed: HeroDeeds.Deed) -> void:
 	hud.shout("HERO_HELP" if deed.kind != "gang" else "HERO_GANG", Color("#ffb3cd"), 0.3)
 	_earn(HeroBook.HELP_COINS, view.actor.middle())
 	Buzz.go(40)
+	_thank(0)
+	bank()
+
+
+## So many hearts more; perhaps a new hero comes for them.
+func _thank(more: int) -> void:
+	var before: int = Save.hero.helps
+	game.deeds.helps += more
 	Save.hero.helps = game.deeds.helps
 	hud.show_helps(game.deeds.helps)
 	for hero in HeroBook.ORDER:
-		if int(HeroBook.HEROES[hero].get("helps", 0)) == game.deeds.helps:
+		var need := int(HeroBook.HEROES[hero].get("helps", 0))
+		if need > before and need <= game.deeds.helps:
 			_new = hero
 			_rest = 1.6
-	bank()
 
 
 func _ring_shine(number: int) -> void:
@@ -991,6 +1074,10 @@ func _play(delta: float) -> void:
 		game.gaze = _look()
 	game.step(delta)
 	if state == "play":
+		_pick_song()
+		if _foe_film != "":
+			_begin_foe_film()
+			return
 		if body.giant():
 			if body.jets > 0.0 and Engine.get_process_frames() % 4 == 0:
 				for x: float in [-2.1, 2.1]:
@@ -1076,6 +1163,11 @@ func _see(delta: float) -> void:
 			steep = lerpf(steep, HeroBody.LEVEL, 1.0 - exp(-0.35 * delta))
 		else:
 			var want := 0.17
+			var foe := game.villains.now
+			if foe and fast < 8.0 and foe.state != "come" and foe.at.distance_to(body.at) < 75.0 and body.state in ["ground", "air"]:
+				# who stands still sees the great foe
+				around = lerp_angle(around, atan2(foe.at.x - body.at.x, foe.at.z - body.at.z) + (0.2 if body.giant() else 0.0), 1.0 - exp(-1.6 * delta))
+				want = 0.02 if not foe.flies() else -0.12
 			if body.in_air() and fast > 8.0:
 				want = clampf(0.17 - body.speed.y / maxf(fast, 1.0) * 0.42, -0.25, 0.55)
 			steep = lerpf(steep, want, 1.0 - exp(-1.9 * maxf(follow, 0.25) * delta))
@@ -1088,10 +1180,15 @@ func _see(delta: float) -> void:
 		far = 34.0 if body.giant() else 12.5 if body.machine else 11.0
 	far += smoothstep(24.0, 60.0, fast) * (6.0 if body.giant() else 1.8)
 	var focus := body.at + Vector3(0, 18.0 if body.giant() else 3.0 if body.robot != "" else 1.75 if state != "choose" else 1.05, 0)
+	if body.giant() and _tower > 0.0:  # over its shoulder: the other giant stands beside it in the picture
+		focus += Vector3(-cos(around) * 8.0, 3.0, sin(around) * 8.0) * smoothstep(0.0, 1.0, _tower)
 	_focus = focus if delta >= 0.5 or _focus.distance_to(focus) > 30.0 else Vector3(focus.x, lerpf(_focus.y, focus.y, 1.0 - exp(-16.0 * delta)), focus.z)
 	# under the houses the eye goes through them as well
-	if body.giant():  # among the houses the eye goes up over them
-		var more := 0.0
+	if body.giant():  # among the houses the eye goes up over them, and over its own head when it fights something as great
+		var rival := game.villains.now
+		var fights := rival != null and not rival.flies() and rival.state != "come" and rival.at.distance_to(body.at) < 110.0 and state == "play"
+		_tower = move_toward(_tower, 1.0 if fights else 0.0, delta * 0.8)
+		var more := 0.34 * smoothstep(0.0, 1.0, _tower)
 		while more < 1.0 and _hidden(steep + more, far + 1.0):
 			more += 0.1
 		_over = more if delta >= 0.5 else lerpf(_over, more, 1.0 - exp(-5.0 * delta))
@@ -1167,6 +1264,7 @@ func _screen_things(delta: float) -> void:
 	if not pad.high:
 		pad.down = false
 	hud.show_marks(camera, game.nearest_fish() if game.course < 0 else Vector3.INF, game.deeds, game.nearest_crystal() if game.course < 0 else Vector3.INF)
+	hud.show_foe(camera, game.villains.now, game.course < 0)
 	if game.course >= 0:
 		hud.show_clock(true, "%d/%d" % [game.ring, game.rings[game.course].size()], HeroGame.stars(game.course, game.clock))
 	else:

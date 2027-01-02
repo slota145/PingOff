@@ -1,0 +1,12 @@
+{
+	"foe_baron": {"triangles": 3138, "size": [2.43, 3.86, 2.2]},
+	"foe_bird": {"triangles": 511, "size": [3.2, 0.98, 2.05]},
+	"foe_chute": {"triangles": 192, "size": [6.2, 6.32, 6.26]},
+	"foe_fish": {"triangles": 328, "size": [0.68, 1.62, 0.45]},
+	"foe_mors": {"triangles": 3946, "size": [3.03, 2.89, 2.27]},
+	"foe_queen": {"triangles": 5322, "size": [2.58, 3.36, 2.55]},
+	"foe_spring": {"triangles": 546, "size": [1.79, 1.82, 1.26]},
+	"machine_frost": {"triangles": 11356, "size": [11.68, 15.09, 20.47]},
+	"machine_gull": {"triangles": 4606, "size": [16.09, 28.05, 16.09]},
+	"machine_mors": {"triangles": 14286, "size": [19.1, 19.49, 11.57]}
+}

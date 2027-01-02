@@ -45,6 +45,9 @@ const SNOWMAN_COINS := 3
 const FISH_COINS := 10
 const RASCAL_COINS := 5
 const HELP_COINS := 15
+## A great foe is beaten: coins and hearts.
+const FOE_COINS := 60
+const FOE_HELPS := 2
 ## Running with the beetle; the wave of the captain of the waves: how high it may grow.
 const GALLOP := 23.0
 ## The robot spider, on streets and walls.

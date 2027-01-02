@@ -974,3 +974,8 @@ ROBOT_MECH,Gromotron,Thundertron
 MECH_JOIN,Łączymy się!,Join together!
 ROBOT_TRY,Wsiadam!,Get in!
 ROBOT_CRYSTAL,Kryształ!,A crystal!
+FOE_MORS,Doktor Mors,Doctor Mors
+FOE_FROST,Baron Mróz,Baron Frost
+FOE_GULL,Królowa Mew,Queen of Gulls
+FOE_BYE,Jeszcze wrócę!,I will be back!
+FOE_WON,Wygrana!,You won!

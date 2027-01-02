@@ -830,6 +830,11 @@ Roboty i mech mają być **cool, a nie słodkie**, mech **nie wygląda jak pingw
 - **Filmy robotów, ustalone z autorem:** łączenie Gromotrona pokazuje cały proces: przyjaciele przyjeżdżają na pozostałych robotach, roboty łączą się w niebie, widać kabinę z całą ekipą i kamera odjeżdża za plecy mecha. Krótkie filmy mają też zwykłe roboty.
   Film leci za pierwszym razem, potem co jakiś czas (Gromotron co 4., inne co 7. wezwanie), a klaps filmowy przy buziach robotów włącza go zawsze. Każdy film da się pominąć.
 - **Później w bazie (pomysł autora):** gracz sam wybiera cztery pingwiny na współbohaterów, którzy przyjeżdżają na robotach i siedzą w kabinie. Na razie ekipa dobiera się sama.
+- **Wielcy przeciwnicy (0.94.0):** Doktor Mors (kroczący robot z rękawicami na sprężynach), Baron Mróz (dmuchawa śnieżna z armatą i ślimakiem) i Królowa Mew (balon ciągnięty przez mewy).
+  Przychodzi jeden naraz: pierwszy po ok. 35 s zabawy, następny minutę po wygranej, zawsze ten pokonany najmniej razy. Chodzą po ulicach, a psotę zapowiada czerwone pole.
+  Po każdej psocie maszyna jest zmęczona, świeci na złoto i traci więcej. Ma 3 albo 4 części, które odpadają; ostatniej nie da się trafić, póki są inne.
+  Nikt nie ginie i nie da się przegrać: trafiony bohater tylko podskakuje, a łobuz odlatuje na spadochronie. Pokona ich każdy bohater i robot, Gromotron najszybciej.
+  Film jest przy pierwszym przyjściu każdego (potem gdy włączony jest klaps filmowy) i przy każdej wygranej. Nagroda: 60 monet i 2 serduszka.
 - **Jedna duża paczka (decyzja autora):** rekin, tygrys i mech wychodzą razem, dopiero gdy wszystkie są gotowe.
 - Etapy: 1. miasto i radość z ruchu (Kapitan, Lina, Mrozik), 2. owady i woda, pomaganie i małe łobuzy, 3. pojazdy-roboty (najpierw robo-pająk) i baza, 4. reszta bohaterów,
   5. wielcy bossowie i wielki mech, sława bez końca.

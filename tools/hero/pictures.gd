@@ -33,7 +33,7 @@ func _go() -> void:
 	camera.fov = 24.0
 	room.add_child(camera)
 	for hero in heroes:
-		if hero.begins_with("f_"):
+		if hero.begins_with("f"):
 			await _badge(room, camera, hero)
 			continue
 		var who: Node3D = (load("res://scripts/world/slide.gd") as GDScript).call("_penguin", "kaniek")
@@ -67,8 +67,8 @@ func _badge(room: SubViewport, camera: Camera3D, id: String) -> void:
 	var who: Node3D = kit.call("make", id)
 	room.add_child(who)
 	who.rotation.y = -0.35
-	var tall: float = {"f_granny": 1.35, "f_balloon": 0.72}.get(id, 0.9)
-	camera.position = Vector3(0, tall + 0.1, {"f_granny": 3.3, "f_balloon": 5.0}.get(id, 3.0))
+	var tall: float = {"f_granny": 1.35, "f_balloon": 0.72, "foe_mors": 2.05, "foe_baron": 2.65, "foe_queen": 2.45}.get(id, 0.9)
+	camera.position = Vector3(0, tall + 0.1, {"f_granny": 3.3, "f_balloon": 5.0, "foe_mors": 4.7, "foe_baron": 5.0, "foe_queen": 4.8}.get(id, 3.0))
 	camera.look_at(Vector3(0, tall, 0))
 	for k in 6:
 		await process_frame
@@ -82,6 +82,6 @@ func _badge(room: SubViewport, camera: Camera3D, id: String) -> void:
 			var back := Color("#8fd6f2").lerp(Color("#4a9bd8"), y / 208.0)
 			var out := back.lerp(Color(c, 1.0), c.a) if r < 90.0 else Color("#fff6dc").lerp(back.lerp(Color(c, 1.0), c.a), clampf(91.0 - r, 0.0, 1.0))
 			picture.set_pixel(x, y, Color(out, clampf(103.0 - r, 0.0, 1.0)))
-	picture.save_png("res://assets/ui/hero_%s.png" % id.trim_prefix("f_"))
+	picture.save_png("res://assets/ui/hero_%s.png" % {"foe_baron": "foe_frost", "foe_queen": "foe_gull"}.get(id, id.trim_prefix("f_")))
 	who.queue_free()
 	await process_frame

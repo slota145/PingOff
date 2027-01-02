@@ -133,6 +133,7 @@ var course := -1
 var ring := 0
 var clock := 0.0
 var deeds: HeroDeeds
+var villains: HeroVillains
 var bees: Array[Bee] = []
 ## What the power would hit, or INF; for the rope also a place on a wall.
 var aim := Vector3.INF
@@ -171,6 +172,8 @@ func _init(found_: Array = [], seed_ := 1, helps := 0, gems_: Array = []) -> voi
 		rings.append(out)
 	body.happened.connect(_on_body)
 	deeds = HeroDeeds.new(city, body, helps, _luck)
+	villains = HeroVillains.new(city, body, traffic, _luck)
+	villains.landed.connect(_on_landed)
 
 
 func _lay_coins() -> void:
@@ -199,8 +202,8 @@ func _lay_coins() -> void:
 
 
 func step(delta: float) -> void:
-	if deeds.chased and body.state in ["dash", "zip"]:  # it runs, the hero follows
-		var to := deeds.chased.middle()
+	if (deeds.chased or villains.chased) and body.state in ["dash", "zip"]:  # it runs, the hero follows
+		var to := deeds.chased.middle() if deeds.chased else villains.chased.at
 		body.target = to
 		if body.state == "dash":
 			body.speed = (to - body.at - Vector3(0, 0.8, 0)).normalized() * 78.0
@@ -247,6 +250,7 @@ func step(delta: float) -> void:
 			smash(k, "robot" if big else body.state if body.state in ["dash", "zip"] else "bump")
 	_rings(delta, me)
 	deeds.step(delta, me)
+	villains.step(delta)
 	_buzz(delta)
 	_fly_rockets(delta)
 	_shake(delta)
@@ -351,6 +355,7 @@ func _stroke(what: String, way: Vector3) -> void:
 
 func _blast(at: Vector3, r: float, how: String) -> void:
 	deeds.strike(at, r, how)
+	villains.sweep(at, at, r, how)
 	for k in snowmen.size():
 		if snowmen[k].away <= 0.0 and snowmen[k].at.distance_to(at) < r:
 			smash(k, how)
@@ -460,7 +465,7 @@ func _fly_blades(delta: float) -> void:
 			to = body.at + Vector3(0, 1.8, 0)
 		elif not blade.goal.is_empty():
 			if _still_there(blade.goal):
-				to = (blade.goal[2] as HeroDeeds.Rascal).middle() if blade.goal[1] == "rascal" else blade.goal[0]
+				to = _where(blade.goal)
 			else:
 				blade.goal = []
 		var step_ := (BLADE + body.fast() * (0.6 if blade.back or blade.wide else 0.2)) * delta
@@ -547,10 +552,16 @@ const POUND := 12.0
 const SHELL := 12.0
 
 
+## Some run on meanwhile.
+func _where(goal: Array) -> Vector3:
+	return (goal[2] as HeroDeeds.Rascal).middle() if goal[1] == "rascal" else (goal[2] as HeroVillains.Part).at if goal[1] == "villain" else goal[0]
+
+
 func _still_there(goal: Array) -> bool:
 	match goal[1]:
 		"snowman": return snowmen[goal[2]].away <= 0.0
 		"rascal": return (goal[2] as HeroDeeds.Rascal).state == "busy"
+		"villain": return not (goal[2] as HeroVillains.Part).gone and villains.now != null and goal[2] in villains.now.parts
 		"flame": return (goal[2][0] as HeroDeeds.Deed).heat[goal[2][1]] >= 1.0
 	return false
 
@@ -570,7 +581,7 @@ func _fly_rockets(delta: float) -> void:
 		var to := Vector3.INF
 		if not rocket.goal.is_empty():
 			if _still_there(rocket.goal):
-				to = (rocket.goal[2] as HeroDeeds.Rascal).middle() if rocket.goal[1] == "rascal" else rocket.goal[0]
+				to = _where(rocket.goal)
 			else:
 				rocket.goal = []
 		var fast := minf(rocket.speed.length() + 160.0 * delta, HeroBook.ROCKET + body.fast() * 0.3)
@@ -604,6 +615,23 @@ func _fly_rockets(delta: float) -> void:
 				splat.emit(rocket.at)
 			else:
 				burst.emit(rocket.at)
+
+
+## The Baron shoots snowmen into the streets.
+func _on_landed(mark: HeroVillains.Mark, _on_hero: bool) -> void:
+	if mark.kind != "man":
+		return
+	var pick := 0
+	for k in snowmen.size():
+		if snowmen[k].away > 0.0 or snowmen[k].at.distance_to(body.at) > snowmen[pick].at.distance_to(body.at) and snowmen[pick].away <= 0.0:
+			pick = k
+	var man := snowmen[pick]
+	man.place = -1
+	man.at = mark.at
+	man.turn = _luck.randf() * TAU
+	man.age = 0.0
+	man.away = 0.0
+	snowman_came.emit(pick)
 
 
 func _settle(k: int) -> void:
@@ -681,7 +709,7 @@ func look_for(look: Vector3) -> void:
 		var straight := maxf(to.dot(look) / far, to.dot(body.front()) / far if far < 30.0 else -1.0)
 		if body.giant():  # from high above: only the way round counts
 			straight = maxf(straight, Vector2(to.x, to.z).normalized().dot(Vector2(look.x, look.z).normalized()) - 0.05)
-		var good := straight * 1.5 - far / (110.0 if body.robot != "" else 60.0) + (0.0 if one[1] == "snowman" else 0.35)
+		var good := straight * 1.5 - far / (110.0 if body.robot != "" else 60.0) + (0.0 if one[1] == "snowman" else 0.7 if one[1] == "villain" else 0.35)
 		if straight > 0.80 and (aim == Vector3.INF or good > best) and city.ray(eye, one[0] + Vector3(0, 0.3, 0)).is_empty():
 			best = good
 			aim = one[0]
@@ -697,6 +725,7 @@ func look_for(look: Vector3) -> void:
 ## Snowmen that stand about, rascals and flames.
 func _foes() -> Array[Array]:
 	var out := deeds.targets()
+	out.append_array(villains.targets())
 	for k in snowmen.size():
 		if snowmen[k].away <= 0.0:
 			out.append([snowmen[k].at + Vector3(0, 1.1, 0), "snowman", k])
@@ -705,6 +734,7 @@ func _foes() -> Array[Array]:
 
 func power(look: Vector3) -> bool:
 	deeds.chased = _aim[2] if aims_at == "rascal" and not _aim.is_empty() else null
+	villains.chased = _aim[2] if aims_at == "villain" and not _aim.is_empty() else null
 	return body.power(aim, look)
 
 
@@ -751,6 +781,9 @@ func _buzz(delta: float) -> void:
 			"rascal":
 				if (bee.goal as HeroDeeds.Rascal).state == "busy":
 					to = (bee.goal as HeroDeeds.Rascal).middle()
+			"villain":
+				if not (bee.goal as HeroVillains.Part).gone:
+					to = (bee.goal as HeroVillains.Part).at
 			"flame":
 				if (bee.goal[0] as HeroDeeds.Deed).heat[bee.goal[1]] >= 1.0:
 					to = (bee.goal[0] as HeroDeeds.Deed).flames[bee.goal[1]] + Vector3(0, 0.9, 0)
@@ -772,6 +805,7 @@ func _buzz(delta: float) -> void:
 			"coin":
 				coin_away[bee.goal] = HeroBook.AGAIN * 2.0
 				coin.emit(bee.goal)
+			"villain": villains.hit(bee.goal, "bees")
 			_: deeds.strike_one([to, bee.what, bee.goal], "bees")
 		bee.what = ""
 
@@ -788,6 +822,7 @@ func _pour(way: Vector3) -> void:
 		if man.away <= 0.0 and Geometry3D.get_closest_point_to_segment(man.at + Vector3(0, 1.1, 0), from, to).distance_to(man.at + Vector3(0, 1.1, 0)) < 3.4:
 			smash(k, "water")
 	deeds.sweep(from, to, 3.4, "water")
+	villains.sweep(from, to, 3.4, "water")
 	poured.emit(from, to)
 
 
@@ -821,6 +856,7 @@ func _on_body(what: String, data: Variant) -> void:
 		return
 	var middle: Vector3 = data
 	deeds.strike(middle, 13.0, "frost")
+	villains.sweep(middle, aim if aims_at == "villain" else middle, 9.0, "frost")
 	if aims_at in ["rascal", "flame"] and aim.distance_to(middle) < 60.0:
 		deeds.strike(aim, 4.0, "frost")
 	for k in snowmen.size():

@@ -29,6 +29,8 @@ var _clock_text: Label
 var _clock_stars: Array[TextureRect] = []
 var _arrow: HeroMark
 var _gem: HeroMark
+var _foe: HeroMark
+var _foe_bar: HeroFoeBar
 var _gems_row: HBoxContainer
 var _gems: Label
 var _calls: Array[HeroMark] = []
@@ -69,6 +71,10 @@ func _ready() -> void:
 	_gem.color = Color("#43d8f2")
 	_gem.art = load("res://assets/ui/robot_crystal.png")
 	_root.add_child(_gem)
+	_foe = HeroMark.new()
+	_foe.color = Color("#ff4038")
+	_foe.wide = 46.0
+	_root.add_child(_foe)
 	var safe := SafeArea.new()
 	safe.set_anchors_preset(Control.PRESET_FULL_RECT)
 	safe.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -116,6 +122,9 @@ func _ready() -> void:
 	home.pressed.connect(back_pressed.emit)
 	_area.add_child(home)
 	_make_clock()
+	_foe_bar = HeroFoeBar.new()
+	_area.add_child(_foe_bar)
+	_foe_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_make_choice()
 
 
@@ -378,7 +387,7 @@ func show_marks(camera: Camera3D, fish: Vector3, deeds: HeroDeeds, gem := Vector
 	var nearest := deeds.nearest()
 	var n := 0
 	for deed in deeds.deeds:
-		if n >= _calls.size():
+		if n >= _calls.size() or _foe_bar.visible and not deeds.with_me:  # one thing at a time
 			break
 		var mark := _calls[n]
 		if deed.state == "done" or (deeds.with_me and deed != nearest):
@@ -397,6 +406,21 @@ func show_marks(camera: Camera3D, fish: Vector3, deeds: HeroDeeds, gem := Vector
 		_arrow.keep_off(_calls[k])
 		_gem.keep_off(_calls[k])
 	_gem.keep_off(_arrow)
+
+
+## The face of a great foe shows where it is; near it, how much of its machine still holds.
+func show_foe(camera: Camera3D, who: HeroVillains.Villain, free: bool) -> void:
+	if who == null or who.state in ["beaten", "gone"]:
+		_foe.hide()
+		_foe_bar.hide()
+		return
+	var far := camera.global_position.distance_to(who.at)
+	_foe_bar.show_foe(who if free and far < 150.0 else null)
+	var head := who.at + Vector3(0, 22.0 if who.id == "mors" else 18.0 if who.id == "frost" else 30.0, 0)
+	_foe.art = load("res://assets/ui/hero_foe_%s.png" % who.id)
+	_foe.point(camera, Vector3.INF if far < 90.0 and camera.is_position_in_frustum(who.at + Vector3(0, 8.0, 0)) else head, _root.size, true)
+	for mark: HeroMark in _calls + [_arrow, _gem]:
+		mark.keep_off(_foe)
 
 
 ## Bright lines rush past when it is really fast.

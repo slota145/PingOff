@@ -795,6 +795,38 @@ func _turn_to(angle: float, rate: float, delta: float) -> void:
 	_bend = -clampf(off * 1.3, -1.0, 1.0)
 
 
+## A prank has hit the hero: it only hops away from there. The great mech does not even feel it.
+func knocked(from: Vector3) -> void:
+	if giant() or state in ["dash", "zip", "dig"]:
+		return
+	var off := Vector3(at.x - from.x, 0, at.z - from.z)
+	off = off.normalized() if off.length() > 0.3 else -front()
+	if state in ["fly", "swing"]:
+		speed += off * 12.0 + Vector3.UP * 8.0
+		return
+	if state == "wall":
+		at += wall * 0.5
+	elif state == "swim":
+		at.y += 0.6
+	speed = off * (12.0 if robot == "" else 8.0) + Vector3.UP * (13.0 if robot == "" else 9.0)
+	rides = null
+	_hopped = false
+	_go("air")
+
+
+## It has flown right into something great: back it goes, ready for the next time.
+func bounce(from: Vector3) -> void:
+	var off := at - from
+	off = Vector3(off.x, 0, off.z).normalized() if Vector2(off.x, off.z).length() > 0.3 else -front()
+	if state == "zip":
+		happened.emit("unrope", at)
+	speed = off * 20.0 + Vector3.UP * 13.0
+	rest = minf(rest, 0.45)
+	_hopped = false
+	_free = 0.35
+	_go("fly" if way() == "fly" else "air")
+
+
 func _ground_under(top: float) -> float:
 	return city.ground(at.x, at.z, top)
 
